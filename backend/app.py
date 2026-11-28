@@ -2358,7 +2358,8 @@ def month_csv():
 #   · `SF_API_SCREENS`          the screens open to everyone: `months,projects,project`, or `*`
 #   · `SF_API_SCREENS_PREVIEW`  family ids that get every converted screen
 # With neither set nothing changes: every page is rendered as it always was.
-_API_SCREENS = frozenset({"months", "projects", "project", "project_edit", "project_new", "home"})
+_API_SCREENS = frozenset({"months", "projects", "project", "project_edit", "project_new", "home",
+                          "settings"})
 
 
 def _env_list(name: str) -> set:
@@ -3524,10 +3525,9 @@ def _settings_separately(family_id, user):
     return categories, cat_averages, members, family, recurring, price_changes, family_tx_count
 
 
-@app.route("/settings")
-@login_required
-def settings():
-    user       = get_current_user()
+def _settings_view(user) -> dict:
+    """Everything the settings page shows, in one place: read by the page built
+    on the server and by `/api/screens/settings`."""
     family_id  = user["family_id"]
     today = clock.today()
     # One trip to the database (Matan, 13.10): `get_settings_page`. If it is
@@ -3596,15 +3596,12 @@ def settings():
         "phone":      profile.get("phone") or "",
         "workplace":  profile.get("workplace") or "",
     }
-    return render_template(
-        "settings.html",
+    return dict(
         # The invite code's expiry. Without this there is no way to know that
         # the code you are about to send on WhatsApp won't work anymore.
         invite_expired=_invite_expired(family),
         invite_expires_in=_invite_days_left(family),
         family_tx_count=family_tx_count,
-        active_page="settings",
-        user=user,
         categories=categories,
         cat_averages=cat_averages,
         members=members,
@@ -3619,6 +3616,200 @@ def settings():
         member_colors=_member_colors(family_id),
         color_hex=_OWNER_HEX,
     )
+
+
+# What a recurring transaction is worth in a month, by how often it repeats:
+# weekly ×52/12, biweekly ×26/12, bimonthly ÷2, yearly ÷12. `settings.html`
+# keeps its own copies; they are compared in `test_screen_settings_api.py`.
+_PER_MONTH = {"weekly": 52 / 12, "biweekly": 26 / 12, "bimonthly": 1 / 2, "yearly": 1 / 12}
+_FREQ_WORDS = {"weekly": "כל שבוע", "biweekly": "כל שבועיים", "bimonthly": "כל חודשיים", "yearly": "כל שנה"}
+
+
+def _settings_payload(view: dict, user) -> dict:
+    """The settings page as data, for the page that fills itself.
+
+    Every sentence arrives ready, with the template's words and rounding, and
+    every decision the template makes (what the manager may do, what someone
+    alone in the family is offered, which recurring transactions go under which
+    heading, which colours are taken) is made here, in the same order."""
+    family, members = view["family"] or {}, view["members"] or []
+    account, settings = view["account"], family_settings() or {}
+    manager = user["id"] == family.get("manager_id")
+    family_name = family.get("name", "המשפחה שלי")
+
+    # ── Categories ──
+    limits, averages = settings.get("limits") or {}, view["cat_averages"] or {}
+    categories = {"expense": [], "income": [], "savings": []}
+    for cat in view["categories"] or []:
+        if cat.get("type") not in categories:
+            continue
+        avg = averages.get(str(cat["id"]))
+        row = {"id": cat["id"], "name": cat["name"], "icon": cat["icon"], "custom": bool(cat.get("is_custom")),
+               "avg": f"בממוצע ₪{format_money(avg)} בחודש" if avg else None, "budget": None}
+        if cat["type"] == "expense":
+            limit = limits.get(cat["id"])
+            amount = format_money(int(round(limit["amount"]))) if limit else None
+            row["budget"] = {
+                "href": f"{url_for('month_view')}?budgets=1&cat={cat['id']}", "set": bool(limit),
+                "text": f"תקציב ₪{amount}" if limit else "קביעת תקציב",
+                "label": (f"תקציב חודשי ל{cat['name']}: {amount} שקלים, שינוי" if limit
+                          else f"קביעת תקציב חודשי ל{cat['name']}"),
+            }
+        categories[cat["type"]].append(row)
+
+    # ── Recurring transactions and installments ──
+    recurring = view["recurring"] or []
+    show_owner = _ShowOwner(settings, _LazySingleMember())
+    colors = view["member_colors"] or {}
+    groups = (("income", "נכנס כל חודש", "הכנסות"), ("expense", "יוצא כל חודש", "הוצאות"),
+              ("savings", "נחסך כל חודש", "חיסכון"))
+    summary = []
+    for typ, label, _ in groups:
+        items = [t for t in recurring if t["type"] == typ]
+        if items:
+            total = 0
+            for t in items:
+                total = total + t["amount"] * _PER_MONTH.get(t.get("recurring_frequency"), 1)
+            summary.append({"label": label, "type": typ, "value": "₪" + format_money(int(round(total)))})
+
+    months = view["hebrew_months"]
+
+    def rec_row(tx):
+        out = {
+            "data": {"id": tx["id"], "amount": tx["amount"], "type": tx["type"],
+                     "category_id": tx.get("category_id") or "",
+                     "project_category_id": tx.get("project_category_id") or "",
+                     "description": "" if tx.get("description") is None else tx["description"],
+                     "date": tx["date"], "user_id": tx.get("user_id") or "",
+                     "is_recurring": str(tx.get("is_recurring")).lower(),
+                     "recurring_frequency": tx.get("recurring_frequency") or "",
+                     "recurring_end_date": tx.get("recurring_end_date") or "",
+                     "recurring_parent_id": tx.get("recurring_parent_id") or "",
+                     "project_id": tx.get("project_id") or "",
+                     "installments": tx.get("installments") or "",
+                     "installment_no": tx.get("installment_no") or ""},
+            "icon": tx.get("category_icon"), "name": tx.get("description") or tx.get("category_name"),
+            "owner": None, "next": None, "installment": None, "left": None, "change": None,
+            "amount": "₪" + format_money(tx["amount"]),
+        }
+        if show_owner.get(tx["type"]):
+            color = colors.get(tx.get("user_id"))
+            out["owner"] = {"color": color if color is not None else "shared",
+                            "name": tx["user_name"] if tx.get("user_id") else "משותפת"}
+        nxt = (view["next_charges"] or {}).get(tx["id"])
+        if nxt:
+            word = _FREQ_WORDS.get(tx.get("recurring_frequency"))
+            out["next"] = nxt + (f" · {word}" if word else "")
+        if tx.get("installments"):
+            inst = (view["installment_state"] or {}).get(tx["id"])
+            end = tx.get("recurring_end_date")
+            out["installment"] = {
+                "tag": f"שולמו {inst['paid']} מתוך {tx['installments']}" if inst else f"{tx['installments']} תשלומים",
+                "until": f" · עד {months[int(end[5:7])]} {end[:4]}" if end else ""}
+            if inst and inst.get("left"):
+                out["left"] = f"נשארו ₪{format_money(inst['left'])}"
+        change = (view["price_changes"] or {}).get(tx["id"])
+        if change:
+            out["change"] = (f"₪{format_money(change['old'])} ← ₪{format_money(tx['amount'])} "
+                             f"מ{months[int(change['since'][5:7])]}")
+        return out
+
+    # First what repeats with no end, by type; then the installment purchases.
+    # The part headings only when there are both parts to tell apart.
+    fixed = [t for t in recurring if not t.get("installments")]
+    installments = [t for t in recurring if t.get("installments")]
+    sections, seen_fixed = [], False
+    for typ, _, title in groups:
+        items = [t for t in fixed if t["type"] == typ]
+        if items:
+            part = None
+            if not seen_fixed:
+                seen_fixed = True
+                if installments:
+                    part = {"title": "קבועות", "line": False}
+            sections.append({"part": part, "title": title, "rows": [rec_row(t) for t in items]})
+    if installments:
+        sections.append({"part": {"title": "בתשלומים", "line": bool(fixed)}, "title": None,
+                         "rows": [rec_row(t) for t in installments]})
+
+    # ── The invite code ──
+    invite = None
+    if family.get("invite_code"):
+        if view["invite_expired"]:
+            expiry = {"strong": "הקוד פג. הפיקו חדש כדי להזמין."}
+        elif view["invite_expires_in"] is not None:
+            expiry = {"text": f"תקף עוד {count_of(view['invite_expires_in'], 'יום אחד', 'ימים')}."}
+        else:
+            expiry = None
+        invite = {"code": family["invite_code"], "expiry": expiry, "rotate": manager}
+
+    # ── My colour: each colour with my name tag in it, and who holds a taken one ──
+    color = None
+    if colors and user["id"] in colors:
+        mine = colors.get(user["id"])
+        me = next((m for m in members if m["id"] == user["id"]), None)
+        options = []
+        for idx, _hex in sorted(view["color_hex"].items()):
+            taken = idx != mine and idx in list(colors.values())
+            holder = ""
+            if taken:
+                for m in members:
+                    if colors.get(m["id"]) == idx:
+                        holder = m["name"].split(" ")[0]
+            options.append({"idx": idx, "current": idx == mine, "taken": taken,
+                            "name": holder if taken and holder else (me["name"] if me else user["name"]),
+                            "note": "הצבע שלי" if idx == mine else "תפוס" if taken else ""})
+        color = {"member": user["id"], "swatch": view["color_hex"][mine], "options": options}
+
+    owner_attr = settings.get("owner_attribution") or {}
+    return {
+        "hero": {"family": family_name, "initial": user.get("avatar_initial"),
+                 "name": account["full_name"], "email": account["email"]},
+        "family": {
+            "name": family_name,
+            "members": [{"initial": m.get("avatar_initial") or m["name"][0], "name": m.get("full_name"),
+                         "email": m.get("email"), "me": m["id"] == user["id"],
+                         "manager": m["id"] == family.get("manager_id")} for m in members],
+            "invite": invite,
+            # Someone alone in the family doesn't "leave": the row is only joining
+            "alone": len(members) <= 1,
+            "manager": manager,
+            "tx_count": view["family_tx_count"],
+            "removable": ([{"id": m["id"], "name": m.get("full_name")} for m in members if m["id"] != user["id"]]
+                          if manager and len(members) > 1 else None),
+        },
+        "categories": categories,
+        "recurring": {"summary": summary, "sections": sections} if recurring else None,
+        "attribution": {k: bool(owner_attr.get(k)) for k in ("expense", "income", "savings")},
+        # The notifications group: only when the server is configured to send
+        "push": bool(push.public_key()),
+        "account": {
+            "full_name": account["full_name"], "first_name": account["first_name"],
+            "last_name": account["last_name"], "workplace": account["workplace"] or "",
+            "email": account["email"], "pending_email": account["pending_email"] or None,
+            "phone": account["phone"] or "",
+        },
+        "color": color,
+    }
+
+
+@app.route("/settings")
+@login_required
+def settings():
+    user = get_current_user()
+    if _api_screen("settings"):
+        # The page carries nothing of the family: `settings.js` asks for it,
+        # fills the page in, and only then wires its forms
+        return render_template("settings_view.html", active_page="settings", user=user)
+    return render_template("settings.html", active_page="settings", user=user, **_settings_view(user))
+
+
+@app.route("/api/screens/settings")
+@login_required
+def api_screen_settings():
+    """The data of the settings page, for `settings_view.html`."""
+    user = get_current_user()
+    return jsonify(_settings_payload(_settings_view(user), user))
 
 
 @app.route("/api/profile", methods=["PUT"])

@@ -24,7 +24,7 @@ restrained charts and motion.
 ```
 SmartFin/
 ├── backend/
-│   ├── app.py                  # all 92 routes: pages, API, auth, hardening
+│   ├── app.py                  # all 93 routes: pages, API, auth, hardening
 │   ├── clock.py                # Asia/Jerusalem — every "today" in the app comes from here
 │   ├── money.py                # the one rule for showing an amount (agorot only when present)
 │   ├── wording.py              # Hebrew counts, percentages that sum to 100, day labels, month names
@@ -36,8 +36,9 @@ SmartFin/
 │   │                           # project_detail, project_edit, login, onboarding,
 │   │                           # reset_password, landing, privacy, terms, error,
 │   │                           # and the partials _week_card, _notice;
-│   │                           # index_view, months_view, projects_view, project_detail_view and
-│   │                           # project_edit_view are the same screens as fixed pages
+│   │                           # index_view, months_view, projects_view,
+│   │                           # project_detail_view, project_edit_view and
+│   │                           # settings_view are the same screens as fixed pages
 │   │                           # that load their own data (see "Splitting frontend
 │   │                           # and backend")
 │   └── static/
@@ -299,6 +300,11 @@ since it holds unsaved edits). `project_new` (no data of its own and no API: the
 same page, sent empty, fills the starter idea's `?icon=…&name=…` from the address). `home` (`/api/screens/home`, for a user with a
 family; the "this week" card arrives as HTML from `_week_card.html`, as it
 already did when paging to an earlier week, so the card has one template).
+`settings` (`/api/screens/settings`: what
+only some families have, the manager's buttons, the invite code, the colour
+picker, sits in the page with `data-part` and is removed when it doesn't apply;
+`settings.js` is started once the page is filled, and does not refresh in
+place either).
 
 ## Before you change anything
 
