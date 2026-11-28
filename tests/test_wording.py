@@ -112,9 +112,12 @@ def test_back_to_this_month_points_the_right_way(is_future, arrow):
 def test_the_route_knows_a_future_month():
     import inspect
     from backend import app as app_module
-    src = inspect.getsource(app_module.month_view)
-    assert "is_future = (year, month) > (now.year, now.month)" in src
-    assert src.count("is_future=is_future") == 2
+    # What the calendar says (`_month_calendar`) reaches both versions of the
+    # page: the empty family and the full one in `_month_view`, and the page
+    # that loads its own data in the route
+    assert "is_future=(year, month) > (now.year, now.month)" in inspect.getsource(app_module._month_calendar)
+    assert inspect.getsource(app_module._month_view).count("**cal") == 2
+    assert "**_month_calendar(year, month)" in inspect.getsource(app_module.month_view)
 
 
 @pytest.mark.parametrize("totals,expected", [

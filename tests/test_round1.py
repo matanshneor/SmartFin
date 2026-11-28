@@ -202,7 +202,8 @@ def test_the_next_charge_label():
 def test_one_member_gets_no_chart():
     import inspect
     from backend import app as app_module
-    src = inspect.getsource(app_module.month_view)
+    # The data is gathered in `_month_view`, for both versions of the page
+    src = inspect.getsource(app_module._month_view)
     assert "if len(mb) >= 2:" in src
 
 

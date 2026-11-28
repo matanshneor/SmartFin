@@ -91,7 +91,7 @@ def test_the_budget_button_only_appears_in_the_current_month():
 
 def test_the_window_only_sends_what_changed():
     js = _strip_comments(_read("frontend/static/js/month.js"))
-    part = js[js.index("closest('#budgetsOpen')") - 3000:]
+    part = js[js.index("function buildBudgets"):js.index("closest('#budgetsOpen')")]
 
     assert "if (v === inp.dataset.old) return;" in part
     assert "limits[inp.dataset.cat] = null" in part          # empty = removal

@@ -24,7 +24,7 @@ restrained charts and motion.
 ```
 SmartFin/
 ├── backend/
-│   ├── app.py                  # all 93 routes: pages, API, auth, hardening
+│   ├── app.py                  # all 94 routes: pages, API, auth, hardening
 │   ├── clock.py                # Asia/Jerusalem — every "today" in the app comes from here
 │   ├── money.py                # the one rule for showing an amount (agorot only when present)
 │   ├── wording.py              # Hebrew counts, percentages that sum to 100, day labels, month names
@@ -36,7 +36,7 @@ SmartFin/
 │   │                           # project_detail, project_edit, login, onboarding,
 │   │                           # reset_password, landing, privacy, terms, error,
 │   │                           # and the partials _week_card, _notice;
-│   │                           # index_view, months_view, projects_view,
+│   │                           # index_view, month_view, months_view, projects_view,
 │   │                           # project_detail_view, project_edit_view and
 │   │                           # settings_view are the same screens as fixed pages
 │   │                           # that load their own data (see "Splitting frontend
@@ -305,6 +305,10 @@ only some families have, the manager's buttons, the invite code, the colour
 picker, sits in the page with `data-part` and is removed when it doesn't apply;
 `settings.js` is started once the page is filled, and does not refresh in
 place either).
+`month` (the month page, `/api/screens/month?year=&month=`:
+the month's name and the arrows come from the calendar alone, so the page
+renders them itself; paging to another month swaps in that month's page, and
+its data is asked for as the swipe starts, `sfMonthPrefetch`).
 
 ## Before you change anything
 
