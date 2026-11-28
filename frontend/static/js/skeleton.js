@@ -48,6 +48,13 @@
         return el;
     }
 
+    // The cards alone, for a screen that waits for its data inside the page
+    // (`core.js`): its hero is already there
+    window.sfSkeletonBody = function (path) {
+        const shape = SHAPES[path] || (path.indexOf('/projects/') === 0 ? SHAPES['/month'] : null);
+        return shape ? build(shape).querySelector('.skeleton-body') : null;
+    };
+
     function hide() {
         clearTimeout(timer);
         timer = null;

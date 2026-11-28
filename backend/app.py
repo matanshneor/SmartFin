@@ -2670,6 +2670,25 @@ def _api_screen(name: str) -> bool:
     return bool(family_id) and str(family_id) in _env_list("SF_API_SCREENS_PREVIEW")
 
 
+# The five tabs and the screen each one is. A tab whose screen is converted for
+# this family can have its data asked for the moment the tab is tapped, in
+# parallel with its page (`sfViewData` in core.js), instead of after the page
+# arrives: two requests one after the other were the second of blank screen
+# Matan saw between tabs.
+_TAB_SCREENS = (("/", "home", "api_screen_home"), ("/month", "month", "api_screen_month"),
+                ("/months", "months", "api_screen_months"), ("/projects", "projects", "api_screen_projects"),
+                ("/settings", "settings", "api_screen_settings"))
+
+
+@app.context_processor
+def _tab_views():
+    """`tab_views()` in `base.html`: tab path → its screen's API, for the tabs
+    converted for this request. Lazy: computed only where the page asks."""
+    def tab_views() -> dict:
+        return {path: url_for(endpoint) for path, name, endpoint in _TAB_SCREENS if _api_screen(name)}
+    return {"tab_views": tab_views}
+
+
 def _months_view(user) -> dict:
     """Everything the comparison page shows, in one place: the page rendered on
     the server and `/api/screens/months` both read it, so they can't disagree."""
@@ -2790,7 +2809,8 @@ def months():
     user = get_current_user()
     if _api_screen("months"):
         # The page itself carries no numbers: `months.js` asks for them
-        return render_template("months_view.html", active_page="months", user=user)
+        return render_template("months_view.html", active_page="months", user=user,
+                               view_url=url_for("api_screen_months"))
     return render_template("months.html", active_page="months", user=user,
                            _HEBREW_MONTHS=_HEBREW_MONTHS, **_months_view(user))
 
@@ -2921,7 +2941,8 @@ def projects():
     """The projects page: a budget per project (trip, renovation, event and more)."""
     user = get_current_user()
     if _api_screen("projects"):
-        return render_template("projects_view.html", active_page="projects", user=user)
+        return render_template("projects_view.html", active_page="projects", user=user,
+                               view_url=url_for("api_screen_projects"))
     return render_template("projects.html", active_page="projects", user=user, **_projects_view(user))
 
 
@@ -4093,7 +4114,8 @@ def settings():
     if _api_screen("settings"):
         # The page carries nothing of the family: `settings.js` asks for it,
         # fills the page in, and only then wires its forms
-        return render_template("settings_view.html", active_page="settings", user=user)
+        return render_template("settings_view.html", active_page="settings", user=user,
+                               view_url=url_for("api_screen_settings"))
     return render_template("settings.html", active_page="settings", user=user, **_settings_view(user))
 
 

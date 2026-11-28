@@ -67,6 +67,7 @@ function offlinePage() {
  * the cache") stays true: what is served here is a response born a moment
  * before the tap, not a page from days ago. */
 const PREFETCH_TTL = 5000;
+const SAME_GESTURE = 1000;      // a screen's data: one request per touch-and-tap
 const prefetched = new Map();     // URL → { at, response: Promise<Response|null> }
 
 self.addEventListener('message', function (e) {
@@ -74,23 +75,45 @@ self.addEventListener('message', function (e) {
     if (data.type !== 'prefetch' || typeof data.url !== 'string') return;
     let url;
     try { url = new URL(data.url, self.location.origin); } catch (err) { return; }
-    if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+    // Of the API, only a screen's data (the frontend/backend split): asked for
+    // as its tab is touched, like the tab's page (`sfViewData` in core.js)
+    const screen = url.pathname.startsWith('/api/screens/');
+    if (url.origin !== self.location.origin || (url.pathname.startsWith('/api/') && !screen)) return;
     const key = url.pathname + url.search;
     const now = Date.now();
     for (const [k, v] of prefetched) if (now - v.at > PREFETCH_TTL) prefetched.delete(k);
-    if (prefetched.has(key)) return;
+    // A page asked for a moment ago is not asked again. A screen's data is,
+    // from a new touch on (it wants the numbers as they are now), but not
+    // within the same gesture: a touch and its tap can each report one
+    const asked = prefetched.get(key);
+    if (asked && (!screen || now - asked.at < SAME_GESTURE)) return;
     prefetched.set(key, {
         at: now,
         // Only a valid HTML response, with no redirect: Safari refuses to serve a
         // redirected response (e.g. to sign-in, when the session expired) to a
         // navigation. Then the navigation goes to the network.
 
-        response: fetch(url.href, { credentials: 'same-origin' })
+        screen: screen,
+        response: fetch(url.href, screen ? { credentials: 'same-origin', headers: { 'Accept': 'application/json' } }
+                                         : { credentials: 'same-origin' })
             .then(res => (res.ok && !res.redirected &&
-                          (res.headers.get('Content-Type') || '').includes('text/html')) ? res : null)
+                          (res.headers.get('Content-Type') || '').includes(screen ? 'application/json' : 'text/html'))
+                         ? res : null)
             .catch(() => null),
     });
 });
+
+/* A screen's data asked for on touch: the requests of the navigation that
+ * touch starts get a copy each (the page's own request after a swap, or the
+ * browser's `preload` after a full load), so the one request the touch
+ * started is the only one. Never past `PREFETCH_TTL`, replaced by the next
+ * touch, and gone with any write (above). */
+function screenAskedOnTouch(request) {
+    const url = new URL(request.url);
+    const hit = prefetched.get(url.pathname + url.search);
+    if (!hit || !hit.screen || Date.now() - hit.at > PREFETCH_TTL) return null;
+    return hit.response.then(res => res && res.clone());
+}
 
 function takePrefetched(request) {
     // A navigation, or the page asking for another tab's content to swap in
@@ -126,6 +149,10 @@ self.addEventListener('fetch', function (e) {
     // than showing a real, clear network error.
 
     if (url.pathname.startsWith('/api/')) {
+        // Except a screen's data asked for a moment ago, on touch (see
+        // `screenAskedOnTouch`): a response born a moment before, not a cache
+        const early = url.pathname.startsWith('/api/screens/') && screenAskedOnTouch(e.request);
+        if (early) e.respondWith(early.then(res => res || fetch(e.request)));
         return;
     }
 

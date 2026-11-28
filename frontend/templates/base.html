@@ -17,8 +17,15 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='fonts/rubik.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    {# A screen that loads its own data: the browser starts asking for it while
+       it is still reading this page, instead of after its script runs. The
+       script's own request (`sfViewData` in core.js) is answered by this one. #}
+    {% if view_url is defined and view_url %}<link rel="preload" href="{{ view_url }}" as="fetch" crossorigin="anonymous">{% endif %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
+{# `data-tab-views`: the tabs whose data can be asked for as they are tapped
+   (`sfViewData` in core.js); only on a converted screen's family #}
+{% set sf_tab_views = tab_views() if session.get('user_id') else {} %}
+<body class="{% block body_class %}{% endblock %}"{% if sf_tab_views %} data-tab-views='{{ sf_tab_views | tojson }}'{% endif %}>
 
     <header class="page-hero">
         <div class="hero-inner">

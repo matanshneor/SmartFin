@@ -1,0 +1,157 @@
+"""Speed between tabs on the screens that load their own data (Matan, 28.11:
+"moving between screens the background loads and it takes a second until the
+data comes up").
+
+A fixed page needs two answers: its page and its data. One after the other
+they were a second of blank screen on a phone. What makes them one wait, and
+what keeps that from ever showing an old number, is checked here; the timings
+themselves were measured in a browser at 300ms per request (see README).
+"""
+import re
+from pathlib import Path
+
+import pytest
+
+from backend import app as app_module
+from backend import supabase_config as db
+from backend.app import app, limiter
+
+pytestmark = pytest.mark.unit
+
+_ROOT = Path(__file__).resolve().parent.parent
+_CORE = (_ROOT / "frontend/static/js/core.js").read_text(encoding="utf-8")
+_SW = (_ROOT / "frontend/static/sw.js").read_text(encoding="utf-8")
+_BASE = (_ROOT / "frontend/templates/base.html").read_text(encoding="utf-8")
+
+
+def _layer():
+    return _CORE[_CORE.index("window.sfViewData = (function () {"):_CORE.index("function sfFetchPage(url) {")]
+
+
+# ─── Which tabs can be asked for ahead ──────────────────────────────────────
+
+def test_only_the_tabs_converted_for_this_family_are_listed(monkeypatch):
+    monkeypatch.delenv("SF_API_SCREENS", raising=False)
+    monkeypatch.setenv("SF_API_SCREENS_PREVIEW", "fam-1")
+    with app.test_request_context("/"):
+        from flask import session
+        session["family_id"] = "fam-1"
+        views = app_module._tab_views()["tab_views"]()
+        assert views == {"/": "/api/screens/home", "/month": "/api/screens/month",
+                         "/months": "/api/screens/months", "/projects": "/api/screens/projects",
+                         "/settings": "/api/screens/settings"}
+        session["family_id"] = "fam-2"
+        assert app_module._tab_views()["tab_views"]() == {}, "another family: nothing to ask ahead"
+
+
+def test_the_page_carries_the_list_and_preloads_its_own_data(monkeypatch):
+    limiter.reset()
+    app.config["TESTING"] = True
+    monkeypatch.setenv("SF_API_SCREENS", "projects")
+    monkeypatch.setattr(app_module, "family_settings", lambda: dict(db.DEFAULT_FAMILY_SETTINGS))
+    monkeypatch.setattr(app_module.db, "get_family_members", lambda fid: [{"id": "u0", "name": "מתן"}])
+
+    def no_rpc(*a, **k):
+        raise db.DataUnavailable("no rpc in this test")
+    monkeypatch.setattr(app_module.db, "fetch_projects_page", no_rpc)
+    monkeypatch.setattr(app_module.db, "get_projects", lambda fid, uid, archived=False: [])
+    monkeypatch.setattr(app_module.db, "project_last_activity", lambda fid: {})
+    c = app.test_client()
+    with c.session_transaction() as sess:
+        sess["user_id"] = "u0"
+        sess["family_id"] = "fam-1"
+    page = c.get("/projects").get_data(as_text=True)
+    assert """data-tab-views='{"/projects": "/api/screens/projects"}'""" in page
+    assert '<link rel="preload" href="/api/screens/projects" as="fetch" crossorigin="anonymous">' in page
+    monkeypatch.delenv("SF_API_SCREENS")
+    old = c.get("/projects").get_data(as_text=True)
+    assert "data-tab-views" not in old and 'rel="preload" href="/api/' not in old, "nothing for a server-built page"
+
+
+# ─── The data layer: one request, and never an old number shown as fresh ────
+
+def test_every_screen_asks_through_the_layer():
+    for name in ("home", "month-view", "months", "projects-list", "project-detail", "project-edit", "settings"):
+        js = (_ROOT / f"frontend/static/js/{name}.js").read_text(encoding="utf-8")
+        assert "window.sfViewData.get(" in js, name
+        assert "fetch(holder.dataset.viewUrl" not in js, f"{name} asks around the layer"
+
+
+def test_an_answer_that_arrived_is_never_handed_out_again_as_new():
+    layer = _layer()
+    assert "if (flying[k]) return flying[k];" in layer
+    assert "const done = function () { if (flying[k] === answer) delete flying[k]; };" in layer
+
+
+def test_a_last_answer_is_shown_again_only_for_a_minute_and_is_kept_in_memory_only():
+    layer = _layer()
+    assert "const FRESH = 60 * 1000;" in layer
+    assert "Date.now() - kept.at < FRESH" in layer
+    assert "localStorage" not in layer and "sessionStorage" not in layer, "a family's money stays off the phone"
+
+
+def test_a_save_forgets_every_answer_before_redrawing():
+    reload = _CORE[_CORE.index("window.softReload = function"):_CORE.index("window.softNavigate = function")]
+    assert reload.index("window.sfViewData.forget()") < reload.index("window.sfViews[view.id]")
+
+
+@pytest.mark.parametrize("name", ["home", "month-view", "projects-list"])
+def test_a_last_answer_is_corrected_and_a_failed_check_is_said(name):
+    js = (_ROOT / f"frontend/static/js/{name}.js").read_text(encoding="utf-8")
+    load = js[js.index("function load(opening)"):]
+    assert "const before = window.sfViewData.peek(holder.dataset.viewUrl);" in load
+    assert "JSON.stringify(view) === JSON.stringify(before)" in load, "redrawn only when something changed"
+    catch = load[load.index(".catch(function () {"):][:300]
+    assert "if (byId(VIEW) !== holder) return;" in catch and "|| before" not in catch, \
+        "an answer that couldn't be checked must not be left looking fresh"
+
+
+# ─── Asked on touch, by the service worker ──────────────────────────────────
+
+def test_a_tab_touch_asks_for_its_data():
+    touch = _CORE[_CORE.index("// ── A tab's data, asked for as the finger touches the tab ──"):]
+    assert "document.addEventListener('pointerdown'" in touch[:900]
+    assert "window.sfViewData.prefetchTab(url.pathname)" in touch[:900]
+    layer = _layer()
+    assert "sw.postMessage({ type: 'prefetch', url: views[path] });" in layer
+
+
+def test_the_service_worker_asks_for_a_screens_data_and_no_other_api():
+    handler = _SW[_SW.index("self.addEventListener('message'"):]
+    assert "const screen = url.pathname.startsWith('/api/screens/');" in handler
+    assert "(url.pathname.startsWith('/api/') && !screen)) return;" in handler
+
+
+def test_a_screens_data_is_asked_anew_on_every_touch_but_once_per_gesture():
+    assert "const SAME_GESTURE = 1000;" in _SW
+    assert "if (asked && (!screen || now - asked.at < SAME_GESTURE)) return;" in _SW
+
+
+def test_what_the_touch_asked_for_never_outlives_a_write_or_a_few_seconds():
+    serve = _SW[_SW.index("function screenAskedOnTouch(request) {"):]
+    serve = serve[:serve.index("\n}\n")]
+    assert "Date.now() - hit.at > PREFETCH_TTL" in serve and "res.clone()" in serve
+    assert "prefetched.clear();" in _SW[_SW.index("if (e.request.method !== 'GET') {"):][:600]
+
+
+# ─── A tab switch itself ────────────────────────────────────────────────────
+
+def test_a_tab_tapped_during_a_switch_is_kept_not_dropped():
+    switch = _CORE[_CORE.index("window.sfSwitchTab = function (url) {"):]
+    switch = switch[:switch.index("\n    };")]
+    assert "if (switching) { next = url; return Promise.resolve('queued'); }" in switch
+    assert "window.sfSwitchTab(then)" in switch
+
+
+def test_a_pages_scripts_download_together_and_run_in_order():
+    load = _CORE[_CORE.index("function loadScripts(urls) {"):]
+    load = load[:load.index("\n    }\n")]
+    assert "el.async = false;" in load and "Promise.all(" in load
+
+
+def test_a_screen_waiting_shows_a_skeleton_from_the_start():
+    wait = _CORE[_CORE.index("function shapeWhileWaiting() {"):]
+    assert "setTimeout(shapeWhileWaiting, 150);" in wait
+    assert "DOMContentLoaded" not in wait[:wait.index("})();")], "not after the page's scripts: too late"
+    sk = (_ROOT / "frontend/static/js/skeleton.js").read_text(encoding="utf-8")
+    assert "window.sfSkeletonBody = function (path)" in sk

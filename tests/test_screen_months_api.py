@@ -240,7 +240,7 @@ def test_nothing_in_the_fixed_page_belongs_to_a_family():
     """Every `{{ … }}` in it is an address or a drawing: the same for everyone.
     One variable from the route here, and the page can't be served as a file."""
     for expr in re.findall(r"\{\{(.*?)\}\}", _VIEW_NO_COMMENTS, re.S):
-        assert re.match(r"\s*(url_for|empty_illus)\(", expr), f"data inside the fixed page: {expr.strip()}"
+        assert re.match(r"\s*(url_for|empty_illus)\(|\s*view_url\s*$", expr), f"data inside the fixed page: {expr.strip()}"
     for tag in re.findall(r"\{%\s*(\w+)", _VIEW_NO_COMMENTS):
         assert tag in ("extends", "block", "endblock", "include"), f"logic inside the fixed page: {tag}"
 

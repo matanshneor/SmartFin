@@ -108,7 +108,7 @@ function fill(view) {
 }
 
 function ask(holder) {
-    return fetch(holder.dataset.viewUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+    return window.sfViewData.get(holder.dataset.viewUrl)
         .then(function (r) {
             // 401: `auth-guard.js` is already sending the user to sign in
             if (r.status === 401) return null;
@@ -133,9 +133,19 @@ function load(opening) {
     if (!holder || holder.dataset.filled || holder.dataset.loading) return;
     holder.dataset.loading = '1';
     byId('projectsError').hidden = true;
+    // A tab visited a moment ago: its last answer at once (`sfViewData`), and
+    // the new one drawn over it only if something changed
+    const before = window.sfViewData.peek(holder.dataset.viewUrl);
+    if (before) show(holder, before, opening);
     ask(holder)
-        .then(function (view) { if (view && byId(VIEW) === holder) show(holder, view, opening); })
+        .then(function (view) {
+            if (!view || byId(VIEW) !== holder) return;
+            if (before && JSON.stringify(view) === JSON.stringify(before)) return;
+            show(holder, view, opening && !before);
+        })
         .catch(function () {
+            // Even over a last answer already shown: a number that couldn't be
+            // checked is not left looking fresh (see `sfViewData`)
             if (byId(VIEW) !== holder) return;
             byId('projectsErrorText').textContent = window.sfNetError ? window.sfNetError() : 'נסו שוב';
             byId('projectsError').hidden = false;

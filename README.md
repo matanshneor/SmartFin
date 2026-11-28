@@ -290,6 +290,14 @@ Two things every converted page relies on:
   redraw under its holder's id (`window.sfViews`), and `softReload` calls that.
 - **Entrance animations.** The cards of a fixed page enter when its data arrives
   (`sf:view-entered`), not when the document is ready (`motion.js`).
+- **Speed between tabs.** A fixed page needs two answers, its page and its data.
+  Asked one after the other they were a second of blank screen on a phone, so
+  (`sfViewData` in `core.js`): a tab's data is asked for as the finger touches
+  it, by the service worker like the page (`sw.js`), and the page's `<head>`
+  preloads it on a full load; a tab seen in the last minute is drawn from its
+  last answer and corrected if the new one differs (never after a save, and a
+  failed check says so); a first visit shows a skeleton. Measured at 300ms per
+  request: a returning user switches tabs as fast as with the server-built pages.
 
 Converted so far: `months`, `projects` (the list), `project` (one project's page,
 `/api/screens/project/<id>`; a project that isn't there answers 404 and the

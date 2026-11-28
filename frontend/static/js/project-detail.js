@@ -301,7 +301,7 @@ function fill(view) {
 }
 
 function ask(holder) {
-    return fetch(holder.dataset.viewUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+    return window.sfViewData.get(holder.dataset.viewUrl)
         .then(function (r) {
             // 401: `auth-guard.js` is already sending the user to sign in
             if (r.status === 401) return null;
