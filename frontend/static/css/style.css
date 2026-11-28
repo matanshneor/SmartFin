@@ -5120,6 +5120,9 @@ body > .color-sheet { z-index: var(--z-picker); }
 }
 @keyframes sk-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .sk-card { animation: none; } }
+/* The same cards inside a screen still waiting for its data (`core.js`): under
+   its hero, not over the page */
+.skeleton-body.view-skeleton { margin-top: 0; padding: 0; }
 
 /* The budgets sheet on the month page (Matan, 30.9): the same bottom sheet as
    picking a colour */

@@ -673,6 +673,116 @@ function sfApplyHtml(html, regions, tab) {
     return tab ? { missing: missing } : 'ok';
 }
 
+/* ═══ The data of the screens that load their own (the frontend/backend split) ═══
+ *
+ * Moving between tabs was two requests one after the other: the tab's page,
+ * and only once it arrived, its data. Between the two the screen stood empty
+ * for about a second (Matan, 28.11). Three things here make it what it was
+ * before the split, and faster on a tab already visited:
+ *
+ *   · asked as the tab is touched (`prefetchTab`, on `pointerdown`), by the
+ *     service worker like the page itself (`sw.js`), in parallel with it;
+ *   · one request per address (`get`): whoever asks for what is still on its
+ *     way gets the same answer, so the screen's own request rides on the one
+ *     the touch started. An answer that has arrived is never handed out again
+ *     as new: the next request is a new one;
+ *   · the last answer of every screen is kept in this document (`peek`), so a
+ *     tab visited a moment ago is drawn at once and corrected when the new
+ *     answer differs.
+ *
+ * "No page behind sign-in is served from the cache" (`sw.js`): an old number
+ * shown as if it were fresh is worse than a clear error. So: in memory only,
+ * never in storage; an answer is shown again only for a minute (`FRESH`), and
+ * always asked for anew at the same time; if that fails, the screen says so.
+ * `forget` after every save (`softReload`): a number that just changed is
+ * never shown as it was. */
+window.sfViewData = (function () {
+    const FRESH = 60 * 1000;    // how long a last answer may be shown again
+    const last = {};        // address → {text, at}: its last good answer
+    const flying = {};      // address → the request still on its way
+    function key(url) {
+        try { const u = new URL(url, location.href); return u.pathname + u.search; } catch (e) { return url; }
+    }
+    function parse(text) { try { return text ? JSON.parse(text) : null; } catch (e) { return null; } }
+
+    // A response the screens read as they read `fetch`'s: `status`, `ok`, and
+    // `json()`, a copy of its own for each reader
+    function get(url) {
+        const k = key(url);
+        if (flying[k]) return flying[k];
+        const answer = fetch(url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(function (r) {
+                return r.text().then(function (text) {
+                    if (r.ok && parse(text)) last[k] = { text: text, at: Date.now() };
+                    return {
+                        status: r.status, ok: r.ok,
+                        json: function () {
+                            const data = parse(text);
+                            return data === null ? Promise.reject(new Error('not json')) : Promise.resolve(data);
+                        },
+                    };
+                });
+            });
+        flying[k] = answer;
+        const done = function () { if (flying[k] === answer) delete flying[k]; };
+        answer.then(done, done);
+        return answer;
+    }
+    function peek(url) {
+        const kept = last[key(url)];
+        return kept && Date.now() - kept.at < FRESH ? parse(kept.text) : null;
+    }
+    function forget() {
+        Object.keys(last).forEach(function (k) { delete last[k]; });
+        Object.keys(flying).forEach(function (k) { delete flying[k]; });
+    }
+    // The tabs this family's screens are converted for (`data-tab-views`, from
+    // the server): tab path → its API
+    // With the service worker, it is the one that asks (`sw.js`, as for the
+    // tab's page): its answer then serves this document after a swap and the
+    // next one after a full load, with one request. Without it, asked here.
+    function prefetchTab(path) {
+        let views = null;
+        try { views = JSON.parse(document.body.dataset.tabViews || 'null'); } catch (e) { return; }
+        if (!views || !views[path]) return;
+        const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+        if (sw) sw.postMessage({ type: 'prefetch', url: views[path] });
+        else get(views[path]).catch(function () { /* the screen asks again */ });
+    }
+    return { get: get, peek: peek, forget: forget, prefetchTab: prefetchTab };
+})();
+
+/* A screen still waiting for its first answer shows the shape of what is
+ * coming (`skeleton.js`), not an empty page. Only after a moment, so a quick
+ * answer doesn't flash it; gone the moment the screen stops waiting. From as
+ * soon as this file runs (the screen is already in the page above it), not
+ * from the end of loading: on a slow network the page's scripts hold that
+ * back for a second and more. */
+(function () {
+    function shapeWhileWaiting() {
+        const holder = document.querySelector('main.main-content [data-view-url][aria-busy="true"]');
+        if (!holder) return;
+        let tries = 0;
+        (function attempt() {
+            if (holder.getAttribute('aria-busy') !== 'true' || holder.querySelector(':scope > .view-skeleton')) return;
+            // `skeleton.js` comes after this file: on a slow network, a moment later
+            if (!window.sfSkeletonBody) { if (++tries < 40) setTimeout(attempt, 100); return; }
+            const shape = window.sfSkeletonBody(location.pathname);
+            if (!shape) return;
+            shape.classList.add('view-skeleton');
+            holder.prepend(shape);
+            const stop = new MutationObserver(function () {
+                if (holder.getAttribute('aria-busy') === 'true') return;
+                shape.remove();
+                stop.disconnect();
+            });
+            stop.observe(holder, { attributes: true, attributeFilter: ['aria-busy'] });
+        })();
+    }
+    setTimeout(shapeWhileWaiting, 150);
+    window.addEventListener('sf:refreshed', function () { setTimeout(shapeWhileWaiting, 150); });
+})();
+
 function sfFetchPage(url) {
     return fetch(url, {
         headers: { 'X-Requested-With': 'sf-soft-reload' },
@@ -700,6 +810,8 @@ window.softReload = function (selector, pendingToast) {
     // A page that loads its own data (the frontend/backend split) has nothing
     // new in its HTML: its script asks its API again and redraws in place. It
     // registered how under its holder's id (`window.sfViews`).
+    // Something was saved: every answer kept for a screen may be out of date
+    if (window.sfViewData) window.sfViewData.forget();
     const view = !selector && document.querySelector('main.main-content [data-view-url]');
     const again = view && window.sfViews && window.sfViews[view.id];
     if (again) return Promise.resolve().then(again).then(function () {}, fullReload);
@@ -748,19 +860,21 @@ window.sfFetchPage = sfFetchPage;
     let switching = false;
     function off() { try { return sessionStorage.getItem(OFF_KEY) === '1'; } catch (e) { return false; } }
 
+    // All downloaded at once, run in their order: `async = false` on a script
+    // added from code keeps the order of insertion (one after the other, they
+    // were a second of waiting on a slow network: the month page has five)
     function loadScripts(urls) {
         const extras = document.getElementById('sfPageExtras');
-        return urls.reduce(function (chain, src) {
-            return chain.then(function () {
-                return new Promise(function (resolve, reject) {
-                    const el = document.createElement('script');
-                    el.src = src;
-                    el.onload = resolve;
-                    el.onerror = function () { reject(new Error('script ' + src)); };
-                    extras.appendChild(el);
-                });
+        return Promise.all(urls.map(function (src) {
+            return new Promise(function (resolve, reject) {
+                const el = document.createElement('script');
+                el.async = false;
+                el.src = src;
+                el.onload = resolve;
+                el.onerror = function () { reject(new Error('script ' + src)); };
+                extras.appendChild(el);
             });
-        }, Promise.resolve());
+        }));
     }
 
     // An error in the first moments after a swap: this document isn't trusted
@@ -775,8 +889,12 @@ window.sfFetchPage = sfFetchPage;
     }
 
     window.sfSoftTabsOn = function () { return !off(); };
+    // A tab tapped while another is still arriving (its scripts load one by
+    // one, over a second on a slow network) used to be dropped: the tap did
+    // nothing. Now the last one tapped is kept, and goes once this one is in.
+    let next = null;
     window.sfSwitchTab = function (url) {
-        if (switching) return Promise.resolve('busy');
+        if (switching) { next = url; return Promise.resolve('queued'); }
         switching = true;
         function full() { window.location.replace(url); return 'navigated'; }
         return sfFetchPage(url)
@@ -790,7 +908,12 @@ window.sfFetchPage = sfFetchPage;
                 return loadScripts(done.missing).then(function () { return 'swapped'; });
             })
             .catch(full)
-            .finally(function () { switching = false; });
+            .finally(function () {
+                switching = false;
+                const then = next;
+                next = null;
+                if (then && new URL(then, location.href).pathname !== location.pathname) window.sfSwitchTab(then);
+            });
     };
 })();
 
@@ -870,14 +993,28 @@ document.addEventListener('click', function (e) {
         if (tabLink && !url.search && !url.hash && url.pathname !== location.pathname
                 && SOFT_TABS.indexOf(url.pathname) !== -1 && SOFT_TABS.indexOf(location.pathname) !== -1
                 && window.sfSwitchTab && window.sfSoftTabsOn()) {
-            // The tapped tab lights up at once: "got it"
+            // The tapped tab lights up at once: "got it". Its data was asked
+            // for as the finger touched it (`sfViewData`, below)
             tabLink.querySelectorAll('.nav-item').forEach(function (n) { n.classList.toggle('active', n === a); });
+
             window.sfSwitchTab(url.href);
             return;
         }
         location.replace(url.href);
     });
 })();
+
+
+// ── A tab's data, asked for as the finger touches the tab ──
+// `pointerdown` comes ~100ms before the tap; `sw.js` starts the page then too.
+// Only the tabs converted for this family (`sfViewData.prefetchTab`).
+document.addEventListener('pointerdown', function (e) {
+    const a = e.target.closest && e.target.closest('.bottom-nav a.nav-item[href]');
+    if (!a || !window.sfViewData) return;
+    let url;
+    try { url = new URL(a.href, location.href); } catch (err) { return; }
+    if (url.origin === location.origin && url.pathname !== location.pathname) window.sfViewData.prefetchTab(url.pathname);
+}, { passive: true, capture: true });
 
 
 // ── "This week" on the home page: tapping a day shows its transactions

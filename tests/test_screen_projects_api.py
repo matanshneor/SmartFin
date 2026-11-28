@@ -266,7 +266,7 @@ def test_nothing_in_the_fixed_page_belongs_to_a_family():
     ideas for a first project): the same for everyone."""
     text = re.sub(r"\{#.*?#\}", "", _VIEW, flags=re.S)
     for expr in re.findall(r"\{\{(.*?)\}\}", text, re.S):
-        assert re.match(r"\s*(url_for|ui_icon)\(|\s*(icon|name|loop\.index0 % 4)\s*$", expr), \
+        assert re.match(r"\s*(url_for|ui_icon)\(|\s*(icon|name|loop\.index0 % 4|view_url)\s*$", expr), \
             f"data inside the fixed page: {expr.strip()}"
     for tag, rest in re.findall(r"\{%\s*(\w+)(.*?)%\}", text, re.S):
         assert tag in ("extends", "block", "endblock", "endfor") or (tag == "for" and " in [(" in rest), \

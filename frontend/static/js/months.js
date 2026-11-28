@@ -562,7 +562,7 @@ function failed() {
 function load() {
     byId('monthsError').hidden = true;
     holder.setAttribute('aria-busy', 'true');
-    fetch(holder.dataset.viewUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+    window.sfViewData.get(holder.dataset.viewUrl)
         .then(function (r) {
             // 401: `auth-guard.js` is already sending the user to sign in
             if (r.status === 401) return null;

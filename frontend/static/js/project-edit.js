@@ -658,7 +658,7 @@ function load() {
     if (started || holder.dataset.loading) return;
     holder.dataset.loading = '1';
     byId('projectEditError').hidden = true;
-    fetch(holder.dataset.viewUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+    window.sfViewData.get(holder.dataset.viewUrl)
         .then(function (r) {
             // 401: `auth-guard.js` is already sending the user to sign in
             if (r.status === 401) return null;

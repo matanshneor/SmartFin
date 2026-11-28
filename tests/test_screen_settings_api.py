@@ -417,7 +417,7 @@ _JS = (_ROOT / "frontend/static/js/settings.js").read_text(encoding="utf-8")
 def test_nothing_in_the_fixed_page_belongs_to_a_family():
     text = re.sub(r"\{#.*?#\}", "", _VIEW, flags=re.S)
     for expr in re.findall(r"\{\{(.*?)\}\}", text, re.S):
-        assert re.match(r"\s*(url_for|ui_icon|empty_illus)\(", expr), f"data inside the fixed page: {expr.strip()}"
+        assert re.match(r"\s*(url_for|ui_icon|empty_illus)\(|\s*view_url\s*$", expr), f"data inside the fixed page: {expr.strip()}"
     for tag, rest in re.findall(r"\{%\s*(\w+)(.*?)%\}", text, re.S):
         assert tag in ("extends", "block", "endblock"), f"logic inside the fixed page: {tag}{rest}"
 
