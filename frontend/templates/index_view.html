@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{# The home page that loads its own data (the frontend/backend split).
+
+   The same markup as `index.html`, with nothing in it that belongs to a family:
+   no month, no amount, no transaction. `home.js` asks `view_url`
+   (`/api/screens/home`, with `?welcome=1` on the first visit after the
+   onboarding wizard) and fills it in. Until the answer arrives the hero's
+   numbers and the body are hidden, so a number that isn't known yet is never
+   shown as ₪0.
+
+   The cards and rows are `<template>`s: the HTML stays here, and the script
+   only copies it and writes text. The "this week" card arrives as HTML from
+   `_week_card.html`, as it already does when paging to an earlier week.
+
+   A user with no family at all still gets `index.html`: that page has no data
+   to load. #}
+
+{% block title %}SmartFin – בית{% endblock %}
+
+{% block hero %}
+<div class="hero-top hero-top-home">
+    <div>
+        <h1 class="month-title" id="homeMonth"></h1>
+    </div>
+    <div class="hero-actions">
+        <button type="button" class="hero-icon-btn" id="searchOpen" aria-label="חיפוש בכל העסקאות" aria-haspopup="dialog">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        </button>
+    </div>
+</div>
+
+<section class="hero-balance hero-start" id="homeStart" aria-label="ברוכים הבאים" hidden>
+    <p class="hero-label">עדיין אין נתונים החודש</p>
+    <p class="hero-empty-message">בואו נתחיל</p>
+    <p class="hero-sub">איך תרצו להכניס את ההוצאות הראשונות?</p>
+    <div class="hero-start-actions">
+        <button type="button" class="hero-start-btn is-primary" data-add-type="expense">הוספת הוצאה ראשונה</button>
+        <a class="hero-start-btn" href="{{ url_for('import_page') }}">ייבוא החודש מחברת האשראי</a>
+    </div>
+    <p class="hero-start-hint">בייבוא: קובץ האקסל או ה-PDF של דף החיוב, וכל החודש נכנס בכמה דקות</p>
+</section>
+<section class="hero-balance" id="homeBalance" aria-label="מאזן החודש" hidden>
+    <p class="hero-label" id="homeBalanceLabel"></p>
+    <p class="hero-amount" id="homeBalanceAmount"></p>
+    <p class="hero-sub" id="homeBalanceSub"></p>
+    <div class="hero-bar" id="homeBar" hidden>
+        <div class="balance-bar-track balance-bar-split" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+            <div class="balance-bar-fill spent"></div>
+            <div class="balance-bar-fill saved"></div>
+        </div>
+        <div class="balance-bar-legend">
+            <span data-slot="spent"><span class="bar-key spent"></span></span>
+            <span data-slot="saved"><span class="bar-key saved"></span></span>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block soft_reload %} data-soft-reload{% endblock %}
+
+{% block content %}
+
+<div id="homeView" data-view-url="{{ view_url }}" aria-busy="true">
+
+<div class="empty-state" id="homeError" style="margin: 24px 16px;" role="alert" hidden>
+    <p class="empty-text">לא הצלחנו לטעון את הנתונים</p>
+    <p class="empty-sub" id="homeErrorText"></p>
+    <button type="button" class="btn-sm btn-primary empty-cta" id="homeRetry">ניסיון נוסף</button>
+</div>
+
+<div id="homeBody" hidden>
+
+<section class="summary-cards" id="homeCards" aria-label="סיכום חודשי" hidden>
+    <a class="summary-card income" href="{{ url_for('month_view') }}#income-breakdown">
+        <div class="card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+            </svg>
+        </div>
+        <p class="card-label">הכנסות</p>
+        <p class="card-amount" data-slot="income"></p>
+    </a>
+
+    <a class="summary-card expense" href="{{ url_for('month_view') }}#expense-breakdown">
+        <div class="card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>
+            </svg>
+        </div>
+        <p class="card-label">הוצאות</p>
+        <p class="card-amount" data-slot="expense"></p>
+    </a>
+
+    <a class="summary-card savings" href="{{ url_for('month_view') }}#savings-breakdown">
+        <div class="card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>
+            </svg>
+        </div>
+        <p class="card-label">חיסכון</p>
+        <p class="card-amount" data-slot="savings"></p>
+    </a>
+</section>
+
+{# The announcements, the alerts, the pinned project, the week and what is due
+   this week: each built from its template below, only when there is one #}
+<div id="homeAnnouncements"></div>
+
+{# A family member who joined since the last visit: filled by `js/whats-new.js` #}
+<div class="member-joined" id="memberJoined" role="status" hidden>
+    <span class="member-joined-text"></span>
+    <button type="button" class="member-joined-close" aria-label="סגירה">✕</button>
+</div>
+
+<div id="homePinned"></div>
+<div id="homeWeek"></div>
+<div id="homeUpcoming"></div>
+
+<section class="transactions-section" id="homeRecent" hidden>
+    <div class="section-header">
+        <h2>עסקאות אחרונות</h2>
+        <a href="{{ url_for('month_view') }}" class="see-all-link">לכל החודש</a>
+    </div>
+    <ul class="transactions-list" id="homeRecentList" aria-label="רשימת עסקאות אחרונות" hidden></ul>
+    <div class="empty-state" id="homeRecentEmpty" hidden>
+        {{ empty_illus("inbox") }}
+        <p class="empty-text">אין עסקאות עדיין החודש</p>
+        <p class="empty-sub">לחצו על + להוספת העסקה הראשונה</p>
+    </div>
+</section>
+
+</div>
+</div>
+
+<template id="tplRecap">
+<div class="alert-wrap recap-wrap">
+<section class="recap-card">
+    <div class="recap-head">
+        <span class="recap-icon" aria-hidden="true">{{ ui_icon("bar-chart") }}</span>
+        <h2 class="recap-title" data-slot="title"></h2>
+    </div>
+    <div class="recap-figures">
+        <div class="recap-fig income"><span class="recap-fig-label">הכנסות</span><span class="recap-fig-value" data-slot="income"></span></div>
+        <div class="recap-fig expense"><span class="recap-fig-label">הוצאות</span><span class="recap-fig-value" data-slot="expense"></span></div>
+        <div class="recap-fig savings"><span class="recap-fig-label">חיסכון</span><span class="recap-fig-value" data-slot="savings"></span></div>
+    </div>
+    <ul class="recap-lines" data-slot="lines"></ul>
+</section>
+<button type="button" class="alert-dismiss recap-close" aria-label="סגירה">✕</button>
+</div>
+</template>
+
+<template id="tplRecapDiff">
+<li><span class="recap-line-icon" aria-hidden="true" data-slot="icon"></span>
+    <span data-slot="line">הוצאתם <span data-slot="amount"></span></span></li>
+</template>
+<template id="tplTrendDown">{{ ui_icon('trend-down') }}</template>
+<template id="tplTrendUp">{{ ui_icon('trend-up') }}</template>
+
+<template id="tplRecapTop">
+<li><span class="recap-line-icon" aria-hidden="true" data-slot="icon"></span>
+    <span data-slot="line">הכי הרבה הלך על <b data-slot="name"></b></span></li>
+</template>
+
+<template id="tplYearCard">
+<div class="alert-wrap year-card-wrap">
+<button type="button" class="year-card">
+    <span class="year-card-text">
+        <span class="year-card-title" data-slot="title"></span>
+        <span class="year-card-sub">הסיכום השנתי מוכן — לצפייה</span>
+    </span>
+    <span class="year-card-arrow" aria-hidden="true">›</span>
+</button>
+<button type="button" class="alert-dismiss recap-close" aria-label="סגירה">✕</button>
+</div>
+</template>
+
+<template id="tplAlerts"><section class="alerts-section" aria-label="התראות"></section></template>
+<template id="tplAlert">
+    <div class="alert-wrap">
+    <a class="alert-card">
+        <span class="alert-text" data-slot="text"></span>
+    </a>
+    <button type="button" class="alert-dismiss" aria-label="הבנתי — להסתיר עד סוף החודש">✕</button>
+    </div>
+</template>
+
+<template id="tplPinned">
+<div class="pinned-project">
+    <span class="pinned-project-icon" aria-hidden="true" data-slot="icon"></span>
+    <span class="pinned-project-body">
+        <a class="pinned-project-name pinned-project-link" data-slot="name"></a>
+        <span class="pinned-project-sub" data-slot="line"></span>
+        <span class="project-tile-bar" aria-hidden="true" data-slot="bar"><span></span></span>
+    </span>
+    <button type="button" class="project-tile-add" data-slot="add">＋</button>
+</div>
+</template>
+
+<template id="tplUpcoming">
+<section class="chart-card upcoming-card" aria-labelledby="upcomingTitle">
+    <h2 class="chart-title" id="upcomingTitle">צפוי השבוע</h2>
+</section>
+</template>
+<template id="tplUpcomingPart">
+    <div class="upcoming-part">
+        <p class="upcoming-part-head">
+            <span data-slot="title"></span>
+            <b class="upcoming-part-total" data-slot="total"></b>
+        </p>
+        <ul class="upcoming-list" data-slot="items"></ul>
+    </div>
+</template>
+<template id="tplUpcomingItem">
+            <li>
+                <a class="upcoming-row">
+                    <span class="upcoming-day" data-slot="day"></span>
+                    <span class="upcoming-name" data-slot="name"><span aria-hidden="true" data-slot="icon"></span></span>
+                    <span class="upcoming-amount" data-slot="amount"></span>
+                </a>
+            </li>
+</template>
+
+<template id="tplRecentRow">
+        <li class="transaction-item">
+            <div class="tx-head" role="button" tabindex="0" aria-haspopup="dialog">
+                <div class="tx-icon">
+                    <span class="tx-emoji" data-slot="icon"></span>
+                </div>
+                <div class="tx-details">
+                    <p class="tx-name" data-slot="name"></p>
+                    <p class="tx-meta" data-slot="meta"></p>
+                </div>
+                <div class="tx-side">
+                    <div class="tx-amount-row">
+                    <span class="receipt-badge" title="צפייה בקבלה" aria-hidden="true" data-slot="receipt">{{ ui_icon("receipt") }}</span>
+                    <p class="tx-amount" data-slot="amount"></p>
+                    </div>
+                    <span class="owner-pill" data-slot="owner"></span>
+                </div>
+            </div>
+        </li>
+</template>
+
+{% endblock %}
+
+{% block scripts %}
+{% include "_search_screen.html" %}
+{% include "_year_recap.html" %}
+{# "What's new" and a family member who joined (`js/whats-new.js`): filled by
+   `home.js` when the data arrives, and only then read #}
+<span id="sfHomeInfo" hidden data-pending="1"></span>
+<script src="{{ url_for('static', filename='js/whats-new.js') }}"></script>
+
+{# "How to add a family member": built from here on the first visit after the
+   onboarding wizard, when the data says so #}
+<template id="tplWelcomeInvite">
+<div class="color-sheet welcome-invite" id="welcomeInvite" role="dialog" aria-modal="true" aria-labelledby="welcomeInviteTitle">
+    <div class="color-sheet-card">
+        <p class="color-sheet-title" id="welcomeInviteTitle">איך מצרפים בן משפחה?</p>
+        <ol class="welcome-steps">
+            <li>הכפתור למטה יוצר הודעה עם קישור — שולחים אותה לחבר או בן משפחה.</li>
+            <li>מי שמקבל לוחץ על הקישור ונרשם — ומצטרף אליכם למשפחה.</li>
+            <li>מאותו רגע אתם מנהלים את התקציב ביחד, רואים את אותן עסקאות ואותו מאזן חודשי.</li>
+        </ol>
+        <p class="color-sheet-hint">
+            קוד ההזמנה: <span class="welcome-code" id="welcomeCode" dir="ltr"></span> · תקף לשבוע.
+            אפשר למצוא אותו גם בהגדרות, תחת "הזמנת בן משפחה".
+        </p>
+        <button type="button" class="submit-btn" id="welcomeSendBtn">שליחת הזמנה</button>
+        <button type="button" class="btn-sm btn-ghost color-sheet-close" id="welcomeCloseBtn">לא עכשיו</button>
+    </div>
+</div>
+</template>
+<script src="{{ url_for('static', filename='js/welcome-invite.js') }}"></script>
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
+{% endblock %}
