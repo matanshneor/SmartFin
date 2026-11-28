@@ -1120,6 +1120,8 @@ document.addEventListener('click', function (e) {
     });
     applyDismissed();
     window.addEventListener('sf:refreshed', applyDismissed);
+    // The home page that loads its own data builds its alerts when the data arrives
+    window.addEventListener('sf:view-entered', applyDismissed);
 })();
 
 
@@ -1146,6 +1148,8 @@ document.addEventListener('click', function (e) {
     }
     document.addEventListener('DOMContentLoaded', oneAnnouncement);
     window.addEventListener('sf:refreshed', oneAnnouncement);
+    // After the dismissed ones are hidden (registered above, so it runs first)
+    window.addEventListener('sf:view-entered', oneAnnouncement);
     // Closing the one showing lets the next one in, on this visit
     document.addEventListener('click', function (e) {
         if (e.target.closest && e.target.closest('.recap-close, .member-joined-close, .year-card-wrap .alert-dismiss')) {
@@ -1179,6 +1183,8 @@ document.addEventListener('click', function (e) {
     });
     applyQuiet();
     window.addEventListener('sf:refreshed', applyQuiet);
+    // A page that loads its own data builds its banner when the data arrives
+    window.addEventListener('sf:view-entered', applyQuiet);
 })();
 
 

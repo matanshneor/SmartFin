@@ -148,12 +148,13 @@ def test_alerts_are_on_the_home_page_only():
     tpl = _read("frontend/templates/month.html")
     assert "alerts-section" not in tpl and "alert-card" not in tpl
     assert "month_alerts" not in inspect.getsource(app_module.month_view)
+    assert "month_alerts" not in inspect.getsource(app_module._month_view)
     assert "a.alert-card" not in _read("frontend/static/js/month.js")
 
 
 def test_arriving_at_a_category_opens_it():
     js = _read("frontend/static/js/month.js")
-    assert "else if (arrived.indexOf('cat-') === 0) showCategory(arrived);" in js
+    assert "else if (arrived.indexOf('cat-') === 0) target = showCategory(arrived);" in js
     body = js[js.index("function showCategory"):]
     body = body[:body.index("\n}\n")]
     assert "toggleExpand(trigger)" in body and "flashBreakdown('expense-breakdown')" in body

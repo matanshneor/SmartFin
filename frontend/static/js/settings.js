@@ -1,3 +1,11 @@
+/* The settings page.
+ *
+ * Everything here binds to the page's elements as it starts, and the "save"
+ * buttons measure change from the values they find. So it is a function: the
+ * server-built page (`settings.html`) starts it at once; the page that loads
+ * its own data (`settings_view.html`, at the bottom of this file) starts it
+ * once the page is filled. */
+function sfStartSettings() {
 (function () {
 
 // ── Accordion: opening/closing groups ──
@@ -1515,4 +1523,267 @@ attrSwitches.forEach(function (sw) {
         .forEach(function (pair) {
             window.sfSaveWhenChanged(document.getElementById(pair[0]), document.getElementById(pair[1]));
         });
+})();
+}
+if (!document.getElementById('settingsView')) sfStartSettings();
+
+
+/* ═══ The page that loads its own data (`settings_view.html`) ═══
+ *
+ * The page arrives with nothing of the family in it. This asks
+ * `/api/screens/settings`, fills the page in (every sentence arrives ready
+ * from the server), removes the parts this family doesn't have (`data-part`),
+ * and only then starts everything above: it binds to the elements as it
+ * starts, and the "save" buttons measure change from the values they find,
+ * so the fields get theirs as defaults too (`defaultValue`, `defaultChecked`).
+ *
+ * Opened directly, the cards enter as the data arrives (`sf:view-entered`);
+ * entered from another tab, the page announces `sf:refreshed`, as the
+ * server-built page did after the swap. There is no refresh in place: this
+ * page holds forms being edited, and every save here already updates what it
+ * shows, or reloads the page.
+ *
+ * Everything is written with `textContent`: names, emails and descriptions
+ * are the user's own text. A failed load says so and offers another try. */
+(function () {
+const holder = document.getElementById('settingsView');
+if (!holder) return;
+const byId = id => document.getElementById(id);
+const slot = (root, name) => root.querySelector('[data-slot="' + name + '"]');
+const make = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = text;
+    return el;
+};
+const clone = id => byId(id).content.firstElementChild.cloneNode(true);
+function drop(part) { holder.querySelectorAll('[data-part="' + part + '"]').forEach(el => el.remove()); }
+function setValue(id, value) {
+    const el = byId(id);
+    el.value = value;
+    el.defaultValue = value;
+}
+
+function fillFamily(f) {
+    byId('familyNameDisplay').textContent = f.name;
+    setValue('familyNameInput', f.name);
+
+    if (f.members.length) {
+        byId('membersList').replaceChildren.apply(byId('membersList'), f.members.map(function (m) {
+            const li = clone('tplMemberRow');
+            if (m.me) li.classList.add('is-me');
+            slot(li, 'initial').textContent = m.initial;
+            const name = slot(li, 'name');
+            name.textContent = m.name;
+            if (m.me) name.setAttribute('data-my-name', '');
+            if (m.me) name.parentNode.append(' ', clone('tplMeBadge'));
+            if (m.manager) name.parentNode.append(' ', clone('tplManagerBadge'));
+            slot(li, 'email').textContent = m.email;
+            return li;
+        }));
+    } else drop('members');
+
+    if (f.invite) {
+        const hint = byId('inviteHint');
+        const base = 'מוסרים את הקוד, והוא מצטרף למשפחה — בהרשמה או דרך המסך הזה.';
+        const expiry = f.invite.expiry || {};
+        hint.textContent = expiry.text ? base + ' ' + expiry.text : expiry.strong ? base + ' ' : base;
+        if (expiry.strong) hint.append(make('strong', '', expiry.strong));
+        byId('inviteCode').textContent = f.invite.code;
+        if (!f.invite.rotate) drop('rotate');
+    } else drop('invite');
+
+    // Someone alone in the family doesn't "leave": the row is only joining
+    byId('familyMoveLabel').textContent = f.alone ? 'הצטרפות למשפחה אחרת' : 'עזיבת המשפחה';
+    byId('familyMoveHint').textContent = f.alone ? 'קיבלתם קוד הזמנה? מצטרפים איתו כאן'
+        : 'עוברים למשפחה אחרת עם קוד הזמנה, או פותחים משפחה חדשה וריקה';
+    const move = byId('toggleFamilyMoveBtn');
+    move.classList.add(f.alone ? 'btn-ghost' : 'btn-danger-ghost');
+    move.textContent = f.alone ? 'הצטרפות' : 'עזיבה';
+    if (f.alone) drop('leave');
+
+    byId('resetAccountForm').dataset.txCount = f.tx_count;
+    // Deleting the whole family's history is the manager's only
+    if (!f.manager) {
+        drop('manager');
+        byId('resetScopeMine').classList.add('active');
+    }
+    if (f.removable) {
+        byId('removeMemberSelect').replaceChildren.apply(byId('removeMemberSelect'), f.removable.map(function (m) {
+            const o = make('option', '', m.name);
+            o.value = m.id;
+            return o;
+        }));
+    } else drop('remove');
+}
+
+function fillCategories(categories, manager) {
+    ['expense', 'income', 'savings'].forEach(function (type) {
+        const tpl = byId('newCategoryRow-' + type);
+        // A category added later gets the same row: without ✕ for anyone but the manager
+        if (!manager) tpl.content.querySelectorAll('.delete-cat-btn').forEach(b => b.remove());
+        const list = byId(type + 'CatList');
+        list.replaceChildren.apply(list, categories[type].map(function (c) {
+            const li = clone('newCategoryRow-' + type);
+            li.dataset.id = c.id;
+            li.dataset.custom = c.custom ? 'true' : 'false';
+            li.dataset.name = c.name;
+            li.dataset.icon = c.icon;
+            li.querySelectorAll('[data-id]').forEach(el => { el.dataset.id = c.id; });
+            li.querySelector('.cat-row-icon').textContent = c.icon;
+            const name = li.querySelector('.cat-row-name');
+            name.textContent = c.name;
+            if (c.avg) name.after(make('span', 'cat-row-avg', c.avg));
+            if (!c.custom) li.querySelectorAll('.edit-cat-btn, .delete-cat-btn').forEach(b => b.remove());
+            const link = li.querySelector('.cat-budget-link');
+            if (link && c.budget) {
+                link.href = c.budget.href;
+                link.setAttribute('aria-label', c.budget.label);
+                link.firstChild.nodeValue = c.budget.text;
+                if (c.budget.set) link.classList.add('has-budget');
+            }
+            return li;
+        }));
+    });
+}
+
+/* A `.recurring-row` with the same `data-*` as the server-built one: tapping it
+ * opens editing through `transactions.js` with no extra code. */
+function recurringRow(r) {
+    const li = clone('tplRecurringRow');
+    Object.keys(r.data).forEach(function (k) {
+        li.dataset[k.replace(/_([a-z])/g, (m, c) => c.toUpperCase())] = r.data[k];
+    });
+    slot(li, 'icon').textContent = r.icon;
+    const name = slot(li, 'name');
+    // One text node with its space, as the server wrote it: split in two, the
+    // tag moved by a fraction of a pixel
+    name.textContent = r.owner ? r.name + ' ' : r.name;
+    if (r.owner) name.append(make('span', 'owner-pill owner-pill-sm owner-' + r.owner.color, r.owner.name));
+    const lines = [];
+    if (r.next) lines.push(make('p', 'recurring-next', r.next));
+    if (r.installment) {
+        const p = make('p', 'recurring-next');
+        p.append(make('span', 'installment-tag', r.installment.tag), r.installment.until);
+        lines.push(p);
+    }
+    if (r.left) lines.push(make('p', 'recurring-next', r.left));
+    if (r.change) lines.push(make('p', 'recurring-price-change', r.change));
+    name.after.apply(name, lines);
+    const amount = slot(li, 'amount');
+    amount.classList.add(r.data.type);
+    amount.textContent = r.amount;
+    return li;
+}
+
+function fillRecurring(rec) {
+    if (!rec) { drop('recurring'); return; }
+    drop('no-recurring');
+    byId('recurringSummary').replaceChildren.apply(byId('recurringSummary'), rec.summary.map(function (s) {
+        const box = clone('tplRecurringSum');
+        slot(box, 'label').textContent = s.label;
+        const value = slot(box, 'value');
+        value.classList.add(s.type);
+        value.textContent = s.value;
+        return box;
+    }));
+    const list = byId('recurringList');
+    list.replaceChildren();
+    rec.sections.forEach(function (s) {
+        if (s.part) list.appendChild(make('h3', 'recurring-part-title' + (s.part.line ? ' has-line' : ''), s.part.title));
+        if (s.title) list.appendChild(make('p', 'recurring-group-title', s.title));
+        const ul = make('ul', 'recurring-list');
+        s.rows.forEach(r => ul.appendChild(recurringRow(r)));
+        list.appendChild(ul);
+    });
+}
+
+function fillAccount(a, color) {
+    byId('accountNameDisplay').textContent = a.full_name;
+    const workplace = byId('accountWorkplaceDisplay');
+    workplace.textContent = a.workplace;
+    if (!a.workplace) workplace.style.display = 'none';
+    setValue('editFirstName', a.first_name);
+    setValue('editLastName', a.last_name);
+    setValue('editWorkplace', a.workplace);
+    byId('accountEmailValue').textContent = a.email;
+    if (a.pending_email) {
+        byId('emailPendingValue').textContent = a.pending_email;
+        byId('emailPendingNote').hidden = false;
+    }
+    byId('accountPhoneValue').textContent = a.phone || 'לא הוזן';
+    setValue('newPhone', a.phone);
+
+    if (!color) { drop('color'); return; }
+    byId('memberColorSwatch').style.background = color.swatch;
+    byId('memberColorGrid').replaceChildren.apply(byId('memberColorGrid'), color.options.map(function (o) {
+        const btn = clone('tplColorOption');
+        if (o.current) btn.classList.add('is-current');
+        btn.dataset.member = color.member;
+        btn.dataset.color = o.idx;
+        btn.setAttribute('aria-pressed', o.current ? 'true' : 'false');
+        btn.disabled = o.taken;
+        const swatch = slot(btn, 'swatch');
+        swatch.classList.add('owner-' + o.idx);
+        if (o.current) swatch.appendChild(make('b', '', '✓'));
+        const name = slot(btn, 'name');
+        name.classList.add('owner-' + o.idx);
+        name.textContent = o.name;
+        slot(btn, 'note').textContent = o.note;
+        return btn;
+    }));
+}
+
+function fill(view) {
+    byId('settingsFamilyName').textContent = view.hero.family;
+    byId('heroAvatar').textContent = view.hero.initial;
+    byId('heroProfileName').textContent = view.hero.name;
+    byId('heroEmail').textContent = view.hero.email;
+    fillFamily(view.family);
+    fillCategories(view.categories, view.family.manager);
+    fillRecurring(view.recurring);
+    ['expense', 'income', 'savings'].forEach(function (t) {
+        const box = holder.querySelector('[data-pref-type="' + t + '"]');
+        box.checked = box.defaultChecked = view.attribution[t];
+    });
+    if (!view.push) drop('push');
+    fillAccount(view.account, view.color);
+}
+
+// Opening the page, or arriving from another tab without a full load?
+const opening = document.readyState === 'loading';
+let started = false;
+
+function load() {
+    if (started || holder.dataset.loading) return;
+    holder.dataset.loading = '1';
+    byId('settingsError').hidden = true;
+    fetch(holder.dataset.viewUrl, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+        .then(function (r) {
+            // 401: `auth-guard.js` is already sending the user to sign in
+            if (r.status === 401) return null;
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(function (view) {
+            if (!view || byId('settingsView') !== holder) return;
+            fill(view);
+            byId('settingsBody').hidden = false;
+            holder.removeAttribute('aria-busy');
+            started = true;
+            sfStartSettings();
+            window.dispatchEvent(opening ? new CustomEvent('sf:view-entered', { detail: { root: holder } })
+                                         : new CustomEvent('sf:refreshed'));
+        })
+        .catch(function () {
+            if (started) throw arguments[0];
+            byId('settingsErrorText').textContent = window.sfNetError ? window.sfNetError() : 'נסו שוב';
+            byId('settingsError').hidden = false;
+            holder.removeAttribute('aria-busy');
+        })
+        .finally(function () { delete holder.dataset.loading; });
+}
+
+byId('settingsRetry').addEventListener('click', load);
+load();
 })();

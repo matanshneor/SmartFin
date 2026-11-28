@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+
+{# The month page that loads its own data (the frontend/backend split).
+
+   What the calendar alone says is rendered here: the month's name, the arrows
+   to the months around it, "back to the current month", and the date + starts
+   from. Paging between months reads the arrows' addresses as soon as a page
+   arrives, and none of it belongs to a family. Everything else (the balance,
+   the tiles, the breakdowns, every transaction) is filled in by
+   `month-view.js` from `view_url` (`/api/screens/month`), built from the
+   `<template>`s below. Until the answer arrives the hero's numbers and the body
+   are hidden, so a number that isn't known yet is never shown as ₪0.
+
+   Still safe to swap: after a save the script asks again and redraws in place;
+   paging to another month swaps this page for the same page of that month,
+   which then asks for its own data. #}
+
+{% block soft_reload %} data-soft-reload{% endblock %}
+{% block main_attrs %}{% if not is_current %} data-default-month="{{ '%04d-%02d' % (year, month) }}"{% endif %}{% endblock %}
+{% block title %}SmartFin – {{ month_label }}{% endblock %}
+
+{% block hero %}
+{% set prev_month = month - 1 if month > 1 else 12 %}
+{% set prev_year  = year if month > 1 else year - 1 %}
+{% set next_month = month + 1 if month < 12 else 1 %}
+{% set next_year  = year if month < 12 else year + 1 %}
+
+<div class="hero-top">
+    <div>
+        <h1 class="hero-title">{{ month_label }}</h1>
+        <p class="hero-subtitle">
+            {% if is_current %}החודש הנוכחי{% else %}<a href="{{ url_for('month_view') }}" class="back-to-current"{% if is_future %} data-older="true"{% endif %}>{% if is_future %}→ חזרה לחודש הנוכחי{% else %}חזרה לחודש הנוכחי ←{% endif %}</a>{% endif %}
+        </p>
+    </div>
+    <div class="stats-month-nav">
+        <button type="button" class="stats-nav-btn" id="searchOpen" aria-label="חיפוש בכל העסקאות" aria-haspopup="dialog">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+        </button>
+        <a href="{{ url_for('month_view', year=prev_year, month=prev_month) }}" class="stats-nav-btn" aria-label="חודש קודם">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </a>
+        <a href="{{ url_for('month_view', year=next_year, month=next_month) }}" class="stats-nav-btn" aria-label="חודש הבא">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </a>
+    </div>
+</div>
+
+{# The balance and the three tiles: filled by the script #}
+<div class="month-net" id="monthNet" hidden>
+    <p class="kpi-label">מאזן החודש</p>
+    <p class="month-net-value" id="monthNetValue"></p>
+</div>
+<div class="kpi-chips kpi-chips-three" id="monthChips" hidden></div>
+{% endblock %}
+
+{% block content %}
+
+<div id="monthView" data-view-url="{{ view_url }}" aria-busy="true">
+
+<div class="empty-state" id="monthError" style="margin: 24px 16px;" role="alert" hidden>
+    <p class="empty-text">לא הצלחנו לטעון את הנתונים</p>
+    <p class="empty-sub" id="monthErrorText"></p>
+    <button type="button" class="btn-sm btn-primary empty-cta" id="monthRetry">ניסיון נוסף</button>
+</div>
+
+{# A month with no transaction at all: what it says depends only on the
+   calendar, so it is written here and only shown by the script #}
+<section class="chart-card" id="monthEmpty" hidden>
+    <div class="empty-state">
+        {{ empty_illus("calendar") }}
+        <p class="empty-text">{{ 'אין עדיין עסקאות החודש' if is_current else 'לא נרשמו עסקאות ב' ~ month_label }}</p>
+        <p class="empty-sub">
+            {% if is_current %}
+            הוסיפו עסקה ראשונה עם + למטה, וכאן יופיע הפירוט: מאיפה הגיע הכסף,
+            לאן הלך, ומי הוציא מה.
+            {% else %}
+            אפשר לדפדף לחודש אחר עם החצים למעלה, או
+            <a href="{{ url_for('month_view') }}">לחזור לחודש הנוכחי</a>.
+            {% endif %}
+        </p>
+    </div>
+</section>
+
+{# The sections, built anew on every fill #}
+<div id="monthBody" hidden></div>
+
+</div>
+
+{# ─── The pieces the script copies ─── #}
+
+<template id="tplChipLink"><a class="kpi-chip kpi-link"><p class="kpi-label"></p><p class="kpi-value"></p></a></template>
+<template id="tplChipBox"><div class="kpi-chip"><p class="kpi-label"></p><p class="kpi-value"></p></div></template>
+
+<template id="tplChevron"><span class="expand-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span></template>
+{# A project's row leads to its page: the arrow points sideways #}
+<template id="tplChevronSide"><span class="expand-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18" transform="rotate(90 12 12)"/></svg></span></template>
+<template id="tplRepeatIcon">{{ ui_icon("repeat") }}</template>
+<template id="tplReceipt"><span class="receipt-badge" title="צפייה בקבלה" aria-hidden="true">{{ ui_icon("receipt") }}</span></template>
+
+<template id="tplExpenseCard">
+    <section class="chart-card" id="expense-breakdown">
+        <div class="chart-title-row">
+            <h2 class="chart-title">הוצאות לפי קטגוריה</h2>
+            <button type="button" class="title-link" id="budgetsOpen" aria-haspopup="dialog">קביעת תקציבים</button>
+        </div>
+        <div class="donut-row">
+            <div class="doughnut-wrap">
+                <canvas id="expenseChart" role="img" aria-label="גרף הוצאות לפי קטגוריה"></canvas>
+                <div class="doughnut-center">
+                    <p class="doughnut-total expense" data-slot="total"></p>
+                    <p class="doughnut-label">הוצאות</p>
+                </div>
+            </div>
+            <div class="split-corner">
+                <p><span>קבועות</span> <b data-slot="fixed"></b></p>
+                <p><span>משתנות</span> <b data-slot="variable"></b></p>
+            </div>
+        </div>
+        <div class="chart-empty">{{ empty_illus("pie") }}<p>אין הוצאות רשומות החודש</p></div>
+        <ul class="legend-list"></ul>
+    </section>
+</template>
+
+<template id="tplIncomeCard">
+    <section class="chart-card" id="income-breakdown">
+        <h2 class="chart-title">הכנסות</h2>
+        <div class="doughnut-wrap">
+            <canvas id="incomeChart" role="img" aria-label="הכנסות לפי מקור"></canvas>
+            <div class="doughnut-center">
+                <p class="doughnut-total income" data-slot="total"></p>
+                <p class="doughnut-label">נכנס החודש</p>
+            </div>
+        </div>
+        <div class="chart-empty">{{ empty_illus("wallet") }}<p>אין הכנסות רשומות החודש</p></div>
+        <ul class="legend-list"></ul>
+    </section>
+</template>
+
+<template id="tplSavingsCard">
+    <section class="chart-card" id="savings-breakdown">
+        <h2 class="chart-title">חיסכון</h2>
+        <div class="savings-total">
+            <p class="savings-total-label">סה״כ חיסכון החודש</p>
+            <p class="savings-total-value" data-slot="total"></p>
+            <p class="savings-of-income" data-slot="of-income"></p>
+        </div>
+        <div class="chart-empty">{{ empty_illus("coins") }}<p>אין הפרשות לחיסכון החודש</p></div>
+        <ul class="legend-list"></ul>
+    </section>
+</template>
+
+{# A type with no transaction this month: one row, and "+ add" on that type #}
+<template id="tplEmptyIncome">
+    <div class="empty-row" id="income-breakdown">
+        <span class="empty-row-icon" aria-hidden="true">{{ ui_icon('wallet') }}</span>
+        <span class="empty-row-text">אין הכנסות החודש</span>
+        <button type="button" class="empty-row-add" data-add-type="income" aria-haspopup="dialog">+ הוספה</button>
+    </div>
+</template>
+<template id="tplEmptySavings">
+    <div class="empty-row" id="savings-breakdown">
+        <span class="empty-row-icon" aria-hidden="true">{{ ui_icon('coins') }}</span>
+        <span class="empty-row-text">אין חיסכון החודש</span>
+        <button type="button" class="empty-row-add" data-add-type="savings" aria-haspopup="dialog">+ הוספה</button>
+    </div>
+</template>
+
+{# A legend row: a category, a source, a goal or a project. `head` is a <div>,
+   or an <a> for a project that has a page #}
+<template id="tplLegendItem">
+    <li class="legend-item-wrap">
+        <div class="legend-item">
+            <span class="legend-dot"></span>
+            <span class="legend-icon" data-slot="icon"></span>
+            <span class="legend-name" data-slot="name"></span>
+            <span class="legend-pct" data-slot="pct"></span>
+            <span class="legend-amount" data-slot="amount"></span>
+        </div>
+    </li>
+</template>
+
+<template id="tplCatBudget">
+    <div class="cat-budget">
+        <p class="cat-budget-text"></p>
+        <span class="cat-budget-bar" aria-hidden="true"><span></span></span>
+    </div>
+</template>
+
+<template id="tplZeroToggle">
+    <li class="zero-toggle" role="button" tabindex="0" aria-expanded="false">
+        <span></span>
+        <span class="expand-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+    </li>
+</template>
+<template id="tplZeroRow">
+    <li class="legend-item-wrap zero-cat-row">
+        <div class="legend-item">
+            <span class="legend-dot legend-dot-zero"></span>
+            <span class="legend-icon" data-slot="icon"></span>
+            <span class="legend-name" data-slot="name"></span>
+            <span class="legend-pct">0%</span>
+            <span class="legend-amount">₪0</span>
+        </div>
+    </li>
+</template>
+
+<template id="tplMemberCard">
+    <section class="chart-card">
+        <h2 class="chart-title"></h2>
+        <ul class="member-bars"></ul>
+    </section>
+</template>
+<template id="tplMemberRow">
+    <li class="legend-item-wrap">
+        <div class="member-bar">
+            <span class="member-bar-name" data-slot="name"></span>
+            <span class="member-bar-track" aria-hidden="true"><span></span></span>
+            <span class="member-bar-amount" data-slot="amount"></span>
+            <span class="expand-chevron" aria-hidden="true"></span>
+        </div>
+    </li>
+</template>
+
+<template id="tplAllCard">
+    <section class="chart-card" id="allTx">
+        <div class="chart-title-row">
+            <h2 class="chart-title">כל העסקאות</h2>
+            <span class="export-links">
+            <a class="btn-sm btn-ghost export-link" href="{{ url_for('import_page') }}">ייבוא מהאשראי</a>
+            <a class="btn-sm btn-ghost export-link" data-slot="csv" download>ייצוא לאקסל</a>
+            </span>
+        </div>
+        <div role="group" class="cat-tx-list cat-tx-list-standalone tx-preview"></div>
+    </section>
+</template>
+<template id="tplTxScreen">
+    <button type="button" class="btn-sm btn-ghost show-all-tx" id="txScreenOpen" aria-haspopup="dialog">
+        לכל עסקאות החודש
+    </button>
+
+    <div class="tx-screen" id="txScreen" role="dialog" aria-modal="true" aria-labelledby="txScreenTitle" hidden>
+        <div class="tx-screen-bar">
+            <button type="button" class="stats-nav-btn tx-screen-back" id="txScreenClose" aria-label="חזרה לחודש">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <div class="tx-screen-heading">
+                <h2 class="tx-screen-title" id="txScreenTitle">כל העסקאות</h2>
+                <span class="tx-screen-month">{{ month_label }}</span>
+            </div>
+            <span class="all-tx-count"></span>
+        </div>
+        <div class="tx-screen-body">
+            <div class="tx-search-wrap">
+                <div class="tx-sort-chips" role="group" aria-label="סדר העסקאות">
+                    <span class="tx-sort-label">סדר:</span>
+                    <button type="button" class="date-chip tx-sort-chip active" data-sort="date" aria-pressed="true">תאריך</button>
+                    <button type="button" class="date-chip tx-sort-chip" data-sort="amount" aria-pressed="false">סכום</button>
+                </div>
+                <input type="search" class="form-input tx-search-input" id="txSearch"
+                       placeholder="חיפוש עסקה…" aria-label="חיפוש בעסקאות החודש"
+                       autocomplete="off" enterkeyhint="search">
+                <p class="tx-search-empty" id="txSearchEmpty" style="display:none;">לא נמצאו עסקאות תואמות</p>
+            </div>
+            <div role="group" class="cat-tx-list cat-tx-list-standalone tx-screen-list"></div>
+        </div>
+    </div>
+</template>
+<template id="tplTypeChips"><div class="tx-type-chips" role="group" aria-label="סינון לפי מחלקה"><button type="button" class="date-chip tx-type-chip active" data-type="" aria-pressed="true">הכל</button></div></template>
+<template id="tplChip"><button type="button" class="date-chip" aria-pressed="false"></button></template>
+
+<template id="tplProjectsCard">
+    <section class="chart-card" id="month-projects">
+        <h2 class="chart-title">פרויקטים החודש</h2>
+        <p class="wealth-bucket-hint" style="margin:2px 0 12px;">עסקאות אלה משויכות לפרויקטים ואינן נכללות במאזן החודש</p>
+        <ul class="legend-list"></ul>
+    </section>
+</template>
+
+{# A transaction row. Every optional piece is here, and the script removes what
+   the row doesn't have; the `data-*` arrive from the server as the template
+   wrote them #}
+<template id="tplTxRow">
+    <div class="cat-tx-row" role="button" tabindex="0">
+        <span class="cat-tx-date" data-slot="day"></span>
+        <span class="cat-tx-desc" data-slot="desc"></span>
+        <span class="project-tag" data-slot="project"></span>
+        <span class="projected-tag" data-slot="projected">צפוי</span>
+        <span class="owner-pill owner-pill-sm" data-slot="owner"></span>
+        <span class="receipt-badge" title="צפייה בקבלה" aria-hidden="true" data-slot="receipt">{{ ui_icon("receipt") }}</span>
+        <span class="cat-tx-amount" data-slot="amount"></span>
+    </div>
+</template>
+<template id="tplMoreRow"><div class="cat-tx-row cat-tx-more"><a></a></div></template>
+
+{% endblock %}
+
+{% block scripts %}
+{% include "_search_screen.html" %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chart-setup.js') }}"></script>
+<script src="{{ url_for('static', filename='js/month.js') }}"></script>
+<script src="{{ url_for('static', filename='js/projected.js') }}"></script>
+<script src="{{ url_for('static', filename='js/month-view.js') }}"></script>
+{% endblock %}

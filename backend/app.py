@@ -1702,6 +1702,24 @@ def dashboard():
             month=now.month, is_new_family=True,
         )
 
+    if _api_screen("home"):
+        # The page carries no numbers: `home.js` asks for them. `?welcome=1`
+        # (the first visit after the onboarding wizard) travels with the request.
+        return render_template("index_view.html", active_page="dashboard", user=user,
+                               view_url=url_for("api_screen_home", **({"welcome": "1"} if request.args.get("welcome") == "1" else {})))
+    view = _home_view(user)
+    if "redirect" in view:
+        return redirect(view["redirect"])
+    return render_template("index.html", active_page="dashboard", user=user, **view)
+
+
+def _home_view(user) -> dict:
+    """Everything the home page shows for a user with a family, gathered once:
+    read by the page built on the server and by `/api/screens/home`. A family
+    that hasn't finished onboarding: `{"redirect": ...}`."""
+    now       = clock.now()
+    family_id = user["family_id"]
+
     # May write rows, so before the query batch
     _timed("recurring", lambda: _sync_recurring(family_id))
 
@@ -1720,9 +1738,9 @@ def dashboard():
     if batch is None:
         batch = _home_page_separately(family_id, user, now)
         if batch is None:
-            return redirect(url_for("onboarding"))
+            return {"redirect": url_for("onboarding")}
     elif not batch["categories"]:
-        return redirect(url_for("onboarding"))
+        return {"redirect": url_for("onboarding")}
 
     transactions = db.recent_from_rows(batch["recent"], 10, batch["settings"], user["id"]) \
         if "recent" in batch else batch["transactions"]
@@ -1780,10 +1798,7 @@ def dashboard():
         if family and family.get("invite_code") and not _invite_expired(family):
             welcome_invite = {"code": family["invite_code"], "family_name": family.get("name") or ""}
 
-    return render_template(
-        "index.html",
-        active_page="dashboard",
-        user=user,
+    return dict(
         summary=batch["summary"],
         transactions=transactions,
         week=week,
@@ -1808,6 +1823,178 @@ def dashboard():
     )
 
 
+def _home_payload(view: dict, user) -> dict:
+    """The home page as data, for the page that draws itself.
+
+    Every amount and sentence is sent ready to show, with the template's own
+    rounding (whole shekels for the balance and the totals, agorot for a single
+    transaction), and every decision the template makes (a balance or "what went
+    out", red or not, which line on the pinned project) is made here, in the
+    same order.
+
+    The "this week" card is sent as HTML, from `_week_card.html`: it already is
+    HTML when paging to an earlier week (`/api/week`, swapped in by `core.js`),
+    and one template for the card keeps the two from drifting apart."""
+    summary, months = view["summary"], view["hebrew_months"]
+    colors = view["member_colors"] or {}
+    show_owner = _ShowOwner(family_settings(), _LazySingleMember())
+    today = clock.today()
+
+    def whole(value) -> str:                 # `| round | int | money`
+        return "₪" + format_money(int(round(value or 0)))
+
+    new_family = bool(view["is_new_family"])
+
+    # ── The hero ──
+    balance = None
+    if not new_family:
+        income = summary["income"]
+        no_income_yet = income <= 0
+        shown = (summary["expense"] + summary["savings"]) if no_income_yet else summary["remaining"]
+        deficit = not no_income_yet and round(summary["remaining"]) < 0
+        shown_whole = int(round(abs(shown)))
+        bar = None
+        if income > 0:
+            spent = int(round(summary["expense"] / income * 100))
+            saved = int(round(summary["savings"] / income * 100))
+            bar = {"spent": spent, "saved": saved, "spent_width": min(spent, 100),
+                   "saved_width": min(saved, 100 - min(spent, 100)), "danger": spent > 90,
+                   "aria": f"הוצאתם {spent}% מההכנסות, וחסכתם {saved}% מההכנסות",
+                   "spent_text": f"הוצאתם {spent}% מההכנסות", "saved_text": f"חסכתם {saved}% מההכנסות"}
+        balance = {"label": "יצא החודש" if no_income_yet else "מאזן החודש",
+                   "amount": ("-" if deficit else "") + "₪" + format_money(shown_whole),
+                   "countup": shown_whole, "deficit": deficit,
+                   "sub": "עדיין לא הוזנו הכנסות החודש" if no_income_yet
+                          else f"מתוך ₪{format_money(income)} הכנסות החודש",
+                   "bar": bar}
+
+    # ── The announcements and the alerts ──
+    recap = None
+    if view["recap"]:
+        r = view["recap"]
+        name = months[r["month"]]
+        diff = None
+        if r["diff"] is not None and r["diff"] != 0:
+            good = r["diff"] < 0
+            diff = {"good": good, "amount": f"₪{format_money(abs(r['diff']))} {'פחות' if good else 'יותר'}",
+                    "before": "מ" + months[r["month"] - 1 if r["month"] > 1 else 12]}
+        top = r.get("top")
+        recap = {"key": f"recap|{r['year']}-{r['month']}", "aria": f"סיכום {name}", "title": f"{name} נסגר",
+                 "income": whole(r["income"]), "expense": whole(r["expense"]), "savings": whole(r["savings"]),
+                 "diff": diff,
+                 "top": {"icon": top["icon"], "name": top["name"], "total": f" — ₪{format_money(top['total'])}"}
+                        if top else None}
+    year = view["year_recap_year"]
+    alerts = [{"key": f"{view['month_label']}|{a.get('target') or ''}|{a['text']}", "severity": a["severity"],
+               "href": url_for("month_view") + (f"#{a['target']}" if a.get("target") else ""), "text": a["text"]}
+              for a in view["alerts"] or []]
+
+    # ── The pinned project: the same sentence as its tile in the list ──
+    pinned = None
+    if view["pinned_project"]:
+        pp = view["pinned_project"]
+        kind = project_kind(pp)
+        done = pp["saved"] if kind == "savings" else pp["spent"]
+        target = pp.get("budget_target")
+        over = bool(kind == "expense" and target and done > target)
+        line = bar = None
+        if target:
+            pct = int(round(done / target * 100))
+            if kind == "savings":
+                line = {"kind": "savings", "amount": whole(done), "rest": f" מתוך {whole(target)}"}
+            elif over:
+                line = {"kind": "over", "amount": whole(done - target), "rest": f" של {whole(target)}"}
+            else:
+                line = {"kind": "spent", "amount": whole(done), "rest": f" מתוך {whole(target)}"}
+            bar = {"width": min(pct, 100), "kind": "danger" if over else "saving" if kind == "savings" else ""}
+        elif kind == "savings" and pp["saved"] > 0:
+            line = {"kind": "savings", "amount": whole(pp["saved"]), "rest": " עד עכשיו"}
+        elif kind == "expense" and pp["spent"] > 0:
+            line = {"kind": "spent", "amount": whole(pp["spent"]), "rest": " עד עכשיו"}
+        pinned = {"id": pp["id"], "icon": pp.get("icon") or "🎯", "name": pp["name"],
+                  "href": url_for("project_detail", project_id=pp["id"]), "line": line, "bar": bar,
+                  "add_label": f"הוספת עסקה ל{pp['name']}"}
+
+    week = view.get("week")
+    week_html = None
+    if week and (week.get("total") or week.get("recurring_total") or week.get("last_week") or week.get("has_older")):
+        week_html = render_template("_week_card.html", week=week, member_colors=colors)
+
+    upcoming = None
+    if view["upcoming"]:
+        upcoming = [{"title": part["title"], "kind": part["kind"],
+                     "total": ("+" if part["kind"] == "income" else "") + whole(part["total"]),
+                     "items": [{"href": url_for("settings") + f"?series={i['id']}", "soon": bool(i.get("soon")),
+                                "day": i["day"], "icon": i["icon"], "name": i["name"],
+                                "amount": "₪" + format_money(i["amount"])} for i in part["items"]]}
+                    for part in view["upcoming"]["parts"]]
+
+    # ── The recent transactions ──
+    words = {"expense": "הוצאה", "income": "הכנסה", "savings": "חיסכון"}
+    recent = None
+    if not new_family:
+        recent = []
+        for tx in view["transactions"] or []:
+            when = day_label(tx["date"], today)
+            extra = tx.get("workplace") or tx.get("description")
+            meta = when + (f" · {extra}" if extra else "")
+            if tx.get("installments") and tx.get("installment_no"):
+                meta += f" · תשלום {tx['installment_no']} מתוך {tx['installments']}"
+            owner = None
+            if show_owner.get(tx["type"]):
+                color = colors.get(tx.get("user_id"))
+                owner = {"color": color if color is not None else "shared",
+                         "name": tx["user_name"] if tx.get("user_id") else "משותפת"}
+            recent.append({
+                "data": {"id": tx["id"], "amount": tx["amount"], "type": tx["type"],
+                         "category_id": tx.get("category_id") or "",
+                         "project_category_id": tx.get("project_category_id") or "",
+                         "description": tx.get("description") or "", "date": tx["date"],
+                         "user_id": tx.get("user_id") or "",
+                         "is_recurring": str(tx.get("is_recurring")).lower(),
+                         "recurring_frequency": tx.get("recurring_frequency") or "",
+                         "recurring_end_date": tx.get("recurring_end_date") or "",
+                         "recurring_parent_id": tx.get("recurring_parent_id") or "",
+                         "project_id": tx.get("project_id") or "",
+                         "installments": tx.get("installments") or "",
+                         "installment_no": tx.get("installment_no") or ""},
+                "aria": f"עריכת {tx['category_name']}: {words.get(tx['type'], '')} של "
+                        f"{format_money(tx['amount'])} שקלים, {when}" + (f", {extra}" if extra else ""),
+                "icon": tx["category_icon"], "name": tx["category_name"], "meta": meta,
+                "receipt": url_for("view_receipt", tx_id=tx["id"]) if tx.get("has_receipt") else None,
+                "amount": ("-" if tx["type"] == "expense" else "+" if tx["type"] == "income" else "")
+                          + "₪" + format_money(tx["amount"]),
+                "owner": owner,
+            })
+
+    return {
+        "month_label": view["month_label"], "new_family": new_family, "balance": balance,
+        "cards": None if new_family else {"income": whole(summary["income"]), "expense": whole(summary["expense"]),
+                                          "savings": whole(summary["savings"])},
+        "recap": recap,
+        "year": {"key": f"year-recap|{year}", "year": year, "title": f"{year} שלכם"} if year else None,
+        "alerts": alerts, "pinned": pinned, "week_html": week_html, "upcoming": upcoming, "recent": recent,
+        # For "what's new" and "a family member joined" (`whats-new.js`)
+        "info": {"new_family": new_family, "me": user["id"], "family": user["family_id"],
+                 "members": view["home_members"] or []},
+        "welcome": view["welcome_invite"],
+    }
+
+
+@app.route("/api/screens/home")
+@login_required
+def api_screen_home():
+    """The data of the home page, for `index_view.html`. A user with no family,
+    or a family that hasn't finished onboarding: 409, with where to go."""
+    user = get_current_user()
+    if not user["family_id"]:
+        return jsonify({"error": "לא מצאנו את המשפחה שלכם", "redirect": url_for("dashboard")}), 409
+    view = _home_view(user)
+    if "redirect" in view:
+        return jsonify({"error": "צריך לסיים את ההרשמה", "redirect": view["redirect"]}), 409
+    return jsonify(_home_payload(view, user))
+
+
 @app.route("/api/year-recap")
 @limiter.limit("30 per minute")
 @login_required
@@ -1828,13 +2015,10 @@ def year_recap_api():
         return jsonify({"error": "לא הצלחנו לטעון את הסיכום — נסו שוב"}), 503
 
 
-@app.route("/month")
-@login_required
-def month_view():
-    """The month page: all the data and charts for a given month (default: the
-    current one)."""
-    user      = get_current_user()
-    now       = clock.now()
+def _month_args():
+    """Which month `/month` (and `/api/screens/month`) is asked for: `?year=&month=`,
+    the current one by default."""
+    now = clock.now()
     # type=int checks it is a number, not that it is an existing month:
     # ?month=99999999 crashed the page with a 500 until it was found. Fall back
     # to the current month instead of blowing up.
@@ -1844,25 +2028,41 @@ def month_view():
         month = now.month
     if not 1970 <= (year or 0) <= 2100:
         year = now.year
+    return year, month
+
+
+def _month_calendar(year: int, month: int) -> dict:
+    """What the month page knows from the calendar alone, with no family data:
+    its name, and whether it is the current month or one in the future. The
+    page that loads its own data still renders these on the server: paging
+    between months reads the arrows' addresses as soon as the page arrives."""
+    now = clock.now()
+    return dict(month_label=_month_label(year, month), year=year, month=month,
+                is_current=(year == now.year and month == now.month),
+                # The direction of the "back to the current month" arrow: from a
+                # future month, the current month is backwards
+                is_future=(year, month) > (now.year, now.month))
+
+
+def _month_view(user, year: int, month: int) -> dict:
+    """Everything the month page shows: read by the page built on the server and
+    by `/api/screens/month`, so they can't disagree."""
     family_id = user["family_id"]
 
     # Before the queries: without this a month opened directly (bookmark,
     # menu, link) is shown without the salary and the standing orders
     _timed("recurring", lambda: _sync_recurring(family_id))
 
-    is_current = (year == now.year and month == now.month)
-    # The direction of the "back to the current month" arrow: from a future
-    # month, the current month is backwards
-    is_future = (year, month) > (now.year, now.month)
+    cal = _month_calendar(year, month)
+    is_current, is_future = cal["is_current"], cal["is_future"]
 
     if not family_id:
-        return render_template(
-            "month.html", active_page="month", user=user,
+        return dict(
             summary=db._empty_summary(), expense_breakdown=[], income_breakdown=[], income_sources=[],
             savings_breakdown=[], member_breakdowns=[], month_transactions=[],
-            member_colors={}, month_label=_month_label(year, month), year=year, month=month,
+            member_colors={}, **cal,
             strip_months=[{"year": year, "month": month}], hebrew_months=_HEBREW_MONTHS,
-            is_current=is_current, is_future=is_future, summary_data=db._empty_summary(),
+            summary_data=db._empty_summary(),
             expense_data=[], members_data=[], income_data=[], savings_data=[], savings_home=[],
             # The template accesses project_month unconditionally. This route
             # was forgotten when projects were added, and a user with no family
@@ -2022,10 +2222,7 @@ def month_view():
         if len(mb) >= 2:
             member_breakdowns.append({"type": t, "label": _type_labels[t], "rows": mb})
 
-    return render_template(
-        "month.html",
-        active_page="month",
-        user=user,
+    return dict(
         summary=summary,
         expense_breakdown=expense_breakdown,
         income_breakdown=income_breakdown,
@@ -2038,12 +2235,9 @@ def month_view():
         tx_cat_chips=tx_cat_chips,
         project_month=project_month,
         member_colors=_member_colors(family_id),
-        month_label=_month_label(year, month),
-        year=year,
-        month=month,
+        **cal,
         strip_months=strip_months,
         hebrew_months=_HEBREW_MONTHS,
-        is_current=is_current, is_future=is_future,
         summary_data=summary,
         # Only active categories (total>0), so the colour indexes in the donut
         # match the legend (also filtered to active), and without zero-width slices.
@@ -2054,6 +2248,292 @@ def month_view():
                       for c in savings_home],
         members_data=member_breakdowns,
     )
+
+
+
+
+def _month_payload(view: dict) -> dict:
+    """The month page as data, for the page that draws itself.
+
+    Every amount and sentence is sent ready to show, with the template's own
+    rounding (`| round | int | money` for totals, agorot for a transaction), and
+    every choice the template makes is made here, in the same order: which
+    sections, which rows open, a budget's sentence, the marks on a row. A row's
+    `data-*` (what the edit window and the filters read) are sent as the
+    template wrote them, value for value."""
+    summary = view["summary"]
+    is_current = view["is_current"]
+    month_txs = view.get("month_transactions") or []
+    project_month = view.get("project_month") or {}
+    colors = view.get("member_colors") or {}
+    show_owner = _ShowOwner(family_settings(), _LazySingleMember())
+
+    def whole(value) -> str:                 # `| round | int | money`
+        return "₪" + format_money(int(round(value or 0)))
+
+    def j(value) -> str:                     # what `{{ value }}` writes
+        return str(value)
+
+    def owner(tx, typ):
+        if not show_owner.get(typ):
+            return None
+        color = colors.get(tx.get("user_id"))
+        return {"color": j(color) if color is not None else "shared",
+                "name": tx["user_name"] if tx.get("user_id") else "משותפת"}
+
+    def signed(tx) -> str:
+        return ("-" if tx["type"] == "expense" else "+" if tx["type"] == "income" else "") \
+            + "₪" + format_money(tx["amount"])
+
+    def installment(tx):
+        if tx.get("installments") and tx.get("installment_no"):
+            return f"תשלום {tx['installment_no']} מתוך {tx['installments']}"
+        return None
+
+    def edit_attrs(tx):
+        return [["id", j(tx["id"])], ["amount", j(tx["amount"])], ["type", j(tx["type"])],
+                ["category-id", j(tx.get("category_id") or "")],
+                ["project-category-id", j(tx.get("project_category_id") or "")],
+                ["description", j(tx.get("description"))], ["date", j(tx["date"])],
+                ["user-id", j(tx.get("user_id") or "")], ["is-recurring", j(tx.get("is_recurring")).lower()],
+                ["recurring-frequency", j(tx.get("recurring_frequency") or "")],
+                ["recurring-end-date", j(tx.get("recurring_end_date") or "")],
+                ["recurring-parent-id", j(tx.get("recurring_parent_id") or "")],
+                ["project-id", j(tx.get("project_id") or "")],
+                ["installments", j(tx.get("installments") or "")],
+                ["installment-no", j(tx.get("installment_no") or "")]]
+
+    def base(tx, text, amount, attrs, projected=False):
+        return {"projected": projected, "attrs": attrs, "day": f"{tx['date'][8:10]}.{tx['date'][5:7]}",
+                "text": text, "installment": None, "recurring": None, "project_tag": None,
+                "owner": None, "receipt": None, "amount": amount, "kind": tx["type"]}
+
+    def recurring_mark(tx, row):
+        inst = installment(tx)
+        if inst:
+            row["installment"] = inst
+        elif tx.get("is_recurring") or tx.get("recurring_parent_id"):
+            row["recurring"] = _FREQ_LABELS.get(tx.get("recurring_frequency"), "חודשי")
+
+    def receipt(tx):
+        return url_for("view_receipt", tx_id=tx["id"]) if tx.get("has_receipt") else None
+
+    def tx_row(tx):
+        """The template's `tx_row` macro: "all transactions", a member's rows,
+        and every projected occurrence wherever it appears."""
+        search = f"{tx.get('category_name') or ''} {tx.get('project_name') or ''}"
+        text = f"{tx.get('category_icon')} {tx.get('description') or tx.get('category_name')}"
+        if tx.get("projected"):
+            row = base(tx, text, signed(tx), [
+                ["cat-key", j(tx.get("cat_key", ""))], ["search", search],
+                ["template-id", j(tx.get("recurring_parent_id"))], ["date", j(tx["date"])],
+                ["label", j(tx.get("description") or tx.get("category_name"))]], projected=True)
+            row["installment"] = installment(tx)
+            return row
+        row = base(tx, text + (f" · {tx['workplace']}" if tx.get("workplace") else ""), signed(tx),
+                   edit_attrs(tx) + [["cat-key", j(tx.get("cat_key", ""))], ["search", search]])
+        recurring_mark(tx, row)
+        if tx.get("project_id"):
+            row["project_tag"] = f"{tx.get('project_icon') or '🎯'} {tx.get('project_name') or 'פרויקט'}"
+        row["owner"] = owner(tx, tx["type"])
+        row["receipt"] = receipt(tx)
+        return row
+
+    def plain(tx, text, typ, marks=False, with_receipt=False):
+        """A row inside a category of one type: no sign, the type's colour."""
+        if tx.get("projected"):
+            return tx_row(tx)
+        row = base(tx, text + (f" · {tx['workplace']}" if tx.get("workplace") else ""),
+                   "₪" + format_money(tx["amount"]), edit_attrs(tx))
+        row["kind"] = typ
+        if marks:
+            recurring_mark(tx, row)
+        row["owner"] = owner(tx, typ)
+        if with_receipt:
+            row["receipt"] = receipt(tx)
+        return row
+
+    def of_category(typ, name):
+        return [t for t in month_txs if t["type"] == typ and t.get("category_name") == name]
+
+    has_breakdown = bool(month_txs or project_month.get("transactions"))
+    no_income_yet = summary["income"] <= 0
+    deficit = not no_income_yet and round(summary["remaining"]) < 0
+    hero = {
+        "net": ({"kind": "", "text": "—", "countup": None, "prefix": None} if no_income_yet else
+                {"kind": "deficit" if deficit else "surplus",
+                 "text": ("-" if deficit else "") + whole(abs(summary["remaining"])),
+                 "countup": int(round(abs(summary["remaining"]))), "prefix": "-" if deficit else None}),
+        "chips": [{"label": label, "kind": key, "value": whole(summary[key]),
+                   "countup": int(round(summary[key])),
+                   "href": f"#{key}-breakdown" if has_breakdown else None}
+                  for key, label in (("income", "הכנסות"), ("expense", "הוצאות"), ("savings", "חיסכון"))],
+    }
+    if not has_breakdown:
+        return {"hero": hero, "empty": True, "charts": None}
+
+    # ── Expenses by category ──
+    breakdown = view.get("expense_breakdown") or []
+    active = [c for c in breakdown if (c.get("total") or 0) > 0]
+    zero = [c for c in breakdown if not (c.get("total") or 0) > 0]
+    items = []
+    for i, item in enumerate(active):
+        color = (item["color_idx"] if "color_idx" in item else i) % 12
+        common = {"color": color, "icon": item["icon"], "name": item["name"], "pct": j(item["pct"]),
+                  "amount": whole(item["total"])}
+        if item.get("is_project"):
+            items.append({**common, "kind": "project",
+                          "href": url_for("project_detail", project_id=item["project_id"]) if item.get("project_id") else None})
+            continue
+        budget = None
+        if item.get("budget"):
+            if item.get("budget_over"):
+                text = f"{whole(item['budget_excess'])} מעל התקציב של {whole(item['budget'])}"
+            elif is_current:
+                text = f"נשאר {whole(item['budget_left'])} מתוך {whole(item['budget'])}"
+            else:
+                text = f"{whole(item['total'])} מתוך תקציב של {whole(item['budget'])}"
+            budget = {"over": bool(item.get("budget_over")), "text": text,
+                      "width": min(item.get("budget_pct") or 0, 100)}
+        items.append({**common, "kind": "category",
+                      "anchor": f"cat-{item['category_id']}" if item.get("category_id") else None,
+                      "budget": budget,
+                      "rows": [plain(t, t.get("description") or item["name"], "expense", marks=True, with_receipt=True)
+                               for t in of_category("expense", item["name"])],
+                      "more_href": (url_for("months", cat=item["category_id"]) + "#cat-trend")
+                                   if item.get("category_id") else None})
+    fixed = view.get("fixed_split")
+    expense = {
+        "budgets": [c for c in breakdown if c.get("category_id")] if is_current else None,
+        "chart": {"total": whole(summary["expense"]),
+                  "split": {"fixed": whole(fixed["fixed"]), "variable": whole(fixed["variable"])} if fixed else None}
+                 if active else None,
+        "items": items,
+        "zero": {"label": f"עוד {count_of(len(zero), 'קטגוריה אחת', 'קטגוריות')} ללא פעילות",
+                 "items": [{"icon": c["icon"], "name": c["name"]} for c in zero]} if zero else None,
+    }
+
+    def project_items(rows, kind_of):
+        return [{"icon": c["icon"], "name": c["name"], "amount": whole(c["total"]),
+                 "href": url_for("project_detail", project_id=c["project_id"]) if c.get("project_id") else None}
+                for c in rows if (c.get("total") or 0) > 0 and c.get("is_project")]
+
+    # ── Income: a salary per person, everything else together ──
+    sources = view.get("income_sources") or []
+    income_projects = project_items(view.get("income_breakdown") or [], "income")
+    income = None
+    if sources or income_projects:
+        income = {
+            "chart": {"total": whole(sum(src["total"] for src in sources))} if sources else None,
+            "sources": [{"color": src["color"], "icon": src["icon"], "name": src["label"], "pct": j(src["pct"]),
+                         "amount": whole(src["total"]),
+                         "rows": [plain(t, t.get("description") or t.get("category_name"), "income")
+                                  for t in src["transactions"]]} for src in sources],
+            "projects": income_projects,
+        }
+
+    # ── Savings: the total and where it went, no chart ──
+    home = view.get("savings_home") or []
+    savings_projects = project_items(view.get("savings_breakdown") or [], "savings")
+    savings = None
+    if home or savings_projects:
+        total = sum(c["total"] for c in home)
+        savings = {
+            "total": {"value": whole(total),
+                      "of_income": f"{int(round(total / summary['income'] * 100))}% מההכנסות החודש"
+                                   if summary["income"] > 0 else None} if home else None,
+            "items": [{"color": c["color"], "icon": c["icon"], "name": c["name"], "pct": j(c["share"]),
+                       "amount": whole(c["total"]),
+                       "rows": [plain(t, t.get("description") or c["name"], "savings")
+                                for t in of_category("savings", c["name"])]} for c in home],
+            "projects": savings_projects,
+        }
+
+    # ── Split between family members ──
+    members = []
+    for mb in view.get("member_breakdowns") or []:
+        top = max(r["expense"] for r in mb["rows"]) or 1
+        members.append({"title": f"{mb['label']} לפי בן משפחה",
+                        "rows": [{"name": r["name"], "color": r["color"],
+                                  "width": min(round(r["expense"] / top * 100, 1), 100),
+                                  "amount": "₪" + format_money(r["expense"]),
+                                  "rows": [tx_row(t) for t in r["transactions"]]} for r in mb["rows"]]})
+
+    # ── All of the month's transactions: five, and the rest on a screen ──
+    all_tx = None
+    if month_txs:
+        screen = None
+        if len(month_txs) > 5:
+            present = {t["type"] for t in month_txs}
+            types = [[k, label] for k, label in (("expense", "הוצאות"), ("income", "הכנסות"), ("savings", "חיסכון"))
+                     if k in present]
+            chips = view.get("tx_cat_chips") or {}
+            all_labels = {"expense": "כל ההוצאות", "income": "כל ההכנסות", "savings": "כל החיסכון"}
+            screen = {
+                "count": len(month_txs),
+                "types": types if len(types) > 1 else [],
+                "cat_rows": [{"type": k, "label": f"קטגוריות {label}", "hidden": len(types) > 1,
+                              "all": all_labels[k],
+                              "chips": [{"key": c["key"], "text": f"{c['icon']} {c['name']}",
+                                         "amount": "₪" + format_money(c["total"])} for c in chips[k]]}
+                             for k, label in (("expense", "הוצאות"), ("income", "הכנסות"), ("savings", "חיסכון"))
+                             if chips.get(k)],
+                "rows": [tx_row(t) for t in month_txs],
+            }
+        all_tx = {"preview": [tx_row(t) for t in month_txs[:5]], "screen": screen,
+                  "csv_href": url_for("month_csv", year=view["year"], month=view["month"])}
+
+    # ── Projects this month, outside the balance ──
+    projects = []
+    words = (("expense", "יצאו"), ("income", "נכנסו"), ("savings", "נחסכו"))
+    for proj in project_month.get("projects") or []:
+        rows = []
+        for t in proj["transactions"]:
+            if t.get("projected"):
+                rows.append(tx_row(t))
+                continue
+            row = base(t, f"{t.get('category_icon')} {t.get('description') or t.get('category_name')}",
+                       signed(t), edit_attrs(t))
+            row["installment"] = installment(t)
+            rows.append(row)
+        projects.append({"icon": proj["icon"], "name": proj["name"],
+                         "amounts": [{"kind": k, "word": w, "value": whole(proj[k])} for k, w in words if proj.get(k)],
+                         "rows": rows, "href": url_for("project_detail", project_id=proj["project_id"])})
+
+    return {
+        "hero": hero, "empty": False,
+        "expense": expense, "income": income, "savings": savings, "members": members,
+        "all": all_tx, "projects": projects,
+        # What the charts draw: the template's `sf-view-data`, as it was
+        "charts": {"summary": view["summary_data"], "expense": view["expense_data"],
+                   "income": view.get("income_data") or [], "savings": view.get("savings_data") or [],
+                   "members": view["members_data"]},
+    }
+
+
+@app.route("/month")
+@login_required
+def month_view():
+    """The month page: all the data and charts for a given month (default: the
+    current one)."""
+    user = get_current_user()
+    year, month = _month_args()
+    if _api_screen("month"):
+        # The page carries only what the calendar says (the month's name, the
+        # arrows): `month-view.js` asks for the rest
+        args = {k: request.args[k] for k in ("year", "month") if k in request.args}
+        return render_template("month_view.html", active_page="month", user=user,
+                               view_url=url_for("api_screen_month", **args), **_month_calendar(year, month))
+    return render_template("month.html", active_page="month", user=user, **_month_view(user, year, month))
+
+
+@app.route("/api/screens/month")
+@login_required
+def api_screen_month():
+    """The data of the month page, for `month_view.html`."""
+    user = get_current_user()
+    year, month = _month_args()
+    return jsonify(_month_payload(_month_view(user, year, month)))
 
 
 @app.route("/account.json")
@@ -2168,10 +2648,11 @@ def month_csv():
 #
 # One screen at a time, and each behind a switch, so a converted screen can be
 # tried by one family and taken back without a code change:
-#   · `SF_API_SCREENS`          the screens open to everyone: `months,projects`, or `*`
+#   · `SF_API_SCREENS`          the screens open to everyone: `months,projects,project`, or `*`
 #   · `SF_API_SCREENS_PREVIEW`  family ids that get every converted screen
 # With neither set nothing changes: every page is rendered as it always was.
-_API_SCREENS = frozenset({"months", "projects"})
+_API_SCREENS = frozenset({"months", "projects", "project", "project_edit", "project_new", "home",
+                          "settings", "month"})
 
 
 def _env_list(name: str) -> set:
@@ -2486,14 +2967,23 @@ def _project_gone():
     return redirect(url_for("projects"))
 
 
-@app.route("/projects/<project_id>")
-@login_required
-def project_detail(project_id):
-    user      = get_current_user()
+def _project_missing():
+    """`_project_gone` for a page that loads its own data: 404, where to go, and
+    the sentence to show there. The page carries the sentence to the list itself
+    (`sfToastAfterReload`) rather than leaving it in the session: the session is
+    a cookie, and a request running alongside this one (the "app opened" ping)
+    could write the cookie back without it, and the notice was lost."""
+    return jsonify({"error": "הפרויקט הזה כבר לא קיים", "redirect": url_for("projects")}), 404
+
+
+def _project_detail_view(user, project_id):
+    """Everything one project's page shows, or None when there is no such
+    project for this user: read by the page built on the server and by
+    `/api/screens/project/<id>`."""
     family_id = user["family_id"]
     project = db.get_project_detail(project_id, family_id, user["id"]) if family_id else None
     if not project:
-        return _project_gone()
+        return None
     # "Project finished?" (Matan, 12.10): an active project with no new
     # transaction for two months
     quiet_since = None
@@ -2506,11 +2996,189 @@ def project_detail(project_id):
         except ValueError:
             logger.warning("project_detail: bad transaction date %r", last)
     pinned_id = ((family_settings().get("pinned_projects") or {}).get(user["id"]))
-    return render_template("project_detail.html", active_page="projects", user=user,
-                           project=project, quiet_since=quiet_since,
-                           is_pinned=(pinned_id == project["id"]),
-                           member_colors=_member_colors(family_id),
-                           member_names=_member_names(family_id))
+    return dict(project=project, quiet_since=quiet_since,
+                is_pinned=(pinned_id == project["id"]),
+                member_colors=_member_colors(family_id),
+                member_names=_member_names(family_id))
+
+
+# What a recurring transaction says next to its description, in the project's
+# lists. The template keeps its own copy (`freq_labels`); the two are compared
+# in `test_screen_project_api.py`.
+_FREQ_LABELS = {
+    "monthly_same": "כל חודש", "monthly_1": "כל 1 לחודש", "monthly_15": "כל 15 לחודש",
+    "weekly": "כל שבוע", "biweekly": "כל שבועיים", "bimonthly": "כל חודשיים", "yearly": "כל שנה",
+}
+
+
+def _project_detail_payload(view: dict) -> dict:
+    """One project's page as data, for the page that draws itself.
+
+    Every amount and every sentence is sent ready to show, with the template's
+    own rounding (`| round | int | money` for the totals, agorot for a single
+    transaction), and every decision the template makes (which tiles, a goal or a
+    ceiling, which mark on a row) is made here, in the same order."""
+    project = view["project"]
+    names, colors = view["member_names"] or {}, view["member_colors"] or {}
+    # "Whose" on a row: the same rule the template reads (`show_owner`)
+    show_owner = _ShowOwner(family_settings(), _LazySingleMember())
+
+    def shekels(value) -> str:               # `| round | int | money`
+        return "₪" + format_money(int(round(value or 0)))
+
+    kind = project_kind(project)
+    target = project.get("budget_target")
+
+    # ── The hero ──
+    net = None
+    if project["track_income"] and project["track_expense"]:
+        value = round((project.get("income") or 0) - (project.get("spent") or 0), 2)
+        net = {"kind": "surplus" if value > 0 else "deficit" if value < 0 else "",
+               "text": ("+" if value > 0 else "-" if value < 0 else "") + "₪" + format_money(abs(value))}
+
+    chips = []
+    for typ, flag, label in (("expense", "track_expense", "סה״כ הוצאות"), ("income", "track_income", "סה״כ הכנסות"),
+                             ("savings", "track_savings", "סה״כ חיסכון")):
+        if project[flag]:
+            total = project["spent" if typ == "expense" else typ]
+            chips.append({"label": label, "value": shekels(total), "kind": typ, "countup": int(round(total))})
+    bar = None
+    if target:
+        if kind == "savings":
+            missing = target - project["savings"]
+            chips.append({"label": "יעד חיסכון", "value": shekels(target), "kind": "", "countup": None})
+            chips.append({"label": "חסר ליעד" if missing > 0 else "מעבר ליעד", "value": shekels(abs(missing)),
+                          "kind": "" if missing > 0 else "surplus", "countup": None})
+        else:
+            remaining = project["remaining"]
+            chips.append({"label": "תקציב", "value": shekels(target), "kind": "", "countup": None})
+            chips.append({"label": "נשאר" if remaining >= 0 else "חריגה", "value": shekels(abs(remaining)),
+                          "kind": "surplus" if remaining >= 0 else "deficit", "countup": None})
+        saving = kind == "savings"
+        pct = int(round((project["savings"] if saving else project["spent"]) / target * 100))
+        bar = {"pct": pct, "width": min(pct, 100),
+               "text": f"{pct}% מהיעד נחסך" if saving else f"{pct}% מהתקציב נוצל",
+               "kind": "saving" if saving else "danger" if project["spent"] > target else ""}
+    # Equal columns by the number of tiles: two, half and half; four, two by two
+    columns = 2 if len(chips) == 4 else min(len(chips), 3)
+
+    # ── The rows ──
+    def entered_by(tx):
+        if project.get("is_personal") and tx.get("created_by") and tx["created_by"] != project.get("owner_id"):
+            return "הוזנה ע״י " + names.get(tx["created_by"], "בן משפחה לשעבר")
+        return None
+
+    def row(tx, text, signed, recurring_marks):
+        """A `.cat-tx-row`: its `data-*` (what the edit window opens with) and
+        what it says."""
+        out = {
+            "data": {"id": tx["id"], "amount": tx["amount"], "type": tx["type"],
+                     "category_id": tx.get("category_id") or "",
+                     "project_category_id": tx.get("project_category_id") or "",
+                     "description": tx.get("description") or "", "date": tx["date"],
+                     "user_id": tx.get("user_id") or "",
+                     "is_recurring": str(tx.get("is_recurring")).lower(),
+                     "recurring_frequency": tx.get("recurring_frequency") or "",
+                     "recurring_end_date": tx.get("recurring_end_date") or "",
+                     "recurring_parent_id": tx.get("recurring_parent_id") or "",
+                     "project_id": tx.get("project_id") or "",
+                     "installments": tx.get("installments") or "",
+                     "installment_no": tx.get("installment_no") or ""},
+            "day": f"{tx['date'][8:10]}.{tx['date'][5:7]}",
+            "text": text, "installment": None, "recurring": None, "entered_by": entered_by(tx),
+            "owner": None,
+            "receipt": url_for("view_receipt", tx_id=tx["id"]) if tx.get("has_receipt") else None,
+            # A sign and not just a colour where income and expenses are mixed
+            "amount": (("+" if tx["type"] == "income" else "-" if tx["type"] == "expense" else "") if signed else "")
+                      + "₪" + format_money(tx["amount"]),
+        }
+        if recurring_marks:
+            if tx.get("installments") and tx.get("installment_no"):
+                out["installment"] = f"תשלום {tx['installment_no']} מתוך {tx['installments']}"
+            elif tx.get("is_recurring") or tx.get("recurring_parent_id"):
+                out["recurring"] = _FREQ_LABELS.get(tx.get("recurring_frequency"), "חודשי")
+        if show_owner.get(tx["type"]):
+            color = colors.get(tx.get("user_id"))
+            out["owner"] = {"color": color if color is not None else "shared",
+                            "name": tx["user_name"] if tx.get("user_id") else "משותפת"}
+        return out
+
+    # ── A split by category, for every tracked type that has transactions ──
+    titles = {"expense": "הוצאות לפי קטגוריה", "income": "הכנסות לפי קטגוריה", "savings": "חיסכון לפי קטגוריה"}
+    labels = {"expense": "הוצאות", "income": "הכנסות", "savings": "חיסכון"}
+    totals = {"expense": project["spent"], "income": project["income"], "savings": project["savings"]}
+    txs = project.get("transactions") or []
+    charts = []
+    for typ in ("expense", "income", "savings"):
+        items = (project.get("breakdown") or {}).get(typ)
+        if not items:
+            continue
+        of_type = [t for t in txs if t["type"] == typ]
+        legend = []
+        for i, item in enumerate(items):
+            in_cat = [t for t in of_type if t.get("category_name") == item["name"]]
+            if item["name"] == "אחר":
+                in_cat += [t for t in of_type if not t.get("category_name")]
+            legend.append({
+                "color": i % 12, "icon": item["icon"], "name": item["name"], "pct": item["pct"],
+                "amount": "₪" + format_money(item["total"]),
+                "rows": [row(t, (t.get("description") or item["name"])
+                               + (f" · {t['workplace']}" if t.get("workplace") else ""), False, True)
+                         for t in in_cat],
+            })
+        charts.append({"type": typ, "title": titles[typ], "total": shekels(totals[typ]),
+                       "label": labels[typ], "items": legend})
+
+    archived = bool(project.get("archived"))
+    return {
+        "id": project["id"], "name": project["name"], "archived": archived,
+        "title": f"SmartFin – {project['name']}",
+        "hero": {
+            "heading": f"{project.get('icon') or ('🔒' if project.get('is_personal') else '🎯')} {project['name']}",
+            "personal": bool(project.get("is_personal")),
+            "subtitle": project.get("description") or "כל העסקאות של הפרויקט, מכל החודשים",
+            "pin": None if archived else {"pinned": bool(view["is_pinned"])},
+            "edit_href": url_for("project_edit", project_id=project["id"]),
+            "net": net, "chips": chips, "columns": max(columns, 1), "bar": bar,
+        },
+        "quiet_since": (f"לא נוספו כאן עסקאות מאז {view['quiet_since']}. לסמן שהפרויקט הסתיים?"
+                        if view["quiet_since"] else None),
+        "charts": charts,
+        # What Chart.js draws: the same numbers the legends show
+        "breakdown": project.get("breakdown") or {},
+        "transactions": [row(t, f"{t.get('category_icon')} {t.get('description') or t.get('category_name')}",
+                             True, False) for t in txs],
+        "count_title": f"כל העסקאות ({len(txs)})",
+        "show_all": f"הצגת כל העסקאות ({len(txs)})",
+        "empty_sub": f'בהוספת עסקה, בחרו "שייך לפרויקט" ← {project["name"]}',
+    }
+
+
+@app.route("/projects/<project_id>")
+@login_required
+def project_detail(project_id):
+    user = get_current_user()
+    if _api_screen("project"):
+        # The page carries no project: `project-detail.js` asks for it, and a
+        # project that isn't there is answered by the API (`_project_gone`)
+        return render_template("project_detail_view.html", active_page="projects", user=user,
+                               view_url=url_for("api_screen_project", project_id=project_id))
+    view = _project_detail_view(user, project_id)
+    if view is None:
+        return _project_gone()
+    return render_template("project_detail.html", active_page="projects", user=user, **view)
+
+
+@app.route("/api/screens/project/<project_id>")
+@login_required
+def api_screen_project(project_id):
+    """The data of one project's page, for `project_detail_view.html`. No such
+    project (deleted, a truncated link, another member's personal one): 404,
+    with where to go and what to say there (`_project_missing`)."""
+    view = _project_detail_view(get_current_user(), project_id)
+    if view is None:
+        return _project_missing()
+    return jsonify(_project_detail_payload(view))
 
 
 @app.route("/projects/new")
@@ -2520,9 +3188,85 @@ def project_new():
     list (Matan, 5.10). `?icon=…&name=…`: from the starter ideas ("✈️ טיול"),
     which prefill the form."""
     user = get_current_user()
+    if _api_screen("project_new"):
+        # Nothing on this screen belongs to a family: the one thing that varies
+        # is the prefill, and it is in the address. The page arrives the same
+        # for everyone, and `projects.js` reads `?icon=…&name=…` itself.
+        return render_template("project_new.html", active_page="projects", user=user,
+                               icon="", name="", prefill_from_url=True)
     return render_template("project_new.html", active_page="projects", user=user,
                            icon=_text(request.args.get("icon"))[:16],
                            name=_text(request.args.get("name"))[:50])
+
+
+def _project_edit_view(user, project_id):
+    """Everything the project's edit screen shows, or None when there is no such
+    project for this user: read by the page built on the server and by
+    `/api/screens/project/<id>/edit`."""
+    family_id = user["family_id"]
+    project = db.get_project_detail(project_id, family_id, user["id"]) if family_id else None
+    if not project:
+        return None
+    return dict(project=project,
+                others_note=_others_contributions(project, user["id"], _member_names(family_id)))
+
+
+def _project_edit_payload(view: dict, user) -> dict:
+    """The edit screen as data, for the page that fills its own form.
+
+    The fields arrive as the form shows them, and every sentence around them
+    (what the amount is called, who sees the project, what deleting it takes
+    with it) is decided here, with the template's words."""
+    project = view["project"]
+    kind = project_kind(project)
+    budget = project.get("budget_target")
+    if budget is not None:
+        budget = float(budget)
+        budget = str(int(budget)) if budget == int(budget) else str(budget)
+
+    personal = bool(project.get("is_personal"))
+    mine = project.get("created_by") == user["id"]
+    if personal:
+        hint = ("הפרויקט הזה גלוי רק למי שיצר אותו. הפיכתו למשותף תפתח אותו לכל בני המשפחה, "
+                "וההוצאות/הכנסות שכבר נרשמו בו יהפכו לשיוך משותף.")
+    elif mine:
+        hint = "כל בני המשפחה רואים ועורכים את הפרויקט הזה. רק מי שיצר אותו יכול להחזיר אותו להיות אישי."
+    else:
+        hint = "כל בני המשפחה רואים ועורכים את הפרויקט הזה."
+
+    labels = {"expense": "הוצאות", "income": "הכנסות", "savings": "חיסכון"}
+    tabs = [{"type": t, "label": labels[t]} for t in ("expense", "income", "savings") if project[f"track_{t}"]]
+
+    n = len(project.get("transactions") or [])
+    amounts = [f"{label} ₪{format_money(project[key])}"
+               for key, label in (("spent", "הוצאות"), ("income", "הכנסות"), ("savings", "חיסכון"))
+               if project.get(key)]
+    if n:
+        warning = (f"הפרויקט יימחק יחד עם {'העסקה' if n == 1 else f'{n} העסקאות'} שבו"
+                   + (f" ({', '.join(amounts)})" if amounts else "")
+                   + ". ההוצאות של הבית לא ישתנו — כסף של פרויקט ממילא לא נספר בהן.")
+    else:
+        warning = "הפרויקט יימחק. אין לו עסקאות, אז שום כסף לא יושפע."
+
+    return {
+        "id": project["id"], "name": project["name"],
+        "title": f"SmartFin – עריכת {project['name']}",
+        "detail_href": url_for("project_detail", project_id=project["id"]),
+        "fields": {"icon": project.get("icon") or "", "name": project["name"],
+                   "description": project.get("description") or "", "budget": budget or "",
+                   "track_expense": bool(project["track_expense"]), "track_income": bool(project["track_income"]),
+                   "track_savings": bool(project["track_savings"])},
+        "kind": kind,
+        # The kind changes only while the project is empty; the server checks it too
+        "kind_locked": n > 0,
+        "ownership": {"personal": personal,
+                      "label": "פרויקט אישי" if personal else "פרויקט משותף", "hint": hint,
+                      "button": "share" if personal else "unshare" if mine else None,
+                      "others_note": view["others_note"] if (not personal and mine) else ""},
+        "tabs": tabs,
+        "delete": {"hint": f"לפרויקט יש {count_of(n, 'עסקה אחת', 'עסקאות')}" if n else "אין לפרויקט עסקאות",
+                   "warning": warning},
+    }
 
 
 @app.route("/projects/<project_id>/edit")
@@ -2531,15 +3275,28 @@ def project_edit(project_id):
     """The screen for editing the project's settings
     (name/description/target/tracking/sharing) + managing categories, separate
     from the project's clean view page."""
-    user      = get_current_user()
-    family_id = user["family_id"]
-    project = db.get_project_detail(project_id, family_id, user["id"]) if family_id else None
-    if not project:
+    user = get_current_user()
+    if _api_screen("project_edit"):
+        # The form arrives empty: `project-edit.js` asks for the project, fills
+        # it in, and only then starts tracking what changed
+        return render_template("project_edit_view.html", active_page="projects", user=user,
+                               view_url=url_for("api_screen_project_edit", project_id=project_id))
+    view = _project_edit_view(user, project_id)
+    if view is None:
         return _project_gone()
-    return render_template("project_edit.html", active_page="projects", user=user,
-                           project=project,
-                           others_note=_others_contributions(project, user["id"],
-                                                             _member_names(family_id)))
+    return render_template("project_edit.html", active_page="projects", user=user, **view)
+
+
+@app.route("/api/screens/project/<project_id>/edit")
+@login_required
+def api_screen_project_edit(project_id):
+    """The data of the project's edit screen, for `project_edit_view.html`. No
+    such project: 404, as for the project's page."""
+    user = get_current_user()
+    view = _project_edit_view(user, project_id)
+    if view is None:
+        return _project_missing()
+    return jsonify(_project_edit_payload(view, user))
 
 
 def _parse_project_body(body: dict):
@@ -3061,10 +3818,9 @@ def _settings_separately(family_id, user):
     return categories, cat_averages, members, family, recurring, price_changes, family_tx_count
 
 
-@app.route("/settings")
-@login_required
-def settings():
-    user       = get_current_user()
+def _settings_view(user) -> dict:
+    """Everything the settings page shows, in one place: read by the page built
+    on the server and by `/api/screens/settings`."""
     family_id  = user["family_id"]
     today = clock.today()
     # One trip to the database (Matan, 13.10): `get_settings_page`. If it is
@@ -3133,15 +3889,12 @@ def settings():
         "phone":      profile.get("phone") or "",
         "workplace":  profile.get("workplace") or "",
     }
-    return render_template(
-        "settings.html",
+    return dict(
         # The invite code's expiry. Without this there is no way to know that
         # the code you are about to send on WhatsApp won't work anymore.
         invite_expired=_invite_expired(family),
         invite_expires_in=_invite_days_left(family),
         family_tx_count=family_tx_count,
-        active_page="settings",
-        user=user,
         categories=categories,
         cat_averages=cat_averages,
         members=members,
@@ -3156,6 +3909,200 @@ def settings():
         member_colors=_member_colors(family_id),
         color_hex=_OWNER_HEX,
     )
+
+
+# What a recurring transaction is worth in a month, by how often it repeats:
+# weekly ×52/12, biweekly ×26/12, bimonthly ÷2, yearly ÷12. `settings.html`
+# keeps its own copies; they are compared in `test_screen_settings_api.py`.
+_PER_MONTH = {"weekly": 52 / 12, "biweekly": 26 / 12, "bimonthly": 1 / 2, "yearly": 1 / 12}
+_FREQ_WORDS = {"weekly": "כל שבוע", "biweekly": "כל שבועיים", "bimonthly": "כל חודשיים", "yearly": "כל שנה"}
+
+
+def _settings_payload(view: dict, user) -> dict:
+    """The settings page as data, for the page that fills itself.
+
+    Every sentence arrives ready, with the template's words and rounding, and
+    every decision the template makes (what the manager may do, what someone
+    alone in the family is offered, which recurring transactions go under which
+    heading, which colours are taken) is made here, in the same order."""
+    family, members = view["family"] or {}, view["members"] or []
+    account, settings = view["account"], family_settings() or {}
+    manager = user["id"] == family.get("manager_id")
+    family_name = family.get("name", "המשפחה שלי")
+
+    # ── Categories ──
+    limits, averages = settings.get("limits") or {}, view["cat_averages"] or {}
+    categories = {"expense": [], "income": [], "savings": []}
+    for cat in view["categories"] or []:
+        if cat.get("type") not in categories:
+            continue
+        avg = averages.get(str(cat["id"]))
+        row = {"id": cat["id"], "name": cat["name"], "icon": cat["icon"], "custom": bool(cat.get("is_custom")),
+               "avg": f"בממוצע ₪{format_money(avg)} בחודש" if avg else None, "budget": None}
+        if cat["type"] == "expense":
+            limit = limits.get(cat["id"])
+            amount = format_money(int(round(limit["amount"]))) if limit else None
+            row["budget"] = {
+                "href": f"{url_for('month_view')}?budgets=1&cat={cat['id']}", "set": bool(limit),
+                "text": f"תקציב ₪{amount}" if limit else "קביעת תקציב",
+                "label": (f"תקציב חודשי ל{cat['name']}: {amount} שקלים, שינוי" if limit
+                          else f"קביעת תקציב חודשי ל{cat['name']}"),
+            }
+        categories[cat["type"]].append(row)
+
+    # ── Recurring transactions and installments ──
+    recurring = view["recurring"] or []
+    show_owner = _ShowOwner(settings, _LazySingleMember())
+    colors = view["member_colors"] or {}
+    groups = (("income", "נכנס כל חודש", "הכנסות"), ("expense", "יוצא כל חודש", "הוצאות"),
+              ("savings", "נחסך כל חודש", "חיסכון"))
+    summary = []
+    for typ, label, _ in groups:
+        items = [t for t in recurring if t["type"] == typ]
+        if items:
+            total = 0
+            for t in items:
+                total = total + t["amount"] * _PER_MONTH.get(t.get("recurring_frequency"), 1)
+            summary.append({"label": label, "type": typ, "value": "₪" + format_money(int(round(total)))})
+
+    months = view["hebrew_months"]
+
+    def rec_row(tx):
+        out = {
+            "data": {"id": tx["id"], "amount": tx["amount"], "type": tx["type"],
+                     "category_id": tx.get("category_id") or "",
+                     "project_category_id": tx.get("project_category_id") or "",
+                     "description": "" if tx.get("description") is None else tx["description"],
+                     "date": tx["date"], "user_id": tx.get("user_id") or "",
+                     "is_recurring": str(tx.get("is_recurring")).lower(),
+                     "recurring_frequency": tx.get("recurring_frequency") or "",
+                     "recurring_end_date": tx.get("recurring_end_date") or "",
+                     "recurring_parent_id": tx.get("recurring_parent_id") or "",
+                     "project_id": tx.get("project_id") or "",
+                     "installments": tx.get("installments") or "",
+                     "installment_no": tx.get("installment_no") or ""},
+            "icon": tx.get("category_icon"), "name": tx.get("description") or tx.get("category_name"),
+            "owner": None, "next": None, "installment": None, "left": None, "change": None,
+            "amount": "₪" + format_money(tx["amount"]),
+        }
+        if show_owner.get(tx["type"]):
+            color = colors.get(tx.get("user_id"))
+            out["owner"] = {"color": color if color is not None else "shared",
+                            "name": tx["user_name"] if tx.get("user_id") else "משותפת"}
+        nxt = (view["next_charges"] or {}).get(tx["id"])
+        if nxt:
+            word = _FREQ_WORDS.get(tx.get("recurring_frequency"))
+            out["next"] = nxt + (f" · {word}" if word else "")
+        if tx.get("installments"):
+            inst = (view["installment_state"] or {}).get(tx["id"])
+            end = tx.get("recurring_end_date")
+            out["installment"] = {
+                "tag": f"שולמו {inst['paid']} מתוך {tx['installments']}" if inst else f"{tx['installments']} תשלומים",
+                "until": f" · עד {months[int(end[5:7])]} {end[:4]}" if end else ""}
+            if inst and inst.get("left"):
+                out["left"] = f"נשארו ₪{format_money(inst['left'])}"
+        change = (view["price_changes"] or {}).get(tx["id"])
+        if change:
+            out["change"] = (f"₪{format_money(change['old'])} ← ₪{format_money(tx['amount'])} "
+                             f"מ{months[int(change['since'][5:7])]}")
+        return out
+
+    # First what repeats with no end, by type; then the installment purchases.
+    # The part headings only when there are both parts to tell apart.
+    fixed = [t for t in recurring if not t.get("installments")]
+    installments = [t for t in recurring if t.get("installments")]
+    sections, seen_fixed = [], False
+    for typ, _, title in groups:
+        items = [t for t in fixed if t["type"] == typ]
+        if items:
+            part = None
+            if not seen_fixed:
+                seen_fixed = True
+                if installments:
+                    part = {"title": "קבועות", "line": False}
+            sections.append({"part": part, "title": title, "rows": [rec_row(t) for t in items]})
+    if installments:
+        sections.append({"part": {"title": "בתשלומים", "line": bool(fixed)}, "title": None,
+                         "rows": [rec_row(t) for t in installments]})
+
+    # ── The invite code ──
+    invite = None
+    if family.get("invite_code"):
+        if view["invite_expired"]:
+            expiry = {"strong": "הקוד פג. הפיקו חדש כדי להזמין."}
+        elif view["invite_expires_in"] is not None:
+            expiry = {"text": f"תקף עוד {count_of(view['invite_expires_in'], 'יום אחד', 'ימים')}."}
+        else:
+            expiry = None
+        invite = {"code": family["invite_code"], "expiry": expiry, "rotate": manager}
+
+    # ── My colour: each colour with my name tag in it, and who holds a taken one ──
+    color = None
+    if colors and user["id"] in colors:
+        mine = colors.get(user["id"])
+        me = next((m for m in members if m["id"] == user["id"]), None)
+        options = []
+        for idx, _hex in sorted(view["color_hex"].items()):
+            taken = idx != mine and idx in list(colors.values())
+            holder = ""
+            if taken:
+                for m in members:
+                    if colors.get(m["id"]) == idx:
+                        holder = m["name"].split(" ")[0]
+            options.append({"idx": idx, "current": idx == mine, "taken": taken,
+                            "name": holder if taken and holder else (me["name"] if me else user["name"]),
+                            "note": "הצבע שלי" if idx == mine else "תפוס" if taken else ""})
+        color = {"member": user["id"], "swatch": view["color_hex"][mine], "options": options}
+
+    owner_attr = settings.get("owner_attribution") or {}
+    return {
+        "hero": {"family": family_name, "initial": user.get("avatar_initial"),
+                 "name": account["full_name"], "email": account["email"]},
+        "family": {
+            "name": family_name,
+            "members": [{"initial": m.get("avatar_initial") or m["name"][0], "name": m.get("full_name"),
+                         "email": m.get("email"), "me": m["id"] == user["id"],
+                         "manager": m["id"] == family.get("manager_id")} for m in members],
+            "invite": invite,
+            # Someone alone in the family doesn't "leave": the row is only joining
+            "alone": len(members) <= 1,
+            "manager": manager,
+            "tx_count": view["family_tx_count"],
+            "removable": ([{"id": m["id"], "name": m.get("full_name")} for m in members if m["id"] != user["id"]]
+                          if manager and len(members) > 1 else None),
+        },
+        "categories": categories,
+        "recurring": {"summary": summary, "sections": sections} if recurring else None,
+        "attribution": {k: bool(owner_attr.get(k)) for k in ("expense", "income", "savings")},
+        # The notifications group: only when the server is configured to send
+        "push": bool(push.public_key()),
+        "account": {
+            "full_name": account["full_name"], "first_name": account["first_name"],
+            "last_name": account["last_name"], "workplace": account["workplace"] or "",
+            "email": account["email"], "pending_email": account["pending_email"] or None,
+            "phone": account["phone"] or "",
+        },
+        "color": color,
+    }
+
+
+@app.route("/settings")
+@login_required
+def settings():
+    user = get_current_user()
+    if _api_screen("settings"):
+        # The page carries nothing of the family: `settings.js` asks for it,
+        # fills the page in, and only then wires its forms
+        return render_template("settings_view.html", active_page="settings", user=user)
+    return render_template("settings.html", active_page="settings", user=user, **_settings_view(user))
+
+
+@app.route("/api/screens/settings")
+@login_required
+def api_screen_settings():
+    """The data of the settings page, for `settings_view.html`."""
+    user = get_current_user()
+    return jsonify(_settings_payload(_settings_view(user), user))
 
 
 @app.route("/api/profile", methods=["PUT"])

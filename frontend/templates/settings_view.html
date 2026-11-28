@@ -1,0 +1,836 @@
+{% extends "base.html" %}
+
+{# The settings page that loads its own data (the frontend/backend split).
+
+   The same markup as `settings.html`, with nothing of the family in it: no
+   name, no member, no category, no amount. `settings.js` asks
+   `/api/screens/settings`, fills the page in, and only then wires its forms,
+   so every "save" button measures change from the family's own values.
+
+   What only some families have (the invite code, the manager's buttons, the
+   recurring list, the colour picker) is in the page with `data-part`, and
+   the script removes what this family doesn't have: the same elements the
+   server-built page would have left out, so the styles see the same page.
+   Rows (categories, members, recurring transactions, colours) are
+   `<template>`s. #}
+
+{% block title %}SmartFin – הגדרות{% endblock %}
+{# No + in settings (Matan, 1.10): there are no transactions here, and the
+   button only hides rows #}
+{% block body_class %}no-fab settings-page{% endblock %}
+
+{% block hero %}
+{# The family name on the left, on the same row as "settings" (Matan, 1.10,
+   option E) #}
+<div class="hero-top settings-hero-top">
+    <h1 class="hero-title">הגדרות</h1>
+    <p class="settings-family-name" id="settingsFamilyName"></p>
+</div>
+
+<div class="hero-profile">
+    <div class="member-avatar-lg" id="heroAvatar"></div>
+    <div>
+        <p class="hero-profile-name" id="heroProfileName"></p>
+        {# The email and not "family account · N members" (Matan, 1.10): the number of
+           members is already in the family box, and the email says which
+           account you are signed in with #}
+        <p class="hero-profile-sub" id="heroEmail" dir="ltr" style="text-align:right;"></p>
+    </div>
+</div>
+{% endblock %}
+
+
+{% block content %}
+
+<div id="settingsView" data-view-url="{{ url_for('api_screen_settings') }}" aria-busy="true">
+
+<div class="empty-state" id="settingsError" style="margin: 24px 16px;" role="alert" hidden>
+    <p class="empty-text">לא הצלחנו לטעון את הנתונים</p>
+    <p class="empty-sub" id="settingsErrorText"></p>
+    <button type="button" class="btn-sm btn-primary empty-cta" id="settingsRetry">ניסיון נוסף</button>
+</div>
+
+<div id="settingsBody" hidden>
+<div class="settings-groups">
+
+    {# No line under the headings (Matan, 11.10): heading and icon only, in every
+       group. The order of the groups: the family, then by how often each is
+       visited: categories and recurring transactions first, one-time settings
+       after them, and "my account" last, right above "sign out". #}
+    <!-- ═══ My family ═══ -->
+    {# What is shared by the whole family (Matan, 11.10). The family member list is
+       read-only: my details are edited in "my account". #}
+    <section class="settings-group" id="family-settings">
+        <button type="button" class="settings-group-header" aria-expanded="false">
+            <span class="group-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+                </svg>
+            </span>
+            <span class="group-text">
+                {# Only the heading (Matan, 1.10): the family name is already at the top of the page #}
+                <span class="group-title">המשפחה שלי</span>
+            </span>
+            <span class="group-chevron">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+        </button>
+
+        <div class="settings-group-body">
+            <!-- the family name -->
+            <div class="group-row">
+                <div class="group-row-info">
+                    <p class="group-row-label">שם המשפחה</p>
+                    <p class="group-row-value" id="familyNameDisplay"></p>
+                </div>
+                <button class="btn-sm btn-ghost" id="editFamilyNameBtn">עדכון</button>
+            </div>
+
+            <div class="family-name-edit" id="familyNameEdit">
+                {# Without a label, a screen reader reads "text field" and nothing more. The
+                   heading next to the field exists visually but isn't linked
+                   to it. #}
+                <label class="sr-only" for="familyNameInput">שם המשפחה</label>
+                <input class="form-input" type="text" id="familyNameInput"
+                       value="" maxlength="50">
+                <div class="edit-actions">
+                    <button class="btn-sm btn-primary" id="saveFamilyNameBtn">שמירה</button>
+                    <button class="btn-sm btn-ghost"   id="cancelFamilyNameBtn">ביטול</button>
+                </div>
+            </div>
+
+            <div class="group-divider" data-part="members"></div>
+            <p class="group-row-label members-title" data-part="members">בני המשפחה</p>
+            <ul class="members-settings-list" id="membersList" data-part="members"></ul>
+
+            <!-- inviting a family member -->
+            <div class="group-divider" data-part="invite"></div>
+            {# Two levels: on one row, with the code and two buttons, the explanation was
+               squeezed to a word per line (seen at 390, 30.9) #}
+            <div class="group-row group-row-stack" data-part="invite">
+                <div class="group-row-info">
+                    <p class="group-row-label">הזמנת בן משפחה</p>
+                    <p class="group-row-hint" id="inviteHint"></p>
+                </div>
+                <div class="invite-actions">
+                <span class="invite-code-inline" id="inviteCode"></span>
+                <button class="btn-sm btn-ghost" id="copyCodeBtn">העתקה</button>
+                <button class="btn-sm btn-ghost" id="rotateCodeBtn" data-part="rotate">קוד חדש</button>
+                </div>
+            </div>
+
+            {# Leaving and joining another family: one row (Matan, 11.10). Joining is a
+               once-in-a-lifetime action, and in practice it is the same move as
+               leaving: you leave this family, and move to another or to a new,
+               empty one. Someone alone in the family doesn't "leave": for them
+               the row is only joining. `#join-family` stays: an invite link
+               (`/join/<code>`) opens the panel and fills in the code. #}
+            <div class="group-divider"></div>
+            <div class="group-row">
+                <div class="group-row-info">
+                    <p class="group-row-label" id="familyMoveLabel"></p>
+                    <p class="group-row-hint" id="familyMoveHint"></p>
+                </div>
+                <button class="btn-sm" id="toggleFamilyMoveBtn"
+                        aria-expanded="false" aria-controls="familyMoveForm"></button>
+            </div>
+            <div class="password-form" id="familyMoveForm">
+                <div class="join-family-row" id="join-family">
+                    <label class="sr-only" for="joinCodeInput">קוד הזמנה</label>
+                    <input class="form-input invite-code-input" type="text" id="joinCodeInput"
+                           maxlength="12" placeholder="קוד הזמנה" autocomplete="off"
+                           autocapitalize="characters" autocorrect="off" spellcheck="false" dir="ltr">
+                    <button class="btn-sm btn-primary" id="joinFamilyBtn">הצטרפות</button>
+                </div>
+                <p class="form-error" id="joinFamilyError" role="alert"></p>
+                <p class="family-move-or" data-part="leave">או</p>
+                <div class="family-move-new" data-part="leave">
+                    <p class="group-row-hint">תיפתח לכם משפחה חדשה וריקה, והחשבון נשאר.</p>
+                    <button class="btn-sm btn-danger-ghost" id="leaveFamilyBtn">פתיחת משפחה חדשה</button>
+                </div>
+            </div>
+
+            {# The family's rare actions: collapsed (Matan, 11.10). The transaction reset
+               moved here from "security and account": it deletes the family's
+               transactions, not the account.
+               Removing a family member: manager only; the rule is enforced in
+               the DB anyway. #}
+            <div class="group-divider"></div>
+            <details class="advanced-options">
+                <summary class="advanced-summary">אפשרויות מתקדמות</summary>
+                <!-- transaction reset: deletes all transactions, the account is kept -->
+                <div class="group-row">
+                    <div class="group-row-info">
+                        <p class="group-row-label">איפוס עסקאות</p>
+                        <p class="group-row-hint">מחיקת כל העסקאות — החשבונות, הקטגוריות וההגדרות נשמרים</p>
+                    </div>
+                    <button class="btn-sm btn-ghost btn-danger-ghost" id="toggleResetAccountBtn">איפוס</button>
+                </div>
+
+                <div class="password-form" id="resetAccountForm" data-tx-count="">
+                    <p class="delete-account-warning">
+                        האיפוס מוחק לצמיתות את כל העסקאות — הכנסות, הוצאות וחיסכון,
+                        כולל עסקאות קבועות. הקטגוריות, הפרויקטים וההגדרות נשמרים.
+                    </p>
+                    <div class="form-group">
+                        <label class="form-label">מה לאפס?</label>
+                        <div class="type-toggle" style="grid-template-columns: 1fr 1fr;">
+                            {# Deleting the whole family's history is the manager's only: the
+                               script removes the first for anyone else, and the second becomes the
+                               active one #}
+                            <button type="button" class="toggle-btn active" id="resetScopeFamily" data-scope="family" data-part="manager">כל עסקאות המשפחה</button>
+                            <button type="button" class="toggle-btn" id="resetScopeMine" data-scope="mine">רק העסקאות שלי</button>
+                        </div>
+                        <p class="field-hint">"רק העסקאות שלי" מוחק עסקאות שמשויכות אישית אליכם — עסקאות משותפות ושל בני משפחה אחרים נשארות</p>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="resetAccountPassword">אישור עם הסיסמה הנוכחית</label>
+                        <input class="form-input" type="password" id="resetAccountPassword" placeholder="••••••••" autocomplete="current-password">
+                    </div>
+                    <p class="form-error" id="resetAccountError" role="alert"></p>
+                    <div class="edit-actions">
+                        <button class="btn-sm btn-danger" id="confirmResetAccountBtn">איפוס העסקאות</button>
+                        <button class="btn-sm btn-ghost" id="cancelResetAccountBtn">ביטול</button>
+                    </div>
+                </div>
+                <div class="group-divider" data-part="remove"></div>
+                <div class="group-row group-row-stack" data-part="remove">
+                    <div class="group-row-info">
+                        <p class="group-row-label">הסרת בן משפחה</p>
+                        <p class="group-row-hint">למקרה חירום — למשל אם מישהו שלא אמור לראות את התקציב נכנס למשפחה. בדרך כלל עדיף שבן המשפחה יצא בעצמו.</p>
+                    </div>
+                    <div class="join-family-row">
+                        <label class="sr-only" for="removeMemberSelect">בן המשפחה להסרה</label>
+                        <select class="form-input" id="removeMemberSelect"></select>
+                        <button class="btn-sm btn-danger-ghost" id="removeMemberBtn">הסרה</button>
+                    </div>
+                </div>
+            </details>
+        </div>
+    </section>
+
+    <!-- ═══ Group 2: categories ═══ -->
+    <section class="settings-group">
+        <button type="button" class="settings-group-header" aria-expanded="false">
+            <span class="group-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>
+                </svg>
+            </span>
+            <span class="group-text">
+                <span class="group-title">קטגוריות</span>
+            </span>
+            <span class="group-chevron">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+        </button>
+
+        <div class="settings-group-body">
+            <div class="cat-manage-bar">
+                <div class="type-toggle type-toggle-3 cat-type-tabs" role="tablist" aria-label="מחלקה">
+                    <button type="button" class="toggle-btn active" data-cat-tab="expense" role="tab" aria-selected="true">הוצאות</button>
+                    <button type="button" class="toggle-btn" data-cat-tab="income" role="tab" aria-selected="false">הכנסות</button>
+                    <button type="button" class="toggle-btn" data-cat-tab="savings" role="tab" aria-selected="false">חיסכון</button>
+                </div>
+                <button type="button" class="btn-sm btn-ghost" id="manageCatsBtn">ניהול</button>
+            </div>
+
+            <div id="categoriesArea">
+                <ul class="categories-list cat-tab-panel" id="expenseCatList" data-tab-panel="expense"
+                    ></ul>
+                <ul class="categories-list cat-tab-panel" id="incomeCatList" data-tab-panel="income"
+                    style="display:none;"></ul>
+                <ul class="categories-list cat-tab-panel" id="savingsCatList" data-tab-panel="savings"
+                    style="display:none;"></ul>
+
+                <!-- adding a category: shown in management mode, by the active tab -->
+                <form class="add-cat-form" id="addCatForm" novalidate>
+                    <input type="hidden" id="newCatType" value="expense">
+                    <div class="add-cat-row">
+                        <input class="form-input emoji-input" type="text" id="newCatIcon"
+                               placeholder="🏷" maxlength="2" value="🏷" aria-label="אייקון">
+                        <input class="form-input" type="text" id="newCatName"
+                               placeholder="שם קטגוריה חדשה" maxlength="30" required aria-label="שם קטגוריה חדשה">
+                        <button type="submit" class="btn-sm btn-primary">הוספה</button>
+                    </div>
+                    <p class="form-error" id="addCatError" role="alert"></p>
+                </form>
+
+                {# Restoring the defaults (Matan, 31.10): "for whoever deleted by mistake or
+                   wants the default categories". Only adds what is missing; in
+                   management mode, like adding #}
+                <div class="restore-defaults" id="restoreDefaultsRow">
+                    <button type="button" class="btn-sm btn-ghost" id="restoreDefaultCatsBtn">החזרת קטגוריות ברירת המחדל</button>
+                    <p class="field-hint">מוסיף רק את מה שחסר. הקטגוריות הקיימות והעסקאות לא משתנות.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══ Group 3: recurring transactions ═══ -->
+    <section class="settings-group">
+        <button type="button" class="settings-group-header" aria-expanded="false">
+            <span class="group-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+                    <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+                </svg>
+            </span>
+            <span class="group-text">
+                <span class="group-title">עסקאות קבועות ותשלומים</span>
+            </span>
+            <span class="group-chevron">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+        </button>
+
+        <div class="settings-group-body">
+            <div class="recurring-summary" id="recurringSummary" data-part="recurring"></div>
+            <div id="recurringList" data-part="recurring"></div>
+            <div class="empty-state" data-part="no-recurring">
+                {{ empty_illus("repeat") }}
+                <p class="empty-text">אין עסקאות קבועות או תשלומים עדיין</p>
+                <p class="empty-sub">סמנו "עסקה קבועה" בהוספת עסקה כדי שתופיע כאן (משכורת, שכירות, מנויים…)</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══ Group: transaction attribution ═══ -->
+    {# Until 11.10 "family settings". After the alerts and the workplace were
+       removed, only the attribution switches remained here, and the heading says
+       so. #}
+    <section class="settings-group">
+        <button type="button" class="settings-group-header" aria-expanded="false">
+            <span class="group-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+                    <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+                    <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+                    <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+                </svg>
+            </span>
+            <span class="group-text">
+                <span class="group-title">שיוך עסקאות</span>
+            </span>
+            <span class="group-chevron">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+        </button>
+
+        <div class="settings-group-body">
+            <div class="group-row">
+                <div class="group-row-info">
+                    <p class="group-row-label">שיוך הוצאות</p>
+                    <p class="group-row-hint">בוחרים "של מי" כל הוצאה, ובעמוד החודש מופיע גרף חלוקה</p>
+                </div>
+                <label class="pref-switch">
+                    <input type="checkbox" aria-label="שיוך הוצאות" data-pref-type="expense">
+                    <span class="pref-slider"></span>
+                </label>
+            </div>
+            <div class="group-row">
+                <div class="group-row-info">
+                    <p class="group-row-label">שיוך הכנסות</p>
+                    <p class="group-row-hint">בוחרים "של מי" כל הכנסה, ובעמוד החודש מופיע גרף חלוקה</p>
+                </div>
+                <label class="pref-switch">
+                    <input type="checkbox" aria-label="שיוך הכנסות" data-pref-type="income">
+                    <span class="pref-slider"></span>
+                </label>
+            </div>
+            <div class="group-row">
+                <div class="group-row-info">
+                    <p class="group-row-label">שיוך חיסכון</p>
+                    <p class="group-row-hint">בוחרים "של מי" כל חיסכון, ובעמוד החודש מופיע גרף חלוקה</p>
+                </div>
+                <label class="pref-switch">
+                    <input type="checkbox" aria-label="שיוך חיסכון" data-pref-type="savings">
+                    <span class="pref-slider"></span>
+                </label>
+            </div>
+
+            {# "Overage alerts" and "workplace on salary rows" were removed (Matan,
+               11.10). Whoever wants alerts sets a budget for a category: going
+               over it appears on home. The workplace is always shown under the
+               salary. #}
+        </div>
+    </section>
+
+    <!-- ═══ Appearance: per phone (Matan, 30.9, round 6) ═══ -->
+    <section class="settings-group" id="display-settings">
+        <button type="button" class="settings-group-header" aria-expanded="false">
+            <span class="group-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+            </span>
+            <span class="group-text">
+                <span class="group-title">תצוגה</span>
+            </span>
+            <span class="group-chevron">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+        </button>
+
+        <div class="settings-group-body">
+            <div class="form-group">
+                <label class="form-label" id="themeLabel">מראה</label>
+                {# Light until something else is chosen. "לפי הטלפון" (Matan, 23.11):
+                   dark when the phone is, so it switches by itself in the evening. #}
+                <div class="type-toggle" role="group" aria-labelledby="themeLabel" style="grid-template-columns: repeat(3, 1fr);">
+                    <button type="button" class="toggle-btn theme-choice" data-theme-choice="light" aria-pressed="true">בהיר</button>
+                    <button type="button" class="toggle-btn theme-choice" data-theme-choice="dark" aria-pressed="false">כהה</button>
+                    <button type="button" class="toggle-btn theme-choice" data-theme-choice="auto" aria-pressed="false">לפי הטלפון</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" id="textSizeLabel">גודל טקסט</label>
+                <div class="type-toggle type-toggle-3" role="group" aria-labelledby="textSizeLabel">
+                    <button type="button" class="toggle-btn text-size-choice" data-size="normal" aria-pressed="true">רגיל</button>
+                    <button type="button" class="toggle-btn text-size-choice" data-size="large" aria-pressed="false">גדול</button>
+                    <button type="button" class="toggle-btn text-size-choice" data-size="xlarge" aria-pressed="false">גדול מאוד</button>
+                </div>
+            </div>
+            {# "Sound and vibration on save" was removed (Matan, 11.10): the sound was
+               removed, and the vibration is silent: nothing to turn off. #}
+            {# Phone notifications (Matan, 31.10): per device, like the appearance.
+               Appears only when the server is configured to send
+               (`VAPID_PRIVATE_KEY`). #}
+        </div>
+    </section>
+
+    <!-- ═══ Notifications ═══ -->
+    {# A group of its own (Matan, 1.11, example B): inside "appearance" the switch
+       looked messy and not like something separate. Shown only when the server is
+       configured to send (`VAPID_PRIVATE_KEY`). #}
+    <section class="settings-group" id="notification-settings" data-part="push">
+        <button type="button" class="settings-group-header" aria-expanded="false">
+            <span class="group-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+            </span>
+            <span class="group-text">
+                <span class="group-title">התראות</span>
+            </span>
+            <span class="group-chevron">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+        </button>
+
+        <div class="settings-group-body">
+            {# One switch, no explanation. A line under it only when something prevents
+               it: blocked on the phone, or an iPhone outside the installed app. #}
+            <div class="group-row" id="pushSettings">
+                <div class="group-row-info">
+                    <p class="group-row-label">התראות לטלפון</p>
+                    <p class="group-row-hint" id="pushStatus" aria-live="polite" hidden></p>
+                </div>
+                <label class="pref-switch">
+                    <input type="checkbox" id="pushToggle" aria-label="התראות לטלפון">
+                    <span class="pref-slider"></span>
+                </label>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- ═══ My account ═══ -->
+    {# Order in settings (Matan, 11.10): everything that belongs only to me, in one
+       place. Until then the name and workplace were edited from a pencil on my row
+       in the family member list, the colour from a button on the same row, and
+       email, phone and password in "security and account". Every row here: what
+       is recorded, and an update button. #}
+    <section class="settings-group" id="my-details">
+        <button type="button" class="settings-group-header" aria-expanded="false">
+            <span class="group-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+            </span>
+            <span class="group-text">
+                {# No email underneath: it is already at the top of the page #}
+                <span class="group-title">החשבון שלי</span>
+            </span>
+            <span class="group-chevron">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+        </button>
+
+        <div class="settings-group-body">
+            {# "My account" (Matan, 13.10): like "recurring transactions": icon, name, what
+               is recorded below, and an arrow. Tapping the row opens its editor,
+               instead of "update" buttons. #}
+            <p class="recurring-group-title">פרטים</p>
+            <ul class="acct-list">
+                <li>
+                    <button type="button" class="acct-row" id="editProfileBtn" aria-controls="profileEdit">
+                        <span class="acct-icon">{{ ui_icon("user") }}</span>
+                        <span class="acct-text">
+                            <span class="acct-label">שם ומקום עבודה</span>
+                            <span class="acct-value"><span id="accountNameDisplay"></span><span class="acct-value-extra" id="accountWorkplaceDisplay"></span></span>
+                        </span>
+                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+                    </button>
+                    <div class="account-edit" id="profileEdit">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="editFirstName">שם פרטי</label>
+                                <input class="form-input" type="text" id="editFirstName" value="" maxlength="40">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="editLastName">שם משפחה</label>
+                                <input class="form-input" type="text" id="editLastName" value="" maxlength="40">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="editWorkplace">מקום עבודה</label>
+                            <input class="form-input" type="text" id="editWorkplace" value=""
+                                   placeholder="לדוגמה: אינטל, עצמאי…" maxlength="60" autocomplete="organization">
+                        </div>
+                        <p class="form-error" id="profileError" role="alert"></p>
+                        <div class="edit-actions">
+                            <button class="btn-sm btn-primary" id="saveProfileBtn">שמירה</button>
+                            <button class="btn-sm btn-ghost" id="cancelProfileBtn">ביטול</button>
+                        </div>
+                    </div>
+                </li>
+                <li data-part="color">
+                    <button type="button" class="acct-row member-color-open" id="memberColorOpen" aria-haspopup="dialog">
+                        <span class="acct-icon">{{ ui_icon("palette") }}</span>
+                        <span class="acct-text">
+                            <span class="acct-label">הצבע שלי</span>
+                            <span class="acct-value">כך מופיע השם ליד עסקאות ובגרפים</span>
+                        </span>
+                        <span class="member-color-swatch" id="memberColorSwatch"></span>
+                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+                    </button>
+                </li>
+            </ul>
+            {# The colour picker sheet: each colour with a sample of my name tag in that colour #}
+            <div class="color-sheet" id="memberColorSheet" role="dialog" aria-modal="true" aria-labelledby="memberColorTitle" hidden data-part="color">
+                <div class="color-sheet-card">
+                    <p class="color-sheet-title" id="memberColorTitle">הצבע שלי</p>
+                    <p class="color-sheet-hint">כך יופיע השם ליד עסקאות ובגרפים</p>
+                    <div class="color-sheet-grid" id="memberColorGrid"></div>
+                    <button type="button" class="btn-sm btn-ghost color-sheet-close" id="memberColorClose">סגירה</button>
+                </div>
+            </div>
+
+            {# Email, phone and password: the sign-in details, in one place (Matan, 1.10) #}
+            <p class="recurring-group-title">התחברות</p>
+            <ul class="acct-list">
+                <li>
+                    <button type="button" class="acct-row" id="toggleEmailBtn" aria-controls="emailForm">
+                        <span class="acct-icon">{{ ui_icon("mail") }}</span>
+                        <span class="acct-text">
+                            <span class="acct-label">מייל</span>
+                            <span class="acct-value acct-ltr" dir="ltr" id="accountEmailValue"></span>
+                        </span>
+                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+                    </button>
+                    <p class="group-row-hint acct-note" id="emailPendingNote" hidden>ממתין לאישור: <span dir="ltr" id="emailPendingValue"></span> — המייל יתחלף אחרי הלחיצה על הקישור שנשלח אליו. אם הגיע מייל אישור גם לכתובת הנוכחית, צריך ללחוץ גם עליו.</p>
+
+            <div class="password-form" id="emailForm">
+                <div class="form-group">
+                    <label class="form-label" for="newEmail">מייל חדש</label>
+                    <input class="form-input" type="email" id="newEmail" dir="ltr" style="text-align:right;"
+                           placeholder="name@example.com" autocomplete="email" maxlength="254">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="emailCurrentPassword">הסיסמה הנוכחית</label>
+                    <input class="form-input" type="password" id="emailCurrentPassword" placeholder="••••••••" autocomplete="current-password">
+                </div>
+                <p class="field-hint">נשלח קישור אישור למייל החדש. המייל יתחלף רק אחרי הלחיצה עליו, ועד אז מתחברים עם הנוכחי.</p>
+                <p class="form-error" id="emailError" role="alert"></p>
+                <div class="edit-actions">
+                    <button class="btn-sm btn-primary" id="saveEmailBtn">שליחת קישור אישור</button>
+                    <button class="btn-sm btn-ghost" id="cancelEmailBtn">ביטול</button>
+                </div>
+            </div>
+
+                </li>
+                <li>
+                    <button type="button" class="acct-row" id="togglePhoneBtn" aria-controls="phoneForm">
+                        <span class="acct-icon">{{ ui_icon("phone") }}</span>
+                        <span class="acct-text">
+                            <span class="acct-label">טלפון</span>
+                            <span class="acct-value acct-ltr" dir="ltr" id="accountPhoneValue"></span>
+                        </span>
+                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+                    </button>
+
+            <div class="password-form" id="phoneForm">
+                <div class="form-group">
+                    <label class="form-label" for="newPhone">מספר טלפון</label>
+                    <input class="form-input" type="tel" id="newPhone" value=""
+                           placeholder="050-1234567" dir="ltr" style="text-align:right;" autocomplete="tel">
+                </div>
+                <p class="field-hint">אפשר להתחבר גם עם המספר הזה במקום המייל</p>
+                <p class="form-error" id="phoneError" role="alert"></p>
+                <div class="edit-actions">
+                    <button class="btn-sm btn-primary" id="savePhoneBtn">שמירה</button>
+                    <button class="btn-sm btn-ghost" id="cancelPhoneBtn">ביטול</button>
+                </div>
+            </div>
+
+                </li>
+                <li>
+                    <button type="button" class="acct-row" id="togglePasswordBtn" aria-controls="passwordForm">
+                        <span class="acct-icon">{{ ui_icon("lock") }}</span>
+                        <span class="acct-text">
+                            <span class="acct-label">סיסמה</span>
+                            <span class="acct-value">שינוי סיסמת ההתחברות שלך</span>
+                        </span>
+                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+                    </button>
+
+            <div class="password-form" id="passwordForm">
+                <div class="form-group">
+                    <label class="form-label" for="currentPassword">סיסמה נוכחית</label>
+                    <input class="form-input" type="password" id="currentPassword" placeholder="••••••••" autocomplete="current-password">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="newPassword">סיסמה חדשה (לפחות 8 תווים, אותיות וספרות)</label>
+                    <input class="form-input" type="password" id="newPassword" placeholder="••••••••" minlength="8" autocomplete="new-password">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="newPasswordConfirm">אימות סיסמה חדשה</label>
+                    <input class="form-input" type="password" id="newPasswordConfirm" placeholder="••••••••" minlength="8" autocomplete="new-password">
+                </div>
+                <p class="form-error" id="passwordError" role="alert"></p>
+                <p class="form-success" id="passwordSuccess"></p>
+                <div class="edit-actions">
+                    <button class="btn-sm btn-primary" id="changePasswordBtn">עדכון הסיסמה</button>
+                    <button class="btn-sm btn-ghost" id="cancelPasswordBtn">ביטול</button>
+                </div>
+            </div>
+
+                </li>
+            </ul>
+
+            <div class="group-divider"></div>
+            <details class="advanced-options">
+                <summary class="advanced-summary">אפשרויות מתקדמות</summary>
+                <!-- permanently deleting the account -->
+                <div class="group-row">
+                    <div class="group-row-info">
+                        <p class="group-row-label">מחיקת חשבון</p>
+                        <p class="group-row-hint">מחיקה לצמיתות של החשבון וכל הנתונים שלו</p>
+                    </div>
+                    <button class="btn-sm btn-ghost btn-danger-ghost" id="toggleDeleteAccountBtn">מחיקת החשבון</button>
+                </div>
+
+                <div class="password-form" id="deleteAccountForm">
+                    <p class="delete-account-warning">
+                        המחיקה סופית ולא ניתנת לביטול. החשבון וכל הנתונים שלו יימחקו לצמיתות.
+                        אם יש בני משפחה נוספים — הנתונים המשפחתיים יישארו אצלם, והעסקאות שלך
+                        יסומנו כמשותפות. אם אין — כל נתוני המשפחה יימחקו גם הם.
+                    </p>
+                    <div class="form-group">
+                        <label class="form-label" for="deleteAccountPassword">אישור עם הסיסמה הנוכחית</label>
+                        <input class="form-input" type="password" id="deleteAccountPassword" placeholder="••••••••" autocomplete="current-password">
+                    </div>
+                    <p class="form-error" id="deleteAccountError" role="alert"></p>
+                    <div class="edit-actions">
+                        <button class="btn-sm btn-danger" id="confirmDeleteAccountBtn">מחיקה לצמיתות</button>
+                        <button class="btn-sm btn-ghost" id="cancelDeleteAccountBtn">ביטול</button>
+                    </div>
+                </div>
+            </details>
+        </div>
+    </section>
+
+    {# Sign out below all the boxes, and not inside "account" (Matan, 1.10).
+       A POST form and not a link: GET /logout can be triggered from another site
+       with `<img src="...">` and sign the user out without their knowledge.
+       SameSite=Lax allows exactly that kind of GET navigation. #}
+    {# At the bottom of the screen, even when every box is closed and the page is
+       short (Matan, 13.10) #}
+    <div class="settings-footer">
+    {# Import from the card company (Matan, 31.10): a once-a-month action: a quiet
+       text line above "sign out", and not a box of its own among the groups #}
+    <p class="settings-import"><a class="settings-import-link" href="{{ url_for('import_page') }}">ייבוא עסקאות מחברת האשראי</a></p>
+    <form method="POST" action="{{ url_for('logout') }}" class="logout-form settings-logout">
+        <button type="submit" class="logout-btn">התנתקות</button>
+    </form>
+
+    {# Support. It used to be buried inside "security and account", above changing
+       the password and deleting the account, and someone for whom something
+       doesn't work doesn't look for help under "security". Here it is always
+       visible, without opening any accordion.
+
+       The address is visible as usual: this page is behind sign-in, and hiding
+       from bots is needed only on public pages. #}
+    {# One row and not two (Matan, 11.10): when every group is closed, settings fit
+       on one screen even in the installed app, and the heading doesn't vanish
+       after scrolling to the bottom. #}
+    <section class="settings-contact">
+        <p class="settings-contact-label">משהו לא עובד, או שאלה על הנתונים שלכם?
+            <a class="settings-contact-link" href="mailto:matanshneor1@gmail.com?subject=SmartFin">כתבו לנו</a></p>
+    </section>
+    </div>
+
+</div>
+</div>
+</div>
+
+{# A category row, per type: one source for the rows on load and for a row
+   added later (`settings.js` clones these by their ids) #}
+<template id="newCategoryRow-expense">
+                    <li class="category-row" data-id="" data-custom="true"
+                        data-name="" data-icon="">
+                        
+                        <span class="cat-drag-handle" aria-hidden="true" title="גררו כדי לשנות את הסדר">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+                        </span>
+                        <span class="cat-row-icon"></span>
+                        
+                        <span class="cat-row-text">
+                            <span class="cat-row-name"></span>
+                        </span>
+                        
+                        <button class="edit-cat-btn" data-id="" aria-label="עריכת הקטגוריה">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+                            </svg>
+                        </button>
+                        
+                        <button class="delete-cat-btn" data-id="" aria-label="מחיקת הקטגוריה">✕</button>
+                        
+                        
+                        <div class="cat-reorder-btns">
+                            <button type="button" class="cat-move-btn cat-move-up" data-id="" aria-label="הזזה למעלה">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                            </button>
+                            <button type="button" class="cat-move-btn cat-move-down" data-id="" aria-label="הזזה למטה">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                            </button>
+                        </div>
+
+                        
+                        
+                        <a class="cat-budget-link" href="{{ url_for('month_view') }}?budgets=1&cat="
+                           aria-label="קביעת תקציב חודשי ל">קביעת תקציב<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+                        </a>
+                        
+                    </li>
+</template>
+<template id="newCategoryRow-income">
+                    <li class="category-row" data-id="" data-custom="true"
+                        data-name="" data-icon="">
+                        
+                        <span class="cat-drag-handle" aria-hidden="true" title="גררו כדי לשנות את הסדר">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+                        </span>
+                        <span class="cat-row-icon"></span>
+                        
+                        <span class="cat-row-text">
+                            <span class="cat-row-name"></span>
+                        </span>
+                        
+                        <button class="edit-cat-btn" data-id="" aria-label="עריכת הקטגוריה">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+                            </svg>
+                        </button>
+                        
+                        <button class="delete-cat-btn" data-id="" aria-label="מחיקת הקטגוריה">✕</button>
+                        
+                        
+                        <div class="cat-reorder-btns">
+                            <button type="button" class="cat-move-btn cat-move-up" data-id="" aria-label="הזזה למעלה">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                            </button>
+                            <button type="button" class="cat-move-btn cat-move-down" data-id="" aria-label="הזזה למטה">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                            </button>
+                        </div>
+
+                        
+                        
+                    </li>
+</template>
+<template id="newCategoryRow-savings">
+                    <li class="category-row" data-id="" data-custom="true"
+                        data-name="" data-icon="">
+                        
+                        <span class="cat-drag-handle" aria-hidden="true" title="גררו כדי לשנות את הסדר">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+                        </span>
+                        <span class="cat-row-icon"></span>
+                        
+                        <span class="cat-row-text">
+                            <span class="cat-row-name"></span>
+                        </span>
+                        
+                        <button class="edit-cat-btn" data-id="" aria-label="עריכת הקטגוריה">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+                            </svg>
+                        </button>
+                        
+                        <button class="delete-cat-btn" data-id="" aria-label="מחיקת הקטגוריה">✕</button>
+                        
+                        
+                        <div class="cat-reorder-btns">
+                            <button type="button" class="cat-move-btn cat-move-up" data-id="" aria-label="הזזה למעלה">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                            </button>
+                            <button type="button" class="cat-move-btn cat-move-down" data-id="" aria-label="הזזה למטה">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                            </button>
+                        </div>
+
+                        
+                        
+                    </li>
+</template>
+<template id="tplMemberRow">
+                <li class="member-settings-row">
+                    <div class="member-avatar-sm" data-slot="initial"></div>
+                    <div class="member-settings-info">
+                        <p class="member-settings-name"><span data-slot="name"></span></p>
+                        <p class="member-settings-meta" data-slot="email"></p>
+                    </div>
+                </li>
+</template>
+<template id="tplMeBadge"><span class="me-badge">אני</span></template>
+<template id="tplManagerBadge"><span class="manager-badge">מנהל המשפחה</span></template>
+
+<template id="tplRecurringSum">
+                <div class="recurring-sum">
+                    <span class="recurring-sum-label" data-slot="label"></span>
+                    <span class="recurring-sum-value" data-slot="value"></span>
+                </div>
+</template>
+<template id="tplRecurringRow">
+                    <li class="recurring-row" role="button" tabindex="0">
+                        <span class="recurring-icon" data-slot="icon"></span>
+                        <div class="recurring-details">
+                            <p class="recurring-name" data-slot="name"></p>
+                        </div>
+                        <p class="recurring-amount" data-slot="amount"></p>
+                        <span class="recurring-chevron" aria-hidden="true">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                        </span>
+                    </li>
+</template>
+
+<template id="tplColorOption">
+                        <button type="button" class="color-option">
+                            <span class="color-swatch" aria-hidden="true" data-slot="swatch"></span>
+                            <span class="color-option-text">
+                                <span class="owner-pill" data-slot="name"></span>
+                                <span class="color-option-note" data-slot="note"></span>
+                            </span>
+                        </button>
+</template>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/password-rules.js') }}"></script>
+<script src="{{ url_for('static', filename='js/settings.js') }}"></script>
+<script src="{{ url_for('static', filename='js/password-eye.js') }}"></script>
+{% endblock %}

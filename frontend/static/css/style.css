@@ -4804,6 +4804,10 @@ body.settings-page { display: flex; flex-direction: column; }
 body.settings-page > .main-content { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; }
 body.settings-page .settings-groups { flex: 1 0 auto; }
 .settings-footer { margin-top: auto; padding-top: 16px; }
+/* The page that loads its own data (`settings_view.html`) holds the groups in
+   two more boxes: they pass the height down, so the bottom is pushed down the
+   same way. `hidden` still wins while the data is on its way. */
+body.settings-page #settingsView, body.settings-page #settingsBody { flex: 1 0 auto; display: flex; flex-direction: column; }
 
 /* `.category-row:last-child` resets the bottom padding, and right after it the
    add row started, so "add" looked like a button of the last category and not
@@ -6294,3 +6298,8 @@ html.small-sheet-typing body > :not(.color-sheet):not(.toast) { visibility: hidd
    `hidden` is made to hold. */
 [data-view-url] [hidden],
 .projects-new-btn[hidden], .projects-summary[hidden], .projects-count[hidden] { display: none !important; }
+/* The project page keeps its hero's pieces too (`project_detail_view.html`) */
+.page-hero .stats-nav-btn[hidden], .project-net[hidden], .hero-totals[hidden], .hero-bar[hidden],
+.month-net[hidden], .kpi-chips[hidden] { display: none !important; }
+/* And the home page's two heroes, of which the data shows one (`index_view.html`) */
+.hero-balance[hidden] { display: none !important; }
