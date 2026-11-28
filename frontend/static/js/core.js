@@ -801,6 +801,8 @@ function sfFetchPage(url) {
 }
 
 window.softReload = function (selector, pendingToast) {
+    // A save on this screen: its numbers count to their new value (`motion.js`)
+    window.sfTabArrival = false;
     const regions = selector ? [selector] : SF_RELOAD_REGIONS;
     function fullReload() {
         if (pendingToast) window.sfToastAfterReload(pendingToast);
@@ -829,6 +831,7 @@ window.softReload = function (selector, pendingToast) {
  * added to history: paging between months isn't a "new page", and "back"
  * leaves the month rather than stepping one by one through every month paged. */
 window.softNavigate = function (url, html) {
+    window.sfTabArrival = false;
     function fullLoad() {
         window.location.href = url;
         return 'navigated';
@@ -900,6 +903,9 @@ window.sfFetchPage = sfFetchPage;
         return sfFetchPage(url)
             .then(function (html) {
                 watchForErrors();
+                // Until the next save here: numbers shown as they are, not
+                // counted from what they were (the count-up in motion.js)
+                window.sfTabArrival = true;
                 const done = sfApplyHtml(html, SF_RELOAD_REGIONS, true);
                 if (done === 'full') return full();
                 try { history.replaceState(null, '', url); } catch (e) { /* not critical */ }

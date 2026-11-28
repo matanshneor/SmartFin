@@ -51,7 +51,11 @@
 
             const from = (prev && prev.prefix === prefix) ? prev.value : 0;
 
-            if (reduceMotion || from === target) {
+            // Arriving at a tab (`sfSwitchTab`): the number as it is, at once.
+            // A count from the last value read there as a second of waiting
+            // after adding a transaction on another tab (Matan, 28.11). The
+            // count stays where the change was made: on the screen saved on.
+            if (reduceMotion || from === target || window.sfTabArrival) {
                 el.textContent = final;
                 return;
             }
