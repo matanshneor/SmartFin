@@ -155,3 +155,17 @@ def test_a_screen_waiting_shows_a_skeleton_from_the_start():
     assert "DOMContentLoaded" not in wait[:wait.index("})();")], "not after the page's scripts: too late"
     sk = (_ROOT / "frontend/static/js/skeleton.js").read_text(encoding="utf-8")
     assert "window.sfSkeletonBody = function (path)" in sk
+
+
+def test_arriving_at_a_tab_shows_its_numbers_at_once_and_a_save_counts_again():
+    """Matan, 28.11: after adding a transaction, "the month" seemed slow. Its data
+    was there in a quarter of a second; its numbers then counted for a whole one,
+    from the value last read there to the new one."""
+    motion = (_ROOT / "frontend/static/js/motion.js").read_text(encoding="utf-8")
+    assert "if (reduceMotion || from === target || window.sfTabArrival) {" in motion
+    switch = _CORE[_CORE.index("window.sfSwitchTab = function (url) {"):]
+    assert switch.index("window.sfTabArrival = true;") < switch.index("sfApplyHtml(html, SF_RELOAD_REGIONS, true)")
+    reload = _CORE[_CORE.index("window.softReload = function"):_CORE.index("window.softNavigate = function")]
+    assert "window.sfTabArrival = false;" in reload[:200], "a save on the screen: the count shows the change"
+    paging = _CORE[_CORE.index("window.softNavigate = function"):]
+    assert "window.sfTabArrival = false;" in paging[:120], "paging months counts as it always did"
