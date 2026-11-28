@@ -95,9 +95,9 @@ def test_a_preview_family_gets_it_and_the_family_next_door_does_not(client, monk
 def test_a_screen_that_was_not_converted_cannot_be_switched_on(monkeypatch):
     """`*` in the environment opens what was converted, not what wasn't: a typo
     there must not send a family to a page that doesn't exist."""
-    monkeypatch.setenv("SF_API_SCREENS", "*,settings")
+    monkeypatch.setenv("SF_API_SCREENS", "*,month")
     with app.test_request_context("/"):
-        assert app_module._api_screen("settings") is False
+        assert app_module._api_screen("month") is False
         assert app_module._api_screen("months") is True
 
 
