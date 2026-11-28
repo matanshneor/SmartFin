@@ -137,11 +137,25 @@ document.addEventListener('click', function (e) {
 // month.js: charts, legend, opening categories (exactly how core.js once fell
 // over sessionStorage)
 
-try {
-    const arrived = window.location.hash.slice(1);
-    if (BREAKDOWNS.includes(arrived)) flashBreakdown(arrived);
-    else if (arrived.indexOf('cat-') === 0) showCategory(arrived);
-} catch (err) { /* without the flash, not without the page */ }
+function arrive(built) {
+    try {
+        const arrived = window.location.hash.slice(1);
+        let target = null;
+        if (BREAKDOWNS.includes(arrived)) target = flashBreakdown(arrived);
+        else if (arrived.indexOf('cat-') === 0) target = showCategory(arrived);
+        // The browser scrolls to `#…` as the page loads; a target built later
+        // missed that, so it is scrolled to here, the same way. A frame later:
+        // the charts above it are drawn by a listener that runs after this one,
+        // and they push it down
+        if (built && target) {
+            requestAnimationFrame(function () { target.scrollIntoView({ behavior: 'auto', block: 'start' }); });
+        }
+    } catch (err) { /* without the flash, not without the page */ }
+}
+arrive(false);
+// The page that loads its own data (`month-view.js`) builds its sections when
+// the data arrives: the target of `#…` exists only then
+window.addEventListener('sf:view-entered', function () { arrive(true); });
 
 // ── From a home alert to its target (Matan, 11.10) ──
 // An alert about a category (`#cat-<id>`) opens the category in the expense
@@ -331,9 +345,13 @@ window.addEventListener('sf:refreshed', function () {
     txState = keep;
     restoreTxState();
 });
-try {
-    if (location.hash === '#all-tx') openTxScreen(false);
-} catch (err) { /* without auto-open, not without the page */ }
+function openOnArrival() {
+    try {
+        if (location.hash === '#all-tx') openTxScreen(false);
+    } catch (err) { /* without auto-open, not without the page */ }
+}
+openOnArrival();
+window.addEventListener('sf:view-entered', openOnArrival);
 
 function pressChip(chip, on) {
     chip.classList.toggle('active', on);
@@ -524,6 +542,7 @@ paint();
 // A soft refresh replaced `main`: the canvases we drew on are no longer in the document.
 
 window.addEventListener('sf:refreshed', paint);
+window.addEventListener('sf:view-entered', paint);
 
 })();
 
@@ -567,7 +586,9 @@ window.addEventListener('sf:refreshed', paint);
         if (observer) { observer.disconnect(); observer = null; }
         const net = document.querySelector('.month-net');
         const title = document.querySelector('.hero-title');
-        if (!net || !title || !('IntersectionObserver' in window)) { if (wrap) wrap.hidden = true; return; }
+        // `net.hidden`: a self-loading page still waiting for its data (an
+        // observed hidden element reads as "scrolled past", and the bar showed)
+        if (!net || net.hidden || !title || !('IntersectionObserver' in window)) { if (wrap) wrap.hidden = true; return; }
         const calm = function () { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; };
         if (!wrap) {
             // The bar: the month and its balance (a tap goes back up), and under
@@ -634,6 +655,7 @@ window.addEventListener('sf:refreshed', paint);
     }
     build();
     window.addEventListener('sf:refreshed', build);
+    window.addEventListener('sf:view-entered', build);
 })();
 
 
@@ -788,9 +810,19 @@ window.addEventListener('sf:refreshed', paint);
     if (window.location && new URLSearchParams(window.location.search || '').get('budgets') === '1') {
         wantedCat = new URLSearchParams(window.location.search || '').get('cat');
         history.replaceState(null, '', window.location.pathname);
-        setTimeout(function () {
+        const openSheet = function () {
             const btn = document.getElementById('budgetsOpen');
             if (btn) btn.click();
+            return !!btn;
+        };
+        setTimeout(function () {
+            if (openSheet()) return;
+            // The page that loads its own data: once its sections are built
+            const later = function () {
+                window.removeEventListener('sf:view-entered', later);
+                setTimeout(openSheet, 350);
+            };
+            window.addEventListener('sf:view-entered', later);
         }, 350);
     }
 
@@ -882,6 +914,9 @@ window.addEventListener('sf:refreshed', paint);
         }));
     }
     function prefetch(url) {
+        // The page that loads its own data: its HTML is the same for every
+        // month, the data is what to ask ahead (`month-view.js`)
+        if (window.sfMonthPrefetch) window.sfMonthPrefetch(url);
         if (!pending || pending.url !== url) {
             pending = { url: url, html: window.sfFetchPage(url).catch(function () { return null; }) };
         }

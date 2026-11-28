@@ -1828,13 +1828,10 @@ def year_recap_api():
         return jsonify({"error": "לא הצלחנו לטעון את הסיכום — נסו שוב"}), 503
 
 
-@app.route("/month")
-@login_required
-def month_view():
-    """The month page: all the data and charts for a given month (default: the
-    current one)."""
-    user      = get_current_user()
-    now       = clock.now()
+def _month_args():
+    """Which month `/month` (and `/api/screens/month`) is asked for: `?year=&month=`,
+    the current one by default."""
+    now = clock.now()
     # type=int checks it is a number, not that it is an existing month:
     # ?month=99999999 crashed the page with a 500 until it was found. Fall back
     # to the current month instead of blowing up.
@@ -1844,25 +1841,41 @@ def month_view():
         month = now.month
     if not 1970 <= (year or 0) <= 2100:
         year = now.year
+    return year, month
+
+
+def _month_calendar(year: int, month: int) -> dict:
+    """What the month page knows from the calendar alone, with no family data:
+    its name, and whether it is the current month or one in the future. The
+    page that loads its own data still renders these on the server: paging
+    between months reads the arrows' addresses as soon as the page arrives."""
+    now = clock.now()
+    return dict(month_label=_month_label(year, month), year=year, month=month,
+                is_current=(year == now.year and month == now.month),
+                # The direction of the "back to the current month" arrow: from a
+                # future month, the current month is backwards
+                is_future=(year, month) > (now.year, now.month))
+
+
+def _month_view(user, year: int, month: int) -> dict:
+    """Everything the month page shows: read by the page built on the server and
+    by `/api/screens/month`, so they can't disagree."""
     family_id = user["family_id"]
 
     # Before the queries: without this a month opened directly (bookmark,
     # menu, link) is shown without the salary and the standing orders
     _timed("recurring", lambda: _sync_recurring(family_id))
 
-    is_current = (year == now.year and month == now.month)
-    # The direction of the "back to the current month" arrow: from a future
-    # month, the current month is backwards
-    is_future = (year, month) > (now.year, now.month)
+    cal = _month_calendar(year, month)
+    is_current, is_future = cal["is_current"], cal["is_future"]
 
     if not family_id:
-        return render_template(
-            "month.html", active_page="month", user=user,
+        return dict(
             summary=db._empty_summary(), expense_breakdown=[], income_breakdown=[], income_sources=[],
             savings_breakdown=[], member_breakdowns=[], month_transactions=[],
-            member_colors={}, month_label=_month_label(year, month), year=year, month=month,
+            member_colors={}, **cal,
             strip_months=[{"year": year, "month": month}], hebrew_months=_HEBREW_MONTHS,
-            is_current=is_current, is_future=is_future, summary_data=db._empty_summary(),
+            summary_data=db._empty_summary(),
             expense_data=[], members_data=[], income_data=[], savings_data=[], savings_home=[],
             # The template accesses project_month unconditionally. This route
             # was forgotten when projects were added, and a user with no family
@@ -2022,10 +2035,7 @@ def month_view():
         if len(mb) >= 2:
             member_breakdowns.append({"type": t, "label": _type_labels[t], "rows": mb})
 
-    return render_template(
-        "month.html",
-        active_page="month",
-        user=user,
+    return dict(
         summary=summary,
         expense_breakdown=expense_breakdown,
         income_breakdown=income_breakdown,
@@ -2038,12 +2048,9 @@ def month_view():
         tx_cat_chips=tx_cat_chips,
         project_month=project_month,
         member_colors=_member_colors(family_id),
-        month_label=_month_label(year, month),
-        year=year,
-        month=month,
+        **cal,
         strip_months=strip_months,
         hebrew_months=_HEBREW_MONTHS,
-        is_current=is_current, is_future=is_future,
         summary_data=summary,
         # Only active categories (total>0), so the colour indexes in the donut
         # match the legend (also filtered to active), and without zero-width slices.
@@ -2054,6 +2061,292 @@ def month_view():
                       for c in savings_home],
         members_data=member_breakdowns,
     )
+
+
+
+
+def _month_payload(view: dict) -> dict:
+    """The month page as data, for the page that draws itself.
+
+    Every amount and sentence is sent ready to show, with the template's own
+    rounding (`| round | int | money` for totals, agorot for a transaction), and
+    every choice the template makes is made here, in the same order: which
+    sections, which rows open, a budget's sentence, the marks on a row. A row's
+    `data-*` (what the edit window and the filters read) are sent as the
+    template wrote them, value for value."""
+    summary = view["summary"]
+    is_current = view["is_current"]
+    month_txs = view.get("month_transactions") or []
+    project_month = view.get("project_month") or {}
+    colors = view.get("member_colors") or {}
+    show_owner = _ShowOwner(family_settings(), _LazySingleMember())
+
+    def whole(value) -> str:                 # `| round | int | money`
+        return "₪" + format_money(int(round(value or 0)))
+
+    def j(value) -> str:                     # what `{{ value }}` writes
+        return str(value)
+
+    def owner(tx, typ):
+        if not show_owner.get(typ):
+            return None
+        color = colors.get(tx.get("user_id"))
+        return {"color": j(color) if color is not None else "shared",
+                "name": tx["user_name"] if tx.get("user_id") else "משותפת"}
+
+    def signed(tx) -> str:
+        return ("-" if tx["type"] == "expense" else "+" if tx["type"] == "income" else "") \
+            + "₪" + format_money(tx["amount"])
+
+    def installment(tx):
+        if tx.get("installments") and tx.get("installment_no"):
+            return f"תשלום {tx['installment_no']} מתוך {tx['installments']}"
+        return None
+
+    def edit_attrs(tx):
+        return [["id", j(tx["id"])], ["amount", j(tx["amount"])], ["type", j(tx["type"])],
+                ["category-id", j(tx.get("category_id") or "")],
+                ["project-category-id", j(tx.get("project_category_id") or "")],
+                ["description", j(tx.get("description"))], ["date", j(tx["date"])],
+                ["user-id", j(tx.get("user_id") or "")], ["is-recurring", j(tx.get("is_recurring")).lower()],
+                ["recurring-frequency", j(tx.get("recurring_frequency") or "")],
+                ["recurring-end-date", j(tx.get("recurring_end_date") or "")],
+                ["recurring-parent-id", j(tx.get("recurring_parent_id") or "")],
+                ["project-id", j(tx.get("project_id") or "")],
+                ["installments", j(tx.get("installments") or "")],
+                ["installment-no", j(tx.get("installment_no") or "")]]
+
+    def base(tx, text, amount, attrs, projected=False):
+        return {"projected": projected, "attrs": attrs, "day": f"{tx['date'][8:10]}.{tx['date'][5:7]}",
+                "text": text, "installment": None, "recurring": None, "project_tag": None,
+                "owner": None, "receipt": None, "amount": amount, "kind": tx["type"]}
+
+    def recurring_mark(tx, row):
+        inst = installment(tx)
+        if inst:
+            row["installment"] = inst
+        elif tx.get("is_recurring") or tx.get("recurring_parent_id"):
+            row["recurring"] = _FREQ_LABELS.get(tx.get("recurring_frequency"), "חודשי")
+
+    def receipt(tx):
+        return url_for("view_receipt", tx_id=tx["id"]) if tx.get("has_receipt") else None
+
+    def tx_row(tx):
+        """The template's `tx_row` macro: "all transactions", a member's rows,
+        and every projected occurrence wherever it appears."""
+        search = f"{tx.get('category_name') or ''} {tx.get('project_name') or ''}"
+        text = f"{tx.get('category_icon')} {tx.get('description') or tx.get('category_name')}"
+        if tx.get("projected"):
+            row = base(tx, text, signed(tx), [
+                ["cat-key", j(tx.get("cat_key", ""))], ["search", search],
+                ["template-id", j(tx.get("recurring_parent_id"))], ["date", j(tx["date"])],
+                ["label", j(tx.get("description") or tx.get("category_name"))]], projected=True)
+            row["installment"] = installment(tx)
+            return row
+        row = base(tx, text + (f" · {tx['workplace']}" if tx.get("workplace") else ""), signed(tx),
+                   edit_attrs(tx) + [["cat-key", j(tx.get("cat_key", ""))], ["search", search]])
+        recurring_mark(tx, row)
+        if tx.get("project_id"):
+            row["project_tag"] = f"{tx.get('project_icon') or '🎯'} {tx.get('project_name') or 'פרויקט'}"
+        row["owner"] = owner(tx, tx["type"])
+        row["receipt"] = receipt(tx)
+        return row
+
+    def plain(tx, text, typ, marks=False, with_receipt=False):
+        """A row inside a category of one type: no sign, the type's colour."""
+        if tx.get("projected"):
+            return tx_row(tx)
+        row = base(tx, text + (f" · {tx['workplace']}" if tx.get("workplace") else ""),
+                   "₪" + format_money(tx["amount"]), edit_attrs(tx))
+        row["kind"] = typ
+        if marks:
+            recurring_mark(tx, row)
+        row["owner"] = owner(tx, typ)
+        if with_receipt:
+            row["receipt"] = receipt(tx)
+        return row
+
+    def of_category(typ, name):
+        return [t for t in month_txs if t["type"] == typ and t.get("category_name") == name]
+
+    has_breakdown = bool(month_txs or project_month.get("transactions"))
+    no_income_yet = summary["income"] <= 0
+    deficit = not no_income_yet and round(summary["remaining"]) < 0
+    hero = {
+        "net": ({"kind": "", "text": "—", "countup": None, "prefix": None} if no_income_yet else
+                {"kind": "deficit" if deficit else "surplus",
+                 "text": ("-" if deficit else "") + whole(abs(summary["remaining"])),
+                 "countup": int(round(abs(summary["remaining"]))), "prefix": "-" if deficit else None}),
+        "chips": [{"label": label, "kind": key, "value": whole(summary[key]),
+                   "countup": int(round(summary[key])),
+                   "href": f"#{key}-breakdown" if has_breakdown else None}
+                  for key, label in (("income", "הכנסות"), ("expense", "הוצאות"), ("savings", "חיסכון"))],
+    }
+    if not has_breakdown:
+        return {"hero": hero, "empty": True, "charts": None}
+
+    # ── Expenses by category ──
+    breakdown = view.get("expense_breakdown") or []
+    active = [c for c in breakdown if (c.get("total") or 0) > 0]
+    zero = [c for c in breakdown if not (c.get("total") or 0) > 0]
+    items = []
+    for i, item in enumerate(active):
+        color = (item["color_idx"] if "color_idx" in item else i) % 12
+        common = {"color": color, "icon": item["icon"], "name": item["name"], "pct": j(item["pct"]),
+                  "amount": whole(item["total"])}
+        if item.get("is_project"):
+            items.append({**common, "kind": "project",
+                          "href": url_for("project_detail", project_id=item["project_id"]) if item.get("project_id") else None})
+            continue
+        budget = None
+        if item.get("budget"):
+            if item.get("budget_over"):
+                text = f"{whole(item['budget_excess'])} מעל התקציב של {whole(item['budget'])}"
+            elif is_current:
+                text = f"נשאר {whole(item['budget_left'])} מתוך {whole(item['budget'])}"
+            else:
+                text = f"{whole(item['total'])} מתוך תקציב של {whole(item['budget'])}"
+            budget = {"over": bool(item.get("budget_over")), "text": text,
+                      "width": min(item.get("budget_pct") or 0, 100)}
+        items.append({**common, "kind": "category",
+                      "anchor": f"cat-{item['category_id']}" if item.get("category_id") else None,
+                      "budget": budget,
+                      "rows": [plain(t, t.get("description") or item["name"], "expense", marks=True, with_receipt=True)
+                               for t in of_category("expense", item["name"])],
+                      "more_href": (url_for("months", cat=item["category_id"]) + "#cat-trend")
+                                   if item.get("category_id") else None})
+    fixed = view.get("fixed_split")
+    expense = {
+        "budgets": [c for c in breakdown if c.get("category_id")] if is_current else None,
+        "chart": {"total": whole(summary["expense"]),
+                  "split": {"fixed": whole(fixed["fixed"]), "variable": whole(fixed["variable"])} if fixed else None}
+                 if active else None,
+        "items": items,
+        "zero": {"label": f"עוד {count_of(len(zero), 'קטגוריה אחת', 'קטגוריות')} ללא פעילות",
+                 "items": [{"icon": c["icon"], "name": c["name"]} for c in zero]} if zero else None,
+    }
+
+    def project_items(rows, kind_of):
+        return [{"icon": c["icon"], "name": c["name"], "amount": whole(c["total"]),
+                 "href": url_for("project_detail", project_id=c["project_id"]) if c.get("project_id") else None}
+                for c in rows if (c.get("total") or 0) > 0 and c.get("is_project")]
+
+    # ── Income: a salary per person, everything else together ──
+    sources = view.get("income_sources") or []
+    income_projects = project_items(view.get("income_breakdown") or [], "income")
+    income = None
+    if sources or income_projects:
+        income = {
+            "chart": {"total": whole(sum(src["total"] for src in sources))} if sources else None,
+            "sources": [{"color": src["color"], "icon": src["icon"], "name": src["label"], "pct": j(src["pct"]),
+                         "amount": whole(src["total"]),
+                         "rows": [plain(t, t.get("description") or t.get("category_name"), "income")
+                                  for t in src["transactions"]]} for src in sources],
+            "projects": income_projects,
+        }
+
+    # ── Savings: the total and where it went, no chart ──
+    home = view.get("savings_home") or []
+    savings_projects = project_items(view.get("savings_breakdown") or [], "savings")
+    savings = None
+    if home or savings_projects:
+        total = sum(c["total"] for c in home)
+        savings = {
+            "total": {"value": whole(total),
+                      "of_income": f"{int(round(total / summary['income'] * 100))}% מההכנסות החודש"
+                                   if summary["income"] > 0 else None} if home else None,
+            "items": [{"color": c["color"], "icon": c["icon"], "name": c["name"], "pct": j(c["share"]),
+                       "amount": whole(c["total"]),
+                       "rows": [plain(t, t.get("description") or c["name"], "savings")
+                                for t in of_category("savings", c["name"])]} for c in home],
+            "projects": savings_projects,
+        }
+
+    # ── Split between family members ──
+    members = []
+    for mb in view.get("member_breakdowns") or []:
+        top = max(r["expense"] for r in mb["rows"]) or 1
+        members.append({"title": f"{mb['label']} לפי בן משפחה",
+                        "rows": [{"name": r["name"], "color": r["color"],
+                                  "width": min(round(r["expense"] / top * 100, 1), 100),
+                                  "amount": "₪" + format_money(r["expense"]),
+                                  "rows": [tx_row(t) for t in r["transactions"]]} for r in mb["rows"]]})
+
+    # ── All of the month's transactions: five, and the rest on a screen ──
+    all_tx = None
+    if month_txs:
+        screen = None
+        if len(month_txs) > 5:
+            present = {t["type"] for t in month_txs}
+            types = [[k, label] for k, label in (("expense", "הוצאות"), ("income", "הכנסות"), ("savings", "חיסכון"))
+                     if k in present]
+            chips = view.get("tx_cat_chips") or {}
+            all_labels = {"expense": "כל ההוצאות", "income": "כל ההכנסות", "savings": "כל החיסכון"}
+            screen = {
+                "count": len(month_txs),
+                "types": types if len(types) > 1 else [],
+                "cat_rows": [{"type": k, "label": f"קטגוריות {label}", "hidden": len(types) > 1,
+                              "all": all_labels[k],
+                              "chips": [{"key": c["key"], "text": f"{c['icon']} {c['name']}",
+                                         "amount": "₪" + format_money(c["total"])} for c in chips[k]]}
+                             for k, label in (("expense", "הוצאות"), ("income", "הכנסות"), ("savings", "חיסכון"))
+                             if chips.get(k)],
+                "rows": [tx_row(t) for t in month_txs],
+            }
+        all_tx = {"preview": [tx_row(t) for t in month_txs[:5]], "screen": screen,
+                  "csv_href": url_for("month_csv", year=view["year"], month=view["month"])}
+
+    # ── Projects this month, outside the balance ──
+    projects = []
+    words = (("expense", "יצאו"), ("income", "נכנסו"), ("savings", "נחסכו"))
+    for proj in project_month.get("projects") or []:
+        rows = []
+        for t in proj["transactions"]:
+            if t.get("projected"):
+                rows.append(tx_row(t))
+                continue
+            row = base(t, f"{t.get('category_icon')} {t.get('description') or t.get('category_name')}",
+                       signed(t), edit_attrs(t))
+            row["installment"] = installment(t)
+            rows.append(row)
+        projects.append({"icon": proj["icon"], "name": proj["name"],
+                         "amounts": [{"kind": k, "word": w, "value": whole(proj[k])} for k, w in words if proj.get(k)],
+                         "rows": rows, "href": url_for("project_detail", project_id=proj["project_id"])})
+
+    return {
+        "hero": hero, "empty": False,
+        "expense": expense, "income": income, "savings": savings, "members": members,
+        "all": all_tx, "projects": projects,
+        # What the charts draw: the template's `sf-view-data`, as it was
+        "charts": {"summary": view["summary_data"], "expense": view["expense_data"],
+                   "income": view.get("income_data") or [], "savings": view.get("savings_data") or [],
+                   "members": view["members_data"]},
+    }
+
+
+@app.route("/month")
+@login_required
+def month_view():
+    """The month page: all the data and charts for a given month (default: the
+    current one)."""
+    user = get_current_user()
+    year, month = _month_args()
+    if _api_screen("month"):
+        # The page carries only what the calendar says (the month's name, the
+        # arrows): `month-view.js` asks for the rest
+        args = {k: request.args[k] for k in ("year", "month") if k in request.args}
+        return render_template("month_view.html", active_page="month", user=user,
+                               view_url=url_for("api_screen_month", **args), **_month_calendar(year, month))
+    return render_template("month.html", active_page="month", user=user, **_month_view(user, year, month))
+
+
+@app.route("/api/screens/month")
+@login_required
+def api_screen_month():
+    """The data of the month page, for `month_view.html`."""
+    user = get_current_user()
+    year, month = _month_args()
+    return jsonify(_month_payload(_month_view(user, year, month)))
 
 
 @app.route("/account.json")
@@ -2171,7 +2464,7 @@ def month_csv():
 #   · `SF_API_SCREENS`          the screens open to everyone: `months,projects,project`, or `*`
 #   · `SF_API_SCREENS_PREVIEW`  family ids that get every converted screen
 # With neither set nothing changes: every page is rendered as it always was.
-_API_SCREENS = frozenset({"months", "projects", "project", "project_edit"})
+_API_SCREENS = frozenset({"months", "projects", "project", "project_edit", "month"})
 
 
 def _env_list(name: str) -> set:
