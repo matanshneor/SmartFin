@@ -272,3 +272,24 @@ def test_the_script_writes_text_and_never_html_from_the_api():
     loader = _JS[_JS.index("/* ═══ The page that loads its own data"):]
     code = re.sub(r"/\*.*?\*/", "", loader, flags=re.S)
     assert "innerHTML" not in code and "insertAdjacentHTML" not in code
+
+
+# ─── The new-project screen: no data, only the address ──────────────────────
+
+def test_the_new_project_screen_is_the_same_page_for_everyone(client, monkeypatch):
+    old = client.get("/projects/new?icon=✈️&name=טיול").get_data(as_text=True)
+    assert 'value="✈️" data-auto-icon="1"' in old and 'value="טיול"' in old
+    monkeypatch.setenv("SF_API_SCREENS", "project_new")
+    a = client.get("/projects/new?icon=✈️&name=טיול").get_data(as_text=True)
+    b = client.get("/projects/new").get_data(as_text=True)
+    strip = lambda page: re.sub(r'nonce="[^"]*"', "", page)
+    assert strip(a) == strip(b), "the prefill comes from the address, not the HTML"
+    assert "data-prefill-from-url" in a and "data-auto-icon" not in a
+
+
+def test_the_new_project_script_cuts_the_prefill_as_the_server_did():
+    js = (_ROOT / "frontend/static/js/projects.js").read_text(encoding="utf-8")
+    block = js[js.index("if (form.hasAttribute('data-prefill-from-url'))"):]
+    assert "cut(params.get('icon'), 16)" in block and "cut(params.get('name'), 50)" in block
+    assert "Array.from(" in js and "iconEl.dataset.autoIcon = '1'" in block
+    assert "innerHTML" not in block[:800]

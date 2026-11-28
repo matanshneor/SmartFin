@@ -295,7 +295,8 @@ Converted so far: `months`, `projects` (the list), `project` (one project's page
 page goes back to the list). `project_edit` (the project's settings,
 `/api/screens/project/<id>/edit`: the form is filled before the editing script
 starts, so "save" wakes only for a real change; it does not refresh in place,
-since it holds unsaved edits).
+since it holds unsaved edits). `project_new` (no data of its own and no API: the
+same page, sent empty, fills the starter idea's `?icon=…&name=…` from the address).
 
 ## Before you change anything
 

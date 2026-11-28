@@ -8,6 +8,21 @@ const ownerSharedBtn   = document.getElementById('projectOwnerShared');
 const ownerPersonalBtn = document.getElementById('projectOwnerPersonal');
 let isPersonal = false;
 
+// The starter ideas ("✈️ טיול") open this screen with `?icon=…&name=…`. On the
+// fixed page (the frontend/backend split) the server leaves the fields empty
+// and they are filled here, the way the server did: trimmed, and cut to 16 and
+// 50 characters (`Array.from`: by characters, as Python counts, not by halves
+// of an emoji).
+if (form.hasAttribute('data-prefill-from-url')) {
+    const params = new URLSearchParams(window.location.search);
+    const cut = function (v, n) { return Array.from((v || '').trim()).slice(0, n).join(''); };
+    const icon = cut(params.get('icon'), 16), name = cut(params.get('name'), 50);
+    const iconEl = document.getElementById('projectIcon'), nameEl = document.getElementById('projectName');
+    iconEl.value = iconEl.defaultValue = icon;
+    if (icon) iconEl.dataset.autoIcon = '1';
+    nameEl.value = nameEl.defaultValue = name;
+}
+
 [ownerSharedBtn, ownerPersonalBtn].forEach(function (btn) {
     btn.addEventListener('click', function () {
         ownerSharedBtn.classList.toggle('active', btn === ownerSharedBtn);

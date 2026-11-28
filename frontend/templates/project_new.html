@@ -24,7 +24,7 @@
    to "שיפוץ מטבח" replaces it with the new suggestion, like an icon suggested by
    name (`icon-picker.js`) #}
 <section class="chart-card">
-    <form class="add-cat-form" id="newProjectForm" novalidate>
+    <form class="add-cat-form" id="newProjectForm" novalidate{% if prefill_from_url %} data-prefill-from-url{% endif %}>
         {# Which kind of project (Matan, 22.11): it decides what belongs to it and
            what its amount means. The three "what to track" checkboxes it
            replaced are still here, hidden: the cards set them. #}
