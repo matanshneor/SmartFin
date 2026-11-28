@@ -2,10 +2,11 @@
  * the onboarding wizard (Matan, 5.10). The server renders it only with
  * `?welcome=1` and only when there is nobody else in the family; here it opens,
  * sends the invite, and removes the parameter from the URL, so a refresh
- * doesn't open it again. */
-(function () {
-    const sheet = document.getElementById('welcomeInvite');
-    if (!sheet) return;
+ * doesn't open it again.
+ *
+ * A function: the home page that loads its own data (`home.js`) builds the
+ * sheet when its data says so, and opens it then. */
+window.sfWelcomeInvite = function (sheet) {
 
     if (window.history.replaceState) {
         const url = new URL(window.location.href);
@@ -47,4 +48,8 @@
         });
     }
 
+};
+(function () {
+    const sheet = document.getElementById('welcomeInvite');
+    if (sheet) window.sfWelcomeInvite(sheet);
 })();

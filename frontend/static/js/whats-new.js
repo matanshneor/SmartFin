@@ -37,9 +37,6 @@
     function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* no storage */ } }
 
-    const page = document.getElementById('sfHomeInfo');
-    if (!page) return;
-
     function sheet(title, lines, button) {
         const box = document.createElement('div');
         box.className = 'color-sheet whats-new';
@@ -80,6 +77,11 @@
         requestAnimationFrame(function () { ok.focus(); });
     }
 
+    /* Reads the home page's `sfHomeInfo`. A function: the home page that loads
+     * its own data (`home.js`) fills the holder when its data arrives, and calls
+     * this then; the server-built page has it filled already (the end of this
+     * file). */
+    function run(page) {
     // ── What's new ──
 
     const seen = get('sf_whats_new');
@@ -109,4 +111,10 @@
     if (m.color != null) slot.classList.add('owner-' + m.color);
     slot.hidden = false;
     slot.querySelector('.member-joined-close').addEventListener('click', function () { slot.hidden = true; });
+    }
+
+    window.sfWhatsNew = run;
+    const page = document.getElementById('sfHomeInfo');
+    // `data-pending`: the holder waits for the data (`home.js` calls `run`)
+    if (page && !page.dataset.pending) { window.sfWhatsNewDone = true; run(page); }
 })();

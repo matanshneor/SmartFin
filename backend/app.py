@@ -1702,6 +1702,24 @@ def dashboard():
             month=now.month, is_new_family=True,
         )
 
+    if _api_screen("home"):
+        # The page carries no numbers: `home.js` asks for them. `?welcome=1`
+        # (the first visit after the onboarding wizard) travels with the request.
+        return render_template("index_view.html", active_page="dashboard", user=user,
+                               view_url=url_for("api_screen_home", **({"welcome": "1"} if request.args.get("welcome") == "1" else {})))
+    view = _home_view(user)
+    if "redirect" in view:
+        return redirect(view["redirect"])
+    return render_template("index.html", active_page="dashboard", user=user, **view)
+
+
+def _home_view(user) -> dict:
+    """Everything the home page shows for a user with a family, gathered once:
+    read by the page built on the server and by `/api/screens/home`. A family
+    that hasn't finished onboarding: `{"redirect": ...}`."""
+    now       = clock.now()
+    family_id = user["family_id"]
+
     # May write rows, so before the query batch
     _timed("recurring", lambda: _sync_recurring(family_id))
 
@@ -1720,9 +1738,9 @@ def dashboard():
     if batch is None:
         batch = _home_page_separately(family_id, user, now)
         if batch is None:
-            return redirect(url_for("onboarding"))
+            return {"redirect": url_for("onboarding")}
     elif not batch["categories"]:
-        return redirect(url_for("onboarding"))
+        return {"redirect": url_for("onboarding")}
 
     transactions = db.recent_from_rows(batch["recent"], 10, batch["settings"], user["id"]) \
         if "recent" in batch else batch["transactions"]
@@ -1780,10 +1798,7 @@ def dashboard():
         if family and family.get("invite_code") and not _invite_expired(family):
             welcome_invite = {"code": family["invite_code"], "family_name": family.get("name") or ""}
 
-    return render_template(
-        "index.html",
-        active_page="dashboard",
-        user=user,
+    return dict(
         summary=batch["summary"],
         transactions=transactions,
         week=week,
@@ -1806,6 +1821,178 @@ def dashboard():
                        "color": _member_colors(family_id).get(m["id"])}
                       for m in (batch["members"] or [])],
     )
+
+
+def _home_payload(view: dict, user) -> dict:
+    """The home page as data, for the page that draws itself.
+
+    Every amount and sentence is sent ready to show, with the template's own
+    rounding (whole shekels for the balance and the totals, agorot for a single
+    transaction), and every decision the template makes (a balance or "what went
+    out", red or not, which line on the pinned project) is made here, in the
+    same order.
+
+    The "this week" card is sent as HTML, from `_week_card.html`: it already is
+    HTML when paging to an earlier week (`/api/week`, swapped in by `core.js`),
+    and one template for the card keeps the two from drifting apart."""
+    summary, months = view["summary"], view["hebrew_months"]
+    colors = view["member_colors"] or {}
+    show_owner = _ShowOwner(family_settings(), _LazySingleMember())
+    today = clock.today()
+
+    def whole(value) -> str:                 # `| round | int | money`
+        return "₪" + format_money(int(round(value or 0)))
+
+    new_family = bool(view["is_new_family"])
+
+    # ── The hero ──
+    balance = None
+    if not new_family:
+        income = summary["income"]
+        no_income_yet = income <= 0
+        shown = (summary["expense"] + summary["savings"]) if no_income_yet else summary["remaining"]
+        deficit = not no_income_yet and round(summary["remaining"]) < 0
+        shown_whole = int(round(abs(shown)))
+        bar = None
+        if income > 0:
+            spent = int(round(summary["expense"] / income * 100))
+            saved = int(round(summary["savings"] / income * 100))
+            bar = {"spent": spent, "saved": saved, "spent_width": min(spent, 100),
+                   "saved_width": min(saved, 100 - min(spent, 100)), "danger": spent > 90,
+                   "aria": f"הוצאתם {spent}% מההכנסות, וחסכתם {saved}% מההכנסות",
+                   "spent_text": f"הוצאתם {spent}% מההכנסות", "saved_text": f"חסכתם {saved}% מההכנסות"}
+        balance = {"label": "יצא החודש" if no_income_yet else "מאזן החודש",
+                   "amount": ("-" if deficit else "") + "₪" + format_money(shown_whole),
+                   "countup": shown_whole, "deficit": deficit,
+                   "sub": "עדיין לא הוזנו הכנסות החודש" if no_income_yet
+                          else f"מתוך ₪{format_money(income)} הכנסות החודש",
+                   "bar": bar}
+
+    # ── The announcements and the alerts ──
+    recap = None
+    if view["recap"]:
+        r = view["recap"]
+        name = months[r["month"]]
+        diff = None
+        if r["diff"] is not None and r["diff"] != 0:
+            good = r["diff"] < 0
+            diff = {"good": good, "amount": f"₪{format_money(abs(r['diff']))} {'פחות' if good else 'יותר'}",
+                    "before": "מ" + months[r["month"] - 1 if r["month"] > 1 else 12]}
+        top = r.get("top")
+        recap = {"key": f"recap|{r['year']}-{r['month']}", "aria": f"סיכום {name}", "title": f"{name} נסגר",
+                 "income": whole(r["income"]), "expense": whole(r["expense"]), "savings": whole(r["savings"]),
+                 "diff": diff,
+                 "top": {"icon": top["icon"], "name": top["name"], "total": f" — ₪{format_money(top['total'])}"}
+                        if top else None}
+    year = view["year_recap_year"]
+    alerts = [{"key": f"{view['month_label']}|{a.get('target') or ''}|{a['text']}", "severity": a["severity"],
+               "href": url_for("month_view") + (f"#{a['target']}" if a.get("target") else ""), "text": a["text"]}
+              for a in view["alerts"] or []]
+
+    # ── The pinned project: the same sentence as its tile in the list ──
+    pinned = None
+    if view["pinned_project"]:
+        pp = view["pinned_project"]
+        kind = project_kind(pp)
+        done = pp["saved"] if kind == "savings" else pp["spent"]
+        target = pp.get("budget_target")
+        over = bool(kind == "expense" and target and done > target)
+        line = bar = None
+        if target:
+            pct = int(round(done / target * 100))
+            if kind == "savings":
+                line = {"kind": "savings", "amount": whole(done), "rest": f" מתוך {whole(target)}"}
+            elif over:
+                line = {"kind": "over", "amount": whole(done - target), "rest": f" של {whole(target)}"}
+            else:
+                line = {"kind": "spent", "amount": whole(done), "rest": f" מתוך {whole(target)}"}
+            bar = {"width": min(pct, 100), "kind": "danger" if over else "saving" if kind == "savings" else ""}
+        elif kind == "savings" and pp["saved"] > 0:
+            line = {"kind": "savings", "amount": whole(pp["saved"]), "rest": " עד עכשיו"}
+        elif kind == "expense" and pp["spent"] > 0:
+            line = {"kind": "spent", "amount": whole(pp["spent"]), "rest": " עד עכשיו"}
+        pinned = {"id": pp["id"], "icon": pp.get("icon") or "🎯", "name": pp["name"],
+                  "href": url_for("project_detail", project_id=pp["id"]), "line": line, "bar": bar,
+                  "add_label": f"הוספת עסקה ל{pp['name']}"}
+
+    week = view.get("week")
+    week_html = None
+    if week and (week.get("total") or week.get("recurring_total") or week.get("last_week") or week.get("has_older")):
+        week_html = render_template("_week_card.html", week=week, member_colors=colors)
+
+    upcoming = None
+    if view["upcoming"]:
+        upcoming = [{"title": part["title"], "kind": part["kind"],
+                     "total": ("+" if part["kind"] == "income" else "") + whole(part["total"]),
+                     "items": [{"href": url_for("settings") + f"?series={i['id']}", "soon": bool(i.get("soon")),
+                                "day": i["day"], "icon": i["icon"], "name": i["name"],
+                                "amount": "₪" + format_money(i["amount"])} for i in part["items"]]}
+                    for part in view["upcoming"]["parts"]]
+
+    # ── The recent transactions ──
+    words = {"expense": "הוצאה", "income": "הכנסה", "savings": "חיסכון"}
+    recent = None
+    if not new_family:
+        recent = []
+        for tx in view["transactions"] or []:
+            when = day_label(tx["date"], today)
+            extra = tx.get("workplace") or tx.get("description")
+            meta = when + (f" · {extra}" if extra else "")
+            if tx.get("installments") and tx.get("installment_no"):
+                meta += f" · תשלום {tx['installment_no']} מתוך {tx['installments']}"
+            owner = None
+            if show_owner.get(tx["type"]):
+                color = colors.get(tx.get("user_id"))
+                owner = {"color": color if color is not None else "shared",
+                         "name": tx["user_name"] if tx.get("user_id") else "משותפת"}
+            recent.append({
+                "data": {"id": tx["id"], "amount": tx["amount"], "type": tx["type"],
+                         "category_id": tx.get("category_id") or "",
+                         "project_category_id": tx.get("project_category_id") or "",
+                         "description": tx.get("description") or "", "date": tx["date"],
+                         "user_id": tx.get("user_id") or "",
+                         "is_recurring": str(tx.get("is_recurring")).lower(),
+                         "recurring_frequency": tx.get("recurring_frequency") or "",
+                         "recurring_end_date": tx.get("recurring_end_date") or "",
+                         "recurring_parent_id": tx.get("recurring_parent_id") or "",
+                         "project_id": tx.get("project_id") or "",
+                         "installments": tx.get("installments") or "",
+                         "installment_no": tx.get("installment_no") or ""},
+                "aria": f"עריכת {tx['category_name']}: {words.get(tx['type'], '')} של "
+                        f"{format_money(tx['amount'])} שקלים, {when}" + (f", {extra}" if extra else ""),
+                "icon": tx["category_icon"], "name": tx["category_name"], "meta": meta,
+                "receipt": url_for("view_receipt", tx_id=tx["id"]) if tx.get("has_receipt") else None,
+                "amount": ("-" if tx["type"] == "expense" else "+" if tx["type"] == "income" else "")
+                          + "₪" + format_money(tx["amount"]),
+                "owner": owner,
+            })
+
+    return {
+        "month_label": view["month_label"], "new_family": new_family, "balance": balance,
+        "cards": None if new_family else {"income": whole(summary["income"]), "expense": whole(summary["expense"]),
+                                          "savings": whole(summary["savings"])},
+        "recap": recap,
+        "year": {"key": f"year-recap|{year}", "year": year, "title": f"{year} שלכם"} if year else None,
+        "alerts": alerts, "pinned": pinned, "week_html": week_html, "upcoming": upcoming, "recent": recent,
+        # For "what's new" and "a family member joined" (`whats-new.js`)
+        "info": {"new_family": new_family, "me": user["id"], "family": user["family_id"],
+                 "members": view["home_members"] or []},
+        "welcome": view["welcome_invite"],
+    }
+
+
+@app.route("/api/screens/home")
+@login_required
+def api_screen_home():
+    """The data of the home page, for `index_view.html`. A user with no family,
+    or a family that hasn't finished onboarding: 409, with where to go."""
+    user = get_current_user()
+    if not user["family_id"]:
+        return jsonify({"error": "לא מצאנו את המשפחה שלכם", "redirect": url_for("dashboard")}), 409
+    view = _home_view(user)
+    if "redirect" in view:
+        return jsonify({"error": "צריך לסיים את ההרשמה", "redirect": view["redirect"]}), 409
+    return jsonify(_home_payload(view, user))
 
 
 @app.route("/api/year-recap")
@@ -2171,7 +2358,7 @@ def month_csv():
 #   · `SF_API_SCREENS`          the screens open to everyone: `months,projects,project`, or `*`
 #   · `SF_API_SCREENS_PREVIEW`  family ids that get every converted screen
 # With neither set nothing changes: every page is rendered as it always was.
-_API_SCREENS = frozenset({"months", "projects", "project", "project_edit"})
+_API_SCREENS = frozenset({"months", "projects", "project", "project_edit", "home"})
 
 
 def _env_list(name: str) -> set:
