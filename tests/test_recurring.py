@@ -129,13 +129,12 @@ def test_until_is_inclusive():
     assert result[-1] == date(2026, 1, 22)
 
 
-def test_the_form_says_the_end_date_is_inclusive_and_it_is():
-    """Under "תאריך סיום" the form says "כולל היום הזה" (Matan, 29.11), so a
-    charge on that very day must happen, and the one after it must not."""
+def test_the_form_calls_it_the_last_date_and_it_is():
+    """The form calls the end date "מועד אחרון" (Matan, 29.11), so a charge on
+    that very day must happen, and the one after it must not."""
     from pathlib import Path
     html = (Path(__file__).resolve().parent.parent / "frontend/templates/base.html").read_text(encoding="utf-8")
-    assert '<label class="form-label" for="txEndDate">תאריך סיום (אופציונלי)</label>' in html
-    assert '<p class="field-hint" id="txEndDateHint">כולל היום הזה</p>' in html
+    assert '<label class="form-label" for="txEndDate">מועד אחרון (אופציונלי)</label>' in html
     result = occurrences(_template("2026-01-10", "monthly_same", end="2026-03-10"), date(2026, 6, 1))
     assert result == [date(2026, 2, 10), date(2026, 3, 10)]
 
