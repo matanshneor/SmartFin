@@ -187,7 +187,9 @@ def test_stopping_a_series_from_settings_does_not_delete_money():
     assert "/api/recurring/" in stop and "deleteWithUndo" not in stop
     handler = js[js.index("deleteBtn.addEventListener('click'"):]
     handler = handler[:handler.index("const row = document.querySelector")]
-    assert "if (editingSeries)" in handler and "window.sfStopSeries(seriesRow)" in handler
+    # with or without a row of the settings list: the series also opens from a
+    # charge on the month page (29.11)
+    assert "if (editingSeries)" in handler and "window.sfStopSeries(seriesRow || { dataset: { id: seriesId } })" in handler
     assert "deleteWithUndo" not in handler
 
 

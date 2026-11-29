@@ -5143,6 +5143,40 @@ def stop_recurring_route(template_id):
     return jsonify({"status": "ok"})
 
 
+@app.route("/api/recurring/<template_id>")
+@limiter.limit("60 per minute")
+@login_required
+@tx_visible_required("template_id")
+def recurring_template_route(template_id):
+    """The series behind a charge, in the shape the edit sheet fills from
+    (`buildTxFromRow` in transactions.js), so "עריכת העסקה הקבועה" opens it in
+    place, on whatever page the user is (Matan, 29.11). `active` is false for
+    a series that already ended: a split ("update from now on") ends the old
+    one, and last year's charges still point at it."""
+    user = get_current_user()
+    if not user["family_id"]:
+        return jsonify({"error": "לא משויכת משפחה לחשבון"}), 400
+    try:
+        row = db.get_recurring_template(template_id, user["family_id"])
+    except db.DataUnavailable:
+        logger.exception("recurring_template route")
+        return jsonify({"error": "לא הצלחנו לטעון את העסקה הקבועה — נסו שוב"}), 503
+    if not row:
+        return jsonify({"error": "העסקה הקבועה לא נמצאה"}), 404
+    text = lambda v: "" if v is None else str(v)
+    return jsonify({"active": db.is_active_template(row, clock.today()), "transaction": {
+        "id": text(row["id"]), "amount": text(row["amount"]), "type": row["type"],
+        "categoryId": text(row.get("category_id")), "projectCategoryId": row.get("project_category_id") or None,
+        "description": row.get("description") or "", "date": text(row["date"])[:10],
+        "userId": text(row.get("user_id")), "isRecurring": True,
+        "recurringFrequency": row.get("recurring_frequency") or "",
+        "recurringEndDate": text(row.get("recurring_end_date"))[:10],
+        "recurringParentId": None, "projectId": row.get("project_id") or None,
+        "installments": text(row.get("installments")) or None,
+        "installmentNo": text(row.get("installment_no")) or None,
+    }})
+
+
 @app.route("/api/recurring/<template_id>/last-month", methods=["PUT"])
 @limiter.limit("30 per minute")
 @login_required

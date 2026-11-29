@@ -2957,6 +2957,26 @@ def _maybe_one(query):
     return result.data if result is not None else None
 
 
+def get_recurring_template(template_id: str, family_id: str):
+    """One recurring template, for "עריכת העסקה הקבועה" from a charge on the month
+    page or home (Matan, 29.11): the series opens for editing where the user
+    is, instead of sending them to settings. `None` when there is no such
+    series: the id isn't a template (a plain transaction, or a series that was
+    removed), or it belongs to another family. Raises DataUnavailable."""
+    client = get_client()
+    if not client:
+        raise DataUnavailable("get_recurring_template: no client")
+    try:
+        row = _maybe_one(client.table("transactions")
+                         .select("id, amount, type, date, description, category_id, project_category_id, "
+                                 "project_id, user_id, is_recurring, recurring_frequency, "
+                                 "recurring_end_date, installments, installment_no")
+                         .eq("id", template_id).eq("family_id", family_id))
+    except Exception as e:
+        raise DataUnavailable("get_recurring_template") from e
+    return row if row and row.get("is_recurring") else None
+
+
 def end_recurring_after_month(template_id: str, family_id: str, today=None):
     """"החודש זו הפעם האחרונה" (Matan, 29.11): the series ends on the last day of
     the current month, so this month's occurrence stays (the end date is

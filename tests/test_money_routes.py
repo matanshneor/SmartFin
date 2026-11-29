@@ -963,3 +963,34 @@ def test_another_familys_series_is_not_found(money):
     _seed(money, id="זרה", family_id="another-family", date="2026-06-10", is_recurring=True)
     assert money.client.put("/api/recurring/זרה/last-month").status_code == 404
     assert not money.only().get("recurring_end_date")
+
+
+# ─── "עריכת העסקה הקבועה" from a charge (Matan, 29.11) ───────────────────────
+
+def test_the_series_behind_a_charge_comes_in_the_edit_sheets_shape(money):
+    _seed(money, id="תבנית", date="2026-06-10", amount=5400.0, description="שכר דירה", is_recurring=True,
+          recurring_frequency="monthly_same", recurring_end_date=None, user_id=None)
+
+    response = money.client.get("/api/recurring/תבנית")
+
+    assert response.status_code == 200, response.get_json()
+    body = response.get_json()
+    assert body["active"] is True
+    assert body["transaction"] == {
+        "id": "תבנית", "amount": "5400.0", "type": "expense", "categoryId": _CAT_FOOD,
+        "projectCategoryId": None, "description": "שכר דירה", "date": "2026-06-10", "userId": "",
+        "isRecurring": True, "recurringFrequency": "monthly_same", "recurringEndDate": "",
+        "recurringParentId": None, "projectId": None, "installments": None, "installmentNo": None}
+
+
+def test_a_series_that_already_ended_says_so(money):
+    """An "update from now on" ends the old series, and last year's charges still
+    point at it: editing it would change nothing going forward."""
+    _seed(money, id="ישנה", date="2026-01-10", is_recurring=True, recurring_end_date="2026-06-09")
+    assert money.client.get("/api/recurring/ישנה").get_json()["active"] is False
+
+
+@pytest.mark.parametrize("row", [dict(is_recurring=False), dict(is_recurring=True, family_id="another-family")])
+def test_what_is_not_this_familys_series_is_not_found(money, row):
+    _seed(money, id="משהו", date="2026-06-10", **row)
+    assert money.client.get("/api/recurring/משהו").status_code == 404

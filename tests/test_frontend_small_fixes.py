@@ -871,7 +871,10 @@ def test_only_the_settings_list_edits_a_series_from_now():
     current month. Tapping January's transaction in January's list is editing
     January, as before."""
     js = _strip_comments(_read("frontend/static/js/transactions.js"))
-    assert "editingSeries = !!(triggerEl && triggerEl.closest && triggerEl.closest('#recurringList'));" in js
+    # Since 29.11 the series also opens from a charge, in place (`opts.series`);
+    # a plain tap on a row elsewhere still edits that month only
+    assert ("editingSeries = !!(opts && opts.series) || "
+            "!!(triggerEl && triggerEl.closest && triggerEl.closest('#recurringList'));") in js
     assert "[mySeries ? 'from_now=1' : '', confirmed ? 'confirm=1' : '']" in js
     assert js.count("editingSeries = false;") == 3, "declaration, add and duplicate reset it"
     app_src = _read("backend/app.py")
