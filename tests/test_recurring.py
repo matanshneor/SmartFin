@@ -224,25 +224,33 @@ def test_the_button_on_this_months_charge():
     assert "if (stopAfterBtn) stopAfterBtn.hidden = true;" in js             # a new transaction
 
 
-def test_the_series_is_edited_where_the_user_is():
-    """A charge of a recurring transaction says so, and "עריכת העסקה הקבועה" opens
-    the series in the same sheet, on the same page (Matan, 29.11). It was a
-    link that sent the user to settings."""
+def test_a_charge_is_edited_like_any_transaction_and_saving_asks():
+    """Matan (29.11): "it should just be an ordinary edit. When I finish, it asks:
+    only this month, or all of them? That's all." The charge has no mode of its
+    own and no way to a second sheet; the question comes on saving."""
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent
     html = (root / "frontend/templates/base.html").read_text(encoding="utf-8")
     js = (root / "frontend/static/js/transactions.js").read_text(encoding="utf-8")
-    assert 'id="txSeriesBox"' in html and '<button type="button" class="tx-series-btn" id="txSeriesEdit">עריכת העסקה הקבועה</button>' in html
-    assert 'id="txSeriesLink"' not in html and "/settings?series=" not in js       # no trip to settings
-    assert "openEditModal(res.d.transaction, null, { series: true });" in js
-    assert "editingSeries = !!(opts && opts.series) ||" in js
-    # the title says which of the two is open, and the series says what a change does
-    assert "'עריכת העסקה הקבועה'" in js and "'העסקה של ' + SF_MONTHS[" in js
-    assert "'השינויים יחולו מ' + SF_MONTHS[new Date().getMonth()] + ' והלאה." in js
-    # a series that already ended isn't opened for editing
-    assert "if (!res.d.active) {" in js
-    # removing the series works without a row of the settings list
-    assert "window.sfStopSeries(seriesRow || { dataset: { id: seriesId } });" in js
-    # a projected charge in a future month opens it in place too
+    assert 'id="txSeriesBox"' in html and 'id="txSeriesLink"' not in html and "/settings?series=" not in js
+    # the charge keeps the ordinary title; only the series itself, from settings, has its own
+    assert "editingSeries ? (isInst ? 'עריכת העסקה בתשלומים' : 'עריכת העסקה הקבועה') : 'עריכת עסקה';" in js
+    # "edit all the payments" is for an installment purchase only
+    assert 'id="txSeriesEdit" hidden>עריכת כל התשלומים</button>' in html
+    assert "seriesEditBtn.hidden = !(isCharge && isInst);" in js
+    # the question, its two answers, and how the answer reaches the server
+    assert "title:        'לשנות גם את החודשים הבאים?'," in js
+    assert "confirmText:  'רק את ' + month," in js and "extraText:    'גם את החודשים הבאים'," in js
+    assert "chosenScope = answer === true ? 'one' : 'following';" in js
+    assert "myScope ? 'scope=' + myScope : ''" in js
+    # not asked after the save any more, and not only about the amount
+    assert "amount !== originalAmount" not in js and "/sync'" not in js
+    # a past month changes alone; for the series' first transaction that still has to be said
+    assert "return isTemplate ? 'one' : '';" in js
+    # a projected charge in a future month still opens the series in place
     projected = (root / "frontend/static/js/projected.js").read_text(encoding="utf-8")
     assert "if (window.sfOpenSeries) window.sfOpenSeries(row.dataset.templateId);" in projected
+    core = (root / "frontend/static/js/core.js").read_text(encoding="utf-8")
+    assert "if (extraBtn) extraBtn.classList.toggle('confirm-yes-neutral', opts.extraNeutral === true);" in core
+
+

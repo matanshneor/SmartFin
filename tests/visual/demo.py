@@ -326,6 +326,26 @@ def _rpc(t, name, p):
     tx = t["transactions"]
     if name == "get_family_members":
         return _members(t)
+    if name == "split_recurring_series":
+        # The same steps as the SQL function (20260927120000_split_recurring_series.sql):
+        # the occurrence becomes the template, the later ones move to it, and the
+        # old series ends the day before. So "the following months too" can be
+        # walked through on screen.
+        by_id = {r["id"]: r for r in tx}
+        tpl, inst = by_id.get(p["p_template_id"]), by_id.get(p["p_instance_id"])
+        if (not tpl or not inst or not tpl.get("is_recurring") or inst.get("is_recurring")
+                or inst.get("recurring_parent_id") != tpl["id"] or inst["date"] <= tpl["date"]
+                or (tpl.get("recurring_end_date") and inst["date"] > tpl["recurring_end_date"])):
+            return None
+        inst.update(is_recurring=True, recurring_parent_id=None,
+                    recurring_frequency=tpl.get("recurring_frequency"),
+                    recurring_end_date=tpl.get("recurring_end_date"))
+        for r in tx:
+            if r.get("recurring_parent_id") == tpl["id"] and r["date"] > inst["date"]:
+                r["recurring_parent_id"] = inst["id"]
+        from datetime import date as _date, timedelta as _td
+        tpl["recurring_end_date"] = (_date.fromisoformat(inst["date"][:10]) - _td(days=1)).isoformat()
+        return inst["id"]
     if name == "get_my_family_id":
         return FAM
     if name == "is_family_manager":

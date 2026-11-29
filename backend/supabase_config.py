@@ -1910,7 +1910,7 @@ def personal_project_owner(tx_id: str, family_id: str):
 
 
 _TX_ROW_FIELDS = ("user_id, project_id, amount, type, date, description, category_id, "
-                  "project_category_id, created_by, created_at, recurring_parent_id, installments, "
+                  "project_category_id, created_by, created_at, recurring_parent_id, is_recurring, installments, "
                   "installment_no, installment_total, "
                   "projects(owner_id)")
 
@@ -2975,6 +2975,50 @@ def get_recurring_template(template_id: str, family_id: str):
     except Exception as e:
         raise DataUnavailable("get_recurring_template") from e
     return row if row and row.get("is_recurring") else None
+
+
+def series_role(tx_id: str, family_id: str):
+    """What this transaction is within a recurring series, for "only this month, or
+    the following months too?" on saving an edit (Matan, 29.11). `None` if it
+    doesn't exist. `template`: it is the series' own first transaction;
+    `parent`: the series it was created from. Raises DataUnavailable."""
+    row = _tx_row(tx_id, family_id)
+    if not row:
+        return None
+    return {"template": bool(row.get("is_recurring")), "parent": row.get("recurring_parent_id"),
+            "installments": row.get("installments"), "date": str(row.get("date"))[:10]}
+
+
+def first_charge_after(template_id: str, family_id: str, today=None):
+    """The first charge of a series after its template, so the series can go on
+    from it while the template's own row is edited alone (`_edit_series_charge`
+    in app.py). The earliest occurrence already created, or, when there is
+    none yet, the next one, created now as the engine would create it.
+    Returns `(id, None)`, `(None, None)` when the series has no later charge
+    (it ended), or `(None, error)`."""
+    from datetime import timedelta
+    today = today or clock.today()
+    client = get_client()
+    if not client:
+        return None, "Database not configured"
+    try:
+        rows = client.table("transactions").select("id, date") \
+            .eq("family_id", family_id).eq("recurring_parent_id", template_id) \
+            .order("date").limit(1).execute().data or []
+        if rows:
+            return rows[0]["id"], None
+        tpl = _maybe_one(client.table("transactions").select("*")
+                         .eq("id", template_id).eq("family_id", family_id).eq("is_recurring", True))
+        if not tpl:
+            return None, None
+    except Exception as e:
+        logger.exception("first_charge_after")
+        return None, str(e)
+    skips = {str(d)[:10] for d in (tpl.get("recurring_skips") or [])}
+    for d in _recurring_occurrences(tpl, today + timedelta(days=400)):
+        if d.isoformat() not in skips:
+            return create_occurrence(template_id, family_id, d.isoformat())
+    return None, None
 
 
 def end_recurring_after_month(template_id: str, family_id: str, today=None):

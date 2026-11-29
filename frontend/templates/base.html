@@ -186,15 +186,15 @@
                     <span>המשך ממה שמילאת</span>
                     <button type="button" class="tx-draft-clear" id="txDraftClear">ניקוי</button>
                 </p>
-                {# A charge of a recurring transaction says so, and both things one
-                   does with the series are right here (Matan, 29.11): edit it,
-                   or end it with this month. "Edit" opens the series in this
-                   same sheet, on whatever page the user is; it used to be a
-                   link that sent them to settings. #}
+                {# A charge of a recurring transaction says so (Matan, 29.11). It is
+                   edited like any transaction, and saving asks "only this
+                   month, or the following months too?". The box holds what
+                   isn't an edit: ending the series with this month. An
+                   installment purchase keeps "edit all the payments". #}
                 <div class="tx-series-box" id="txSeriesBox" hidden>
                     <p class="tx-series-label">{{ ui_icon("repeat") }}<span id="txSeriesText">חלק מעסקה קבועה</span></p>
                     <div class="tx-series-actions">
-                        <button type="button" class="tx-series-btn" id="txSeriesEdit">עריכת העסקה הקבועה</button>
+                        <button type="button" class="tx-series-btn" id="txSeriesEdit" hidden>עריכת כל התשלומים</button>
                         <button type="button" class="tx-series-btn" id="txStopAfter" hidden>פעם אחרונה החודש</button>
                     </div>
                 </div>

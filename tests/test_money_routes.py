@@ -994,3 +994,91 @@ def test_a_series_that_already_ended_says_so(money):
 def test_what_is_not_this_familys_series_is_not_found(money, row):
     _seed(money, id="משהו", date="2026-06-10", **row)
     assert money.client.get("/api/recurring/משהו").status_code == 404
+
+
+# ─── "רק החודש הזה, או גם את הבאים?" (Matan, 29.11) ──────────────────────────
+# The clock is 30.9.2026. `_edit_series_charge` in app.py.
+
+def test_following_months_too_updates_the_charge_and_splits_the_series_at_it(money):
+    _seed(money, id="תבנית", date="2026-06-10", amount=5400.0, is_recurring=True, recurring_frequency="monthly_same")
+    _seed(money, id="ספטמבר", date="2026-09-10", amount=5400.0, recurring_parent_id="תבנית")
+    money.fake.rpc_results["split_recurring_series"] = "ספטמבר"
+
+    response = money.client.put("/api/transactions/ספטמבר?scope=following",
+                                json=_with_category({"amount": "5600", "type": "expense", "date": "2026-09-10"}))
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json()["series_from"] == "2026-09-10"
+    assert money.fake.rpcs == [("split_recurring_series", {
+        "p_template_id": "תבנית", "p_instance_id": "ספטמבר", "p_family_id": _FAM})]
+    rows = {r["id"]: r["amount"] for r in money.transactions}
+    assert rows == {"תבנית": 5400.0, "ספטמבר": 5600.0}             # June stays as it was
+
+
+def test_only_this_month_on_an_occurrence_is_an_ordinary_save(money):
+    _seed(money, id="תבנית", date="2026-06-10", amount=5400.0, is_recurring=True)
+    _seed(money, id="ספטמבר", date="2026-09-10", amount=5400.0, recurring_parent_id="תבנית")
+
+    response = money.client.put("/api/transactions/ספטמבר?scope=one",
+                                json=_with_category({"amount": "5600", "type": "expense", "date": "2026-09-10"}))
+
+    assert response.status_code == 200, response.get_json()
+    assert money.fake.rpcs == []                                        # the series is untouched
+    assert {r["id"]: r["amount"] for r in money.transactions} == {"תבנית": 5400.0, "ספטמבר": 5600.0}
+
+
+def test_only_this_month_on_the_series_first_row_moves_the_series_on_first(money):
+    """The bug Matan hit: he edited one month, and every month after it changed,
+    because that month's row was the series itself. The series now goes on from
+    its next charge with the values it had, and only then is this row changed.
+    Its series definition is left alone: writing the form's empty end date back
+    would reopen the series that just ended."""
+    _seed(money, id="תבנית", date="2026-06-10", amount=5400.0, is_recurring=True, recurring_frequency="monthly_same",
+          recurring_end_date="2027-01-01")
+    _seed(money, id="יולי", date="2026-07-10", amount=5400.0, recurring_parent_id="תבנית")
+    _seed(money, id="אוגוסט", date="2026-08-10", amount=5400.0, recurring_parent_id="תבנית")
+    money.fake.rpc_results["split_recurring_series"] = "יולי"
+
+    response = money.client.put("/api/transactions/תבנית?scope=one", json=_with_category({
+        "amount": "9000", "type": "expense", "date": "2026-06-10",
+        "is_recurring": True, "recurring_frequency": "monthly_same", "recurring_end_date": None}))
+
+    assert response.status_code == 200, response.get_json()
+    assert money.fake.rpcs == [("split_recurring_series", {
+        "p_template_id": "תבנית", "p_instance_id": "יולי", "p_family_id": _FAM})]   # the earliest later charge
+    # the fake's split changes no rows, so what the app itself wrote is visible:
+    # the form sent an empty end date, and the row's own was not overwritten
+    assert money.fake.written("transactions", "update") and not money.fake.written("transactions", "insert")
+    first = {r["id"]: r for r in money.transactions}["תבנית"]
+    assert first["recurring_end_date"] == "2027-01-01" and first["is_recurring"] is True
+    rows = {r["id"]: r["amount"] for r in money.transactions}
+    assert rows == {"תבנית": 9000.0, "יולי": 5400.0, "אוגוסט": 5400.0}
+
+
+def test_the_following_months_on_the_series_first_row_is_an_ordinary_save(money):
+    _seed(money, id="תבנית", date="2026-09-10", amount=5400.0, is_recurring=True, recurring_frequency="monthly_same")
+    response = money.client.put("/api/transactions/תבנית?scope=following", json=_with_category({
+        "amount": "5600", "type": "expense", "date": "2026-09-10",
+        "is_recurring": True, "recurring_frequency": "monthly_same"}))
+    assert response.status_code == 200, response.get_json()
+    assert money.fake.rpcs == [] and money.only()["amount"] == 5600.0
+
+
+def test_a_failed_split_says_the_following_months_did_not_change(money):
+    _seed(money, id="תבנית", date="2026-06-10", amount=5400.0, is_recurring=True)
+    _seed(money, id="ספטמבר", date="2026-09-10", amount=5400.0, recurring_parent_id="תבנית")
+    # no `rpc_results`: the split returns nothing, as when the series already ended
+
+    response = money.client.put("/api/transactions/ספטמבר?scope=following",
+                                json=_with_category({"amount": "5600", "type": "expense", "date": "2026-09-10"}))
+
+    body = response.get_json()
+    assert response.status_code == 200 and "series_from" not in body
+    assert "החודשים הבאים לא השתנו" in body["series_error"]
+
+
+def test_a_plain_transaction_ignores_the_scope(money):
+    _seed(money, id="קפה", date="2026-09-10", amount=20.0)
+    response = money.client.put("/api/transactions/קפה?scope=following",
+                                json=_with_category({"amount": "25", "type": "expense", "date": "2026-09-10"}))
+    assert response.status_code == 200 and money.fake.rpcs == [] and money.only()["amount"] == 25.0

@@ -4933,6 +4933,14 @@ def update_transaction(tx_id):
         if series_reply is not None:
             return series_reply
 
+    # A charge of a recurring transaction, edited like any transaction; on saving
+    # the form asks "only this month, or the following months too?" (Matan, 29.11)
+    scope = request.args.get("scope")
+    if scope in ("one", "following") and not request.args.get("from_now"):
+        series_reply = _edit_series_charge(tx_id, user["family_id"], payload, tx_date, scope)
+        if series_reply is not None:
+            return series_reply
+
     result, err = db.update_transaction(tx_id, user["family_id"], payload)
     if err:
         logger.error("update_transaction route: %s", err)
@@ -5000,6 +5008,74 @@ def _edit_series_from_now(template_id, family_id, payload):
         logger.error("edit series from now: frequency: %s", err)
     db.materialize_recurring(family_id)
     return jsonify({"status": "ok", "transaction": result, "series_from": pivot_date})
+
+
+def _edit_series_charge(tx_id, family_id, payload, tx_date, scope):
+    """Saving an edit to a charge of a recurring transaction, with the answer to
+    "only this month, or the following months too?" (Matan, 29.11).
+
+    The same edit used to do either, depending on which row of the series it
+    happened to land on: an occurrence changed alone, but the series' own first
+    transaction (which is also what a series becomes after "update from now
+    on") silently changed every month after it. Now the answer decides, on
+    both:
+
+    · an occurrence, the following months too: it takes the change and the
+      series splits at it (`split_recurring_series`), as "update from now on"
+      always did.
+    · the series' first transaction, this month only: the series first moves on
+      to its next charge, with the values it had, and only then is this row
+      changed. Its series definition is left alone: writing the form's
+      (empty) end date back would reopen the series that just ended.
+
+    The other two are an ordinary save. `None` = an ordinary save."""
+    try:
+        role = db.series_role(tx_id, family_id)
+    except db.DataUnavailable:
+        return jsonify({"error": "לא הצלחנו לבדוק את העסקה הקבועה — נסו שוב"}), 503
+    if not role or role["installments"] or not (role["template"] or role["parent"]):
+        return None
+    content = {k: v for k, v in payload.items()
+               if k not in ("is_recurring", "recurring_frequency", "recurring_end_date")}
+
+    if role["parent"] and scope == "following":
+        result, err = db.update_transaction(tx_id, family_id, content)
+        if err:
+            logger.error("edit series charge: update occurrence: %s", err)
+            return jsonify({"error": "עדכון העסקה נכשל — נסו שוב"}), 500
+        if not result:
+            return jsonify({"error": "העסקה לא נמצאה — ייתכן שנמחקה בינתיים"}), 404
+        new_id, err = db.split_recurring_series(role["parent"], tx_id, family_id)
+        if err or not new_id:
+            # This month is saved; say plainly that the rest didn't follow
+            logger.error("edit series charge: split: %s", err)
+            return jsonify({"status": "ok", "transaction": result,
+                            "series_error": "העסקה עודכנה, אבל החודשים הבאים לא השתנו — נסו שוב"})
+        db.materialize_recurring(family_id)
+        return jsonify({"status": "ok", "transaction": result, "series_from": str(tx_date)})
+
+    if role["template"] and scope == "one":
+        if str(tx_date) != role["date"]:
+            return None          # moving the series' start is a correction of the series itself
+        next_id, err = db.first_charge_after(tx_id, family_id, clock.today())
+        if err:
+            logger.error("edit series charge: next charge: %s", err)
+            return jsonify({"error": "עדכון העסקה נכשל — נסו שוב"}), 500
+        if next_id:
+            new_id, err = db.split_recurring_series(tx_id, next_id, family_id)
+            if err or not new_id:
+                logger.error("edit series charge: detach: %s", err)
+                return jsonify({"error": "עדכון העסקה נכשל — נסו שוב"}), 500
+        result, err = db.update_transaction(tx_id, family_id, content)
+        if err:
+            logger.error("edit series charge: update template row: %s", err)
+            return jsonify({"error": "עדכון העסקה נכשל — נסו שוב"}), 500
+        if not result:
+            return jsonify({"error": "העסקה לא נמצאה — ייתכן שנמחקה בינתיים"}), 404
+        db.materialize_recurring(family_id)
+        return jsonify({"status": "ok", "transaction": result})
+
+    return None
 
 
 def _entered_text(meta: dict, viewer_id: str, names: dict, now=None) -> str:
