@@ -4853,8 +4853,10 @@ def year_recap(family_id: str, viewer_user_id: str, year: int, today=None) -> di
     """"Your 2026": a year summary that opens on tap (Matan, 1.11).
 
     The household's income, expenses and savings (no projects, like every
-    summary), the thriftiest and the most expensive month, the biggest
-    categories, the year's projects, and against the previous year **only when
+    summary), an average month, the year's records (`peaks`: the month with
+    the most income, expenses, savings, the best balance, and the biggest
+    single expense), the biggest categories, the year's projects, and against
+    the previous year **only when
     the previous year is full** (it has a January). One query for both years,
     in pages. Another family member's personal project isn't included. Raises
     `DataUnavailable`."""
@@ -4863,7 +4865,7 @@ def year_recap(family_id: str, viewer_user_id: str, year: int, today=None) -> di
         raise DataUnavailable("year_recap: no client")
     try:
         rows = _fetch_all(lambda: client.table("transactions")
-                          .select("id, amount, type, date, category_id, project_id, "
+                          .select("id, amount, type, date, description, category_id, project_id, "
                                   "categories(name, icon), projects(owner_id, name, icon)")
                           .eq("family_id", family_id)
                           .gte("date", f"{year - 1}-01-01").lt("date", f"{year + 1}-01-01")
@@ -4887,9 +4889,40 @@ def year_recap(family_id: str, viewer_user_id: str, year: int, today=None) -> di
         s = summary_from_rows(in_month)
         months.append({"month": m, "income": s["income"], "expense": s["expense"],
                        "savings": s["savings"], "balance": s["balance"],
+                       "remaining": s["remaining"],
                        "has_data": bool(_household_rows(in_month))})
     active = [m for m in months if m["has_data"]]
     totals = summary_from_rows(cur)
+
+    # An average month, over the months that have data: a family that started
+    # in July isn't averaged over January–June
+    averages = ({k: round(totals[k] / len(active)) for k in ("income", "expense", "savings")}
+                if active else None)
+
+    # The year's records (Matan, 29.11): each says what it measures. The month's
+    # balance is the one shown everywhere else: income minus expenses minus
+    # savings (`remaining`), not income minus expenses.
+    def peak(key, positive=True):
+        pool = [m for m in active if m[key] > 0] if positive else active
+        # The same amount every month (a standing order to savings) has no
+        # record month: naming January would be arbitrary
+        if len(pool) > 1 and len({m[key] for m in pool}) == 1:
+            return None
+        top = max(pool, key=lambda m: m[key], default=None)
+        return {"month": top["month"], "amount": top[key]} if top else None
+
+    spends = [r for r in _household_rows(cur) if r["type"] == "expense"]
+    biggest = max(spends, key=lambda r: float(r["amount"]), default=None)
+    peaks = {
+        "income": peak("income"),
+        "expense": peak("expense"),
+        "savings": peak("savings"),
+        "balance": peak("remaining", positive=False),
+        "biggest": {"name": (biggest.get("description") or "").strip()
+                            or (biggest.get("categories") or {}).get("name") or "ללא קטגוריה",
+                    "amount": round(float(biggest["amount"]), 2),
+                    "date": str(biggest["date"])[:10]} if biggest else None,
+    }
 
     def by_category(rs):
         out = {}
@@ -4944,10 +4977,14 @@ def year_recap(family_id: str, viewer_user_id: str, year: int, today=None) -> di
         "partial": partial,
         "through": today.month if partial else 12,
         "income": totals["income"], "expense": totals["expense"], "savings": totals["savings"],
+        "remaining": totals["remaining"],
+        "active_months": len(active),
+        "averages": averages,
+        "peaks": peaks,
         "savings_rate": round(totals["savings"] / totals["income"] * 100) if totals["income"] else None,
         "count": len(cur),
         "months": months,
-        "best": max(active, key=lambda m: m["balance"])["month"] if active else None,
+        "best": max(active, key=lambda m: m["remaining"])["month"] if active else None,
         "costliest": max(active, key=lambda m: m["expense"])["month"] if active else None,
         "top": top,
         "projects": projects,

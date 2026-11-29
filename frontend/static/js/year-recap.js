@@ -1,27 +1,65 @@
 /* "Your 2026": the yearly summary screen (Matan, 1.11). Opens on tapping any
  * button with `data-year-recap="<year>"`, and only whoever tapped sees it. The
  * comparison with the previous year comes from the server only when the
- * previous year is full; otherwise it simply isn't there. */
+ * previous year is full; otherwise it simply isn't there.
+ *
+ * A summary, not another month page (Matan, 29.11): three equal numbers at the
+ * top, then short cards with one subject each. No month-by-month chart or
+ * table: that is the comparison page, and the button that opens this sits
+ * right under its table. */
 (function () {
     'use strict';
     const overlay = document.getElementById('yearRecap');
     if (!overlay) return;
     const body = document.getElementById('yrBody');
-    // The same abbreviations as the comparison page (`months.js`), with ׳
-    const SHORT = ['ינו׳', 'פבר׳', 'מרץ', 'אפר׳', 'מאי', 'יוני', 'יולי', 'אוג׳', 'ספט׳', 'אוק׳', 'נוב׳', 'דצמ׳'];
+    const figs = document.getElementById('yrFigs');
     const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי',
                     'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
     const esc = window.escapeHtml;
     const money = n => '₪' + Math.round(Math.abs(n)).toLocaleString('he-IL');
     let lastFocus = null;
 
-    function section(title, inner) {
-        return '<section class="yr-card"><h3 class="yr-card-title">' + title + '</h3>' + inner + '</section>';
+    // The site's line icons (`backend/icons.py`), for a screen built in JS
+    const ICONS = {
+        calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+        pie:      '<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+        chart:    '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+        star:     '<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
+        target:   '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+        up:       '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+        down:     '<path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/>'
+    };
+    function icon(name) {
+        return '<svg class="ui-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+             + 'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + ICONS[name] + '</svg>';
     }
-    // No emoji in the rows (Matan, 1.11)
+    // A minus before the ₪, as everywhere on the site
+    const signed = n => (Math.round(n) < 0 ? '-' : '') + money(n);
 
-    function line(html) {
-        return '<li>' + html + '</li>';
+    // A short card with one subject, like "ספטמבר נסגר" on the home page (Matan, 29.11)
+    function card(iconName, title, inner) {
+        return '<section class="recap-card yr-card"><div class="recap-head"><span class="recap-icon" aria-hidden="true">' + icon(iconName)
+             + '</span><h3 class="recap-title">' + title + '</h3></div>' + inner + '</section>';
+    }
+    function fig(cls, label, value) {
+        return '<div class="recap-fig ' + cls + '"><span class="recap-fig-label">' + label + '</span><span class="recap-fig-value">' + money(value) + '</span></div>';
+    }
+    function chip(cls, label, value) {
+        return '<div class="kpi-chip"><p class="kpi-label">' + label + '</p><p class="kpi-value ' + cls + '">' + money(value) + '</p></div>';
+    }
+    // A record says what it measures: the kind (in its colour) and the question
+    // in words, then the answer (Matan, 29.11: "not clear what is an expense,
+    // what is savings, what is the balance")
+    const KINDS = { inc: 'הכנסות', exp: 'הוצאות', sav: 'חיסכון', bal: 'מאזן' };
+    function peak(kind, what, answer, amount, hint) {
+        return '<li class="yr-peak ' + kind + '"><span class="yr-peak-kind"><i aria-hidden="true"></i><b>' + KINDS[kind] + '</b> · ' + what + '</span>'
+             + '<span class="yr-peak-what">' + answer + '</span><span class="yr-peak-amount">' + amount + '</span>'
+             + (hint ? '<span class="yr-peak-hint">' + hint + '</span>' : '') + '</li>';
+    }
+    function versus(good, iconName, text, amount) {
+        const cls = good ? 'good' : 'bad';
+        return '<li><span class="recap-line-icon ' + cls + '" aria-hidden="true">' + icon(iconName) + '</span>'
+             + '<span class="yr-vs-text">' + text + '</span><span class="yr-vs-amount ' + cls + '">' + amount + '</span></li>';
     }
 
     function render(d) {
@@ -33,61 +71,62 @@
         document.getElementById('yrTitle').textContent = d.year + (d.partial ? ' עד עכשיו' : ' שלכם');
         document.getElementById('yrSub').textContent = (d.partial ? 'נכון ל-' + now.getDate() + '.' + (now.getMonth() + 1) + ' · ' : '')
             + d.count.toLocaleString('he-IL') + ' עסקאות נרשמו השנה';
-        let html = '<div class="yr-figures">'
-            + '<div class="yr-fig income"><span>הכנסתם</span><b>' + money(d.income) + '</b></div>'
-            + '<div class="yr-fig expense"><span>הוצאתם</span><b>' + money(d.expense) + '</b></div>'
-            + '<div class="yr-fig savings"><span>חסכתם</span><b>' + money(d.savings) + '</b></div>'
-            + '</div>';
-        if (d.savings_rate) html += '<p class="yr-rate">חסכתם <b>' + d.savings_rate + '%</b> מההכנסות</p>';
+        // Three equal numbers at the top, no single huge one (Matan, 29.11)
+        figs.innerHTML = chip('income', 'הכנסות', d.income) + chip('expense', 'הוצאות', d.expense) + chip('savings', 'חיסכון', d.savings);
+        figs.hidden = false;
 
-        // The months: an expense bar per month, with the extremes marked
-
-        const max = Math.max.apply(null, d.months.map(m => m.expense)) || 1;
-        let bars = '<div class="yr-bars" aria-hidden="true" style="grid-template-columns:repeat(' + d.through + ',1fr)">';
-        d.months.filter(m => m.month <= d.through).forEach(function (m) {
-            const cls = m.month === d.costliest ? ' is-high' : m.month === d.best ? ' is-best' : '';
-            bars += '<div class="yr-bar' + cls + '"><i style="height:' + Math.max(4, Math.round(m.expense / max * 100)) + '%"></i>'
-                  + '<span>' + SHORT[m.month - 1] + '</span></div>';
-        });
-        bars += '</div>';
-        let lines = '';
-        if (d.best) {
-            const b = d.months[d.best - 1];
-            lines += line('החודש הכי חסכוני' + (d.partial ? ' עד עכשיו' : '') + ': <b>' + MONTHS[d.best - 1] + '</b> — נשארו ' + money(b.balance));
-        }
-        if (d.costliest) {
-            const c = d.months[d.costliest - 1];
-            lines += line('החודש הכי יקר' + (d.partial ? ' עד עכשיו' : '') + ': <b>' + MONTHS[d.costliest - 1] + '</b> — ' + money(c.expense) + ' הוצאות');
-        }
-        html += section('החודשים', bars + '<ul class="yr-lines">' + lines + '</ul>');
+        // An average month, and the year's balance: income minus expenses minus
+        // savings, the same balance as on the home page and in the comparison
+        const many = d.active_months > 1;
+        const net = '<p class="yr-net"><span>מאזן השנה</span><b class="' + (Math.round(d.remaining) < 0 ? 'bad' : 'good') + '">' + signed(d.remaining) + '</b></p>';
+        let html = many && d.averages
+            ? card('calendar', 'בממוצע לחודש', '<div class="recap-figures">' + fig('income', 'הכנסות', d.averages.income)
+                   + fig('expense', 'הוצאות', d.averages.expense) + fig('savings', 'חיסכון', d.averages.savings) + '</div>' + net)
+            : card('calendar', 'המאזן', net);
 
         if (d.top.length) {
-            let cats = '<ul class="yr-cats">';
-            d.top.forEach(function (c) {
-                cats += '<li><span class="yr-cat-name">' + esc(c.icon) + ' ' + esc(c.name) + '</span>'
-                      + '<span class="yr-cat-bar"><i style="width:' + c.share + '%"></i></span>'
-                      + '<span class="yr-cat-amount">' + money(c.total) + ' · ' + c.share + '%</span></li>';
+            const lead = d.top[0].total || 1;
+            let rank = '<ol class="yr-rank">';
+            d.top.forEach(function (c, i) {
+                rank += '<li><span class="yr-rank-n" aria-hidden="true">' + (i + 1) + '</span><span class="yr-rank-name">' + esc(c.icon) + ' ' + esc(c.name) + '</span>'
+                      + '<span class="yr-rank-amount">' + money(c.total) + '<small>' + c.share + '%</small></span>'
+                      + '<span class="yr-rank-bar" aria-hidden="true"><i style="width:' + Math.max(2, Math.round(c.total / lead * 100)) + '%"></i></span></li>';
             });
-            html += section('לאן הלך הכסף', cats + '</ul>');
+            html += card('pie', 'על מה הוצאתם הכי הרבה', rank + '</ol>');
         }
 
         if (d.compare) {
             const k = d.compare;
-            let cmp = line('הוצאתם <b class="' + (k.expense_diff <= 0 ? 'good' : 'bad') + '">'
-                           + money(k.expense_diff) + ' ' + (k.expense_diff <= 0 ? 'פחות' : 'יותר') + '</b>' + (d.partial ? '' : ' מ-' + k.year));
-            if (k.savings_diff) cmp += line('חסכתם <b class="' + (k.savings_diff > 0 ? 'good' : 'bad') + '">'
-                           + money(k.savings_diff) + ' ' + (k.savings_diff > 0 ? 'יותר' : 'פחות') + '</b>');
-            if (k.up) cmp += line('<b>' + esc(k.up.name) + '</b> עלה ב-' + k.up.pct + '%');
-            if (k.down) cmp += line('<b>' + esc(k.down.name) + '</b> ירד ב-' + Math.abs(k.down.pct) + '%');
-            html += section(d.partial ? 'מול אותה תקופה ב-' + k.year : 'מול ' + k.year, '<ul class="yr-lines">' + cmp + '</ul>');
+            let cmp = '';
+            if (Math.round(k.expense_diff)) cmp += k.expense_diff < 0
+                ? versus(true, 'down', 'הוצאתם פחות', money(k.expense_diff))
+                : versus(false, 'up', 'הוצאתם יותר', money(k.expense_diff));
+            if (Math.round(k.savings_diff)) cmp += k.savings_diff > 0
+                ? versus(true, 'up', 'חסכתם יותר', money(k.savings_diff))
+                : versus(false, 'down', 'חסכתם פחות', money(k.savings_diff));
+            if (k.up) cmp += versus(false, 'up', '<b>' + esc(k.up.name) + '</b> עלה', k.up.pct + '%');
+            if (k.down) cmp += versus(true, 'down', '<b>' + esc(k.down.name) + '</b> ירד', Math.abs(k.down.pct) + '%');
+            if (cmp) html += card('chart', d.partial ? 'מול אותה תקופה ב-' + k.year : 'מול ' + k.year, '<ul class="recap-lines yr-vs">' + cmp + '</ul>');
         }
 
+        // "The month with the most…" says nothing when there is one month
+        const pk = d.peaks || {};
+        let peaks = '';
+        if (many && pk.income) peaks += peak('inc', 'החודש עם הכי הרבה הכנסות', MONTHS[pk.income.month - 1], money(pk.income.amount));
+        if (many && pk.expense) peaks += peak('exp', 'החודש עם הכי הרבה הוצאות', MONTHS[pk.expense.month - 1], money(pk.expense.amount));
+        if (pk.biggest) peaks += peak('exp', 'ההוצאה הבודדת הכי גדולה', esc(pk.biggest.name), money(pk.biggest.amount));
+        if (many && pk.savings) peaks += peak('sav', 'החודש שבו חסכתם הכי הרבה', MONTHS[pk.savings.month - 1], money(pk.savings.amount));
+        if (many && pk.balance) peaks += peak('bal', 'החודש עם המאזן הכי טוב', MONTHS[pk.balance.month - 1], signed(pk.balance.amount),
+                                              'מאזן הוא מה שנשאר מההכנסות אחרי ההוצאות והחיסכון');
+        if (peaks) html += card('star', d.partial ? 'שיאי השנה עד עכשיו' : 'שיאי השנה', '<ul class="yr-peaks">' + peaks + '</ul>');
+
+        // The projects in a card of their own (Matan, 29.11)
         if (d.projects.length) {
             let pr = '<ul class="yr-projects">';
             d.projects.forEach(function (p) {
                 pr += '<li><span>' + esc(p.icon) + ' ' + esc(p.name) + '</span><b>' + money(p.total) + '</b></li>';
             });
-            html += section('הפרויקטים של השנה', pr + '</ul>');
+            html += card('target', 'הפרויקטים של השנה', pr + '</ul>');
         }
         html += '<button type="button" class="yr-done" data-yr-close>סגירה</button>';
         body.innerHTML = html;
@@ -97,6 +136,8 @@
         lastFocus = trigger || document.activeElement;
         document.getElementById('yrTitle').textContent = year;
         document.getElementById('yrSub').textContent = '';
+        figs.hidden = true;
+        figs.innerHTML = '';
         body.innerHTML = '<p class="yr-loading">מכינים את הסיכום…</p>';
         overlay.hidden = false;
         document.body.style.overflow = 'hidden';

@@ -17,12 +17,12 @@ _ME = "22222222-2222-2222-2222-222222222222"
 _n = 0
 
 
-def _r(date, typ, amount, cat=None, project=None, owner=None):
+def _r(date, typ, amount, cat=None, project=None, owner=None, desc=None):
     global _n
     _n += 1
     names = {"food": ("סופר", "🛒"), "rent": ("דירה", "🏠"), "fun": ("בילויים", "🥂")}
     return {"id": f"r{_n}", "date": date, "type": typ, "amount": amount, "category_id": cat,
-            "project_id": project,
+            "project_id": project, "description": desc,
             "categories": {"name": names[cat][0], "icon": names[cat][1]} if cat else None,
             "projects": {"owner_id": owner, "name": "חופשה", "icon": "🏖️"} if project else None}
 
@@ -126,3 +126,63 @@ def test_no_emoji_and_not_at_the_top():
     assert "🎉" not in (ROOT / "frontend/templates/index.html").read_text(encoding="utf-8")
     js = (ROOT / "frontend/static/js/year-recap.js").read_text(encoding="utf-8")
     assert not any(e in js for e in ("🏆", "💸", "💪", "👏", "📈", "📉", "🐷"))
+
+
+# ─── A summary in short cards (Matan, 29.11) ─────────────────────────────────
+
+def test_the_balance_is_income_minus_expenses_minus_savings(monkeypatch):
+    """The same balance as the home page and the comparison table. March has
+    more left before savings, but April has more left after them."""
+    rows = [_r("2026-03-01", "income", 10000), _r("2026-03-05", "expense", 2000, "food"),
+            _r("2026-03-06", "savings", 5000),
+            _r("2026-04-01", "income", 9000), _r("2026-04-05", "expense", 3000, "food")]
+    d = _recap(monkeypatch, rows)
+    assert d["remaining"] == 9000                      # 19,000 − 5,000 − 5,000
+    assert d["best"] == 4 and d["peaks"]["balance"] == {"month": 4, "amount": 6000}
+    assert d["months"][2]["remaining"] == 3000
+
+
+def test_an_average_month_is_over_the_months_with_data(monkeypatch):
+    rows = [_r("2026-07-01", "income", 9000), _r("2026-07-05", "expense", 4000, "food"),
+            _r("2026-08-01", "income", 7000), _r("2026-08-05", "expense", 2000, "food"),
+            _r("2026-08-06", "savings", 1000)]
+    d = _recap(monkeypatch, rows)
+    assert d["active_months"] == 2                     # not 12: the family started in July
+    assert d["averages"] == {"income": 8000, "expense": 3000, "savings": 500}
+    assert _recap(monkeypatch, [])["averages"] is None
+
+
+def test_the_records_say_which_month_and_how_much(monkeypatch):
+    rows = [_r("2026-03-01", "income", 10000), _r("2026-03-05", "expense", 2000, "food"),
+            _r("2026-03-06", "savings", 1000),
+            _r("2026-08-01", "income", 12000), _r("2026-08-05", "expense", 7000, "rent", desc="  שכר דירה "),
+            _r("2026-08-07", "expense", 500, "food"), _r("2026-08-08", "savings", 3000),
+            _r("2026-08-09", "expense", 9000, None, "p1")]   # a project isn't a household expense
+    p = _recap(monkeypatch, rows)["peaks"]
+    assert p["income"] == {"month": 8, "amount": 12000}
+    assert p["expense"] == {"month": 8, "amount": 7500}
+    assert p["savings"] == {"month": 8, "amount": 3000}
+    assert p["biggest"] == {"name": "שכר דירה", "amount": 7000.0, "date": "2026-08-05"}
+
+
+def test_the_biggest_expense_falls_back_to_its_category(monkeypatch):
+    d = _recap(monkeypatch, [_r("2026-05-05", "expense", 400, "food")])
+    assert d["peaks"]["biggest"]["name"] == "סופר"
+    assert d["peaks"]["income"] is None and d["peaks"]["savings"] is None
+
+
+def test_the_same_amount_every_month_has_no_record_month(monkeypatch):
+    rows = [_r("2026-03-06", "savings", 2000), _r("2026-04-06", "savings", 2000)]
+    assert _recap(monkeypatch, rows)["peaks"]["savings"] is None
+
+
+def test_the_screen_is_cards_and_not_a_month_chart():
+    js = (ROOT / "frontend/static/js/year-recap.js").read_text(encoding="utf-8")
+    html = (ROOT / "frontend/templates/_year_recap.html").read_text(encoding="utf-8")
+    assert 'id="yrFigs"' in html and "kpi-chips-three" in html      # three equal numbers in the hero
+    for title in ("בממוצע לחודש", "על מה הוצאתם הכי הרבה", "שיאי השנה", "הפרויקטים של השנה"):
+        assert title in js
+    assert "yr-bars" not in js and "מהכנסות" not in js              # no bars, no "saved 105% of income"
+    # every record names its kind, and the balance is explained once
+    assert "KINDS = { inc: 'הכנסות', exp: 'הוצאות', sav: 'חיסכון', bal: 'מאזן' }" in js
+    assert js.count("מאזן הוא מה שנשאר מההכנסות אחרי ההוצאות והחיסכון") == 1
