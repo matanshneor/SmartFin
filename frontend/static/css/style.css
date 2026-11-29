@@ -6060,43 +6060,55 @@ body.tx-screen-open { overflow: hidden; }
 .yr-sub { margin: 0; font-size: var(--text-md); color: var(--hero-text-muted); }
 .yr-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
 .yr-loading { text-align: center; color: var(--color-text-muted); padding: 40px 0; }
-.yr-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: -34px; }
-.yr-fig {
-    display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px;
-    border-radius: var(--radius-sm); background: var(--color-card); box-shadow: var(--shadow-card);
+/* The summary's cards (Matan, 29.11): the home page's "ספטמבר נסגר" card, one
+   subject each. The three numbers sit in the hero, as on the month page. */
+.yr-kpis { max-width: 420px; margin: 16px auto 0; }
+.yr-kpis[hidden] { display: none; }
+.yr-card .recap-figures, .yr-card .recap-lines { margin-bottom: 0; }
+.yr-net { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: var(--text-body); color: var(--color-text); }
+.recap-figures + .yr-net { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(var(--ink-rgb), 0.07); }
+.yr-net b { font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+.yr-net .good { color: var(--color-income); }
+.yr-net .bad { color: var(--color-expense); }
+/* The biggest categories, ranked: the bar is against the first, not against 100% */
+.yr-rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 13px; }
+.yr-rank li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; }
+.yr-rank-n {
+    grid-row: 1 / 3; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    background: var(--color-gold-dim); color: var(--color-gold-text); font-weight: 700; font-size: var(--text-sm);
 }
-.yr-fig span { font-size: var(--text-xs); color: var(--color-text-muted); }
-.yr-fig b { font-size: var(--text-base); }
-.yr-fig.income b { color: var(--color-income); }
-.yr-fig.expense b { color: var(--color-expense); }
-.yr-fig.savings b { color: var(--color-savings); }
-.yr-rate { margin: 0; text-align: center; font-size: var(--text-body); color: var(--color-text-soft); }
-.yr-rate b { color: var(--color-savings); }
-.yr-card { padding: 16px; border-radius: var(--radius); background: var(--color-card); box-shadow: var(--shadow-card); }
-.yr-card-title { margin: 0 0 12px; font-size: 1rem; font-weight: 700; color: var(--color-text); }
-.yr-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 96px; margin-bottom: 12px; }
-.yr-bars { align-items: stretch; }
-/* A grid, not a flex column: the bar's height is a percentage of the row above
-   the label. In the flex column every bar over ~78% was squeezed to the same
-   height, so the chart showed nothing (audit, 22.11). */
-.yr-bar { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; height: 100%; gap: 4px; }
-.yr-bar i { display: block; align-self: end; width: 100%; border-radius: 4px 4px 2px 2px; background: rgba(var(--ink-rgb), 0.12); }
-.yr-bar.is-high i { background: var(--color-expense); }
-.yr-bar.is-best i { background: var(--color-gold); }
-.yr-bar span { font-size: var(--text-2xs); color: var(--color-text-muted); }
-.yr-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: var(--text-body); color: var(--color-text-soft); }
-.yr-lines li { line-height: 1.5; }
-.yr-lines .good { color: var(--color-income); }
-.yr-lines .bad { color: var(--color-expense); }
-.yr-cats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.yr-cats li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: var(--text-body); }
-.yr-cat-name { font-weight: 600; color: var(--color-text); }
-.yr-cat-amount { color: var(--color-text-muted); font-size: var(--text-sm); }
-.yr-cat-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: rgba(var(--ink-rgb), 0.07); overflow: hidden; }
-.yr-cat-bar i { display: block; height: 100%; border-radius: 3px; background: var(--gradient-gold); }
-.yr-projects { list-style: none; margin: 0; padding: 0; }
-.yr-projects li { display: flex; justify-content: space-between; padding: 10px 0; font-size: var(--text-body); color: var(--color-text); }
-.yr-projects li + li { border-top: 1px solid rgba(var(--ink-rgb), 0.07); }
+.yr-rank li:first-child .yr-rank-n { background: var(--gradient-gold); color: #fff; }
+.yr-rank-name { font-weight: 600; font-size: var(--text-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yr-rank-amount { font-weight: 700; font-size: var(--text-body); font-variant-numeric: tabular-nums; }
+.yr-rank-amount small { display: inline-block; margin-inline-start: 8px; font-weight: 400; font-size: var(--text-sm); color: var(--color-text-muted); }
+.yr-rank-bar { grid-column: 2 / 4; height: 8px; border-radius: 4px; background: rgba(var(--ink-rgb), 0.07); overflow: hidden; }
+.yr-rank-bar i { display: block; height: 100%; border-radius: 4px; background: var(--gradient-gold); }
+/* Against last year: the sentence, and its number at the end of the row */
+.yr-vs { gap: 11px; font-size: var(--text-body); }
+.yr-vs li { align-items: center; }
+.yr-vs-text { flex: 1; min-width: 0; }
+.yr-vs-amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The records: the kind in its colour and the question above, the answer below */
+.yr-peaks, .yr-projects { list-style: none; margin: 0; padding: 0; }
+.yr-peak { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; padding: 11px 0; }
+.yr-peak:first-child, .yr-projects li:first-child { padding-top: 0; }
+.yr-peak:last-child, .yr-projects li:last-child { padding-bottom: 0; }
+.yr-peak + .yr-peak, .yr-projects li + li { border-top: 1px solid rgba(var(--ink-rgb), 0.07); }
+.yr-peak-kind { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--color-text-muted); }
+.yr-peak-kind i { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--color-text); }
+.yr-peak-kind b { font-weight: 600; color: var(--color-text); }
+.yr-peak-what { font-weight: 600; font-size: var(--text-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yr-peak-amount { font-weight: 700; font-size: var(--text-body); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+.yr-peak-hint { grid-column: 1 / -1; font-size: var(--text-2xs); color: var(--color-text-muted); }
+.yr-peak.inc .yr-peak-kind i { background: var(--color-income); }
+.yr-peak.inc .yr-peak-kind b, .yr-peak.inc .yr-peak-amount { color: var(--color-income); }
+.yr-peak.exp .yr-peak-kind i { background: var(--color-expense); }
+.yr-peak.exp .yr-peak-kind b, .yr-peak.exp .yr-peak-amount { color: var(--color-expense); }
+.yr-peak.sav .yr-peak-kind i { background: var(--color-savings); }
+.yr-peak.sav .yr-peak-kind b, .yr-peak.sav .yr-peak-amount { color: var(--color-savings); }
+.yr-projects li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; font-size: var(--text-body); color: var(--color-text); }
+.yr-projects span { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yr-projects b { font-variant-numeric: tabular-nums; }
 .yr-done {
     margin-top: 4px; padding: 14px; border: 0; border-radius: var(--radius-sm); cursor: pointer;
     background: var(--color-text); color: var(--color-bg); font-size: 1rem; font-weight: 700;

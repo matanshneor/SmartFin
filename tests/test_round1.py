@@ -300,8 +300,9 @@ def test_series_delete_is_one_question_with_three_answers():
 
 
 def test_audit_fixes_of_22_11():
-    # year recap: the bar's height is a share of the row above its label
-    assert ".yr-bar { display: grid; grid-template-rows: minmax(0, 1fr) auto;" in _CSS
+    # year recap: the month bars it fixed are gone (29.11: the summary has no
+    # month-by-month chart, that is the comparison page)
+    assert ".yr-bar" not in _CSS.replace(".yr-rank-bar", "")
     # project budget "12000", not "12000.0"
     assert "{{ b | int if b == b | int else b }}" in _read(_T / "project_edit.html")
     # an installment purchase is named in the recurring list
