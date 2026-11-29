@@ -2008,11 +2008,22 @@ def year_recap_api():
     year = request.args.get("year", type=int) or (db.year_recap_due(today) or today.year)
     if not 2000 <= year <= today.year:
         return jsonify({"error": "אין סיכום לשנה הזו"}), 422
+    # "Who brought in and who spent" only for the types the family shows
+    # "whose" for, the same rule as the rows and the charts (`_ShowOwner`)
+    show_owner = _ShowOwner(family_settings(), _LazySingleMember())
     try:
-        return jsonify(db.year_recap(user["family_id"], user["id"], year, today))
+        data = db.year_recap(user["family_id"], user["id"], year, today,
+                             attribution={t: show_owner.get(t) for t in ("income", "expense")})
     except db.DataUnavailable:
         logger.exception("year_recap")
         return jsonify({"error": "לא הצלחנו לטעון את הסיכום — נסו שוב"}), 503
+    if data.get("members"):
+        # The colour number each person has everywhere (`.owner-N`); shared has none
+        colors = _member_colors(user["family_id"])
+        for people in data["members"].values():
+            for m in people:
+                m["color"] = colors.get(m.pop("user_id"))
+    return jsonify(data)
 
 
 def _month_args():

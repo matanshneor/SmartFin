@@ -6083,6 +6083,19 @@ body.tx-screen-open { overflow: hidden; }
 .yr-rank-amount small { display: inline-block; margin-inline-start: 8px; font-weight: 400; font-size: var(--text-sm); color: var(--color-text-muted); }
 .yr-rank-bar { grid-column: 2 / 4; height: 8px; border-radius: 4px; background: rgba(var(--ink-rgb), 0.07); overflow: hidden; }
 .yr-rank-bar i { display: block; height: 100%; border-radius: 4px; background: var(--gradient-gold); }
+/* Who brought in and who spent: `.owner-N` gives each person's colour in both
+   themes; the inner <i> paints it solid (the class's own background is a tint) */
+.yr-who + .yr-who { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(var(--ink-rgb), 0.07); }
+.yr-who-label { margin: 0 0 8px; font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); }
+.yr-who-bar { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; }
+.yr-who-bar span { flex: 1 1 0; min-width: 4px; background: none; }
+.yr-who-bar i, .yr-who-dot i { display: block; width: 100%; height: 100%; background: currentColor; }
+.yr-who-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.yr-who-list li { display: flex; align-items: center; gap: 8px; font-size: var(--text-body); }
+.yr-who-dot { width: 10px; height: 10px; border-radius: 50%; overflow: hidden; flex-shrink: 0; background: none; }
+.yr-who-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yr-who-amount { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.yr-who-amount small { display: inline-block; margin-inline-start: 8px; font-weight: 400; font-size: var(--text-sm); color: var(--color-text-muted); }
 /* Against last year: the sentence, and its number at the end of the row */
 .yr-vs { gap: 11px; font-size: var(--text-body); }
 .yr-vs li { align-items: center; }

@@ -25,6 +25,7 @@
         pie:      '<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
         chart:    '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
         star:     '<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
+        users:    '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
         target:   '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
         up:       '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
         down:     '<path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/>'
@@ -62,6 +63,19 @@
              + '<span class="yr-vs-text">' + text + '</span><span class="yr-vs-amount ' + cls + '">' + amount + '</span></li>';
     }
 
+    // Who brought in and who spent: one bar split between the people, each in
+    // the colour they have everywhere on the site, and a row per person
+    function who(label, people) {
+        const cls = m => 'owner-' + (m.color === null || m.color === undefined ? 'shared' : m.color);
+        let bar = '<div class="yr-who-bar" aria-hidden="true">', rows = '<ul class="yr-who-list">';
+        people.forEach(function (m) {
+            bar += '<span class="' + cls(m) + '" style="flex-grow:' + Math.max(m.share, 1) + '"><i></i></span>';
+            rows += '<li><span class="yr-who-dot ' + cls(m) + '" aria-hidden="true"><i></i></span><span class="yr-who-name">' + esc(m.name) + '</span>'
+                  + '<span class="yr-who-amount">' + money(m.total) + '<small>' + m.share + '%</small></span></li>';
+        });
+        return '<div class="yr-who"><p class="yr-who-label">' + label + '</p>' + bar + '</div>' + rows + '</ul></div>';
+    }
+
     function render(d) {
         // During the year, a checkpoint, "2026 עד עכשיו"; at the end of the
         // year, "2026 שלכם" (Matan, 1.11)
@@ -95,6 +109,14 @@
             html += card('pie', 'על מה הוצאתם הכי הרבה', rank + '</ol>');
         }
 
+        // Only for a family of more than one, and only the types it shows
+        // "whose" for (Matan, 29.11)
+        if (d.members) {
+            const inc = d.members.income, exp = d.members.expense;
+            html += card('users', inc && exp ? 'מי הכניס ומי הוציא' : inc ? 'מי הכניס יותר' : 'מי הוציא יותר',
+                         (inc ? who('הכנסות', inc) : '') + (exp ? who('הוצאות', exp) : ''));
+        }
+
         if (d.compare) {
             const k = d.compare;
             let cmp = '';
@@ -114,7 +136,6 @@
         let peaks = '';
         if (many && pk.income) peaks += peak('inc', 'החודש עם הכי הרבה הכנסות', MONTHS[pk.income.month - 1], money(pk.income.amount));
         if (many && pk.expense) peaks += peak('exp', 'החודש עם הכי הרבה הוצאות', MONTHS[pk.expense.month - 1], money(pk.expense.amount));
-        if (pk.biggest) peaks += peak('exp', 'ההוצאה הבודדת הכי גדולה', esc(pk.biggest.name), money(pk.biggest.amount));
         if (many && pk.savings) peaks += peak('sav', 'החודש שבו חסכתם הכי הרבה', MONTHS[pk.savings.month - 1], money(pk.savings.amount));
         if (many && pk.balance) peaks += peak('bal', 'החודש עם המאזן הכי טוב', MONTHS[pk.balance.month - 1], signed(pk.balance.amount),
                                               'מאזן הוא מה שנשאר מההכנסות אחרי ההוצאות והחיסכון');
