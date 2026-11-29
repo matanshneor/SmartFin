@@ -41,7 +41,7 @@ function fillHero(view) {
     if (!b) return;
     byId('homeBalanceLabel').textContent = b.label;
     const amount = byId('homeBalanceAmount');
-    amount.className = 'hero-amount' + (b.deficit ? ' deficit' : '');
+    amount.className = 'hero-amount' + (b.deficit ? ' deficit' : b.surplus ? ' surplus' : '');
     amount.dataset.countup = b.countup;
     if (b.deficit) amount.dataset.prefix = '-'; else delete amount.dataset.prefix;
     amount.textContent = b.amount;

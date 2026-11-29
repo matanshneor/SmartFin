@@ -407,18 +407,15 @@ ul { list-style: none; }
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.025em;   /* A large number: tighten, otherwise the digits look scattered */
-    background: var(--gradient-gold-text);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--hero-text);    /* "יצא החודש", with no income yet: neither good nor bad */
     direction: ltr;
 }
 
-.hero-amount.deficit {
-    background: linear-gradient(135deg, #FCA5A5, #F87171);
-    -webkit-background-clip: text;
-    background-clip: text;
-}
+/* Green above zero and red below (Matan, 29.11), as in the comparison table.
+   It was the brand's gold: gold is also the colour of savings, so a good month
+   read as an amount saved. */
+.hero-amount.surplus { color: var(--color-income-light); }
+.hero-amount.deficit { color: var(--color-expense-light); }
 
 .hero-sub {
     margin-top: 4px;
@@ -622,13 +619,8 @@ ul { list-style: none; }
     color: var(--hero-text);
 }
 
-/* A surplus in the home page's gold, not green: one balance, one colour */
-.month-net.surplus .month-net-value {
-    background: var(--gradient-gold-text);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
+/* The same colours as the balance on the home page: one balance, one look */
+.month-net.surplus .month-net-value { color: var(--color-income-light); }
 .month-net.deficit .month-net-value { color: var(--color-expense-light); }
 
 .kpi-chips.kpi-chips-three { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; }
@@ -4401,8 +4393,7 @@ li.transaction-item.swipe-ready > .swipe-content {
 .lp-app-label { font-size: var(--text-2xs); color: var(--hero-text-muted); margin: 0 0 5px; }
 .lp-app-amount {
     font-family: var(--font-body); font-size: 2.1rem; font-weight: 700; margin: 0; direction: ltr;
-    background: var(--gradient-gold-text); -webkit-background-clip: text;
-    background-clip: text; color: transparent;
+    color: var(--color-income-light);   /* a month above zero, as on the real home page */
 }
 .lp-app-sub { font-size: var(--text-2xs); color: var(--hero-text-muted); margin: 5px 0 14px; }
 /* Split like the real home bar (design pass, 11.11): ₪11,580 spent and ₪2,000
@@ -5012,7 +5003,7 @@ input.emoji-input[data-free-typing] { cursor: text; caret-color: auto; }
 .month-sticky[hidden] { display: none; }
 .month-sticky-title { font-weight: 700; font-size: 1rem; }
 .month-sticky-value { font-weight: 700; font-size: var(--text-body); font-variant-numeric: tabular-nums; direction: rtl; }
-.month-sticky-value.surplus { color: var(--color-gold-bright); }
+.month-sticky-value.surplus { color: var(--color-income-light); }
 .month-sticky-value.deficit { color: var(--color-expense-light); }
 
 /* Picking a colour for a family member (Matan, 30.9, round 6, item 13): a

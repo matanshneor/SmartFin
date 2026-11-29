@@ -65,7 +65,7 @@
        in `data-countup` also makes the animation count without agorot
        (`motion.js`). #}
     {% set shown_whole = (shown | abs) | round | int %}
-    <p class="hero-amount {% if deficit %}deficit{% endif %}"
+    <p class="hero-amount {% if deficit %}deficit{% elif not no_income_yet %}surplus{% endif %}"
        data-countup="{{ shown_whole }}"
        {% if deficit %}data-prefix="-"{% endif %}>
         {% if deficit %}-{% endif %}₪{{ shown_whole | money }}

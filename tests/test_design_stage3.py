@@ -25,13 +25,20 @@ def _rule(selector):
 # ─── 1. One balance, one look ─────────────────────────────────────────
 
 def test_the_month_balance_matches_home():
-    """₪14,856 in gold on home, ₪14,856.39 in green on the month page"""
+    """₪14,856 in gold on home, ₪14,856.39 in green on the month page. Since
+    29.11 (Matan) the one colour is green above zero and red below, not gold:
+    gold is the colour of savings."""
     tpl = _tpl("month.html")
     i = tpl.index('<p class="month-net-value"\n')
     value = tpl[i:tpl.index("</p>", i)]
     assert "| round | int | money" in value
-    assert "var(--gradient-gold-text)" in _rule(".month-net.surplus .month-net-value")
-    assert "var(--color-gold-bright)" in _rule(".month-sticky-value.surplus")
+    for rule in (".hero-amount.surplus", ".month-net.surplus .month-net-value", ".month-sticky-value.surplus"):
+        assert "var(--color-income-light)" in _rule(rule)
+    for rule in (".hero-amount.deficit", ".month-net.deficit .month-net-value", ".month-sticky-value.deficit"):
+        assert "var(--color-expense-light)" in _rule(rule)
+    assert "gold" not in _rule(".hero-amount")               # no income yet: neutral
+    home = _tpl("index.html")
+    assert '{% if deficit %}deficit{% elif not no_income_yet %}surplus{% endif %}' in home
 
 
 # ─── 3. The expense total in the expense colour ───────────────────────
