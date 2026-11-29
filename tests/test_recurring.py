@@ -217,9 +217,32 @@ def test_the_button_on_this_months_charge():
     root = Path(__file__).resolve().parent.parent
     html = (root / "frontend/templates/base.html").read_text(encoding="utf-8")
     js = (root / "frontend/static/js/transactions.js").read_text(encoding="utf-8")
-    assert '<button type="button" class="tx-stop-after" id="txStopAfter" hidden>החודש זו הפעם האחרונה</button>' in html
-    assert html.index('id="txStopAfter"') > html.index('id="txSeriesLink"')
-    assert "templateId && !editingSeries && !editingInstallment" in js
-    assert "String(tx.date || '').slice(0, 7) === thisMonth" in js          # not on another month's charge
+    assert '<button type="button" class="tx-series-btn" id="txStopAfter" hidden>פעם אחרונה החודש</button>' in html
+    assert html.index('id="txStopAfter"') > html.index('id="txSeriesBox"')
+    assert "isCharge && !editingInstallment && String(tx.date || '').slice(0, 7) === thisMonth" in js   # this month's charge only
     assert "'/last-month', { method: 'PUT' }" in js
     assert "if (stopAfterBtn) stopAfterBtn.hidden = true;" in js             # a new transaction
+
+
+def test_the_series_is_edited_where_the_user_is():
+    """A charge of a recurring transaction says so, and "עריכת העסקה הקבועה" opens
+    the series in the same sheet, on the same page (Matan, 29.11). It was a
+    link that sent the user to settings."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    html = (root / "frontend/templates/base.html").read_text(encoding="utf-8")
+    js = (root / "frontend/static/js/transactions.js").read_text(encoding="utf-8")
+    assert 'id="txSeriesBox"' in html and '<button type="button" class="tx-series-btn" id="txSeriesEdit">עריכת העסקה הקבועה</button>' in html
+    assert 'id="txSeriesLink"' not in html and "/settings?series=" not in js       # no trip to settings
+    assert "openEditModal(res.d.transaction, null, { series: true });" in js
+    assert "editingSeries = !!(opts && opts.series) ||" in js
+    # the title says which of the two is open, and the series says what a change does
+    assert "'עריכת העסקה הקבועה'" in js and "'העסקה של ' + SF_MONTHS[" in js
+    assert "'השינויים יחולו מ' + SF_MONTHS[new Date().getMonth()] + ' והלאה." in js
+    # a series that already ended isn't opened for editing
+    assert "if (!res.d.active) {" in js
+    # removing the series works without a row of the settings list
+    assert "window.sfStopSeries(seriesRow || { dataset: { id: seriesId } });" in js
+    # a projected charge in a future month opens it in place too
+    projected = (root / "frontend/static/js/projected.js").read_text(encoding="utf-8")
+    assert "if (window.sfOpenSeries) window.sfOpenSeries(row.dataset.templateId);" in projected

@@ -793,8 +793,7 @@
             note = document.createElement('p');
             note.id = 'recurringLockNote';
             note.className = 'field-hint';
-            note.textContent = 'זו עסקה קבועה. '
-                             + 'לשינוי שלה מהחודש הנוכחי והלאה — הגדרות ← עסקאות קבועות ותשלומים.';
+            note.textContent = 'זו עסקה קבועה. לשינוי שלה מהחודש הנוכחי והלאה: ״עריכת העסקה הקבועה״, בראש החלון.';
             group.appendChild(note);
         } else if (!locked && note) {
             note.remove();
@@ -818,8 +817,7 @@
         showDraftNote(false);
         editingInstallment = null;
         editSnapshot = null;
-        const seriesLink = document.getElementById('txSeriesLink');
-        if (seriesLink) seriesLink.hidden = true;
+        hideSeriesParts();
         const receiptLink = document.getElementById('txReceiptLink');
         if (receiptLink) receiptLink.hidden = true;
         scanSeq++;
@@ -830,7 +828,7 @@
         editingSeries = false;
         originalAmount = null;
         if (lastTimeBtn) lastTimeBtn.hidden = true;
-        if (stopAfterBtn) stopAfterBtn.hidden = true;
+        hideSeriesParts();
         modalTitle.textContent = 'הוספת עסקה';
         setEditLook(false);
         editModeActions.style.display = 'none';
@@ -889,7 +887,24 @@
             .catch(function () { /* an info line: without it the sheet works as usual */ });
     }
 
-    function openEditModal(tx, triggerEl) {
+    /* The box on a charge of a recurring transaction, and the note on the series
+     * itself: neither belongs to a new or a plain transaction. */
+    const seriesBox = document.getElementById('txSeriesBox');
+    const seriesNote = document.getElementById('txSeriesNote');
+    const seriesEditBtn = document.getElementById('txSeriesEdit');
+    const SF_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי',
+                       'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+    function hideSeriesParts() {
+        if (seriesBox) seriesBox.hidden = true;
+        if (seriesNote) seriesNote.hidden = true;
+        if (stopAfterBtn) stopAfterBtn.hidden = true;
+    }
+
+    /* `opts.series`: the series itself, opened for editing from a charge (Matan,
+     * 29.11), the same mode as a row of "recurring transactions" in settings:
+     * a change applies from this month on, and the delete button stops the
+     * series. */
+    function openEditModal(tx, triggerEl, opts) {
         draftAt = 0;
         showDraftNote(false);
         scanSeq++;
@@ -902,7 +917,7 @@
             const n = parseInt(tx.installmentNo, 10), t = parseInt(tx.installments, 10);
             editingInstallment = n > 0 && t > 0 ? { no: n, total: t } : null;
         }
-        editingSeries = !!(triggerEl && triggerEl.closest && triggerEl.closest('#recurringList'));
+        editingSeries = !!(opts && opts.series) || !!(triggerEl && triggerEl.closest && triggerEl.closest('#recurringList'));
         // From "recurring transactions" the button stops the series and doesn't
         // delete a row; see `deleteBtn` below. The name says what it does.
 
@@ -912,36 +927,41 @@
         // occurrence of a series.
 
         duplicateBtn.hidden = !!(tx.isRecurring || tx.recurringParentId || editingSeries);
-        // "Part of a series": on an occurrence only, not on the template itself
-
-        // "החודש זו הפעם האחרונה": on this month's occurrence of a series (or the
-        // series' own first transaction, in its first month). Not from
-        // settings, where the end date field has its own button; not on an
-        // installment, whose end is its count; and not on another month's
-        // occurrence, where "this month" would be a different month.
+        // A charge of a series (an occurrence, or the series' own first
+        // transaction): the box says so and holds the two actions. On the
+        // series itself (`editingSeries`) there is nothing to point at.
+        const instTotal = parseInt(tx.installments, 10), instNo = parseInt(tx.installmentNo, 10);
+        const isInst = instTotal > 0 && instNo > 0;
+        const templateId = tx.recurringParentId || (tx.isRecurring ? tx.id : '');
+        const isCharge = !!templateId && !editingSeries;
+        hideSeriesParts();
+        if (seriesBox) {
+            seriesBox.hidden = !isCharge;
+            // An installment says which one it is: "תשלום 3 מתוך 12" (Matan, 21.11),
+            // on every installment, the first one (the template itself) included.
+            const seriesText = document.getElementById('txSeriesText');
+            if (seriesText) seriesText.textContent = isInst ? 'תשלום ' + instNo + ' מתוך ' + instTotal : 'חלק מעסקה קבועה';
+            if (seriesEditBtn) {
+                seriesEditBtn.textContent = isInst ? 'עריכת כל התשלומים' : 'עריכת העסקה הקבועה';
+                seriesEditBtn.dataset.templateId = templateId || '';
+                seriesEditBtn.disabled = false;
+            }
+        }
+        // "פעם אחרונה החודש": on this month's charge only. Not on an installment,
+        // whose end is its count; and not on another month's charge, where
+        // "this month" would be a different month from the one on screen.
         if (stopAfterBtn) {
             const now = new Date(), thisMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-            const templateId = tx.recurringParentId || (tx.isRecurring ? tx.id : '');
-            stopAfterBtn.hidden = !(templateId && !editingSeries && !editingInstallment
-                                    && String(tx.date || '').slice(0, 7) === thisMonth);
+            stopAfterBtn.hidden = !(isCharge && !editingInstallment && String(tx.date || '').slice(0, 7) === thisMonth);
             stopAfterBtn.disabled = false;
             stopAfterBtn.dataset.templateId = templateId || '';
             stopAfterBtn.dataset.label = tx.description || '';
         }
-
-        // An installment says which one it is: "תשלום 3 מתוך 12" (Matan, 21.11),
-        // on every installment, the first one (the template itself) included.
-        const seriesLink = document.getElementById('txSeriesLink');
-        if (seriesLink) {
-            const instTotal = parseInt(tx.installments, 10), instNo = parseInt(tx.installmentNo, 10);
-            const isInst = instTotal > 0 && instNo > 0;
-            const seriesId = tx.recurringParentId || (isInst && tx.isRecurring ? tx.id : null);
-            seriesLink.hidden = !(seriesId && !editingSeries);
-            if (seriesId) seriesLink.href = '/settings?series=' + encodeURIComponent(seriesId);
-            const seriesText = document.getElementById('txSeriesText');
-            if (seriesText) seriesText.textContent = isInst
-                ? 'תשלום ' + instNo + ' מתוך ' + instTotal + ' · עריכה לכל התשלומים'
-                : 'חלק מעסקה קבועה · עריכה לכל החודשים';
+        // The series itself: what a change here does. An installment purchase
+        // keeps its own wording (`syncInstallments`).
+        if (seriesNote) {
+            seriesNote.hidden = !(editingSeries && !isInst);
+            seriesNote.textContent = 'השינויים יחולו מ' + SF_MONTHS[new Date().getMonth()] + ' והלאה. מה שכבר נרשם בחודשים קודמים לא ישתנה.';
         }
         // The row's receipt, if any (`.receipt-badge` inside it)
 
@@ -954,7 +974,10 @@
         }
         editingOriginal = tx;
         originalAmount = parseFloat(tx.amount);
-        modalTitle.textContent = 'עריכת עסקה';
+        // The title says which of the two is open: the series, or one month of it
+        modalTitle.textContent = editingSeries ? (isInst ? 'עריכת העסקה בתשלומים' : 'עריכת העסקה הקבועה')
+            : (isCharge && !isInst && tx.date) ? 'העסקה של ' + SF_MONTHS[parseInt(String(tx.date).slice(5, 7), 10) - 1]
+            : 'עריכת עסקה';
         setEditLook(true);
         editModeActions.style.display = 'flex';
         loadEnteredMeta(tx.id);
@@ -2001,7 +2024,7 @@
                 // finish before the page disappeared; now it doesn't disappear,
                 // so it is redundant.
 
-                const message = followUp ? followUp.text : (myEditId ? 'העסקה עודכנה' : 'העסקה נוספה');
+                const message = followUp ? followUp.text : mySeries ? 'העסקה הקבועה עודכנה' : (myEditId ? 'העסקה עודכנה' : 'העסקה נוספה');
                 // "Undo" after an edit: not when the series was changed from
                 // now on, and not after a failure
 
@@ -2474,6 +2497,37 @@
         });
     }
 
+    /* "עריכת העסקה הקבועה" (Matan, 29.11): the series opens in this same sheet,
+     * on whatever page the user is. The charge's row doesn't carry the series'
+     * frequency and end date, so they come from the server. Also the way in
+     * from a projected charge in a future month (`projected.js`). */
+    function openSeries(templateId, btn) {
+        if (!templateId) return;
+        if (btn) btn.disabled = true;
+        const done = function () { if (btn) btn.disabled = false; };
+        fetch('/api/recurring/' + encodeURIComponent(templateId), { credentials: 'same-origin' })
+        .then(r => r.json().then(d => ({ ok: r.ok, d: d })))
+        .then(function (res) {
+            done();
+            if (!res.ok || !res.d.transaction) {
+                window.showToast(res.d.error || 'לא הצלחנו לטעון את העסקה הקבועה — נסו שוב', 'error');
+                return;
+            }
+            // Last year's charges point at a series that an "update from now
+            // on" already ended. Editing it would change nothing going forward.
+            if (!res.d.active) {
+                window.showToast('העסקה הקבועה הזו כבר הסתיימה. הפעילות נמצאות בהגדרות ← עסקאות קבועות', 'error');
+                return;
+            }
+            openEditModal(res.d.transaction, null, { series: true });
+        })
+        .catch(function () { done(); window.showToast(window.sfNetError(), 'error'); });
+    }
+    window.sfOpenSeries = openSeries;
+    if (seriesEditBtn) {
+        seriesEditBtn.addEventListener('click', function () { openSeries(seriesEditBtn.dataset.templateId, seriesEditBtn); });
+    }
+
     /* "החודש זו הפעם האחרונה" from this month's occurrence (Matan, 29.11): one
      * question, and the series ends with this month. Nothing on the screen is
      * deleted or changed, so the form just closes. */
@@ -2519,10 +2573,13 @@
         // template row: the first transaction, real money already recorded.
 
         if (editingSeries) {
-            const seriesRow = document.querySelector('#recurringList [data-id="' + editId + '"]');
-            if (seriesRow && window.sfStopSeries) {
+            // From a charge on the month page or home there is no row in the
+            // list to fade out; the id is enough
+            const seriesId = editId;
+            const seriesRow = document.querySelector('#recurringList [data-id="' + seriesId + '"]');
+            if (window.sfStopSeries) {
                 closeModal();
-                window.sfStopSeries(seriesRow);
+                window.sfStopSeries(seriesRow || { dataset: { id: seriesId } });
             }
             return;
         }
@@ -2988,9 +3045,13 @@
             .then(r => r.json())
             .then(function (d) {
                 if (d.status === 'ok') {
-                    row.style.transition = 'opacity 0.25s';
-                    row.style.opacity = '0';
-                    setTimeout(function () { row.remove(); }, 260);
+                    // A real row of the list in settings fades out; opened from a
+                    // charge elsewhere, there is no row
+                    if (row.style) {
+                        row.style.transition = 'opacity 0.25s';
+                        row.style.opacity = '0';
+                        setTimeout(function () { row.remove(); }, 260);
+                    }
                     window.showToast('העסקה הקבועה הוסרה');
                 } else {
                     window.showToast('ההסרה נכשלה — נסו שוב', 'error');

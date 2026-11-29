@@ -180,23 +180,26 @@
                         <span class="scan-btn-text">סריקת קבלה</span>
                     </button>
                 </div>
-                {# "Part of a recurring transaction" (Matan, 12.10): on an occurrence of a
-                   recurring transaction: what it is, and how to reach the
-                   template itself. The link goes to recurring transactions in
-                   settings, where it opens for editing. #}
                 {# A new transaction closed half-filled came back as it was (Matan,
                    22.11); "clear" starts an empty one (transactions.js) #}
                 <p class="tx-draft-note" id="txDraftNote" hidden>
                     <span>המשך ממה שמילאת</span>
                     <button type="button" class="tx-draft-clear" id="txDraftClear">ניקוי</button>
                 </p>
-                <a class="tx-series-link" id="txSeriesLink" href="{{ url_for('settings') }}" hidden>
-                    {{ ui_icon("repeat") }}<span id="txSeriesText">חלק מעסקה קבועה · עריכה לכל החודשים</span>
-                </a>
-                {# "החודש זו הפעם האחרונה" (Matan, 29.11): on this month's occurrence of
-                   a recurring transaction, from the month page or home. It asks
-                   once and ends the series with this month; no trip to settings. #}
-                <button type="button" class="tx-stop-after" id="txStopAfter" hidden>החודש זו הפעם האחרונה</button>
+                {# A charge of a recurring transaction says so, and both things one
+                   does with the series are right here (Matan, 29.11): edit it,
+                   or end it with this month. "Edit" opens the series in this
+                   same sheet, on whatever page the user is; it used to be a
+                   link that sent them to settings. #}
+                <div class="tx-series-box" id="txSeriesBox" hidden>
+                    <p class="tx-series-label">{{ ui_icon("repeat") }}<span id="txSeriesText">חלק מעסקה קבועה</span></p>
+                    <div class="tx-series-actions">
+                        <button type="button" class="tx-series-btn" id="txSeriesEdit">עריכת העסקה הקבועה</button>
+                        <button type="button" class="tx-series-btn" id="txStopAfter" hidden>פעם אחרונה החודש</button>
+                    </div>
+                </div>
+                {# The series itself, open for editing: what a change here does #}
+                <p class="tx-series-note" id="txSeriesNote" hidden></p>
                 {# "View receipt" (Matan, 13.10): the small icon on the row sits inside the
                    edit button, and VoiceOver doesn't reach it; from here it
                    does. `receipt-viewer.js` opens it. #}

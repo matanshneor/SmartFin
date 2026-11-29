@@ -31,7 +31,9 @@
         }).then(function (skip) {
             if (skip === null) return;                       // closed without a choice
             if (!skip) {
-                location.href = '/settings?series=' + encodeURIComponent(row.dataset.templateId);
+                // In place (Matan, 29.11), not a trip to settings
+                if (window.sfOpenSeries) window.sfOpenSeries(row.dataset.templateId);
+                else location.href = '/settings?series=' + encodeURIComponent(row.dataset.templateId);
                 return;
             }
             send(row, true).then(function () {

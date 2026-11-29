@@ -106,11 +106,13 @@ def test_save_is_grey_until_something_changes():
 
 
 def test_an_occurrence_links_to_its_recurring_transaction():
+    # Since 29.11 the charge opens its series in place (`txSeriesEdit`), not
+    # through a link to settings; the deep link there still works.
     base = _read(_T / "base.html")
-    assert 'id="txSeriesLink"' in base and "חלק מעסקה קבועה" in base
+    assert 'id="txSeriesBox"' in base and "חלק מעסקה קבועה" in base
     tx = _read(_JS / "transactions.js")
-    assert "const seriesId = tx.recurringParentId ||" in tx
-    assert "seriesLink.href = '/settings?series=' + encodeURIComponent(seriesId);" in tx
+    assert "const templateId = tx.recurringParentId || (tx.isRecurring ? tx.id : '');" in tx
+    assert "seriesEditBtn.dataset.templateId = templateId || '';" in tx
     settings = _read(_JS / "settings.js")
     assert "new URLSearchParams(location.search).get('series')" in settings and "row.click();" in settings
 

@@ -2145,15 +2145,28 @@ label.submit-btn.is-busy { cursor: default; }
     font-size: var(--text-sm); font-weight: 600; color: var(--color-gold-text); text-decoration: none;
 }
 .tx-series-link[hidden] { display: none; }
-/* "החודש זו הפעם האחרונה": under the series link, a quiet gold button */
-.tx-stop-after {
-    display: block; width: 100%; margin: 0 0 12px; padding: 0 14px; min-height: var(--btn-h-md);
-    border: 1px solid rgba(166, 124, 0, 0.3); border-radius: var(--radius-sm);
-    background: var(--color-gold-dim); color: var(--color-gold-text);
-    font: inherit; font-size: var(--text-body); font-weight: 600; cursor: pointer;
+/* A charge of a recurring transaction: what it is, and the two things one does
+   with the series (Matan, 29.11) */
+.tx-series-box {
+    margin: 0 0 14px; padding: 12px; border-radius: var(--radius-sm);
+    background: var(--color-gold-dim); border: 1px solid rgba(166, 124, 0, 0.22);
 }
-.tx-stop-after[hidden] { display: none; }
-.tx-stop-after:disabled { opacity: 0.6; cursor: default; }
+.tx-series-box[hidden], .tx-series-note[hidden], .tx-series-btn[hidden] { display: none; }
+.tx-series-label {
+    display: flex; align-items: center; gap: 6px; margin: 0 0 10px;
+    font-size: var(--text-md); font-weight: 600; color: var(--color-text-soft);
+}
+.tx-series-label .ui-icon { color: var(--color-gold-text); }
+.tx-series-actions { display: flex; gap: 8px; }
+.tx-series-btn {
+    flex: 1 1 0; min-width: 0; min-height: var(--btn-h-md); padding: 6px 8px;
+    border: 1px solid rgba(166, 124, 0, 0.32); border-radius: var(--radius-sm);
+    background: var(--color-card); color: var(--color-gold-text);
+    font: inherit; font-size: var(--text-md); font-weight: 600; cursor: pointer;
+}
+.tx-series-btn:disabled { opacity: 0.6; cursor: default; }
+/* The series open for editing: one line on what a change here does */
+.tx-series-note { margin: -4px 0 14px; font-size: var(--text-md); color: var(--color-text-muted); }
 
 /* Editing with no change: the button is grey, same label (Matan, 12.10; 13.10) */
 label.submit-btn.is-unchanged,
