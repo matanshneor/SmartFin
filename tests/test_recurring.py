@@ -232,7 +232,11 @@ def test_a_charge_is_edited_like_any_transaction_and_saving_asks():
     root = Path(__file__).resolve().parent.parent
     html = (root / "frontend/templates/base.html").read_text(encoding="utf-8")
     js = (root / "frontend/static/js/transactions.js").read_text(encoding="utf-8")
-    assert 'id="txSeriesBox"' in html and 'id="txSeriesLink"' not in html and "/settings?series=" not in js
+    assert 'id="txSeriesBox"' in html and 'id="txSeriesLink"' not in html
+    # no link of the script's own leads to settings; and a link that does ("צפוי השבוע"
+    # on the home page) opens the series in place
+    assert "location.href = '/settings" not in js and ".href = '/settings" not in js
+    assert """e.target.closest('a[href*="/settings?series="]')""" in js and "openSeries(id, null);" in js
     # the charge keeps the ordinary title; only the series itself, from settings, has its own
     assert "editingSeries ? (isInst ? 'עריכת העסקה בתשלומים' : 'עריכת העסקה הקבועה') : 'עריכת עסקה';" in js
     # "edit all the payments" is for an installment purchase only

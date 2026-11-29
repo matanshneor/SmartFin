@@ -2546,6 +2546,19 @@
         .catch(function () { done(); window.showToast(window.sfNetError(), 'error'); });
     }
     window.sfOpenSeries = openSeries;
+    // "צפוי השבוע" on the home page (and any link of this shape): the series opens
+    // here, in place (Matan, 29.11: "why does it still take me to settings?").
+    // The link stays as it is, for a tab still running an older script.
+    // Delegated: the home page is rebuilt on a soft refresh.
+    document.addEventListener('click', function (e) {
+        const link = e.target.closest && e.target.closest('a[href*="/settings?series="]');
+        if (!link || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+        let id = '';
+        try { id = new URL(link.href, location.href).searchParams.get('series') || ''; } catch (err) { return; }
+        if (!id) return;
+        e.preventDefault();
+        openSeries(id, null);
+    });
     if (seriesEditBtn) {
         seriesEditBtn.addEventListener('click', function () { openSeries(seriesEditBtn.dataset.templateId, seriesEditBtn); });
     }
