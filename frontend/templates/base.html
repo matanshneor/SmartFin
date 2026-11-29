@@ -300,7 +300,12 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="txEndDate">תאריך סיום (אופציונלי)</label>
+                            {# "מועד אחרון" and not "תאריך סיום" (Matan, 29.11): the date is
+                               inclusive (`_recurring_occurrences`), and "end date" didn't say
+                               whether a charge on that day still happens. "Last" says it
+                               does, like a deadline, and fits income and savings too
+                               ("תשלום אחרון" didn't). #}
+                            <label class="form-label" for="txEndDate">מועד אחרון (אופציונלי)</label>
                             <input class="form-input" type="date" id="txEndDate">
                         </div>
                     </div>
