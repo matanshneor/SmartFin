@@ -307,6 +307,10 @@
                                ("תשלום אחרון" didn't). #}
                             <label class="form-label" for="txEndDate">מועד אחרון (אופציונלי)</label>
                             <input class="form-input" type="date" id="txEndDate">
+                            {# One tap instead of picking the month's last day by hand (Matan,
+                               29.11). Only on a series opened from "recurring transactions"
+                               in settings; it fills the field, and saving does the rest. #}
+                            <button type="button" class="title-link tx-last-time" id="txLastTime" hidden>החודש זו הפעם האחרונה</button>
                         </div>
                     </div>
                 </div>

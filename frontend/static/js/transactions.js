@@ -31,6 +31,7 @@
     const recurFields  = document.getElementById('recurringFields');
     const txDate       = document.getElementById('txDate');
     const txEndDate    = document.getElementById('txEndDate');
+    const lastTimeBtn  = document.getElementById('txLastTime');
     const txFrequency  = document.getElementById('txFrequency');
     const txForm       = document.getElementById('txForm');
     const txCategory   = document.getElementById('txCategory');
@@ -827,6 +828,7 @@
         editingRecurringParentId = null;
         editingSeries = false;
         originalAmount = null;
+        if (lastTimeBtn) lastTimeBtn.hidden = true;
         modalTitle.textContent = 'הוספת עסקה';
         setEditLook(false);
         editModeActions.style.display = 'none';
@@ -970,6 +972,7 @@
                 // offer an action that would fail.
 
                 setRecurringLock(!!tx.recurringParentId);
+                syncLastTime();
                 syncInstallments();
                 editSnapshot = formSnapshot();
                 updateSubmitLabel();
@@ -2422,6 +2425,37 @@
         txAmount.focus();
         window.showToast('שכפול — עדכנו ושמרו');
     });
+
+    /* "החודש זו הפעם האחרונה" (Matan, 29.11): fills "מועד אחרון" with the last day
+     * of this month, so this month's charge is still recorded and next month's
+     * isn't. The end date is inclusive (`_recurring_occurrences`).
+     *
+     * Only where it says something true: a series opened from "recurring
+     * transactions" in settings, that has already started, and that is charged
+     * at least once a month. Every two months or once a year, "this month" may
+     * have no charge at all. Not on installments: their end is their count. */
+    function monthEndIso() {
+        const now = new Date(), end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+        return end.getFullYear() + '-' + String(end.getMonth() + 1).padStart(2, '0') + '-' + String(end.getDate()).padStart(2, '0');
+    }
+    function syncLastTime() {
+        if (!lastTimeBtn) return;
+        const monthly = ['monthly_same', 'monthly_1', 'monthly_15', 'weekly', 'biweekly'].indexOf(txFrequency.value) !== -1;
+        const end = monthEndIso();
+        lastTimeBtn.hidden = !(editId && editingSeries && !editingInstallment && recurringCb.checked && monthly
+                               && txDate.value && txDate.value <= end);
+        // Already set to this month: the button has nothing left to do
+        lastTimeBtn.disabled = txEndDate.value === end;
+    }
+    if (lastTimeBtn) {
+        lastTimeBtn.addEventListener('click', function () {
+            txEndDate.value = monthEndIso();
+            syncLastTime();
+        });
+        [txFrequency, recurringCb, txEndDate, txDate].forEach(function (el) {
+            if (el) el.addEventListener('change', syncLastTime);
+        });
+    }
 
     // Delete (edit mode only)
     deleteBtn.addEventListener('click', function () {

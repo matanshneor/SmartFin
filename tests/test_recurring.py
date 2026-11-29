@@ -181,3 +181,30 @@ def test_monthly_series_stays_under_the_cap():
 
     assert len(result) < 500
     assert result[-1] == date(2026, 9, 1)
+
+
+# ─── "החודש זו הפעם האחרונה" (Matan, 29.11) ──────────────────────────────────
+
+def test_this_month_is_the_last_time_button():
+    """One tap fills "מועד אחרון" with the month's last day. Offered only on a
+    series opened from settings, that is charged at least once a month."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    html = (root / "frontend/templates/base.html").read_text(encoding="utf-8")
+    js = (root / "frontend/static/js/transactions.js").read_text(encoding="utf-8")
+    assert '<button type="button" class="title-link tx-last-time" id="txLastTime" hidden>החודש זו הפעם האחרונה</button>' in html
+    assert html.index('id="txLastTime"') > html.index('id="txEndDate"')
+    assert "txEndDate.value = monthEndIso();" in js
+    # day 0 of next month is the last day of this one
+    assert "new Date(now.getFullYear(), now.getMonth() + 1, 0)" in js
+    assert "editId && editingSeries && !editingInstallment && recurringCb.checked && monthly" in js
+    assert "['monthly_same', 'monthly_1', 'monthly_15', 'weekly', 'biweekly']" in js   # not every two months, not yearly
+    assert "if (lastTimeBtn) lastTimeBtn.hidden = true;" in js                          # a new transaction
+
+
+def test_ending_at_the_months_last_day_keeps_this_months_charge():
+    """What the button relies on: with the end date on 30.11, the charge of 15.11
+    happens (and one on the 30th itself would too), and December's doesn't."""
+    assert occurrences(_template("2026-08-15", "monthly_same", end="2026-11-30"), date(2027, 3, 1))[-1] == date(2026, 11, 15)
+    assert occurrences(_template("2026-08-30", "monthly_same", end="2026-11-30"), date(2027, 3, 1))[-1] == date(2026, 11, 30)
+    assert occurrences(_template("2026-08-01", "weekly", end="2026-11-30"), date(2027, 3, 1))[-1] == date(2026, 11, 28)
