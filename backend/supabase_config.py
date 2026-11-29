@@ -4849,14 +4849,16 @@ def year_recap_partial(year: int, today) -> bool:
     return year == today.year
 
 
-def year_recap(family_id: str, viewer_user_id: str, year: int, today=None) -> dict:
+def year_recap(family_id: str, viewer_user_id: str, year: int, today=None, attribution=None) -> dict:
     """"Your 2026": a year summary that opens on tap (Matan, 1.11).
 
     The household's income, expenses and savings (no projects, like every
     summary), an average month, the year's records (`peaks`: the month with
-    the most income, expenses, savings, the best balance, and the biggest
-    single expense), the biggest categories, the year's projects, and against
-    the previous year **only when
+    the most income, expenses, savings, and the best balance), the biggest
+    categories, who brought in and who spent
+    (`members`, only for the types in `attribution`: the family turned "whose"
+    on for them and has more than one person), the year's projects, and
+    against the previous year **only when
     the previous year is full** (it has a January). One query for both years,
     in pages. Another family member's personal project isn't included. Raises
     `DataUnavailable`."""
@@ -4865,8 +4867,8 @@ def year_recap(family_id: str, viewer_user_id: str, year: int, today=None) -> di
         raise DataUnavailable("year_recap: no client")
     try:
         rows = _fetch_all(lambda: client.table("transactions")
-                          .select("id, amount, type, date, description, category_id, project_id, "
-                                  "categories(name, icon), projects(owner_id, name, icon)")
+                          .select("id, amount, type, date, category_id, project_id, user_id, "
+                                  "categories(name, icon), projects(owner_id, name, icon), profiles(name)")
                           .eq("family_id", family_id)
                           .gte("date", f"{year - 1}-01-01").lt("date", f"{year + 1}-01-01")
                           .order("id"))
@@ -4911,18 +4913,35 @@ def year_recap(family_id: str, viewer_user_id: str, year: int, today=None) -> di
         top = max(pool, key=lambda m: m[key], default=None)
         return {"month": top["month"], "amount": top[key]} if top else None
 
-    spends = [r for r in _household_rows(cur) if r["type"] == "expense"]
-    biggest = max(spends, key=lambda r: float(r["amount"]), default=None)
     peaks = {
         "income": peak("income"),
         "expense": peak("expense"),
         "savings": peak("savings"),
         "balance": peak("remaining", positive=False),
-        "biggest": {"name": (biggest.get("description") or "").strip()
-                            or (biggest.get("categories") or {}).get("name") or "ללא קטגוריה",
-                    "amount": round(float(biggest["amount"]), 2),
-                    "date": str(biggest["date"])[:10]} if biggest else None,
     }
+
+    # Who brought in and who spent (Matan, 29.11). Household rows by `user_id`,
+    # and without an owner, "shared": the same split as the charts on the month
+    # and comparison pages. One name alone isn't a comparison.
+    def by_member(typ):
+        out = {}
+        for r in _household_rows(cur):
+            if r["type"] != typ:
+                continue
+            uid, profile = r.get("user_id"), r.get("profiles")
+            m = out.setdefault(uid or "__shared__", {
+                "user_id": uid, "total": 0.0,
+                "name": first_name(profile["name"]) if uid and profile and profile.get("name") else "משותפת"})
+            m["total"] += float(r["amount"])
+        people = sorted(out.values(), key=lambda m: -m["total"])
+        whole = sum(m["total"] for m in people)
+        for m in people:
+            m["share"] = round(m["total"] / whole * 100) if whole else 0
+            m["total"] = round(m["total"], 2)
+        return people if len(people) > 1 else None
+
+    members = {t: by_member(t) for t in ("income", "expense") if (attribution or {}).get(t)}
+    members = {t: people for t, people in members.items() if people} or None
 
     def by_category(rs):
         out = {}
@@ -4981,6 +5000,7 @@ def year_recap(family_id: str, viewer_user_id: str, year: int, today=None) -> di
         "active_months": len(active),
         "averages": averages,
         "peaks": peaks,
+        "members": members,
         "savings_rate": round(totals["savings"] / totals["income"] * 100) if totals["income"] else None,
         "count": len(cur),
         "months": months,
