@@ -1864,6 +1864,8 @@ def _home_payload(view: dict, user) -> dict:
         balance = {"label": "יצא החודש" if no_income_yet else "מאזן החודש",
                    "amount": ("-" if deficit else "") + "₪" + format_money(shown_whole),
                    "countup": shown_whole, "deficit": deficit,
+                   # green: there is income, and the month isn't in deficit
+                   "surplus": not no_income_yet and not deficit,
                    "sub": "עדיין לא הוזנו הכנסות החודש" if no_income_yet
                           else f"מתוך ₪{format_money(income)} הכנסות החודש",
                    "bar": bar}
