@@ -193,6 +193,10 @@
                 <a class="tx-series-link" id="txSeriesLink" href="{{ url_for('settings') }}" hidden>
                     {{ ui_icon("repeat") }}<span id="txSeriesText">חלק מעסקה קבועה · עריכה לכל החודשים</span>
                 </a>
+                {# "החודש זו הפעם האחרונה" (Matan, 29.11): on this month's occurrence of
+                   a recurring transaction, from the month page or home. It asks
+                   once and ends the series with this month; no trip to settings. #}
+                <button type="button" class="tx-stop-after" id="txStopAfter" hidden>החודש זו הפעם האחרונה</button>
                 {# "View receipt" (Matan, 13.10): the small icon on the row sits inside the
                    edit button, and VoiceOver doesn't reach it; from here it
                    does. `receipt-viewer.js` opens it. #}
@@ -307,6 +311,10 @@
                                ("תשלום אחרון" didn't). #}
                             <label class="form-label" for="txEndDate">מועד אחרון (אופציונלי)</label>
                             <input class="form-input" type="date" id="txEndDate">
+                            {# One tap instead of picking the month's last day by hand (Matan,
+                               29.11). Only on a series opened from "recurring transactions"
+                               in settings; it fills the field, and saving does the rest. #}
+                            <button type="button" class="title-link tx-last-time" id="txLastTime" hidden>החודש זו הפעם האחרונה</button>
                         </div>
                     </div>
                 </div>

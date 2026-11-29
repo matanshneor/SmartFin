@@ -5143,6 +5143,28 @@ def stop_recurring_route(template_id):
     return jsonify({"status": "ok"})
 
 
+@app.route("/api/recurring/<template_id>/last-month", methods=["PUT"])
+@limiter.limit("30 per minute")
+@login_required
+@tx_visible_required("template_id")
+def last_month_recurring_route(template_id):
+    """"החודש זו הפעם האחרונה" (Matan, 29.11), from the edit sheet of this month's
+    occurrence: the series ends with this month. Nothing is deleted."""
+    user = get_current_user()
+    if not user["family_id"]:
+        return jsonify({"error": "לא משויכת משפחה לחשבון"}), 400
+
+    end, err = db.end_recurring_after_month(template_id, user["family_id"], clock.today())
+    if err == "not found":
+        return jsonify({"error": "העסקה הקבועה לא נמצאה"}), 404
+    if err in ("not recurring", "not started"):
+        return jsonify({"error": "אי אפשר לעצור את העסקה הזו מכאן"}), 422
+    if err:
+        logger.error("last_month_recurring route: %s", err)
+        return jsonify({"error": "העצירה נכשלה — נסו שוב"}), 500
+    return jsonify({"status": "ok", "end_date": end})
+
+
 @app.route("/api/recurring/<template_id>/skip", methods=["PUT"])
 @limiter.limit("30 per minute")
 @login_required

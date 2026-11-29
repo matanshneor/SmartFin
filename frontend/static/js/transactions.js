@@ -31,6 +31,8 @@
     const recurFields  = document.getElementById('recurringFields');
     const txDate       = document.getElementById('txDate');
     const txEndDate    = document.getElementById('txEndDate');
+    const lastTimeBtn  = document.getElementById('txLastTime');
+    const stopAfterBtn = document.getElementById('txStopAfter');
     const txFrequency  = document.getElementById('txFrequency');
     const txForm       = document.getElementById('txForm');
     const txCategory   = document.getElementById('txCategory');
@@ -827,6 +829,8 @@
         editingRecurringParentId = null;
         editingSeries = false;
         originalAmount = null;
+        if (lastTimeBtn) lastTimeBtn.hidden = true;
+        if (stopAfterBtn) stopAfterBtn.hidden = true;
         modalTitle.textContent = 'הוספת עסקה';
         setEditLook(false);
         editModeActions.style.display = 'none';
@@ -910,6 +914,21 @@
         duplicateBtn.hidden = !!(tx.isRecurring || tx.recurringParentId || editingSeries);
         // "Part of a series": on an occurrence only, not on the template itself
 
+        // "החודש זו הפעם האחרונה": on this month's occurrence of a series (or the
+        // series' own first transaction, in its first month). Not from
+        // settings, where the end date field has its own button; not on an
+        // installment, whose end is its count; and not on another month's
+        // occurrence, where "this month" would be a different month.
+        if (stopAfterBtn) {
+            const now = new Date(), thisMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+            const templateId = tx.recurringParentId || (tx.isRecurring ? tx.id : '');
+            stopAfterBtn.hidden = !(templateId && !editingSeries && !editingInstallment
+                                    && String(tx.date || '').slice(0, 7) === thisMonth);
+            stopAfterBtn.disabled = false;
+            stopAfterBtn.dataset.templateId = templateId || '';
+            stopAfterBtn.dataset.label = tx.description || '';
+        }
+
         // An installment says which one it is: "תשלום 3 מתוך 12" (Matan, 21.11),
         // on every installment, the first one (the template itself) included.
         const seriesLink = document.getElementById('txSeriesLink');
@@ -970,6 +989,7 @@
                 // offer an action that would fail.
 
                 setRecurringLock(!!tx.recurringParentId);
+                syncLastTime();
                 syncInstallments();
                 editSnapshot = formSnapshot();
                 updateSubmitLabel();
@@ -2422,6 +2442,73 @@
         txAmount.focus();
         window.showToast('שכפול — עדכנו ושמרו');
     });
+
+    /* "החודש זו הפעם האחרונה" (Matan, 29.11): fills "מועד אחרון" with the last day
+     * of this month, so this month's charge is still recorded and next month's
+     * isn't. The end date is inclusive (`_recurring_occurrences`).
+     *
+     * Only where it says something true: a series opened from "recurring
+     * transactions" in settings, that has already started, and that is charged
+     * at least once a month. Every two months or once a year, "this month" may
+     * have no charge at all. Not on installments: their end is their count. */
+    function monthEndIso() {
+        const now = new Date(), end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+        return end.getFullYear() + '-' + String(end.getMonth() + 1).padStart(2, '0') + '-' + String(end.getDate()).padStart(2, '0');
+    }
+    function syncLastTime() {
+        if (!lastTimeBtn) return;
+        const monthly = ['monthly_same', 'monthly_1', 'monthly_15', 'weekly', 'biweekly'].indexOf(txFrequency.value) !== -1;
+        const end = monthEndIso();
+        lastTimeBtn.hidden = !(editId && editingSeries && !editingInstallment && recurringCb.checked && monthly
+                               && txDate.value && txDate.value <= end);
+        // Already set to this month: the button has nothing left to do
+        lastTimeBtn.disabled = txEndDate.value === end;
+    }
+    if (lastTimeBtn) {
+        lastTimeBtn.addEventListener('click', function () {
+            txEndDate.value = monthEndIso();
+            syncLastTime();
+        });
+        [txFrequency, recurringCb, txEndDate, txDate].forEach(function (el) {
+            if (el) el.addEventListener('change', syncLastTime);
+        });
+    }
+
+    /* "החודש זו הפעם האחרונה" from this month's occurrence (Matan, 29.11): one
+     * question, and the series ends with this month. Nothing on the screen is
+     * deleted or changed, so the form just closes. */
+    if (stopAfterBtn) {
+        const MONTH_NAMES = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי',
+                             'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+        stopAfterBtn.addEventListener('click', function () {
+            const templateId = stopAfterBtn.dataset.templateId;
+            if (!templateId) return;
+            const now = new Date(), month = MONTH_NAMES[now.getMonth()], next = MONTH_NAMES[(now.getMonth() + 1) % 12];
+            const label = stopAfterBtn.dataset.label;
+            window.appConfirm({
+                title:       'החודש זו הפעם האחרונה?',
+                message:     (label ? label + ': ' : '') + 'העסקה של ' + month + ' תישאר, ומ' + next + ' העסקה הקבועה תיעצר.',
+                confirmText: 'כן, לעצור אחרי ' + month,
+                cancelText:  'ביטול',
+                danger:      false,
+            }).then(function (ok) {
+                if (ok !== true) return;
+                stopAfterBtn.disabled = true;
+                fetch('/api/recurring/' + encodeURIComponent(templateId) + '/last-month', { method: 'PUT' })
+                .then(r => r.json().then(d => ({ ok: r.ok, d: d })))
+                .then(function (res) {
+                    if (!res.ok || res.d.status !== 'ok') {
+                        stopAfterBtn.disabled = false;
+                        window.showToast(res.d.error || 'העצירה נכשלה — נסו שוב', 'error');
+                        return;
+                    }
+                    closeModal();
+                    window.showToast('העסקה הקבועה תיעצר אחרי ' + month);
+                })
+                .catch(function () { stopAfterBtn.disabled = false; window.showToast(window.sfNetError(), 'error'); });
+            });
+        });
+    }
 
     // Delete (edit mode only)
     deleteBtn.addEventListener('click', function () {

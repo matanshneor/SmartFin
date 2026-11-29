@@ -912,3 +912,54 @@ def test_but_adding_to_such_a_project_is_still_refused(money, monkeypatch):
 
     assert response.status_code == 422
     assert money.only()["project_id"] is None
+
+
+# ─── "החודש זו הפעם האחרונה" (Matan, 29.11) ──────────────────────────────────
+# The clock is 30.9.2026 (the fixture), so "this month" ends on 30.9.
+
+def test_this_month_is_the_last_time_ends_the_series_and_deletes_nothing(money):
+    _seed(money, id="תבנית", date="2026-06-10", is_recurring=True, recurring_frequency="monthly_same")
+    _seed(money, id="מופע", date="2026-09-10", is_recurring=False, recurring_parent_id="תבנית")
+
+    response = money.client.put("/api/recurring/תבנית/last-month")
+
+    assert response.status_code == 200, response.get_json()
+    assert response.get_json() == {"status": "ok", "end_date": "2026-09-30"}
+    rows = {r["id"]: r for r in money.transactions}
+    assert set(rows) == {"תבנית", "מופע"}                              # nothing deleted
+    assert rows["תבנית"]["recurring_end_date"] == "2026-09-30" and rows["תבנית"]["is_recurring"] is True
+    # and with that end date, September's occurrence is the last one
+    from backend.supabase_config import _recurring_occurrences
+    import datetime as _dt
+    assert _recurring_occurrences(rows["תבנית"], _dt.date(2027, 1, 1))[-1] == _dt.date(2026, 9, 10)
+
+
+def test_it_never_extends_a_series_that_already_ends(money):
+    _seed(money, id="תבנית", date="2026-06-10", is_recurring=True, recurring_end_date="2026-09-15")
+    response = money.client.put("/api/recurring/תבנית/last-month")
+    assert response.get_json() == {"status": "ok", "end_date": "2026-09-15"}
+    assert money.only()["recurring_end_date"] == "2026-09-15"
+
+
+def test_a_later_end_date_is_pulled_back_to_this_month(money):
+    _seed(money, id="תבנית", date="2026-06-10", is_recurring=True, recurring_end_date="2027-03-01")
+    assert money.client.put("/api/recurring/תבנית/last-month").status_code == 200
+    assert money.only()["recurring_end_date"] == "2026-09-30"
+
+
+@pytest.mark.parametrize("row", [
+    dict(is_recurring=False),                                   # an occurrence, not a series
+    dict(is_recurring=True, installments=12),                   # installments end by their count
+    dict(is_recurring=True, date="2026-10-05"),                 # hasn't started yet
+])
+def test_it_refuses_what_is_not_a_running_series(money, row):
+    _seed(money, id="תבנית", **{"date": "2026-06-10", **row})
+    response = money.client.put("/api/recurring/תבנית/last-month")
+    assert response.status_code == 422
+    assert not money.only().get("recurring_end_date")
+
+
+def test_another_familys_series_is_not_found(money):
+    _seed(money, id="זרה", family_id="another-family", date="2026-06-10", is_recurring=True)
+    assert money.client.put("/api/recurring/זרה/last-month").status_code == 404
+    assert not money.only().get("recurring_end_date")
