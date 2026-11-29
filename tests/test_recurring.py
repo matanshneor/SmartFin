@@ -208,3 +208,18 @@ def test_ending_at_the_months_last_day_keeps_this_months_charge():
     assert occurrences(_template("2026-08-15", "monthly_same", end="2026-11-30"), date(2027, 3, 1))[-1] == date(2026, 11, 15)
     assert occurrences(_template("2026-08-30", "monthly_same", end="2026-11-30"), date(2027, 3, 1))[-1] == date(2026, 11, 30)
     assert occurrences(_template("2026-08-01", "weekly", end="2026-11-30"), date(2027, 3, 1))[-1] == date(2026, 11, 28)
+
+
+def test_the_button_on_this_months_charge():
+    """From the month page or home (Matan, 29.11: "it must be more reachable"): on
+    this month's occurrence, one question, and the series ends with the month."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    html = (root / "frontend/templates/base.html").read_text(encoding="utf-8")
+    js = (root / "frontend/static/js/transactions.js").read_text(encoding="utf-8")
+    assert '<button type="button" class="tx-stop-after" id="txStopAfter" hidden>החודש זו הפעם האחרונה</button>' in html
+    assert html.index('id="txStopAfter"') > html.index('id="txSeriesLink"')
+    assert "templateId && !editingSeries && !editingInstallment" in js
+    assert "String(tx.date || '').slice(0, 7) === thisMonth" in js          # not on another month's charge
+    assert "'/last-month', { method: 'PUT' }" in js
+    assert "if (stopAfterBtn) stopAfterBtn.hidden = true;" in js             # a new transaction

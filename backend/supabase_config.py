@@ -2957,6 +2957,45 @@ def _maybe_one(query):
     return result.data if result is not None else None
 
 
+def end_recurring_after_month(template_id: str, family_id: str, today=None):
+    """"החודש זו הפעם האחרונה" (Matan, 29.11): the series ends on the last day of
+    the current month, so this month's occurrence stays (the end date is
+    inclusive, `_recurring_occurrences`) and next month's isn't created.
+    Nothing is deleted. Returns `(end_iso, None)` or `(None, error)`:
+    "not found", "not recurring" (an occurrence, or an installment purchase,
+    whose end is its count), "not started", or the failure itself.
+
+    A series that already ends this month or earlier keeps its date: the
+    button never extends one."""
+    import calendar
+    today = today or clock.today()
+    end = today.replace(day=calendar.monthrange(today.year, today.month)[1]).isoformat()
+    client = get_client()
+    if not client:
+        return None, "Database not configured"
+    try:
+        template = _maybe_one(client.table("transactions")
+                              .select("id, date, is_recurring, installments, recurring_end_date")
+                              .eq("id", template_id).eq("family_id", family_id))
+        if not template:
+            return None, "not found"
+        if not template.get("is_recurring") or template.get("installments"):
+            return None, "not recurring"
+        if str(template["date"])[:10] > end:
+            return None, "not started"
+        current = template.get("recurring_end_date")
+        if current and str(current)[:10] <= end:
+            return str(current)[:10], None
+        result = client.table("transactions").update({"recurring_end_date": end}) \
+            .eq("id", template_id).eq("family_id", family_id).execute()
+        if not result.data:
+            return None, "not found"
+        return end, None
+    except Exception as e:
+        logger.exception("end_recurring_after_month")
+        return None, str(e)
+
+
 def recurring_occurrence(transaction_id: str, family_id: str):
     """What this transaction is within a recurring series. Returns `(info, ok)`
     or raises.
