@@ -2158,6 +2158,9 @@ label.submit-btn.is-busy { cursor: default; }
 }
 .tx-series-label .ui-icon { color: var(--color-gold-text); }
 .tx-series-actions { display: flex; gap: 8px; }
+/* No action for this charge (another month's): the label alone, with no gap under it */
+.tx-series-box.is-bare .tx-series-label { margin-bottom: 0; }
+.tx-series-box.is-bare .tx-series-actions { display: none; }
 .tx-series-btn {
     flex: 1 1 0; min-width: 0; min-height: var(--btn-h-md); padding: 6px 8px;
     border: 1px solid rgba(166, 124, 0, 0.32); border-radius: var(--radius-sm);

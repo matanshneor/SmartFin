@@ -793,7 +793,7 @@
             note = document.createElement('p');
             note.id = 'recurringLockNote';
             note.className = 'field-hint';
-            note.textContent = 'זו עסקה קבועה. לשינוי שלה מהחודש הנוכחי והלאה: ״עריכת העסקה הקבועה״, בראש החלון.';
+            note.textContent = 'זו עסקה קבועה. תדירות ומועד אחרון משנים בהגדרות ← עסקאות קבועות ותשלומים.';
             group.appendChild(note);
         } else if (!locked && note) {
             note.remove();
@@ -941,8 +941,10 @@
             // on every installment, the first one (the template itself) included.
             const seriesText = document.getElementById('txSeriesText');
             if (seriesText) seriesText.textContent = isInst ? 'תשלום ' + instNo + ' מתוך ' + instTotal : 'חלק מעסקה קבועה';
+            // An installment purchase has no "only this month": its payments are
+            // one price. It keeps the way to all of them.
             if (seriesEditBtn) {
-                seriesEditBtn.textContent = isInst ? 'עריכת כל התשלומים' : 'עריכת העסקה הקבועה';
+                seriesEditBtn.hidden = !(isCharge && isInst);
                 seriesEditBtn.dataset.templateId = templateId || '';
                 seriesEditBtn.disabled = false;
             }
@@ -957,6 +959,7 @@
             stopAfterBtn.dataset.templateId = templateId || '';
             stopAfterBtn.dataset.label = tx.description || '';
         }
+        if (seriesBox) seriesBox.classList.toggle('is-bare', !!(seriesEditBtn && seriesEditBtn.hidden && stopAfterBtn && stopAfterBtn.hidden));
         // The series itself: what a change here does. An installment purchase
         // keeps its own wording (`syncInstallments`).
         if (seriesNote) {
@@ -974,10 +977,9 @@
         }
         editingOriginal = tx;
         originalAmount = parseFloat(tx.amount);
-        // The title says which of the two is open: the series, or one month of it
-        modalTitle.textContent = editingSeries ? (isInst ? 'עריכת העסקה בתשלומים' : 'עריכת העסקה הקבועה')
-            : (isCharge && !isInst && tx.date) ? 'העסקה של ' + SF_MONTHS[parseInt(String(tx.date).slice(5, 7), 10) - 1]
-            : 'עריכת עסקה';
+        // A charge is edited like any transaction (Matan, 29.11); only the series
+        // itself, from settings, has a title of its own
+        modalTitle.textContent = editingSeries ? (isInst ? 'עריכת העסקה בתשלומים' : 'עריכת העסקה הקבועה') : 'עריכת עסקה';
         setEditLook(true);
         editModeActions.style.display = 'flex';
         loadEnteredMeta(tx.id);
@@ -1743,6 +1745,31 @@
         });
     });
 
+    /* What saving this edit should ask, when the transaction is a charge of a
+     * recurring series: 'ask', a scope the answer is already known for, or ''
+     * for an ordinary save.
+     *
+     * Asked only when what changed belongs to the charge (amount, type,
+     * category, description, whose, project) and it is this month's or later.
+     * A past month is history: it changes alone, with no question. For the
+     * series' own first transaction "alone" still has to be said ('one'),
+     * otherwise the change would run on into every month after it. */
+    let chosenScope = null;
+    function seriesScope() {
+        if (!editId || editingSeries || editingInstallment || !editingOriginal || editSnapshot === null) return '';
+        const isTemplate = !!editingOriginal.isRecurring;
+        if (!isTemplate && !editingRecurringParentId) return '';
+        let before, now;
+        try { before = JSON.parse(editSnapshot); now = JSON.parse(formSnapshot()); } catch (e) { return ''; }
+        const differs = function (fields) { return fields.some(function (i) { return before[i] !== now[i]; }); };
+        if (!differs([0, 1, 2, 3, 4, 6, 11])) return '';   // only the date or the receipt: this row
+        if (differs([7, 8, 9])) return '';                  // the series' own definition: an edit of the series
+        if (isTemplate && differs([5])) return '';          // its start date: a correction of the series
+        const today = new Date(), thisMonth = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0');
+        if (String(editingOriginal.date || '').slice(0, 7) < thisMonth) return isTemplate ? 'one' : '';
+        return 'ask';
+    }
+
     txForm.addEventListener('submit', function (e) {
         e.preventDefault();
         if (isSubmitting) return;
@@ -1765,6 +1792,34 @@
         if (!(txProject.value ? txProjectCategory.value : txCategory.value)) {
             formError.textContent = 'נא לבחור קטגוריה';
             return;
+        }
+
+        // A charge of a recurring transaction: "only this month, or the following
+        // months too?" (Matan, 29.11). Asked once; the answer comes back
+        // through a second submit, so everything above is checked again.
+        let myScope = chosenScope;
+        chosenScope = null;
+        if (myScope === null) {
+            const need = seriesScope();
+            if (need === 'ask') {
+                const month = SF_MONTHS[parseInt(String(editingOriginal.date).slice(5, 7), 10) - 1];
+                window.appConfirm({
+                    title:        'לשנות גם את החודשים הבאים?',
+                    message:      'זו עסקה קבועה. אפשר לשנות רק את ' + month + ', או גם את החודשים שאחריו. מה שכבר נרשם לפני כן לא ישתנה.',
+                    confirmText:  'רק את ' + month,
+                    extraText:    'גם את החודשים הבאים',
+                    extraNeutral: true,
+                    cancelText:   'ביטול',
+                    danger:       false,
+                }).then(function (answer) {
+                    if (answer !== true && answer !== 'extra') return;      // changed their mind: the form stays open
+                    chosenScope = answer === true ? 'one' : 'following';
+                    if (txForm.requestSubmit) txForm.requestSubmit();
+                    else txForm.dispatchEvent(new Event('submit', { cancelable: true }));
+                });
+                return;
+            }
+            myScope = need;
         }
 
         const payload = {
@@ -1898,7 +1953,7 @@
         const method = editId ? 'PUT' : 'POST';
 
         function send(confirmed) {
-            const query = [mySeries ? 'from_now=1' : '', confirmed ? 'confirm=1' : ''].filter(Boolean).join('&');
+            const query = [mySeries ? 'from_now=1' : '', myScope ? 'scope=' + myScope : '', confirmed ? 'confirm=1' : ''].filter(Boolean).join('&');
             return fetch(url + (query ? '?' + query : ''), {
                 method:  method,
                 headers: { 'Content-Type': 'application/json' },
@@ -1998,6 +2053,7 @@
             if (isNew && data.budget_note) {
                 followUp = { text: 'העסקה נוספה. ' + data.budget_note };
             }
+            if (data.series_error) followUp = { error: true, text: data.series_error };
             if (data.series_from) {
                 const d = data.series_from;
                 followUp = { text: 'העסקה הקבועה עודכנה — מ-' + d.slice(8, 10) + '.' + d.slice(5, 7)
@@ -2064,43 +2120,9 @@
             // after it: opening another transaction replaces them, and the
             // question waits for the user.
 
-            if (editingRecurringParentId && amount !== originalAmount) {
-                const templateId = editingRecurringParentId;
-                const instanceId = editId;
-                sideEffects.push(function () {
-                    return window.appConfirm({
-                        title: 'לעדכן גם את החודשים הבאים?',
-                        message: 'שיניתם את הסכום. להמשיך איתו גם בחודשים הבאים? החודשים שכבר עברו יישארו כמו שהם.',
-                        confirmText: 'עדכון להבא',
-                        danger: false,
-                    }).then(function (ok) {
-                        if (!ok) return;
-                        const failed = function (why) {
-                            followUp = { error: true,
-                                         text: 'העסקה עודכנה, אבל הסכום לחודשים הבאים לא השתנה — ' + why };
-                        };
-                        return fetch('/api/recurring/' + templateId + '/sync', {
-                            method:  'PUT',
-                            headers: { 'Content-Type': 'application/json' },
-                            body:    JSON.stringify({ instance_id: instanceId }),
-                        }).then(function (r) {
-                            if (r.ok) {
-                                followUp = { text: 'העסקה עודכנה, והסכום החדש ימשיך מהחודש הזה', series: true };
-                                return;
-                            }
-                            return r.json().then(function (d) { failed((d && d.error) || 'נסו שוב'); },
-                                                 function () { failed('נסו שוב'); });
-                        }, function () {
-                            // Here a failure was silently swallowed until now:
-                            // the user answered "update from now on", heard "the
-                            // transaction was updated", and next month was
-                            // created at the old amount.
-
-                            failed(window.sfNetError());
-                        });
-                    });
-                });
-            }
+            // "Also the following months?" used to be asked here, after the save, and
+            // only about the amount. It is asked before saving now, about any
+            // change (`seriesScope`), and the server does both in one request.
 
             sideEffects
                 .reduce(function (chain, fn) { return chain.then(fn); }, Promise.resolve())

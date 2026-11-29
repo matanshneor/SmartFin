@@ -875,7 +875,7 @@ def test_only_the_settings_list_edits_a_series_from_now():
     # a plain tap on a row elsewhere still edits that month only
     assert ("editingSeries = !!(opts && opts.series) || "
             "!!(triggerEl && triggerEl.closest && triggerEl.closest('#recurringList'));") in js
-    assert "[mySeries ? 'from_now=1' : '', confirmed ? 'confirm=1' : '']" in js
+    assert "[mySeries ? 'from_now=1' : '', myScope ? 'scope=' + myScope : '', confirmed ? 'confirm=1' : '']" in js
     assert js.count("editingSeries = false;") == 3, "declaration, add and duplicate reset it"
     app_src = _read("backend/app.py")
     gate = app_src[app_src.index('if (request.args.get("from_now")'):][:200]

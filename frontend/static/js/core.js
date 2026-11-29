@@ -396,6 +396,9 @@ window.appFeedback = function () {
         requestAnimationFrame(function () {
             noBtn.focus(); // a safe default: not the destructive button
         });
+        // The extra button is red by default, as for "delete this and what
+        // follows"; `extraNeutral` is for a second answer that deletes nothing
+        if (extraBtn) extraBtn.classList.toggle('confirm-yes-neutral', opts.extraNeutral === true);
         return new Promise(function (resolve) { resolver = resolve; });
     };
 
