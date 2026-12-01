@@ -549,6 +549,22 @@ ul { list-style: none; }
     margin-top: 1px;
 }
 
+/* "סיכום החודש" under the three numbers of a month that ended (Matan, 1.12).
+   On the page's dark top in both themes, so its gold is the bright one. */
+.month-recap-btn {
+    margin-top: 12px; width: 100%; min-height: 46px; display: flex; justify-content: center; align-items: center; gap: 8px;
+    border-radius: var(--radius-sm); background: rgba(212, 175, 55, 0.16); border: 1px solid rgba(212, 175, 55, 0.45);
+    color: #E3BE55; font: inherit; font-size: var(--text-md); font-weight: 700; cursor: pointer;
+}
+.month-recap-btn[hidden] { display: none; }
+.month-recap-icon { display: inline-flex; }
+.month-recap-icon svg { width: 18px; height: 18px; }
+/* The arrow that points on, as on the home page's card */
+.month-recap-btn::after {
+    content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg);
+}
+.month-recap-btn:active { opacity: 0.75; }
+.month-recap-btn:focus-visible { outline: 2px solid #E3BE55; outline-offset: 2px; }
 .kpi-chips {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

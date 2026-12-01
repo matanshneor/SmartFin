@@ -230,3 +230,36 @@ def test_who_brought_in_and_who_spent_leads_to_the_months_page():
     assert "'members-income', 'members-expense', 'members-savings'];" in month
     app_py = (ROOT / "backend/app.py").read_text(encoding="utf-8")
     assert 'members.append({"type": mb["type"], "title":' in app_py
+
+
+def test_a_month_that_ended_has_a_button_to_its_summary():
+    """Matan, 1.12 (option א of three): a wide button under the three numbers
+    on the month's page, for months that have ended."""
+    old = (ROOT / "frontend/templates/month.html").read_text(encoding="utf-8")
+    new = (ROOT / "frontend/templates/month_view.html").read_text(encoding="utf-8")
+    for page in (old, new):
+        hero = page[page.index("{% block hero %}"):page.index("{% endblock %}", page.index("{% block hero %}"))]
+        assert 'class="month-recap-btn" id="monthRecapBtn" data-month-recap="{{ \'%04d-%02d\' % (year, month) }}"' in hero
+        assert "סיכום החודש</button>" in hero
+        # The summary's screen is on the page
+        assert '{% include "_year_recap.html" %}' in page
+    # Not on the current month (it isn't over), nor a future one, nor an empty one
+    assert "{% if not is_current and not is_future and (summary.income or summary.expense or summary.savings) %}" in old
+    assert "{% if not is_current and not is_future %}" in new
+    view = (ROOT / "frontend/static/js/month-view.js").read_text(encoding="utf-8")
+    assert "recap.hidden = !hero.chips.some(function (c) { return Number(c.countup) > 0; });" in view
+
+
+@pytest.mark.parametrize("value, asked", [("2026-10", "year=2026&month=10"), ("2026-05", "year=2026&month=5"),
+                                          ("2026-5", "year=2026&month=5")])
+def test_the_month_is_read_with_or_without_a_leading_zero(value, asked):
+    import json
+    import shutil
+    import subprocess
+    if not shutil.which("node"):
+        pytest.skip("node isn't installed")
+    js = (ROOT / "frontend/static/js/year-recap.js").read_text(encoding="utf-8")
+    assert "parseInt(ym[0], 10), month = parseInt(ym[1], 10)" in js
+    out = subprocess.run(["node", "-e", "const ym = %s.split('-'); console.log('year=' + parseInt(ym[0], 10) + '&month=' + parseInt(ym[1], 10))"
+                          % json.dumps(value)], capture_output=True, text=True, check=True).stdout.strip()
+    assert out == asked
