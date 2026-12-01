@@ -1755,12 +1755,33 @@ def search_transactions(family_id: str, viewer_user_id: str, q: str,
     client = get_client()
     if not client:
         return empty
+    def query():
+        # The filters go to the database too (audit, 1.12), so "this month" or
+        # "Daniel's" no longer downloads the family's whole history to throw
+        # most of it away here. The same rules as `passes` below, which still
+        # runs over what comes back. The text itself is still matched here:
+        # see the docstring.
+        sel = (client.table("transactions")
+               .select("*, categories(name, icon), project_categories(name, icon), "
+                       "profiles(name, workplace), projects(owner_id, name, icon)")
+               .eq("family_id", family_id))
+        who = filters.get("who")
+        if who == "shared":
+            sel = sel.is_("user_id", "null")
+        elif who:
+            sel = sel.eq("user_id", who)
+        if filters.get("from"):
+            sel = sel.gte("date", filters["from"])
+        if filters.get("to"):
+            sel = sel.lte("date", filters["to"])
+        if filters.get("min") is not None:
+            sel = sel.gte("amount", filters["min"] - 0.005)
+        if filters.get("max") is not None:
+            sel = sel.lte("amount", filters["max"] + 0.005)
+        return sel.order("id")
+
     try:
-        rows = _fetch_all(lambda: client.table("transactions")
-                          .select("*, categories(name, icon), project_categories(name, icon), "
-                                  "profiles(name, workplace), projects(owner_id, name, icon)")
-                          .eq("family_id", family_id)
-                          .order("id"))
+        rows = _fetch_all(query)
     except Exception as e:
         raise DataUnavailable("search_transactions") from e
 

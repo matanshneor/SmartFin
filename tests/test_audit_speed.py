@@ -53,3 +53,35 @@ def test_the_browser_doesnt_report_every_page_as_an_open():
     assert "if (sentLately()) return;" in block
     # A clock set back, or no storage at all: the open is sent
     assert "at <= now && now - at < QUIET_MS" in block and "catch (e)" in block
+
+
+def test_a_filtered_search_asks_the_database_only_for_what_passes(monkeypatch):
+    """"This month" or "Daniel's" downloaded the family's whole history and
+    threw most of it away in Python. The filters now go to the query too."""
+    asked = []
+
+    class Query:
+        def __getattr__(self, name):
+            def call(*args):
+                asked.append((name,) + args)
+                return self
+            return call
+
+    class Client:
+        def table(self, name):
+            return Query()
+
+    monkeypatch.setattr(db, "get_client", lambda: Client())
+    monkeypatch.setattr(db, "_fetch_all", lambda make: (make(), [])[1])
+    db.search_transactions("fam", "me", "", filters={"who": "u1", "from": "2026-11-01", "to": "2026-11-30",
+                                                      "min": 100.0, "max": 500.0})
+    assert ("eq", "user_id", "u1") in asked
+    assert ("gte", "date", "2026-11-01") in asked and ("lte", "date", "2026-11-30") in asked
+    assert ("gte", "amount", 99.995) in asked and ("lte", "amount", 500.005) in asked
+    asked.clear()
+    db.search_transactions("fam", "me", "", filters={"who": "shared"})
+    assert ("is_", "user_id", "null") in asked
+    # Text alone: the whole history, as before (the names live in other tables)
+    asked.clear()
+    db.search_transactions("fam", "me", "ביטוח")
+    assert not [a for a in asked if a[0] in ("gte", "lte", "is_")] and ("eq", "family_id", "fam") in asked
