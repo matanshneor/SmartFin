@@ -893,7 +893,24 @@
         return !!editId && editSnapshot !== null && formSnapshot() === editSnapshot;
     }
 
+    /* While a field is being typed in on a phone, the big button says "אישור"
+     * and only puts the keyboard away (Matan, 1.12): the number keyboard has no
+     * key that closes it, and the only button in sight saved the transaction
+     * before the rest was filled in. With a mouse and a real keyboard nothing
+     * covers the form, so the button stays Save. */
+    function confirmsTyping() {
+        return !!typingField() && window.matchMedia('(pointer: coarse)').matches
+            && !submitBtn.classList.contains('is-busy');
+    }
+
     function updateSubmitLabel() {
+        if (submitBtn.classList.contains('is-busy')) return;    // "שומר…" stays
+        if (confirmsTyping()) {
+            submitBtn.classList.remove('is-unchanged');
+            submitBtn.removeAttribute('aria-disabled');
+            submitLabel.textContent = 'אישור';
+            return;
+        }
         const same = isUnchanged();
         submitBtn.classList.toggle('is-unchanged', same);
         if (same) submitBtn.setAttribute('aria-disabled', 'true');
@@ -1837,8 +1854,31 @@
 
     const hapticSubmit = document.getElementById('hapticSubmit');
     if (hapticSubmit) {
-        hapticSubmit.addEventListener('change', function () { requestSubmit(); });
+        hapticSubmit.addEventListener('change', function () {
+            // "אישור": the tap began while a field was being typed in. Asked
+            // when the finger landed too: some browsers take the focus away
+            // before the switch changes
+            const field = typingField();
+            const confirming = confirmsTyping() || Date.now() - confirmDownAt < 1500;
+            confirmDownAt = 0;
+            if (confirming) { if (field) field.blur(); return; }
+            requestSubmit();
+        });
     }
+    // The keyboard's own "סיום" key does the same: on a phone it saved the
+    // transaction from inside the amount or the description
+    txForm.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || e.isComposing || e.target !== typingField() || !confirmsTyping()) return;
+        e.preventDefault();
+        e.target.blur();
+    });
+    let confirmDownAt = 0;
+    submitBtn.addEventListener('pointerdown', function () { confirmDownAt = confirmsTyping() ? Date.now() : 0; });
+    submitBtn.addEventListener('pointercancel', function () { confirmDownAt = 0; });
+    // The label follows the focus: "אישור" while typing, Save once it is over
+    ['focusin', 'focusout'].forEach(function (ev) {
+        modalSheetEl.addEventListener(ev, function () { requestAnimationFrame(updateSubmitLabel); });
+    });
 
     // Keyboard: a label with role="button" isn't submitted by itself on Enter/space
 
