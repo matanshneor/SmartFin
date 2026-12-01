@@ -5916,9 +5916,22 @@ body.tx-screen-open { overflow: hidden; }
 
 /* "תשלום 3 מתוך 12" on the row (Matan, 12.10) */
 .installment-tag { color: var(--color-gold-text); font-weight: 600; }
-/* In a narrow row "תשלום 3 מתוך 12" was cut to "תשלום 3 …" (Matan, 21.11): it
-   gets a line of its own under the description, which alone is shortened. */
-.cat-tx-desc .installment-tag { display: table; margin-top: 3px; padding-inline: 0; }
+/* On a transaction's row it reads like "כל חודש" beside it (Matan, 1.12: "not
+   under it and not in gold; an installment and a recurring one should look
+   the same"): after a dot, in the row's own colour and weight. It is never cut
+   (21.11: in a narrow row it read "תשלום 3 …"): when the name leaves it no
+   room it drops whole to the next line, and the dot, which sits in the gap
+   before it, is clipped away at the start of a line. A name too long for the
+   row wraps instead of being shortened, in these rows only. */
+.cat-tx-desc .installment-tag { display: table; margin-top: 3px; padding-inline: 0; color: inherit; font-weight: inherit; font-size: inherit; line-height: inherit; }
+@supports selector(:has(*)) {
+    .cat-tx-desc:has(.installment-tag) {
+        display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.95em; row-gap: 2px;
+        white-space: normal; text-overflow: clip;
+    }
+    .cat-tx-desc .installment-tag { display: block; position: relative; margin-top: 0; white-space: nowrap; }
+    .cat-tx-desc .installment-tag::before { content: "·"; position: absolute; inset-inline-end: 100%; width: 0.95em; text-align: center; }
+}
 .recurring-next .installment-tag { padding: 0; }
 .empty-cta { margin-top: 14px; padding-inline: 22px; }
 .switch-hint { display: block; margin-top: 2px; font-size: var(--text-sm); font-weight: 400; color: var(--color-text-muted); }
@@ -6494,9 +6507,4 @@ html.small-sheet-typing body > :not(.color-sheet):not(.toast) { visibility: hidd
 .month-ahead-card .projected-tag { display: none; }
 .month-ahead-card .cat-tx-row.is-projected .cat-tx-desc,
 .month-ahead-card .cat-tx-row.is-projected .cat-tx-amount { opacity: 1; }
-/* "תשלום 4 מתוך 10" continues the line, after a dot, in the row's own colour
-   and weight: exactly how "כל חודש" sits beside it (Matan, 1.12: "not under it
-   and not in gold; an installment and a recurring one should look the same").
-   These rows have the room: no "צפוי" tag and no owner beside the name. */
-.month-ahead-card .cat-tx-desc .installment-tag { display: inline; margin: 0; color: inherit; font-weight: inherit; }
-.month-ahead-card .cat-tx-desc .installment-tag::before { content: " · "; }
+

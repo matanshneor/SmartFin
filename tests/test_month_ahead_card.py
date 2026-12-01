@@ -47,8 +47,16 @@ def test_the_note_says_it_plainly():
     assert "לא נספר בסכומים" not in _VIEW
 
 
-def test_an_installment_sits_on_the_line_like_every_month():
-    """Matan, 1.12: not on a line of its own and not in gold."""
-    rule = _CSS[_CSS.index(".month-ahead-card .cat-tx-desc .installment-tag {"):]
-    assert "display: inline; margin: 0; color: inherit; font-weight: inherit;" in rule[:200]
-    assert '.month-ahead-card .cat-tx-desc .installment-tag::before { content: " · "; }' in rule[:300]
+def test_an_installment_reads_like_every_month_on_every_row():
+    """Matan, 1.12: not on a line of its own and not in gold, the same as a
+    recurring one, everywhere a transaction's row shows it. And never cut: with
+    no room it drops whole to the next line (option 2 of three)."""
+    rule = _CSS[_CSS.index(".cat-tx-desc .installment-tag { display: table;"):]
+    rule = rule[:rule.index(".recurring-next .installment-tag")]
+    assert "color: inherit; font-weight: inherit; font-size: inherit; line-height: inherit;" in rule
+    assert ".cat-tx-desc:has(.installment-tag) {" in rule and "flex-wrap: wrap;" in rule and "white-space: normal;" in rule
+    assert "white-space: nowrap;" in rule[rule.index(".cat-tx-desc .installment-tag { display: block;"):]
+    # The dot sits in the gap before it, so it is clipped away at a line's start
+    assert 'content: "·"; position: absolute; inset-inline-end: 100%;' in rule
+    # One rule for every row: the card has none of its own
+    assert ".month-ahead-card .cat-tx-desc .installment-tag" not in _CSS
