@@ -1882,7 +1882,8 @@ def _home_payload(view: dict, user) -> dict:
             diff = {"good": good, "amount": f"₪{format_money(abs(r['diff']))} {'פחות' if good else 'יותר'}",
                     "before": "מ" + months[r["month"] - 1 if r["month"] > 1 else 12]}
         top = r.get("top")
-        recap = {"key": f"recap|{r['year']}-{r['month']}", "aria": f"סיכום {name}", "title": f"{name} נסגר",
+        recap = {"key": f"recap|{r['year']}-{r['month']}", "aria": f"סיכום {name}, פתיחת הסיכום המלא",
+                 "title": f"{name} נסגר", "month": f"{r['year']}-{r['month']}",
                  "income": whole(r["income"]), "expense": whole(r["expense"]), "savings": whole(r["savings"]),
                  "diff": diff,
                  "top": {"icon": top["icon"], "name": top["name"], "total": f" — ₪{format_money(top['total'])}"}
@@ -2020,12 +2021,43 @@ def year_recap_api():
     except db.DataUnavailable:
         logger.exception("year_recap")
         return jsonify({"error": "לא הצלחנו לטעון את הסיכום — נסו שוב"}), 503
+    _recap_member_colors(data, user)
+    return jsonify(data)
+
+
+def _recap_member_colors(data, user):
     if data.get("members"):
         # The colour number each person has everywhere (`.owner-N`); shared has none
         colors = _member_colors(user["family_id"])
         for people in data["members"].values():
             for m in people:
                 m["color"] = colors.get(m.pop("user_id"))
+
+
+@app.route("/api/month-recap")
+@limiter.limit("30 per minute")
+@login_required
+def month_recap_api():
+    """"נובמבר 2026": a month's summary, the same screen as the year's (Matan,
+    1.12). Opens on a tap on "נובמבר נסגר" on the home page; without a month,
+    the one that just closed."""
+    user = get_current_user()
+    if not user["family_id"]:
+        return jsonify({"error": "לא משויכת משפחה לחשבון"}), 400
+    today = clock.today()
+    last = (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
+    year = request.args.get("year", type=int) or last[0]
+    month = request.args.get("month", type=int) or last[1]
+    if not (2000 <= year and 1 <= month <= 12 and (year, month) <= (today.year, today.month)):
+        return jsonify({"error": "אין סיכום לחודש הזה"}), 422
+    show_owner = _ShowOwner(family_settings(), _LazySingleMember())
+    try:
+        data = db.month_summary(user["family_id"], user["id"], year, month, today,
+                              attribution={t: show_owner.get(t) for t in ("income", "expense")})
+    except db.DataUnavailable:
+        logger.exception("month_summary")
+        return jsonify({"error": "לא הצלחנו לטעון את הסיכום — נסו שוב"}), 503
+    _recap_member_colors(data, user)
     return jsonify(data)
 
 

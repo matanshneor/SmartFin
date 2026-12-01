@@ -161,7 +161,9 @@
 {% if recap %}
 {% set rm = hebrew_months[recap.month] %}
 <div class="alert-wrap recap-wrap" data-alert-key="recap|{{ recap.year }}-{{ recap.month }}">
-<section class="recap-card" aria-label="סיכום {{ rm }}">
+{# A tap opens the month's full summary, the year's screen for one month
+   (Matan, 1.12; `_year_recap.html`). ✕ stays outside the tappable card. #}
+<section class="recap-card" role="button" tabindex="0" data-month-recap="{{ recap.year }}-{{ recap.month }}" aria-label="סיכום {{ rm }}, פתיחת הסיכום המלא">
     <div class="recap-head">
         <span class="recap-icon" aria-hidden="true">{{ ui_icon("bar-chart") }}</span>
         <h2 class="recap-title">{{ rm }} נסגר</h2>
@@ -184,8 +186,9 @@
             <span>הכי הרבה הלך על <b>{{ recap.top.name }}</b> — ₪{{ recap.top.total | money }}</span></li>
         {% endif %}
     </ul>
-    {# No "you saved" (it is already in the numbers) and no link to the full
-   summary (Matan, 1.11: "that's it") #}
+    {# No "you saved" (it is already in the numbers). The whole card opens the
+   full summary (Matan, 1.12); until then there was no way on (1.11). #}
+    <p class="recap-more" aria-hidden="true">לסיכום המלא</p>
 </section>
 <button type="button" class="alert-dismiss recap-close" aria-label="סגירה">✕</button>
 </div>
@@ -388,7 +391,7 @@
 {# The search screen: outside `main`, so a soft refresh (after editing from the
    results) doesn't close it midway #}
 {% include "_search_screen.html" %}
-{% if year_recap_year %}{% include "_year_recap.html" %}{% endif %}
+{% if year_recap_year or recap %}{% include "_year_recap.html" %}{% endif %}
 {# "What's new" and a family member who joined (`js/whats-new.js`, Matan 12.10) #}
 <span id="sfHomeInfo" hidden data-new-family="{{ 'true' if is_new_family else 'false' }}"
       data-me="{{ user.id }}" data-family="{{ user.family_id }}"

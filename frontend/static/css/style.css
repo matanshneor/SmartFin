@@ -6194,6 +6194,12 @@ body.tx-screen-open { overflow: hidden; }
 .yr-projects li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; font-size: var(--text-body); color: var(--color-text); }
 .yr-projects span { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yr-projects b { font-variant-numeric: tabular-nums; }
+.yr-biggest small { margin-inline-start: 4px; font-size: var(--text-2xs); font-weight: 500; color: var(--color-text-soft); opacity: 0.8; }
+/* "נובמבר נסגר" on the home page opens the month's summary (Matan, 1.12) */
+.recap-card[data-month-recap] { cursor: pointer; }
+.recap-card[data-month-recap]:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+.recap-more { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--color-gold-text); }
+.recap-more::after { content: " ‹"; }
 .yr-done {
     margin-top: 4px; padding: 14px; border: 0; border-radius: var(--radius-sm); cursor: pointer;
     background: var(--color-text); color: var(--color-bg); font-size: 1rem; font-weight: 700;

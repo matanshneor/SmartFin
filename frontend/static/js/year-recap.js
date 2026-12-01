@@ -6,7 +6,12 @@
  * A summary, not another month page (Matan, 29.11): three equal numbers at the
  * top, then short cards with one subject each. No month-by-month chart or
  * table: that is the comparison page, and the button that opens this sits
- * right under its table. */
+ * right under its table.
+ *
+ * The same screen sums up a month (Matan, 1.12: "the same page, only for the
+ * month"): a tap on "נובמבר נסגר" on the home page, `data-month-recap="2026-11"`,
+ * from `/api/month-recap`. In place of the year's record months it has the
+ * month's biggest expenses. */
 (function () {
     'use strict';
     const overlay = document.getElementById('yearRecap');
@@ -76,18 +81,87 @@
         return '<div class="yr-who"><p class="yr-who-label">' + label + '</p>' + bar + '</div>' + rows + '</ul></div>';
     }
 
+    function topCard(top) {
+        const lead = top[0].total || 1;
+        let rank = '<ol class="yr-rank">';
+        top.forEach(function (c, i) {
+            rank += '<li><span class="yr-rank-n" aria-hidden="true">' + (i + 1) + '</span><span class="yr-rank-name">' + esc(c.icon) + ' ' + esc(c.name) + '</span>'
+                  + '<span class="yr-rank-amount">' + money(c.total) + '<small>' + c.share + '%</small></span>'
+                  + '<span class="yr-rank-bar" aria-hidden="true"><i style="width:' + Math.max(2, Math.round(c.total / lead * 100)) + '%"></i></span></li>';
+        });
+        return card('pie', 'על מה הוצאתם הכי הרבה', rank + '</ol>');
+    }
+    // Only for a family of more than one, and only the types it shows
+    // "whose" for (Matan, 29.11)
+    function membersCard(members) {
+        const inc = members.income, exp = members.expense;
+        return card('users', inc && exp ? 'מי הכניס ומי הוציא' : inc ? 'מי הכניס יותר' : 'מי הוציא יותר',
+                    (inc ? who('הכנסות', inc) : '') + (exp ? who('הוצאות', exp) : ''));
+    }
+    function compareCard(k, title) {
+        let cmp = '';
+        if (Math.round(k.expense_diff)) cmp += k.expense_diff < 0
+            ? versus(true, 'down', 'הוצאתם פחות', money(k.expense_diff))
+            : versus(false, 'up', 'הוצאתם יותר', money(k.expense_diff));
+        if (Math.round(k.savings_diff)) cmp += k.savings_diff > 0
+            ? versus(true, 'up', 'חסכתם יותר', money(k.savings_diff))
+            : versus(false, 'down', 'חסכתם פחות', money(k.savings_diff));
+        if (k.up) cmp += versus(false, 'up', '<b>' + esc(k.up.name) + '</b> עלה', k.up.pct + '%');
+        if (k.down) cmp += versus(true, 'down', '<b>' + esc(k.down.name) + '</b> ירד', Math.abs(k.down.pct) + '%');
+        return cmp ? card('chart', title, '<ul class="recap-lines yr-vs">' + cmp + '</ul>') : '';
+    }
+    // The projects in a card of their own (Matan, 29.11)
+    function projectsCard(projects, title) {
+        let pr = '<ul class="yr-projects">';
+        projects.forEach(function (p) {
+            pr += '<li><span>' + esc(p.icon) + ' ' + esc(p.name) + '</span><b>' + money(p.total) + '</b></li>';
+        });
+        return card('target', title, pr + '</ul>');
+    }
+    function head(kicker, title, sub, d) {
+        document.getElementById('yrKicker').textContent = kicker;
+        document.getElementById('yrTitle').textContent = title;
+        document.getElementById('yrSub').textContent = sub;
+        // Three equal numbers at the top, no single huge one (Matan, 29.11)
+        figs.innerHTML = chip('income', 'הכנסות', d.income) + chip('expense', 'הוצאות', d.expense) + chip('savings', 'חיסכון', d.savings);
+        figs.hidden = false;
+    }
+    const DONE = '<button type="button" class="yr-done" data-yr-close>סגירה</button>';
+
+    function renderMonth(d) {
+        const now = new Date(), name = MONTHS[d.month - 1];
+        head(d.partial ? 'איפה אתם עומדים החודש' : 'סיכום החודש',
+             name + ' ' + d.year + (d.partial ? ' עד עכשיו' : ''),
+             (d.partial ? 'נכון ל-' + now.getDate() + '.' + (now.getMonth() + 1) + ' · ' : '')
+                 + d.count.toLocaleString('he-IL') + ' עסקאות נרשמו החודש', d);
+
+        // The month's balance, as on the home page: income minus expenses
+        // minus savings; and how much of the income was saved
+        let html = card('calendar', 'המאזן',
+            '<p class="yr-net"><span>מאזן החודש</span><b class="' + (Math.round(d.remaining) < 0 ? 'bad' : 'good') + '">' + signed(d.remaining) + '</b></p>'
+            + (d.savings_rate ? '<p class="yr-net"><span>חסכתם מההכנסות</span><b>' + d.savings_rate + '%</b></p>' : ''));
+        if (d.top.length) html += topCard(d.top);
+        if (d.biggest.length) {
+            let big = '<ul class="yr-projects yr-biggest">';
+            d.biggest.forEach(function (b) {
+                big += '<li><span>' + esc(b.icon) + ' ' + esc(b.name) + ' <small>' + b.day + '.' + d.month + '</small></span><b>' + money(b.total) + '</b></li>';
+            });
+            html += card('star', 'ההוצאות הגדולות של החודש', big + '</ul>');
+        }
+        if (d.members) html += membersCard(d.members);
+        if (d.compare) html += compareCard(d.compare, (d.partial ? 'מול אותם ימים ב' : 'מול ') + MONTHS[d.compare.month - 1]);
+        if (d.projects.length) html += projectsCard(d.projects, 'הפרויקטים של החודש');
+        body.innerHTML = html + DONE;
+    }
+
     function render(d) {
         // During the year, a checkpoint, "2026 עד עכשיו"; at the end of the
         // year, "2026 שלכם" (Matan, 1.11)
 
         const now = new Date();
-        document.getElementById('yrKicker').textContent = d.partial ? 'איפה אתם עומדים השנה' : 'הסיכום השנתי';
-        document.getElementById('yrTitle').textContent = d.year + (d.partial ? ' עד עכשיו' : ' שלכם');
-        document.getElementById('yrSub').textContent = (d.partial ? 'נכון ל-' + now.getDate() + '.' + (now.getMonth() + 1) + ' · ' : '')
-            + d.count.toLocaleString('he-IL') + ' עסקאות נרשמו השנה';
-        // Three equal numbers at the top, no single huge one (Matan, 29.11)
-        figs.innerHTML = chip('income', 'הכנסות', d.income) + chip('expense', 'הוצאות', d.expense) + chip('savings', 'חיסכון', d.savings);
-        figs.hidden = false;
+        head(d.partial ? 'איפה אתם עומדים השנה' : 'הסיכום השנתי', d.year + (d.partial ? ' עד עכשיו' : ' שלכם'),
+             (d.partial ? 'נכון ל-' + now.getDate() + '.' + (now.getMonth() + 1) + ' · ' : '')
+                 + d.count.toLocaleString('he-IL') + ' עסקאות נרשמו השנה', d);
 
         // An average month, and the year's balance: income minus expenses minus
         // savings, the same balance as on the home page and in the comparison
@@ -98,38 +172,9 @@
                    + fig('expense', 'הוצאות', d.averages.expense) + fig('savings', 'חיסכון', d.averages.savings) + '</div>' + net)
             : card('calendar', 'המאזן', net);
 
-        if (d.top.length) {
-            const lead = d.top[0].total || 1;
-            let rank = '<ol class="yr-rank">';
-            d.top.forEach(function (c, i) {
-                rank += '<li><span class="yr-rank-n" aria-hidden="true">' + (i + 1) + '</span><span class="yr-rank-name">' + esc(c.icon) + ' ' + esc(c.name) + '</span>'
-                      + '<span class="yr-rank-amount">' + money(c.total) + '<small>' + c.share + '%</small></span>'
-                      + '<span class="yr-rank-bar" aria-hidden="true"><i style="width:' + Math.max(2, Math.round(c.total / lead * 100)) + '%"></i></span></li>';
-            });
-            html += card('pie', 'על מה הוצאתם הכי הרבה', rank + '</ol>');
-        }
-
-        // Only for a family of more than one, and only the types it shows
-        // "whose" for (Matan, 29.11)
-        if (d.members) {
-            const inc = d.members.income, exp = d.members.expense;
-            html += card('users', inc && exp ? 'מי הכניס ומי הוציא' : inc ? 'מי הכניס יותר' : 'מי הוציא יותר',
-                         (inc ? who('הכנסות', inc) : '') + (exp ? who('הוצאות', exp) : ''));
-        }
-
-        if (d.compare) {
-            const k = d.compare;
-            let cmp = '';
-            if (Math.round(k.expense_diff)) cmp += k.expense_diff < 0
-                ? versus(true, 'down', 'הוצאתם פחות', money(k.expense_diff))
-                : versus(false, 'up', 'הוצאתם יותר', money(k.expense_diff));
-            if (Math.round(k.savings_diff)) cmp += k.savings_diff > 0
-                ? versus(true, 'up', 'חסכתם יותר', money(k.savings_diff))
-                : versus(false, 'down', 'חסכתם פחות', money(k.savings_diff));
-            if (k.up) cmp += versus(false, 'up', '<b>' + esc(k.up.name) + '</b> עלה', k.up.pct + '%');
-            if (k.down) cmp += versus(true, 'down', '<b>' + esc(k.down.name) + '</b> ירד', Math.abs(k.down.pct) + '%');
-            if (cmp) html += card('chart', d.partial ? 'מול אותה תקופה ב-' + k.year : 'מול ' + k.year, '<ul class="recap-lines yr-vs">' + cmp + '</ul>');
-        }
+        if (d.top.length) html += topCard(d.top);
+        if (d.members) html += membersCard(d.members);
+        if (d.compare) html += compareCard(d.compare, d.partial ? 'מול אותה תקופה ב-' + d.compare.year : 'מול ' + d.compare.year);
 
         // "The month with the most…" says nothing when there is one month
         const pk = d.peaks || {};
@@ -141,21 +186,15 @@
                                               'מאזן הוא מה שנשאר מההכנסות אחרי ההוצאות והחיסכון');
         if (peaks) html += card('star', d.partial ? 'שיאי השנה עד עכשיו' : 'שיאי השנה', '<ul class="yr-peaks">' + peaks + '</ul>');
 
-        // The projects in a card of their own (Matan, 29.11)
-        if (d.projects.length) {
-            let pr = '<ul class="yr-projects">';
-            d.projects.forEach(function (p) {
-                pr += '<li><span>' + esc(p.icon) + ' ' + esc(p.name) + '</span><b>' + money(p.total) + '</b></li>';
-            });
-            html += card('target', 'הפרויקטים של השנה', pr + '</ul>');
-        }
-        html += '<button type="button" class="yr-done" data-yr-close>סגירה</button>';
-        body.innerHTML = html;
+        if (d.projects.length) html += projectsCard(d.projects, 'הפרויקטים של השנה');
+        body.innerHTML = html + DONE;
     }
 
-    function open(year, trigger) {
+    // `title` until the data arrives; `draw` is the year's or the month's
+    function open(url, title, draw, trigger) {
         lastFocus = trigger || document.activeElement;
-        document.getElementById('yrTitle').textContent = year;
+        document.getElementById('yrKicker').textContent = '';
+        document.getElementById('yrTitle').textContent = title;
         document.getElementById('yrSub').textContent = '';
         figs.hidden = true;
         figs.innerHTML = '';
@@ -163,9 +202,9 @@
         overlay.hidden = false;
         document.body.style.overflow = 'hidden';
         requestAnimationFrame(function () { overlay.classList.add('open'); document.getElementById('yrClose').focus(); });
-        fetch('/api/year-recap?year=' + encodeURIComponent(year))
+        fetch(url)
             .then(r => r.json().then(d => { if (!r.ok) throw new Error(d.error || 'לא הצלחנו לטעון את הסיכום'); return d; }))
-            .then(render)
+            .then(draw)
             .catch(function (e) { body.innerHTML = '<p class="yr-loading">' + esc(e.message) + '</p>'; });
     }
 
@@ -178,10 +217,20 @@
 
     document.addEventListener('click', function (e) {
         const t = e.target.closest && e.target.closest('[data-year-recap]');
-        if (t) { open(t.dataset.yearRecap, t); return; }
+        if (t) { open('/api/year-recap?year=' + encodeURIComponent(t.dataset.yearRecap), t.dataset.yearRecap, render, t); return; }
+        const m = e.target.closest && e.target.closest('[data-month-recap]');
+        if (m) { openMonth(m); return; }
         if (!overlay.hidden && (e.target === overlay || e.target.closest('#yrClose, [data-yr-close]'))) close();
     });
+    function openMonth(el) {
+        const ym = el.dataset.monthRecap.split('-'), year = parseInt(ym[0], 10), month = parseInt(ym[1], 10);
+        if (!year || !(month >= 1 && month <= 12)) return;
+        open('/api/month-recap?year=' + year + '&month=' + month, MONTHS[month - 1] + ' ' + year, renderMonth, el);
+    }
     document.addEventListener('keydown', function (e) {
+        // The month's card is a region with role="button", not a <button>
+        const m = (e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-month-recap]') ? e.target : null;
+        if (m) { e.preventDefault(); openMonth(m); return; }
         if (e.key === 'Escape' && !overlay.hidden) close();
     });
 })();

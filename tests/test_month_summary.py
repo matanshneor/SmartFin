@@ -1,0 +1,177 @@
+"""A month's summary, the year's screen for one month (Matan, 1.12).
+
+A tap on "נובמבר נסגר" on the home page opens the same screen as "2026 שלכם",
+for that month: the three numbers, the balance, the biggest categories, the
+month's biggest expenses, who brought in and who spent, the projects, and the
+month before when it has data.
+"""
+import datetime
+from pathlib import Path
+
+import pytest
+
+from backend import app as app_module
+from backend import supabase_config as db
+from backend.app import app, limiter
+
+pytestmark = pytest.mark.unit
+
+ROOT = Path(__file__).resolve().parent.parent
+_FAM = "11111111-1111-1111-1111-111111111111"
+_ME = "22222222-2222-2222-2222-222222222222"
+_n = 0
+
+
+def _r(date, typ, amount, cat=None, project=None, owner=None, user=None, text=None):
+    global _n
+    _n += 1
+    names = {"food": ("סופר", "🛒"), "rent": ("דירה", "🏠"), "fun": ("בילויים", "🥂")}
+    return {"id": f"r{_n}", "date": date, "type": typ, "amount": amount, "category_id": cat,
+            "project_id": project, "user_id": user, "description": text,
+            "profiles": {"name": {"u1": "מתן שניאור", "u2": "אור לוי"}[user]} if user else None,
+            "categories": {"name": names[cat][0], "icon": names[cat][1]} if cat else None,
+            "projects": {"owner_id": owner, "name": "חופשה", "icon": "🏖️"} if project else None}
+
+
+def _summary(monkeypatch, rows, year=2026, month=11, today=datetime.date(2026, 12, 1), **kw):
+    monkeypatch.setattr(db, "get_client", lambda: object())
+    monkeypatch.setattr(db, "_fetch_all", lambda make: rows)
+    return db.month_summary(_FAM, _ME, year, month, today, **kw)
+
+
+def test_the_month_in_numbers(monkeypatch):
+    rows = [_r("2026-11-01", "income", 10000), _r("2026-11-05", "expense", 2000, "food", text="שופרסל"),
+            _r("2026-11-06", "savings", 1000), _r("2026-11-07", "expense", 5000, "rent"),
+            _r("2026-11-09", "expense", 300, "food", text="  "), _r("2026-11-10", "expense", 100, "fun"),
+            _r("2026-11-12", "expense", 3000, None, "p1")]
+    d = _summary(monkeypatch, rows)
+    assert (d["year"], d["month"], d["partial"]) == (2026, 11, False)
+    assert (d["income"], d["expense"], d["savings"], d["remaining"]) == (10000, 7400, 1000, 1600)   # without the project
+    assert d["savings_rate"] == 10 and d["count"] == 7
+    assert [(c["name"], c["share"]) for c in d["top"]] == [("דירה", 68), ("סופר", 31), ("בילויים", 1)]
+    # The biggest single expenses: the description, and without one, the category
+    assert d["biggest"] == [{"name": "דירה", "icon": "🏠", "day": 7, "total": 5000.0},
+                            {"name": "שופרסל", "icon": "🛒", "day": 5, "total": 2000.0},
+                            {"name": "סופר", "icon": "🛒", "day": 9, "total": 300.0}]
+    assert d["projects"] == [{"name": "חופשה", "icon": "🏖️", "total": 3000.0}]
+    assert d["compare"] is None                         # nothing in October
+
+
+def test_against_the_month_before(monkeypatch):
+    rows = [_r("2026-10-03", "expense", 1000, "food"), _r("2026-10-04", "expense", 400, "fun"),
+            _r("2026-10-05", "expense", 50, "rent"), _r("2026-10-06", "savings", 500),
+            _r("2026-11-03", "expense", 1500, "food"), _r("2026-11-04", "expense", 100, "fun"),
+            _r("2026-11-05", "expense", 500, "rent"), _r("2026-11-06", "savings", 800)]
+    k = _summary(monkeypatch, rows)["compare"]
+    assert (k["year"], k["month"]) == (2026, 10)
+    assert k["expense_diff"] == 650 and k["savings_diff"] == 300
+    assert (k["up"]["name"], k["up"]["pct"]) == ("סופר", 50)
+    assert (k["down"]["name"], k["down"]["pct"]) == ("בילויים", -75)
+    # ₪50 → ₪500 on rent isn't "+900%": too little went there before
+
+
+def test_january_is_compared_with_december(monkeypatch):
+    rows = [_r("2025-12-10", "expense", 900, "food"), _r("2026-01-10", "expense", 600, "food")]
+    k = _summary(monkeypatch, rows, year=2026, month=1, today=datetime.date(2026, 2, 1))["compare"]
+    assert (k["year"], k["month"], k["expense_diff"]) == (2025, 12, -300)
+
+
+def test_the_current_month_is_a_checkpoint(monkeypatch):
+    """Up to today, against the same days of the month before."""
+    rows = [_r("2026-11-05", "expense", 400, "food"), _r("2026-11-25", "expense", 5000, "rent"),
+            _r("2026-12-03", "expense", 700, "food"), _r("2026-12-20", "expense", 9000, "rent")]
+    d = _summary(monkeypatch, rows, year=2026, month=12, today=datetime.date(2026, 12, 10))
+    assert d["partial"] and d["expense"] == 700 and d["count"] == 1
+    assert d["compare"]["expense_diff"] == 300
+
+
+def test_who_only_for_the_types_the_family_shows(monkeypatch):
+    rows = [_r("2026-11-01", "income", 9000, user="u1"), _r("2026-11-02", "income", 3000, user="u2"),
+            _r("2026-11-05", "expense", 800, "food", user="u1"), _r("2026-11-06", "expense", 200, "food")]
+    assert _summary(monkeypatch, rows)["members"] is None
+    m = _summary(monkeypatch, rows, attribution={"income": True, "expense": False})["members"]
+    assert list(m) == ["income"]
+    assert [(p["name"], p["share"]) for p in m["income"]] == [("מתן", 75), ("אור", 25)]
+
+
+def test_another_members_personal_project_stays_out(monkeypatch):
+    rows = [_r("2026-11-05", "expense", 800, None, "p9", owner="someone-else"),
+            _r("2026-11-06", "expense", 200, "food")]
+    d = _summary(monkeypatch, rows)
+    assert d["projects"] == [] and d["count"] == 1
+
+
+# ─── The route ───────────────────────────────────────────────────────────────
+
+@pytest.fixture
+def client(monkeypatch):
+    app.config["TESTING"] = True
+    limiter.reset()
+    monkeypatch.setattr(app_module.clock, "today", lambda: datetime.date(2026, 12, 1))
+    monkeypatch.setattr(app_module, "family_settings", lambda: {"owner_attribution": {}})
+    c = app.test_client()
+    with c.session_transaction() as sess:
+        sess["user_id"] = _ME
+        sess["family_id"] = _FAM
+    yield c
+    limiter.reset()
+
+
+def _data(**kw):
+    return {"year": 2026, "month": 11, "members": None, **kw}
+
+
+def test_without_a_month_the_one_that_just_closed(client, monkeypatch):
+    asked = []
+    monkeypatch.setattr(app_module.db, "month_summary",
+                        lambda fam, me, y, m, today, attribution=None: asked.append((fam, me, y, m)) or _data())
+    assert client.get("/api/month-recap").status_code == 200
+    assert client.get("/api/month-recap?year=2026&month=3").status_code == 200
+    assert asked == [(_FAM, _ME, 2026, 11), (_FAM, _ME, 2026, 3)]
+
+
+@pytest.mark.parametrize("query", ["year=2027&month=1", "year=2026&month=13", "year=1999&month=5"])
+def test_no_summary_for_a_month_that_isnt(client, monkeypatch, query):
+    monkeypatch.setattr(app_module.db, "month_summary", lambda *a, **k: pytest.fail("asked the database"))
+    r = client.get("/api/month-recap?" + query)
+    assert r.status_code == 422 and r.get_json()["error"] == "אין סיכום לחודש הזה"
+
+
+def test_a_guest_gets_nothing():
+    assert app.test_client().get("/api/month-recap").status_code in (302, 401)
+
+
+def test_the_database_down_is_said(client, monkeypatch):
+    def down(*a, **k):
+        raise db.DataUnavailable("x")
+    monkeypatch.setattr(app_module.db, "month_summary", down)
+    r = client.get("/api/month-recap")
+    assert r.status_code == 503 and "נסו שוב" in r.get_json()["error"]
+
+
+# ─── The card on the home page, and the screen ───────────────────────────────
+
+def test_the_card_opens_the_summary_on_both_home_pages():
+    old = (ROOT / "frontend/templates/index.html").read_text(encoding="utf-8")
+    new = (ROOT / "frontend/templates/index_view.html").read_text(encoding="utf-8")
+    home = (ROOT / "frontend/static/js/home.js").read_text(encoding="utf-8")
+    assert 'role="button" tabindex="0" data-month-recap="{{ recap.year }}-{{ recap.month }}"' in old
+    # The screen is on the page whenever the card is
+    assert '{% if year_recap_year or recap %}{% include "_year_recap.html" %}{% endif %}' in old
+    assert '<section class="recap-card" role="button" tabindex="0">' in new
+    assert "node.querySelector('.recap-card').dataset.monthRecap = r.month;" in home
+    # ✕ stays outside the tappable card: closing it doesn't open the summary
+    for page in (old, new):
+        card = page[page.index('<section class="recap-card"'):]
+        assert card.index("</section>") < card.index('class="alert-dismiss recap-close"')
+
+
+def test_the_screen_draws_a_month():
+    js = (ROOT / "frontend/static/js/year-recap.js").read_text(encoding="utf-8")
+    assert "e.target.closest('[data-month-recap]')" in js
+    assert "'/api/month-recap?year=' + year + '&month=' + month" in js
+    draw = js[js.index("function renderMonth(d) {"):js.index("function render(d) {")]
+    for title in ("'סיכום החודש'", "מאזן החודש", "'ההוצאות הגדולות של החודש'", "'הפרויקטים של החודש'"):
+        assert title in draw
+    # Enter and space open it too: the card is a region, not a <button>
+    assert "e.target.matches('[data-month-recap]')" in js
