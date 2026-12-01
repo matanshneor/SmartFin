@@ -175,12 +175,169 @@
             : quick ? 'אחר' : d.getDate() + '.' + (d.getMonth() + 1);
         if (datePick) datePick.classList.toggle('active', !editing && !!d && !quick);
     }
-    // On desktop, tapping the transparent field doesn't open the picker (only
-    // its arrow): open it by hand
+    /* The app's own calendar instead of the device's picker (Matan, 1.12). In
+     * the device's picker, picking a month closed it (or left a wheel with no
+     * way back to the days), and a page can't change how it behaves. Here the
+     * title opens the year's months, and a tap on a month opens **its days**;
+     * only a tap on a day picks and closes. `txDate` stays the field that holds
+     * the value, so everything that listens to it works as before. */
+    const datePickBtn = document.getElementById('datePickBtn');
+    const CAL_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי',
+                        'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+    const CAL_WEEK = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+    const calIso = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    let calPop = null, calBody = null, calTitle = null, calPrev = null, calNext = null;
+    let calYear = 0, calMonth = 0, calView = 'days';
 
-    txDate.addEventListener('click', function () {
-        try { if (txDate.showPicker) txDate.showPicker(); } catch (e) { /* the regular picker */ }
-    });
+    function calEl(tag, cls, text) {
+        const el = document.createElement(tag);
+        if (cls) el.className = cls;
+        if (text != null) el.textContent = text;
+        if (tag === 'button') el.type = 'button';
+        return el;
+    }
+    function calArrow(label, points) {
+        const b = calEl('button', 'cal-nav');
+        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="' + points + '"/></svg>';
+        b.setAttribute('aria-label', label);
+        return b;
+    }
+    function buildCal() {
+        calPop = calEl('div', 'cal-pop');
+        calPop.hidden = true;
+        const card = calEl('div', 'cal-card');
+        card.setAttribute('role', 'dialog');
+        card.setAttribute('aria-modal', 'true');
+        card.setAttribute('aria-label', 'בחירת תאריך');
+        const head = calEl('div', 'cal-head');
+        // Right to left: "previous" sits on the right and points right
+        calPrev = calArrow('', '9 6 15 12 9 18');
+        calNext = calArrow('', '15 6 9 12 15 18');
+        calTitle = calEl('button', 'cal-title');
+        head.append(calPrev, calTitle, calNext);
+        calBody = calEl('div', 'cal-body');
+        const foot = calEl('div', 'cal-foot');
+        const cancel = calEl('button', 'cal-cancel', 'ביטול');
+        foot.append(cancel);
+        card.append(head, calBody, foot);
+        calPop.append(card);
+        overlay.append(calPop);
+
+        cancel.addEventListener('click', closeCal);
+        calPop.addEventListener('click', function (e) { if (e.target === calPop) closeCal(); });
+        calPrev.addEventListener('click', function () { calStep(-1); });
+        calNext.addEventListener('click', function () { calStep(1); });
+        calTitle.addEventListener('click', function () {
+            calView = calView === 'days' ? 'months' : 'days';
+            renderCal('.selected, .today');
+        });
+        calBody.addEventListener('click', function (e) {
+            const b = e.target.closest('button');
+            if (!b) return;
+            if (b.dataset.month != null) {
+                // A month: straight to its days, and the calendar stays open
+                calMonth = parseInt(b.dataset.month, 10);
+                calView = 'days';
+                renderCal('.selected, .today');
+            } else if (b.dataset.iso) {
+                txDate.value = b.dataset.iso;
+                txDate.dispatchEvent(new Event('input', { bubbles: true }));
+                txDate.dispatchEvent(new Event('change', { bubbles: true }));
+                closeCal();
+            }
+        });
+        // Before the sheet's own keys: Escape closes only the calendar, Tab
+        // stays inside it, and the arrows move between days
+        calPop.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { e.stopPropagation(); closeCal(); return; }
+            if (e.key === 'Tab') {
+                e.stopPropagation();
+                const f = Array.prototype.slice.call(calPop.querySelectorAll('button'));
+                const first = f[0], last = f[f.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+                return;
+            }
+            const cur = document.activeElement;
+            const by = { ArrowLeft: 1, ArrowRight: -1, ArrowDown: 7, ArrowUp: -7 }[e.key];
+            if (!by || calView !== 'days' || !cur || !cur.dataset.iso) return;
+            e.preventDefault();
+            const d = new Date(cur.dataset.iso + 'T00:00:00');
+            d.setDate(d.getDate() + by);
+            if (d.getFullYear() !== calYear || d.getMonth() !== calMonth) {
+                calYear = d.getFullYear(); calMonth = d.getMonth();
+                renderCal();
+            }
+            const to = calBody.querySelector('[data-iso="' + calIso(d.getFullYear(), d.getMonth(), d.getDate()) + '"]');
+            if (to) to.focus();
+        });
+    }
+    function calStep(by) {
+        if (calView === 'months') calYear += by;
+        else {
+            const d = new Date(calYear, calMonth + by, 1);
+            calYear = d.getFullYear(); calMonth = d.getMonth();
+        }
+        renderCal();
+    }
+    // `focusSel`: after a change of view, where the focus lands (the arrows
+    // keep it on themselves)
+    function renderCal(focusSel) {
+        const today = todayStr(), picked = txDate.value;
+        const months = calView === 'months';
+        calTitle.textContent = months ? String(calYear) : CAL_MONTHS[calMonth] + ' ' + calYear;
+        calTitle.setAttribute('aria-label', months ? calYear + ', חזרה לימים' : CAL_MONTHS[calMonth] + ' ' + calYear + ', בחירת חודש');
+        calPrev.setAttribute('aria-label', months ? 'השנה הקודמת' : 'החודש הקודם');
+        calNext.setAttribute('aria-label', months ? 'השנה הבאה' : 'החודש הבא');
+        calBody.textContent = '';
+        if (months) {
+            const grid = calEl('div', 'cal-months');
+            CAL_MONTHS.forEach(function (name, m) {
+                const b = calEl('button', 'cal-month', name);
+                b.dataset.month = m;
+                const ym = calIso(calYear, m, 1).slice(0, 7);
+                if (today.slice(0, 7) === ym) b.classList.add('today');
+                if (picked.slice(0, 7) === ym) { b.classList.add('selected'); b.setAttribute('aria-current', 'true'); }
+                grid.append(b);
+            });
+            calBody.append(grid);
+        } else {
+            const week = calEl('div', 'cal-week');
+            week.setAttribute('aria-hidden', 'true');
+            CAL_WEEK.forEach(function (w) { week.append(calEl('span', '', w)); });
+            const grid = calEl('div', 'cal-days');
+            const lead = new Date(calYear, calMonth, 1).getDay();
+            const count = new Date(calYear, calMonth + 1, 0).getDate();
+            for (let i = 0; i < lead; i++) grid.append(calEl('span'));
+            for (let d = 1; d <= count; d++) {
+                const iso = calIso(calYear, calMonth, d);
+                const b = calEl('button', 'cal-day', d);
+                b.dataset.iso = iso;
+                b.setAttribute('aria-label', d + ' ב' + CAL_MONTHS[calMonth] + ' ' + calYear);
+                if (iso === today) b.classList.add('today');
+                if (iso === picked) { b.classList.add('selected'); b.setAttribute('aria-current', 'date'); }
+                grid.append(b);
+            }
+            calBody.append(week, grid);
+        }
+        if (focusSel) (calBody.querySelector('.selected') || calBody.querySelector('.today') || calBody.querySelector('button')).focus();
+    }
+    function openCal() {
+        if (!calPop) buildCal();
+        const base = /^\d{4}-\d{2}-\d{2}$/.test(txDate.value) ? txDate.value : todayStr();
+        calYear = parseInt(base.slice(0, 4), 10);
+        calMonth = parseInt(base.slice(5, 7), 10) - 1;
+        calView = 'days';
+        calPop.hidden = false;
+        renderCal('.selected, .today');
+    }
+    function closeCal() {
+        if (!calPop || calPop.hidden) return;
+        const inside = calPop.contains(document.activeElement);
+        calPop.hidden = true;
+        if (inside && datePickBtn) datePickBtn.focus({ preventScroll: true });
+    }
+    if (datePickBtn) datePickBtn.addEventListener('click', openCal);
     document.querySelectorAll('.date-quick-chips .date-chip').forEach(function (chip) {
         chip.addEventListener('click', function () {
             txDate.value = dateStr(parseInt(chip.dataset.days, 10));
@@ -582,6 +739,7 @@
 
     function closeModal() {
         draftAt = 0;
+        closeCal();
         overlay.classList.remove('open');
         document.body.style.overflow = '';
         scanSeq++;                              // a scan still running: no longer any form's
