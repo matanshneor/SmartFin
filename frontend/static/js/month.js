@@ -110,7 +110,9 @@ document.addEventListener('click', function (e) {
 // from home is ordinary navigation with `#`: the browser scrolls by itself, and
 // only the flash is added here.
 
-const BREAKDOWNS = ['income-breakdown', 'expense-breakdown', 'savings-breakdown'];
+const BREAKDOWNS = ['income-breakdown', 'expense-breakdown', 'savings-breakdown',
+                    // "by family member", from the month's summary (`year-recap.js`)
+                    'members-income', 'members-expense', 'members-savings'];
 
 function flashBreakdown(id) {
     const el = document.getElementById(id);

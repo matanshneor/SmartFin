@@ -222,6 +222,8 @@ function savingsCard(sav) {
 function memberCard(mb) {
     const card = first('tplMemberCard');
     card.querySelector('.chart-title').textContent = mb.title;
+    // Where the month's summary lands from "who brought in and who spent"
+    if (mb.type) card.id = 'members-' + mb.type;   // `card` is the section itself
     const list = card.querySelector('.member-bars');
     mb.rows.forEach(function (r) {
         const li = first('tplMemberRow'), bar = li.querySelector('.member-bar');

@@ -2528,7 +2528,7 @@ def _month_payload(view: dict) -> dict:
     members = []
     for mb in view.get("member_breakdowns") or []:
         top = max(r["expense"] for r in mb["rows"]) or 1
-        members.append({"title": f"{mb['label']} לפי בן משפחה",
+        members.append({"type": mb["type"], "title": f"{mb['label']} לפי בן משפחה",
                         "rows": [{"name": r["name"], "color": r["color"],
                                   "width": min(round(r["expense"] / top * 100, 1), 100),
                                   "amount": "₪" + format_money(r["expense"]),

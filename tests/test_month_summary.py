@@ -64,7 +64,11 @@ def test_against_the_month_before(monkeypatch):
             _r("2026-11-05", "expense", 500, "rent"), _r("2026-11-06", "savings", 800)]
     k = _summary(monkeypatch, rows)["compare"]
     assert (k["year"], k["month"]) == (2026, 10)
-    assert k["expense_diff"] == 650 and k["savings_diff"] == 300
+    assert k["expense_diff"] == 650 and k["savings_diff"] == 300 and k["income_diff"] == 0
+    # Both amounts, not only the difference (Matan, 1.12: "not clear at all")
+    assert k["before"] == {"income": 0, "expense": 1450, "savings": 500}
+    assert (k["up"]["now"], k["up"]["before"]) == (1500, 1000)
+    assert (k["down"]["now"], k["down"]["before"]) == (100, 400)
     assert (k["up"]["name"], k["up"]["pct"]) == ("סופר", 50)
     assert (k["down"]["name"], k["down"]["pct"]) == ("בילויים", -75)
     # ₪50 → ₪500 on rent isn't "+900%": too little went there before
@@ -195,3 +199,34 @@ def test_the_month_closed_notification_opens_the_summary():
     # The service worker keeps the address's query on the tap
     sw = (ROOT / "frontend/static/sw.js").read_text(encoding="utf-8")
     assert "target = u.pathname + u.search;" in sw
+
+
+def test_the_comparison_says_what_is_compared():
+    """Matan, 1.12: "the difference from October isn't clear at all". Each row
+    names what is measured, both months' amounts, and the difference in words."""
+    js = (ROOT / "frontend/static/js/year-recap.js").read_text(encoding="utf-8")
+    cmp = js[js.index("function compareMonthCard(d) {"):js.index("// The projects in a card of their own")]
+    for said in ("row('הכנסות', k.income_diff, d.income, k.before.income, true)",
+                 "row('הוצאות', k.expense_diff, d.expense, k.before.expense, false)",
+                 "row('חיסכון', k.savings_diff, d.savings, k.before.savings, true)",
+                 "' יותר' : ' פחות'", "'ללא שינוי'", ">הקטגוריות שהשתנו הכי הרבה<", "'עלה ב-' : 'ירד ב-'",
+                 "both(c.now, c.before)", "'בהשוואה ל'"):
+        assert said in cmp, said
+    assert "html += compareMonthCard(d);" in js
+
+
+def test_who_brought_in_and_who_spent_leads_to_the_months_page():
+    """Matan, 1.12: a tap on the split by family member opens that split on the
+    month's page."""
+    js = (ROOT / "frontend/static/js/year-recap.js").read_text(encoding="utf-8")
+    assert "membersCard(d.members, '/month?year=' + d.year + '&month=' + d.month)" in js
+    assert """href="' + to + '#members-' + type + '">""" in js
+    assert "html += membersCard(d.members);" in js            # the year's summary: no link
+    old = (ROOT / "frontend/templates/month.html").read_text(encoding="utf-8")
+    assert '<section class="chart-card" id="members-{{ mb.type }}">' in old
+    view = (ROOT / "frontend/static/js/month-view.js").read_text(encoding="utf-8")
+    assert "if (mb.type) card.id = 'members-' + mb.type;" in view
+    month = (ROOT / "frontend/static/js/month.js").read_text(encoding="utf-8")
+    assert "'members-income', 'members-expense', 'members-savings'];" in month
+    app_py = (ROOT / "backend/app.py").read_text(encoding="utf-8")
+    assert 'members.append({"type": mb["type"], "title":' in app_py

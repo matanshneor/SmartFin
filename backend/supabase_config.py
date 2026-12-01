@@ -5014,11 +5014,15 @@ def _recap_compare(totals, cats, prev, minimum):
             continue
         now_total = cats.get(key, {}).get("total", 0.0)
         changes.append({"name": c["name"], "icon": c["icon"],
-                        "pct": round((now_total - c["total"]) / c["total"] * 100)})
+                        "pct": round((now_total - c["total"]) / c["total"] * 100),
+                        # The two amounts themselves: "+18%" alone didn't say of what
+                        "now": round(now_total, 2), "before": round(c["total"], 2)})
     up = max(changes, key=lambda c: c["pct"], default=None)
     down = min(changes, key=lambda c: c["pct"], default=None)
     return {"expense_diff": round(totals["expense"] - before["expense"], 2),
             "savings_diff": round(totals["savings"] - before["savings"], 2),
+            "income_diff": round(totals["income"] - before["income"], 2),
+            "before": {k: before[k] for k in ("income", "expense", "savings")},
             "up": up if up and up["pct"] > 0 else None,
             "down": down if down and down["pct"] < 0 else None}
 
