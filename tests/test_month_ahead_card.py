@@ -45,3 +45,10 @@ def test_one_transaction_is_its_own_total():
 def test_the_note_says_it_plainly():
     assert '<p class="month-ahead-note">העסקאות האלה ייכנסו לחשבון החודש בתאריך שלהן</p>' in _VIEW
     assert "לא נספר בסכומים" not in _VIEW
+
+
+def test_an_installment_sits_on_the_line_like_every_month():
+    """Matan, 1.12: not on a line of its own and not in gold."""
+    rule = _CSS[_CSS.index(".month-ahead-card .cat-tx-desc .installment-tag {"):]
+    assert "display: inline; margin: 0; color: inherit; font-weight: inherit;" in rule[:200]
+    assert '.month-ahead-card .cat-tx-desc .installment-tag::before { content: " · "; }' in rule[:300]
