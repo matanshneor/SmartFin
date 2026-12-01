@@ -151,24 +151,25 @@ def test_the_database_down_is_said(client, monkeypatch):
 
 # ─── The card on the home page, and the screen ───────────────────────────────
 
-def test_the_card_opens_the_summary_on_both_home_pages():
+def test_only_the_button_opens_the_summary_on_both_home_pages():
+    """Matan, 1.12: "only a tap on the button should open the summary"."""
     old = (ROOT / "frontend/templates/index.html").read_text(encoding="utf-8")
     new = (ROOT / "frontend/templates/index_view.html").read_text(encoding="utf-8")
     home = (ROOT / "frontend/static/js/home.js").read_text(encoding="utf-8")
-    assert 'role="button" tabindex="0" data-month-recap="{{ recap.year }}-{{ recap.month }}"' in old
+    css = (ROOT / "frontend/static/css/style.css").read_text(encoding="utf-8")
+    assert ('<button type="button" class="recap-more" data-month-recap="{{ recap.year }}-{{ recap.month }}">'
+            'לסיכום החודש המלא</button>') in old
+    assert '<button type="button" class="recap-more">לסיכום החודש המלא</button>' in new
+    assert "node.querySelector('.recap-more').dataset.monthRecap = r.month;" in home
     # The screen is on the page whenever the card is
     assert '{% if year_recap_year or recap %}{% include "_year_recap.html" %}{% endif %}' in old
-    assert '<section class="recap-card" role="button" tabindex="0">' in new
-    assert "node.querySelector('.recap-card').dataset.monthRecap = r.month;" in home
-    # What says the card can be tapped: a line that looks like a button (option ג)
-    css = (ROOT / "frontend/static/css/style.css").read_text(encoding="utf-8")
-    assert "background: var(--color-gold-dim); border: 1px solid var(--color-gold-border);" in css[css.index(".recap-more {"):]
-    for page in (old, new):
-        assert '<p class="recap-more" aria-hidden="true">לסיכום החודש המלא</p>' in page
-    # ✕ stays outside the tappable card: closing it doesn't open the summary
-    for page in (old, new):
-        card = page[page.index('<section class="recap-card"'):]
-        assert card.index("</section>") < card.index('class="alert-dismiss recap-close"')
+    # The card itself is not a button and carries no month to open
+    assert '<section class="recap-card" aria-label="סיכום {{ rm }}">' in old and '<section class="recap-card">' in new
+    assert "recap-card[data-month-recap]" not in css and ".dataset.monthRecap" not in home.replace(".recap-more').dataset.monthRecap", "")
+    # It looks like a button: a full-width gold one (option ג)
+    look = css[css.index(".recap-more {"):]
+    assert "width: 100%; min-height: 44px;" in look
+    assert "background: var(--color-gold-dim); border: 1px solid var(--color-gold-border);" in look
 
 
 def test_the_screen_draws_a_month():
@@ -178,5 +179,3 @@ def test_the_screen_draws_a_month():
     draw = js[js.index("function renderMonth(d) {"):js.index("function render(d) {")]
     for title in ("'סיכום החודש'", "מאזן החודש", "'ההוצאות הגדולות של החודש'", "'הפרויקטים של החודש'"):
         assert title in draw
-    # Enter and space open it too: the card is a region, not a <button>
-    assert "e.target.matches('[data-month-recap]')" in js

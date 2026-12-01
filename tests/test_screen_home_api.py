@@ -230,10 +230,10 @@ def test_the_month_recap_reads_as_on_the_old_page(client, recap):
         assert f'class="recap-line-icon {mark}"' in card and f'<span class="{mark}">' in card
     if r["top"]:
         lines += [r["top"]["icon"], "הכי הרבה הלך על", r["top"]["name"], r["top"]["total"]]
-    # A tap on the card opens the month's full summary (Matan, 1.12)
+    # The button opens the month's full summary (Matan, 1.12)
     lines += ["לסיכום החודש המלא"]
     assert _read(card) == _plain(*lines)
-    assert f'data-month-recap="{r["month"]}"' in card and 'role="button" tabindex="0"' in card
+    assert f'<button type="button" class="recap-more" data-month-recap="{r["month"]}">' in card
 
 
 def test_the_year_card_and_the_alerts_keep_their_keys(client):

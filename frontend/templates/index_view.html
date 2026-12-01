@@ -135,7 +135,7 @@
 
 <template id="tplRecap">
 <div class="alert-wrap recap-wrap">
-<section class="recap-card" role="button" tabindex="0">
+<section class="recap-card">
     <div class="recap-head">
         <span class="recap-icon" aria-hidden="true">{{ ui_icon("bar-chart") }}</span>
         <h2 class="recap-title" data-slot="title"></h2>
@@ -146,7 +146,7 @@
         <div class="recap-fig savings"><span class="recap-fig-label">חיסכון</span><span class="recap-fig-value" data-slot="savings"></span></div>
     </div>
     <ul class="recap-lines" data-slot="lines"></ul>
-    <p class="recap-more" aria-hidden="true">לסיכום החודש המלא</p>
+    <button type="button" class="recap-more">לסיכום החודש המלא</button>
 </section>
 <button type="button" class="alert-dismiss recap-close" aria-label="סגירה">✕</button>
 </div>

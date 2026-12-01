@@ -9,7 +9,7 @@
  * right under its table.
  *
  * The same screen sums up a month (Matan, 1.12: "the same page, only for the
- * month"): a tap on "נובמבר נסגר" on the home page, `data-month-recap="2026-11"`,
+ * month"): the button on "נובמבר נסגר" on the home page, `data-month-recap="2026-11"`,
  * from `/api/month-recap`. In place of the year's record months it has the
  * month's biggest expenses. */
 (function () {
@@ -228,9 +228,6 @@
         open('/api/month-recap?year=' + year + '&month=' + month, MONTHS[month - 1] + ' ' + year, renderMonth, el);
     }
     document.addEventListener('keydown', function (e) {
-        // The month's card is a region with role="button", not a <button>
-        const m = (e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-month-recap]') ? e.target : null;
-        if (m) { e.preventDefault(); openMonth(m); return; }
         if (e.key === 'Escape' && !overlay.hidden) close();
     });
 })();
