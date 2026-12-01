@@ -161,9 +161,7 @@
 {% if recap %}
 {% set rm = hebrew_months[recap.month] %}
 <div class="alert-wrap recap-wrap" data-alert-key="recap|{{ recap.year }}-{{ recap.month }}">
-{# A tap opens the month's full summary, the year's screen for one month
-   (Matan, 1.12; `_year_recap.html`). ✕ stays outside the tappable card. #}
-<section class="recap-card" role="button" tabindex="0" data-month-recap="{{ recap.year }}-{{ recap.month }}" aria-label="סיכום {{ rm }}, פתיחת הסיכום המלא">
+<section class="recap-card" aria-label="סיכום {{ rm }}">
     <div class="recap-head">
         <span class="recap-icon" aria-hidden="true">{{ ui_icon("bar-chart") }}</span>
         <h2 class="recap-title">{{ rm }} נסגר</h2>
@@ -186,9 +184,11 @@
             <span>הכי הרבה הלך על <b>{{ recap.top.name }}</b> — ₪{{ recap.top.total | money }}</span></li>
         {% endif %}
     </ul>
-    {# No "you saved" (it is already in the numbers). The whole card opens the
-   full summary (Matan, 1.12); until then there was no way on (1.11). #}
-    <p class="recap-more" aria-hidden="true">לסיכום המלא</p>
+    {# No "you saved" (it is already in the numbers). The button opens the
+   month's full summary, the year's screen for one month (Matan, 1.12;
+   `_year_recap.html`); **only** the button, not the whole card ("that seems
+   more right to me"). Until then there was no way on (1.11). #}
+    <button type="button" class="recap-more" data-month-recap="{{ recap.year }}-{{ recap.month }}">לסיכום החודש המלא</button>
 </section>
 <button type="button" class="alert-dismiss recap-close" aria-label="סגירה">✕</button>
 </div>

@@ -1882,7 +1882,7 @@ def _home_payload(view: dict, user) -> dict:
             diff = {"good": good, "amount": f"₪{format_money(abs(r['diff']))} {'פחות' if good else 'יותר'}",
                     "before": "מ" + months[r["month"] - 1 if r["month"] > 1 else 12]}
         top = r.get("top")
-        recap = {"key": f"recap|{r['year']}-{r['month']}", "aria": f"סיכום {name}, פתיחת הסיכום המלא",
+        recap = {"key": f"recap|{r['year']}-{r['month']}", "aria": f"סיכום {name}",
                  "title": f"{name} נסגר", "month": f"{r['year']}-{r['month']}",
                  "income": whole(r["income"]), "expense": whole(r["expense"]), "savings": whole(r["savings"]),
                  "diff": diff,
