@@ -123,7 +123,7 @@ def test_no_emojis_anywhere():
 def test_the_wording_matan_chose():
     assert push.month_closed(10, 14000, 11200, 800) == {
         "title": "אוקטובר נסגר", "body": "הכנסות ₪14,000 · הוצאות ₪11,200 · חיסכון ₪800",
-        "url": "/months", "tag": "month-closed"}
+        "url": "/month", "tag": "month-closed"}
     assert push.salary(14000, 11)["title"] == "משכורת נכנסה"
     assert push.salary(14000, 11)["body"] == "משכורת של ₪14,000 נרשמה לנובמבר"
     assert push.last_installment("ACE", 400)["title"] == "תשלום אחרון של ACE"
@@ -317,3 +317,26 @@ def test_the_week_summary_migration_counts_what_the_week_card_counts():
     assert "t.type = 'expense' and t.project_id is null" in sql
     assert "t.is_recurring is not true and t.recurring_parent_id is null" in sql
     assert "'wk-' || to_char(p_today - 7, 'YYYY-MM-DD')" in sql
+
+
+def test_month_closed_opens_that_months_page_not_the_comparison():
+    """Matan, 1.12: tapping "November closed" opened the comparison page."""
+    assert push.month_closed(11, 1, 1, 0, year=2026)["url"] == "/month?year=2026&month=11"
+
+
+@pytest.mark.parametrize("today,month,url", [
+    ("2026-12-01", 11, "/month?year=2026&month=11"),
+    ("2027-01-01", 12, "/month?year=2026&month=12"),   # December closes in the new year
+], ids=["november", "december"])
+def test_the_daily_route_points_month_closed_at_the_month_that_closed(client, monkeypatch, today, month, url):
+    from datetime import date
+    monkeypatch.setenv("PUSH_CRON_SECRET", "s3cret")
+    monkeypatch.setattr(app_module.clock, "today", lambda: date.fromisoformat(today))
+    rows = [{"kind": "month_closed", "data": {"month": month, "income": 1, "expense": 1, "savings": 0},
+             "endpoint": "https://fcm.googleapis.com/a", "p256dh": "p", "auth": "a"}]
+    monkeypatch.setattr(app_module.db, "push_daily", lambda secret, today: rows)
+    sent = []
+    monkeypatch.setattr(app_module.push, "send", lambda subs, msg: sent.append(msg) or [])
+    monkeypatch.setattr(app_module.db, "push_forget", lambda secret, eps: None)
+    assert client.post("/internal/push/daily", headers={"X-Cron-Secret": "s3cret"}).status_code == 200
+    assert [m["url"] for m in sent] == [url]

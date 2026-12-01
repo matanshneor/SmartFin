@@ -5754,8 +5754,12 @@ def push_unsubscribe_route():
 
 def _daily_message(kind: str, data: dict):
     if kind == "month_closed":
-        return push.month_closed(int(data.get("month") or 1), data.get("income"),
-                                 data.get("expense"), data.get("savings"))
+        # Sent on the 1st about the month before; the database sends the month
+        # alone, so its year is this year's, or last year's for December
+        month = int(data.get("month") or 1)
+        today = clock.today()
+        year = today.year - 1 if month > today.month else today.year
+        return push.month_closed(month, data.get("income"), data.get("expense"), data.get("savings"), year=year)
     if kind == "last_installment":
         return push.last_installment(data.get("description"), data.get("amount"))
     if kind == "quiet_week":
