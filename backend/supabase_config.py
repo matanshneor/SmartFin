@@ -88,6 +88,7 @@ def get_client():
 
 
 KEEPALIVE_SECONDS = 60.0
+DB_TIMEOUT_SECONDS = 30.0
 
 
 def _keep_connection_warm(client):
@@ -109,7 +110,11 @@ def _keep_connection_warm(client):
         pg = client.postgrest
         old = pg.session
         pg.session = httpx.Client(
-            base_url=old.base_url, headers=old.headers, timeout=old.timeout,
+            # 30 seconds and not the library's 120 (audit, 1.12): a query that
+            # hangs held its worker for two minutes, until gunicorn killed it,
+            # and four of them are the whole site. No page's query comes near
+            # this; 5 seconds to connect.
+            base_url=old.base_url, headers=old.headers, timeout=httpx.Timeout(DB_TIMEOUT_SECONDS, connect=5.0),
             follow_redirects=True, http2=True,
             limits=httpx.Limits(max_connections=100, max_keepalive_connections=20,
                                 keepalive_expiry=KEEPALIVE_SECONDS),
@@ -1750,12 +1755,33 @@ def search_transactions(family_id: str, viewer_user_id: str, q: str,
     client = get_client()
     if not client:
         return empty
+    def query():
+        # The filters go to the database too (audit, 1.12), so "this month" or
+        # "Daniel's" no longer downloads the family's whole history to throw
+        # most of it away here. The same rules as `passes` below, which still
+        # runs over what comes back. The text itself is still matched here:
+        # see the docstring.
+        sel = (client.table("transactions")
+               .select("*, categories(name, icon), project_categories(name, icon), "
+                       "profiles(name, workplace), projects(owner_id, name, icon)")
+               .eq("family_id", family_id))
+        who = filters.get("who")
+        if who == "shared":
+            sel = sel.is_("user_id", "null")
+        elif who:
+            sel = sel.eq("user_id", who)
+        if filters.get("from"):
+            sel = sel.gte("date", filters["from"])
+        if filters.get("to"):
+            sel = sel.lte("date", filters["to"])
+        if filters.get("min") is not None:
+            sel = sel.gte("amount", filters["min"] - 0.005)
+        if filters.get("max") is not None:
+            sel = sel.lte("amount", filters["max"] + 0.005)
+        return sel.order("id")
+
     try:
-        rows = _fetch_all(lambda: client.table("transactions")
-                          .select("*, categories(name, icon), project_categories(name, icon), "
-                                  "profiles(name, workplace), projects(owner_id, name, icon)")
-                          .eq("family_id", family_id)
-                          .order("id"))
+        rows = _fetch_all(query)
     except Exception as e:
         raise DataUnavailable("search_transactions") from e
 

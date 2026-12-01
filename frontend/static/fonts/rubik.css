@@ -11,86 +11,35 @@
  * ערבית…) ואף אחת מהן לא רלוונטית כאן. ורק ארבעה משקלים — 800 היה
  * בשימוש בחמישה מקומות בלבד ומופה ל-700.
  *
+ * קובץ אחד לכל כתב, לא אחד לכל משקל (ביקורת, 1.12): זה פונט משתנה, וארבעת
+ * הקבצים "400/500/600/700" היו אותו קובץ בדיוק, בייט לבייט — הדפדפן הוריד
+ * אותו ארבע פעמים (כ-130KB מיותרים בכניסה ראשונה). `font-weight: 400 700`
+ * אומר לדפדפן שהקובץ האחד מכסה את כל הטווח.
+ *
+ * ה-`?v=` בכתובת הוא תחילת ה-md5 של הקובץ: כך הוא נשמר שנה במטמון
+ * (`_cache_static_forever`), ולא נבדק מחדש מול השרת בכל טעינה. מי שמחליף
+ * קובץ מעדכן אותו; `tests/test_fonts.py` נכשל אם לא.
+ *
  * font-display: swap — טקסט מוצג מיד בפונט מערכת ומתחלף כשהפונט מגיע,
  * במקום מסך ריק.
  */
 
-/* hebrew 400 */
+/* hebrew */
 @font-face {
   font-family: 'Rubik';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 400 700;
   font-display: swap;
-  src: url('/static/fonts/rubik-hebrew-400.woff2') format('woff2');
+  src: url('/static/fonts/rubik-hebrew.woff2?v=4de858e820') format('woff2');
   unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
 }
 
-/* latin 400 */
+/* latin */
 @font-face {
   font-family: 'Rubik';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 400 700;
   font-display: swap;
-  src: url('/static/fonts/rubik-latin-400.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-/* hebrew 500 */
-@font-face {
-  font-family: 'Rubik';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/static/fonts/rubik-hebrew-500.woff2') format('woff2');
-  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
-}
-
-/* latin 500 */
-@font-face {
-  font-family: 'Rubik';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/static/fonts/rubik-latin-500.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-/* hebrew 600 */
-@font-face {
-  font-family: 'Rubik';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/static/fonts/rubik-hebrew-600.woff2') format('woff2');
-  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
-}
-
-/* latin 600 */
-@font-face {
-  font-family: 'Rubik';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/static/fonts/rubik-latin-600.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-/* hebrew 700 */
-@font-face {
-  font-family: 'Rubik';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/static/fonts/rubik-hebrew-700.woff2') format('woff2');
-  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
-}
-
-/* latin 700 */
-@font-face {
-  font-family: 'Rubik';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/static/fonts/rubik-latin-700.woff2') format('woff2');
+  src: url('/static/fonts/rubik-latin.woff2?v=94df5f5371') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }

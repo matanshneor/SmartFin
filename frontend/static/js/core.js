@@ -1386,8 +1386,22 @@ document.addEventListener('click', function (e) {
 // sign-in, so there is always a user. Fire and forget: nothing waits for it, and
 // a failure only goes to the console; the database itself skips a repeat within
 // 5 minutes, so moving between pages doesn't add rows.
+// The browser skips it too (audit, 1.12): every page and every return from
+// another app sent a request the database then threw away, each one holding
+// one of the server's four workers for a round trip. The time of the last one
+// sent is kept on the phone; without storage, as before.
 (function () {
+    const KEY = 'sf_app_open_at', QUIET_MS = 5 * 60 * 1000;
+    function sentLately() {
+        try {
+            const at = parseInt(localStorage.getItem(KEY), 10) || 0, now = Date.now();
+            if (at <= now && now - at < QUIET_MS) return true;
+            localStorage.setItem(KEY, String(now));
+        } catch (e) { /* private mode: send, as before */ }
+        return false;
+    }
     function logOpen() {
+        if (sentLately()) return;
         fetch('/api/app-open', {
             method: 'POST', credentials: 'same-origin', keepalive: true,
             headers: { 'Accept': 'application/json' },

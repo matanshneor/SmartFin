@@ -45,8 +45,48 @@ def test_the_calendar_closes_with_the_window_and_escape_closes_only_it():
 def test_the_series_last_date_uses_the_same_calendar_and_can_be_cleared():
     field = _BASE[_BASE.index('<div class="date-field">'):_BASE.index('id="txLastTime"')]
     assert 'type="date" id="txEndDate" tabindex="-1"' in field and 'id="endDateBtn"' in field
-    assert ".date-field .form-input { pointer-events: none; }" in _CSS
+    assert "pointer-events: none;" in _CSS[_CSS.index(".date-field-input {"):_CSS.index(".date-field-btn {")]
     assert "calFor(txEndDate, document.getElementById('endDateBtn'), true);" in _JS
     # "ניקוי" only where the date is optional and there is one to clear
     assert "calClear.hidden = !(calOptional && target.value);" in _JS
     assert "calClear.addEventListener('click', function () { calSet(''); });" in _JS
+
+
+# ─── The audit of 1.12 ───────────────────────────────────────────────────────
+
+def test_the_last_date_reads_the_apps_way_and_follows_the_value():
+    """"30.6.2027" on a button, not the device's own date field; and the text
+    follows the value however it is set (an edit opening, "this month is the
+    last time"), since those fire no event."""
+    field = _BASE[_BASE.index('<div class="date-field">'):_BASE.index('id="txLastTime"')]
+    assert 'class="form-input date-field-btn is-empty" id="endDateBtn"' in field and 'id="endDateText"' in field
+    show = _JS[_JS.index("const btn = document.getElementById('endDateBtn')"):]
+    show = show[:show.index("})();")]
+    assert "parseInt(m[3], 10) + '.' + parseInt(m[2], 10) + '.' + m[1]" in show
+    assert "Object.defineProperty(txEndDate, 'value'" in show and "set: function (v) { own.set.call(this, v); show(); }" in show
+
+
+def test_the_last_date_cant_come_before_the_transactions_date():
+    assert "calMin = target === txEndDate && isDate(txDate.value) ? txDate.value : '';" in _JS
+    assert "if (calMin && iso < calMin) b.disabled = true;" in _JS
+    assert ".cal-day:disabled {" in _CSS
+
+
+def test_escape_still_reaches_the_calendar_and_the_sheet():
+    # A click on an empty part of the card keeps the focus inside it
+    assert "card.tabIndex = -1;" in _JS
+    # A tap on the backdrop drops the focus to the page: it goes back to the button
+    assert "calPop.contains(document.activeElement) || document.activeElement === document.body;" in _JS
+
+
+def test_a_scanned_receipts_date_moves_the_chips():
+    assert "if (data.date) { txDate.value = data.date; syncDateChips(); }" in _JS
+
+
+def test_each_type_remembers_its_category():
+    switch = _JS[_JS.index("function switchType(type) {"):_JS.index("toggleExp.addEventListener('click'")]
+    assert "pickedCategory[currentType] = txCategory.value;" in switch
+    assert "setType(type, pickedCategory[type] || undefined, undefined, txProject.value);" in switch
+    # Another transaction starts clean
+    opened = _JS[_JS.index("function openModal() {"):]
+    assert "delete pickedCategory[k];" in opened[:300]

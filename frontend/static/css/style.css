@@ -776,6 +776,13 @@ ul { list-style: none; }
     html[data-text-size="large"] .nav-item .nav-label  { font-size: 0.62rem; }
     html[data-text-size="xlarge"] .nav-item .nav-label { font-size: 0.56rem; }
 }
+/* "Extra large" on an ordinary phone too (audit, 1.12): at 390px "פרויקטים" was
+   wider than its fifth of the bar and the labels read as one line. The same
+   two steps as above: each item as wide as its label, and the label a size down. */
+@media (min-width: 381px) and (max-width: 480px) {
+    html[data-text-size="xlarge"] .nav-item { flex: 1 1 auto; }
+    html[data-text-size="xlarge"] .nav-item .nav-label { font-size: 0.62rem; }
+}
 
 .nav-item.active {
     color: var(--color-gold-text);
@@ -3438,6 +3445,9 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
 .cat-budget.over .cat-budget-bar > span { background: var(--color-expense); }
 
 /* A quiet action beside a heading: text, not a button (Matan, 24.11) */
+/* A 44px tap area around the short text button (audit, 1.12: 32px high) */
+.title-link { position: relative; }
+.title-link::before { content: ""; position: absolute; inset: -6px 0; }
 .title-link {
     border: 0;
     background: none;
@@ -5517,9 +5527,17 @@ body.tx-screen-open { overflow: hidden; }
 /* The field only holds the value: the button over it opens the app's calendar */
 .date-pick-input { pointer-events: none; }
 .date-field { position: relative; }
-.date-field .form-input { pointer-events: none; }
-.date-field .date-pick-btn { border-radius: var(--radius-sm); }
-.date-field:focus-within .form-input { border-color: var(--color-gold); box-shadow: 0 0 0 3px rgba(166, 124, 0, 0.14); }
+.date-field-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.date-field-btn {
+    position: relative; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    text-align: start; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.date-field-btn.is-empty { color: var(--color-text-muted); }
+.date-field-icon { display: inline-flex; color: var(--color-text-soft); }
+.date-field-icon svg { width: 18px; height: 18px; }
+.date-field-btn:focus-visible { border-color: var(--color-gold); box-shadow: 0 0 0 3px rgba(166, 124, 0, 0.14); outline: none; }
+/* A day that can't be picked: before the transaction's own date */
+.cal-day:disabled { opacity: 0.3; cursor: default; }
 .date-pick-btn {
     position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; margin: 0;
     border: 0; border-radius: inherit; background: transparent; cursor: pointer;
@@ -5535,6 +5553,7 @@ body.tx-screen-open { overflow: hidden; }
     width: 100%; max-width: 340px; padding: 14px; border-radius: var(--radius-lg);
     background: var(--color-card); color: var(--color-text); box-shadow: var(--shadow-overlay);
 }
+:root[data-theme="dark"] .cal-card { border: 1px solid rgba(255, 255, 255, 0.14); }
 .cal-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
 .cal-title {
     flex: 1; min-height: 44px; border: 0; border-radius: var(--radius-sm); background: var(--color-input);
@@ -5564,7 +5583,7 @@ body.tx-screen-open { overflow: hidden; }
 }
 .cal-pop button:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 1px; }
 @media (hover: hover) {
-    .cal-day:not(.selected):hover, .cal-month:not(.selected):hover, .cal-nav:hover { background: var(--color-input); }
+    .cal-day:not(.selected):not(:disabled):hover, .cal-month:not(.selected):hover, .cal-nav:hover { background: var(--color-input); }
 }
 .date-pick:focus-within { box-shadow: 0 0 0 3px rgba(166, 124, 0, 0.14); border-color: var(--color-gold); }
 /* Editing: no today/yesterday/day before: the full date in Hebrew, and "change" */

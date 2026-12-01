@@ -552,6 +552,8 @@ def _end_session(reason: str):
 
 @app.before_request
 def inject_auth():
+    if request.endpoint == "static":
+        return                   # no database there; see `test_audit_speed.py`
     token = session.get("access_token")
     if not token:
         # Reset explicitly, don't return silently. The client is a

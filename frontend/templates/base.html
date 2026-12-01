@@ -322,8 +322,14 @@
                                the field shows the value, the button over it opens the
                                app's calendar, with "ניקוי" since this date is optional #}
                             <div class="date-field">
-                                <input class="form-input" type="date" id="txEndDate" tabindex="-1">
-                                <button type="button" class="date-pick-btn" id="endDateBtn" aria-haspopup="dialog" aria-label="בחירת מועד אחרון"></button>
+                                {# The button shows the date the app's way ("30.6.2027");
+                                   the field under it only holds the value (audit, 1.12) #}
+                                <input class="date-field-input" type="date" id="txEndDate" tabindex="-1" aria-hidden="true">
+                                <button type="button" class="form-input date-field-btn is-empty" id="endDateBtn" aria-haspopup="dialog"
+                                        aria-label="בחירת מועד אחרון" data-cal-label="בחירת מועד אחרון">
+                                    <span id="endDateText">בחירת תאריך</span>
+                                    <span class="date-field-icon" aria-hidden="true">{{ ui_icon("calendar") }}</span>
+                                </button>
                             </div>
                             {# One tap instead of picking the month's last day by hand (Matan,
                                29.11). Only on a series opened from "recurring transactions"

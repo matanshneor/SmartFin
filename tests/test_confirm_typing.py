@@ -19,6 +19,10 @@ pytestmark = pytest.mark.unit
 def test_the_button_says_confirm_only_while_typing_on_a_touch_screen():
     rule = _JS[_JS.index("function confirmsTyping() {"):_JS.index("function updateSubmitLabel() {")]
     assert "!!typingField()" in rule and "(pointer: coarse)" in rule and "is-busy" in rule
+    # And only while the keyboard is up, or on its way (audit, 1.12)
+    assert "(keyboardUp() || Date.now() - typingSince < KEYBOARD_RISES_MS)" in rule
+    assert "return !screenNow || screenFull - screenNow.height > KEYBOARD_MIN_PX;" in rule
+    assert "if (!typingField()) screenFull = screenNow.height;" in rule
     label = _JS[_JS.index("function updateSubmitLabel() {"):_JS.index("const same = isUnchanged();")]
     assert "submitLabel.textContent = 'אישור';" in label
     # Never greyed out as "nothing changed" while it is the way to close the keyboard
@@ -40,3 +44,14 @@ def test_the_keyboards_done_key_confirms_too():
     assert "e.key !== 'Enter'" in key and "!confirmsTyping()" in key
     assert "e.preventDefault();" in key and "e.target.blur();" in key
     assert 'inputmode="decimal" enterkeyhint="done"' in _BASE
+
+
+def test_done_in_the_middle_of_a_hebrew_word_doesnt_save_either():
+    """That Enter is part of the word being composed, so the keydown lets it
+    through and the form's hidden button submits. Only that button is an Enter
+    from inside a field."""
+    submit = _JS[_JS.index("txForm.addEventListener('submit'"):]
+    guard = submit[:submit.index("if (isSubmitting) return;")]
+    assert "e.submitter && e.submitter.classList.contains('submit-fallback') && confirmsTyping()" in guard
+    assert "field.blur();" in guard and "return;" in guard
+    assert '<button type="submit" class="submit-fallback"' in _BASE
