@@ -169,3 +169,37 @@ def test_arriving_at_a_tab_shows_its_numbers_at_once_and_a_save_counts_again():
     assert "window.sfTabArrival = false;" in reload[:200], "a save on the screen: the count shows the change"
     paging = _CORE[_CORE.index("window.softNavigate = function"):]
     assert "window.sfTabArrival = false;" in paging[:120], "paging months counts as it always did"
+
+
+# ─── Older phones ───────────────────────────────────────────────────────────
+
+def test_the_screens_build_even_where_replace_children_is_missing():
+    """Matan, 1.12: the split must work on every phone. `replaceChildren` came
+    in iOS 14 and Chrome 86; without it the converted screens stayed empty
+    (checked in a browser with it removed: 6 of 7 broken before, 7 of 7 after)."""
+    head = _CORE[:_CORE.index("window.sfData = function")]
+    assert "!type.prototype.replaceChildren" in head, "only where it is missing"
+    assert "type.prototype.append" in head, "built on what those phones have"
+    for name in ("home", "month-view", "projects-list", "project-detail", "project-edit", "settings"):
+        js = (_ROOT / f"frontend/static/js/{name}.js").read_text(encoding="utf-8")
+        if "replaceChildren" in js:
+            assert "replaceChildren = " not in js, f"{name} must not bring its own copy"
+
+
+def test_newer_browser_features_are_checked_before_use():
+    """Everything newer than iOS 12 / Chrome 70 that the code calls is either
+    given to older phones (above) or checked for first."""
+    js_dir = _ROOT / "frontend/static/js"
+    guards = {
+        r"\.animate\(": r"(\.animate\)|!\w+\.animate\b|\w+\.animate &&|els\[0\]\.animate)",
+        r"\bResizeObserver\(": r"window\.ResizeObserver",
+        r"\brequestIdleCallback\(": r"(window\.requestIdleCallback|'requestIdleCallback' in window)",
+        r"\.getAnimations\(": r"\.getAnimations\)",
+    }
+    for f in sorted(js_dir.glob("*.js")):
+        lines = f.read_text(encoding="utf-8").splitlines()
+        for i, line in enumerate(lines):
+            for use, guard in guards.items():
+                if re.search(use, re.sub(r"//.*$", "", line)):
+                    window = "\n".join(lines[max(0, i - 25):i + 1])
+                    assert re.search(guard, window), f"{f.name}:{i + 1} uses {use} without checking for it"

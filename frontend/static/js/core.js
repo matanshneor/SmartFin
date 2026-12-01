@@ -1,6 +1,28 @@
 // Core helpers shared by every page: HTML escaping, toast and confirm dialog.
 // Moved out of base.html so the browser can cache it between pages, and to
 // allow a strict CSP that blocks inline code.
+
+/* ── Older phones (Matan, 1.12: "the split should work on every phone") ──
+ * The screens that load their own data (the frontend/backend split) build
+ * their content with `replaceChildren`, which phones got only in iOS 14 and
+ * Chrome 86. Without it those screens stayed empty on an older phone. Here,
+ * first in the first script every page loads: added only where it is missing,
+ * with what those phones do have (`append`: iOS 10, Chrome 54). A modern phone
+ * keeps its own. The rest of the code already checks before using anything
+ * newer (`animate`, `visualViewport`, `ResizeObserver`, `requestIdleCallback`). */
+(function () {
+    function replaceChildren() {
+        while (this.lastChild) this.removeChild(this.lastChild);
+        this.append.apply(this, arguments);
+    }
+    [window.Element, window.Document, window.DocumentFragment].forEach(function (type) {
+        if (type && type.prototype.append && !type.prototype.replaceChildren) {
+            Object.defineProperty(type.prototype, 'replaceChildren',
+                                  { value: replaceChildren, writable: true, configurable: true });
+        }
+    });
+})();
+
 // Reading a "data island": a <script type="application/json"> block the server
 // renders. Read on demand and not once upfront, because each page adds its own
 // island after core.js and an early read wouldn't see it.
