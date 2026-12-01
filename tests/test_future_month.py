@@ -247,7 +247,7 @@ def test_the_comparison_page_counts_the_current_month_as_of_today_in_sql():
     """It sums in SQL (`get_months_page`), so the rule is in the migration."""
     from pathlib import Path
     mig = (Path(__file__).resolve().parent.parent /
-           "backend/supabase/migrations/20261201120000_months_page_as_of_today.sql").read_text(encoding="utf-8")
+           "backend/supabase/migrations/20261201112940_months_page_as_of_today.sql").read_text(encoding="utf-8")
     assert "and not (date > (now() at time zone 'Asia/Jerusalem')::date and date < p_to)" in mig
     assert "and t.date <= (now() at time zone 'Asia/Jerusalem')::date" in mig
     assert "where p_family_id = public.get_my_family_id();" in mig, "the access check stays"
