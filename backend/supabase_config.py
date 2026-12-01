@@ -88,6 +88,7 @@ def get_client():
 
 
 KEEPALIVE_SECONDS = 60.0
+DB_TIMEOUT_SECONDS = 30.0
 
 
 def _keep_connection_warm(client):
@@ -109,7 +110,11 @@ def _keep_connection_warm(client):
         pg = client.postgrest
         old = pg.session
         pg.session = httpx.Client(
-            base_url=old.base_url, headers=old.headers, timeout=old.timeout,
+            # 30 seconds and not the library's 120 (audit, 1.12): a query that
+            # hangs held its worker for two minutes, until gunicorn killed it,
+            # and four of them are the whole site. No page's query comes near
+            # this; 5 seconds to connect.
+            base_url=old.base_url, headers=old.headers, timeout=httpx.Timeout(DB_TIMEOUT_SECONDS, connect=5.0),
             follow_redirects=True, http2=True,
             limits=httpx.Limits(max_connections=100, max_keepalive_connections=20,
                                 keepalive_expiry=KEEPALIVE_SECONDS),
