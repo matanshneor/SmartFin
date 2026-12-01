@@ -6157,6 +6157,33 @@ body.tx-screen-open { overflow: hidden; }
 .yr-rank-bar i { display: block; height: 100%; border-radius: 4px; background: var(--gradient-gold); }
 /* Who brought in and who spent: `.owner-N` gives each person's colour in both
    themes; the inner <i> paints it solid (the class's own background is a tint) */
+/* In the month's summary each split is a link to the same split on the month's
+   page (Matan, 1.12) */
+.yr-who-link { display: block; color: inherit; text-decoration: none; border-radius: var(--radius-sm); }
+.yr-who-link + .yr-who-link { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(var(--ink-rgb), 0.07); border-radius: 0; }
+.yr-who-link:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 4px; }
+.yr-who-more {
+    margin-top: 12px; padding: 9px 10px; display: flex; justify-content: center; align-items: center; gap: 8px;
+    border-radius: var(--radius-sm); background: var(--color-gold-dim); border: 1px solid var(--color-gold-border);
+    font-size: var(--text-sm); font-weight: 700; color: var(--color-gold-text);
+}
+.yr-who-more::after {
+    content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg);
+}
+/* The month against the one before: what is measured, both amounts with their
+   months, and the difference in words (Matan, 1.12) */
+.yr-cmp { list-style: none; margin: 0; padding: 0; }
+.yr-cmp li { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+.yr-cmp li + li { border-top: 1px solid rgba(var(--ink-rgb), 0.07); }
+.yr-cmp .recap-line-icon { align-self: flex-start; margin-top: 2px; }
+.yr-cmp .recap-line-icon.good, .yr-cmp-diff.good { color: var(--color-income); }
+.yr-cmp .recap-line-icon.bad, .yr-cmp-diff.bad { color: var(--color-expense); }
+.yr-cmp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--text-body); }
+.yr-cmp-text > b { font-weight: 700; }
+.yr-cmp-both b { font-weight: 600; color: var(--color-text-soft); }
+.yr-cmp-both { font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.yr-cmp-diff { font-weight: 700; font-size: var(--text-md); white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.yr-cmp-label { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid rgba(var(--ink-rgb), 0.12); font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); }
 .yr-who + .yr-who { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(var(--ink-rgb), 0.07); }
 .yr-who-label { margin: 0 0 8px; font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); }
 .yr-who-bar { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; }

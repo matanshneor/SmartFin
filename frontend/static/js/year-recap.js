@@ -93,10 +93,50 @@
     }
     // Only for a family of more than one, and only the types it shows
     // "whose" for (Matan, 29.11)
-    function membersCard(members) {
+    // `to` (the month's summary): each split is a link to the same split on
+    // the month's page, where a tap on a person opens their transactions
+    // (Matan, 1.12: "a tap should open the relevant place in the month's page")
+    function membersCard(members, to) {
         const inc = members.income, exp = members.expense;
+        const part = function (label, people, type) {
+            const inner = who(label, people);
+            return to ? '<a class="yr-who-link" href="' + to + '#members-' + type + '">' + inner
+                        + '<span class="yr-who-more">לפירוט ה' + label + ' בעמוד החודש</span></a>' : inner;
+        };
         return card('users', inc && exp ? 'מי הכניס ומי הוציא' : inc ? 'מי הכניס יותר' : 'מי הוציא יותר',
-                    (inc ? who('הכנסות', inc) : '') + (exp ? who('הוצאות', exp) : ''));
+                    (inc ? part('הכנסות', inc, 'income') : '') + (exp ? part('הוצאות', exp, 'expense') : ''));
+    }
+    /* The month against the one before, said in full (Matan, 1.12: "not clear
+     * at all"). "הוצאתם פחות ₪1,240" didn't say less than what: each row now
+     * names what is measured, the difference in words, and both amounts with
+     * their months. The categories come under a line of their own. */
+    function compareMonthCard(d) {
+        const k = d.compare, now = MONTHS[d.month - 1], then = MONTHS[k.month - 1];
+        // A line per month: side by side they wrapped on a phone
+        const both = (a, b) => '<span class="yr-cmp-both">ב' + now + ' <b>' + money(a) + '</b></span>'
+                             + '<span class="yr-cmp-both">ב' + then + ' <b>' + money(b) + '</b></span>';
+        // `moreIsGood`: more income or savings is good news, more expenses isn't
+        const row = function (label, diff, a, b, moreIsGood) {
+            const same = !Math.round(diff), more = diff > 0;
+            const cls = same ? '' : (more === moreIsGood ? 'good' : 'bad');
+            return '<li><span class="recap-line-icon ' + cls + '" aria-hidden="true">' + (same ? '' : icon(more ? 'up' : 'down')) + '</span>'
+                 + '<span class="yr-cmp-text"><b>' + label + '</b>' + both(a, b) + '</span>'
+                 + '<span class="yr-cmp-diff ' + cls + '">' + (same ? 'ללא שינוי' : money(diff) + (more ? ' יותר' : ' פחות')) + '</span></li>';
+        };
+        const cat = function (c, rose) {
+            const cls = rose ? 'bad' : 'good';
+            return '<li><span class="recap-line-icon ' + cls + '" aria-hidden="true">' + icon(rose ? 'up' : 'down') + '</span>'
+                 + '<span class="yr-cmp-text"><b>' + esc(c.icon) + ' ' + esc(c.name) + '</b>' + both(c.now, c.before) + '</span>'
+                 + '<span class="yr-cmp-diff ' + cls + '">' + (rose ? 'עלה ב-' : 'ירד ב-') + Math.abs(c.pct) + '%</span></li>';
+        };
+        let html = '<ul class="yr-cmp">' + row('הכנסות', k.income_diff, d.income, k.before.income, true)
+                 + row('הוצאות', k.expense_diff, d.expense, k.before.expense, false)
+                 + row('חיסכון', k.savings_diff, d.savings, k.before.savings, true) + '</ul>';
+        if (k.up || k.down) {
+            html += '<p class="yr-cmp-label">הקטגוריות שהשתנו הכי הרבה</p><ul class="yr-cmp">'
+                  + (k.up ? cat(k.up, true) : '') + (k.down ? cat(k.down, false) : '') + '</ul>';
+        }
+        return card('chart', (d.partial ? 'בהשוואה לאותם ימים ב' : 'בהשוואה ל') + then, html);
     }
     function compareCard(k, title) {
         let cmp = '';
@@ -148,8 +188,8 @@
             });
             html += card('star', 'ההוצאות הגדולות של החודש', big + '</ul>');
         }
-        if (d.members) html += membersCard(d.members);
-        if (d.compare) html += compareCard(d.compare, (d.partial ? 'מול אותם ימים ב' : 'מול ') + MONTHS[d.compare.month - 1]);
+        if (d.members) html += membersCard(d.members, '/month?year=' + d.year + '&month=' + d.month);
+        if (d.compare) html += compareMonthCard(d);
         if (d.projects.length) html += projectsCard(d.projects, 'הפרויקטים של החודש');
         body.innerHTML = html + DONE;
     }

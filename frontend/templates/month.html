@@ -506,7 +506,9 @@
    in their own colour. #}
 {% for mb in member_breakdowns %}
 {% set top = (mb.rows | map(attribute='expense') | max) or 1 %}
-<section class="chart-card">
+{# `members-expense` / `members-income`: where the month's summary lands from
+   "who brought in and who spent" (Matan, 1.12; `year-recap.js`) #}
+<section class="chart-card" id="members-{{ mb.type }}">
     <h2 class="chart-title">{{ mb.label }} לפי בן משפחה</h2>
     <ul class="member-bars">
         {# A tap opens that person's transactions of the month, like a category
