@@ -160,6 +160,11 @@ def test_the_card_opens_the_summary_on_both_home_pages():
     assert '{% if year_recap_year or recap %}{% include "_year_recap.html" %}{% endif %}' in old
     assert '<section class="recap-card" role="button" tabindex="0">' in new
     assert "node.querySelector('.recap-card').dataset.monthRecap = r.month;" in home
+    # What says the card can be tapped: a line that looks like a button (option ג)
+    css = (ROOT / "frontend/static/css/style.css").read_text(encoding="utf-8")
+    assert "background: var(--color-gold-dim); border: 1px solid var(--color-gold-border);" in css[css.index(".recap-more {"):]
+    for page in (old, new):
+        assert '<p class="recap-more" aria-hidden="true">לסיכום החודש המלא</p>' in page
     # ✕ stays outside the tappable card: closing it doesn't open the summary
     for page in (old, new):
         card = page[page.index('<section class="recap-card"'):]

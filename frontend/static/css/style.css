@@ -6198,8 +6198,20 @@ body.tx-screen-open { overflow: hidden; }
 /* "נובמבר נסגר" on the home page opens the month's summary (Matan, 1.12) */
 .recap-card[data-month-recap] { cursor: pointer; }
 .recap-card[data-month-recap]:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
-.recap-more { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--color-gold-text); }
-.recap-more::after { content: " ‹"; }
+/* It looks like a button so the card reads as tappable (Matan, 1.12, option ג
+   of four); the whole card is still what opens the summary */
+.recap-more {
+    margin: 2px 0; padding: 10px; display: flex; justify-content: center; align-items: center; gap: 8px;
+    border-radius: var(--radius-sm); background: var(--color-gold-dim); border: 1px solid var(--color-gold-border);
+    font-size: var(--text-md); font-weight: 700; color: var(--color-gold-text);
+}
+/* An arrow pointing on, to the left, drawn so its direction doesn't depend on the font */
+.recap-more::after {
+    content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 0 2px 2px;
+    transform: rotate(45deg);
+}
+@media (hover: hover) { .recap-card[data-month-recap]:hover .recap-more { border-color: var(--color-gold); } }
+.recap-card[data-month-recap]:active .recap-more { opacity: 0.75; }
 .yr-done {
     margin-top: 4px; padding: 14px; border: 0; border-radius: var(--radius-sm); cursor: pointer;
     background: var(--color-text); color: var(--color-bg); font-size: 1rem; font-weight: 700;
