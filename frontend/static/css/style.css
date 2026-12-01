@@ -5514,6 +5514,58 @@ body.tx-screen-open { overflow: hidden; }
     font-size: max(1rem, 16px); cursor: pointer; border: 0; padding: 0; margin: 0;
     -webkit-appearance: none; appearance: none; color-scheme: light;
 }
+/* The field only holds the value: the button over it opens the app's calendar */
+.date-pick-input { pointer-events: none; }
+.date-field { position: relative; }
+.date-field .form-input { pointer-events: none; }
+.date-field .date-pick-btn { border-radius: var(--radius-sm); }
+.date-field:focus-within .form-input { border-color: var(--color-gold); box-shadow: 0 0 0 3px rgba(166, 124, 0, 0.14); }
+.date-pick-btn {
+    position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; margin: 0;
+    border: 0; border-radius: inherit; background: transparent; cursor: pointer;
+}
+/* The app's calendar (Matan, 1.12): days of a month, and a tap on the title
+   shows the year's months; a tap on a month opens its days */
+.cal-pop {
+    position: fixed; inset: 0; z-index: var(--z-picker); display: flex; align-items: center; justify-content: center;
+    padding: 16px; background: rgba(20, 16, 7, 0.45);
+}
+.cal-pop[hidden] { display: none; }
+.cal-card {
+    width: 100%; max-width: 340px; padding: 14px; border-radius: var(--radius-lg);
+    background: var(--color-card); color: var(--color-text); box-shadow: var(--shadow-overlay);
+}
+.cal-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.cal-title {
+    flex: 1; min-height: 44px; border: 0; border-radius: var(--radius-sm); background: var(--color-input);
+    color: var(--color-text); font: inherit; font-size: var(--text-body); font-weight: 700; cursor: pointer;
+}
+.cal-nav {
+    width: 44px; height: 44px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+    border: 0; border-radius: 50%; background: transparent; color: var(--color-text-soft); cursor: pointer;
+}
+.cal-nav svg { width: 20px; height: 20px; }
+.cal-week, .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-week span { padding: 4px 0; text-align: center; font-size: var(--text-2xs); font-weight: 600; color: var(--color-text-soft); opacity: 0.8; }
+.cal-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cal-day, .cal-month {
+    border: 1px solid transparent; background: transparent; color: var(--color-text);
+    font: inherit; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.cal-day { aspect-ratio: 1; min-height: 40px; border-radius: 50%; font-size: var(--text-md); }
+.cal-month { min-height: 52px; border-radius: var(--radius-sm); font-size: var(--text-md); font-weight: 500; }
+.cal-day.today, .cal-month.today { border-color: var(--color-gold-border); color: var(--color-gold-text); font-weight: 700; }
+.cal-day.selected, .cal-month.selected { background: var(--color-gold); border-color: var(--color-gold); color: #FFFFFF; font-weight: 700; }
+.cal-foot { display: flex; justify-content: space-between; flex-direction: row-reverse; margin-top: 8px; }
+.cal-clear[hidden] { display: none; }
+.cal-cancel, .cal-clear {
+    min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius-sm); background: transparent;
+    color: var(--color-text-soft); font: inherit; font-size: var(--text-md); font-weight: 600; cursor: pointer;
+}
+.cal-pop button:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 1px; }
+@media (hover: hover) {
+    .cal-day:not(.selected):hover, .cal-month:not(.selected):hover, .cal-nav:hover { background: var(--color-input); }
+}
 .date-pick:focus-within { box-shadow: 0 0 0 3px rgba(166, 124, 0, 0.14); border-color: var(--color-gold); }
 /* Editing: no today/yesterday/day before: the full date in Hebrew, and "change" */
 .modal-sheet.is-edit .date-quick-chips { display: none; }

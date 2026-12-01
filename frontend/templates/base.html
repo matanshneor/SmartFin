@@ -227,7 +227,7 @@
                            period. `placeholder="0"` and not "0.00": agorot only
                            when typed, as in the rest of the site. #}
                         <input class="form-input amount-input" type="text" id="txAmount"
-                               placeholder="0" inputmode="decimal" enterkeyhint="next"
+                               placeholder="0" inputmode="decimal" enterkeyhint="done"
                                autocomplete="off" spellcheck="false" required>
                     </div>
                 </div>
@@ -267,7 +267,7 @@
                    "change". The date field itself is transparent and covers the
                    button, so a tap opens the device's picker. #}
                 <div class="form-group detail-row">
-                    <label class="form-label" for="txDate">תאריך</label>
+                    <span class="form-label">תאריך</span>
                     <div class="date-row">
                         <div class="date-quick-chips">
                             <button type="button" class="date-chip" data-days="0">היום<span class="date-sub" aria-hidden="true"></span></button>
@@ -278,7 +278,12 @@
                             <span class="date-pick-icon" aria-hidden="true">{{ ui_icon("calendar") }}</span>
                             <span class="date-pick-text" id="datePickText" aria-hidden="true">אחר</span>
                             <span class="date-pick-change" aria-hidden="true">שינוי ›</span>
-                            <input class="date-pick-input" type="date" id="txDate" required>
+                            {# The date field keeps the value; the button over it opens
+                               the app's own calendar (transactions.js), where a tap on
+                               a month opens its days (Matan, 1.12). The device's picker
+                               closed after a month was picked. #}
+                            <input class="date-pick-input" type="date" id="txDate" required tabindex="-1" aria-hidden="true">
+                            <button type="button" class="date-pick-btn" id="datePickBtn" aria-haspopup="dialog" aria-label="בחירת תאריך"></button>
                         </div>
                     </div>
                 </div>
@@ -313,7 +318,13 @@
                                does, like a deadline, and fits income and savings too
                                ("תשלום אחרון" didn't). #}
                             <label class="form-label" for="txEndDate">מועד אחרון (אופציונלי)</label>
-                            <input class="form-input" type="date" id="txEndDate">
+                            {# The same calendar as the transaction's date (Matan, 1.12):
+                               the field shows the value, the button over it opens the
+                               app's calendar, with "ניקוי" since this date is optional #}
+                            <div class="date-field">
+                                <input class="form-input" type="date" id="txEndDate" tabindex="-1">
+                                <button type="button" class="date-pick-btn" id="endDateBtn" aria-haspopup="dialog" aria-label="בחירת מועד אחרון"></button>
+                            </div>
                             {# One tap instead of picking the month's last day by hand (Matan,
                                29.11). Only on a series opened from "recurring transactions"
                                in settings; it fills the field, and saving does the rest. #}

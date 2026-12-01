@@ -175,12 +175,190 @@
             : quick ? 'אחר' : d.getDate() + '.' + (d.getMonth() + 1);
         if (datePick) datePick.classList.toggle('active', !editing && !!d && !quick);
     }
-    // On desktop, tapping the transparent field doesn't open the picker (only
-    // its arrow): open it by hand
+    /* The app's own calendar instead of the device's picker (Matan, 1.12). In
+     * the device's picker, picking a month closed it (or left a wheel with no
+     * way back to the days), and a page can't change how it behaves. Here the
+     * title opens the year's months, and a tap on a month opens **its days**;
+     * only a tap on a day picks and closes. `txDate` stays the field that holds
+     * the value, so everything that listens to it works as before. */
+    const datePickBtn = document.getElementById('datePickBtn');
+    const CAL_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי',
+                        'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+    const CAL_WEEK = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+    const calIso = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    let calPop = null, calBody = null, calTitle = null, calPrev = null, calNext = null, calClear = null;
+    // The field being picked for (the date, or the series' last date), the
+    // button that opened the calendar, and whether the field may be emptied
+    let calTarget = txDate, calOpener = null, calOptional = false;
+    function calSet(value) {
+        calTarget.value = value;
+        calTarget.dispatchEvent(new Event('input', { bubbles: true }));
+        calTarget.dispatchEvent(new Event('change', { bubbles: true }));
+        closeCal();
+    }
+    let calYear = 0, calMonth = 0, calView = 'days';
 
-    txDate.addEventListener('click', function () {
-        try { if (txDate.showPicker) txDate.showPicker(); } catch (e) { /* the regular picker */ }
-    });
+    function calEl(tag, cls, text) {
+        const el = document.createElement(tag);
+        if (cls) el.className = cls;
+        if (text != null) el.textContent = text;
+        if (tag === 'button') el.type = 'button';
+        return el;
+    }
+    function calArrow(label, points) {
+        const b = calEl('button', 'cal-nav');
+        b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="' + points + '"/></svg>';
+        b.setAttribute('aria-label', label);
+        return b;
+    }
+    function buildCal() {
+        calPop = calEl('div', 'cal-pop');
+        calPop.hidden = true;
+        const card = calEl('div', 'cal-card');
+        card.setAttribute('role', 'dialog');
+        card.setAttribute('aria-modal', 'true');
+        card.setAttribute('aria-label', 'בחירת תאריך');
+        const head = calEl('div', 'cal-head');
+        // Right to left: "previous" sits on the right and points right
+        calPrev = calArrow('', '9 6 15 12 9 18');
+        calNext = calArrow('', '15 6 9 12 15 18');
+        calTitle = calEl('button', 'cal-title');
+        head.append(calPrev, calTitle, calNext);
+        calBody = calEl('div', 'cal-body');
+        const foot = calEl('div', 'cal-foot');
+        const cancel = calEl('button', 'cal-cancel', 'ביטול');
+        calClear = calEl('button', 'cal-clear', 'ניקוי');
+        foot.append(cancel, calClear);
+        card.append(head, calBody, foot);
+        calPop.append(card);
+        overlay.append(calPop);
+
+        cancel.addEventListener('click', closeCal);
+        calClear.addEventListener('click', function () { calSet(''); });
+        calPop.addEventListener('click', function (e) { if (e.target === calPop) closeCal(); });
+        calPrev.addEventListener('click', function () { calStep(-1); });
+        calNext.addEventListener('click', function () { calStep(1); });
+        calTitle.addEventListener('click', function () {
+            calView = calView === 'days' ? 'months' : 'days';
+            renderCal('.selected, .today');
+        });
+        calBody.addEventListener('click', function (e) {
+            const b = e.target.closest('button');
+            if (!b) return;
+            if (b.dataset.month != null) {
+                // A month: straight to its days, and the calendar stays open
+                calMonth = parseInt(b.dataset.month, 10);
+                calView = 'days';
+                renderCal('.selected, .today');
+            } else if (b.dataset.iso) {
+                calSet(b.dataset.iso);
+            }
+        });
+        // Before the sheet's own keys: Escape closes only the calendar, Tab
+        // stays inside it, and the arrows move between days
+        calPop.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { e.stopPropagation(); closeCal(); return; }
+            if (e.key === 'Tab') {
+                e.stopPropagation();
+                const f = Array.prototype.slice.call(calPop.querySelectorAll('button'));
+                const first = f[0], last = f[f.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+                return;
+            }
+            const cur = document.activeElement;
+            const by = { ArrowLeft: 1, ArrowRight: -1, ArrowDown: 7, ArrowUp: -7 }[e.key];
+            if (!by || calView !== 'days' || !cur || !cur.dataset.iso) return;
+            e.preventDefault();
+            const d = new Date(cur.dataset.iso + 'T00:00:00');
+            d.setDate(d.getDate() + by);
+            if (d.getFullYear() !== calYear || d.getMonth() !== calMonth) {
+                calYear = d.getFullYear(); calMonth = d.getMonth();
+                renderCal();
+            }
+            const to = calBody.querySelector('[data-iso="' + calIso(d.getFullYear(), d.getMonth(), d.getDate()) + '"]');
+            if (to) to.focus();
+        });
+    }
+    function calStep(by) {
+        if (calView === 'months') calYear += by;
+        else {
+            const d = new Date(calYear, calMonth + by, 1);
+            calYear = d.getFullYear(); calMonth = d.getMonth();
+        }
+        renderCal();
+    }
+    // `focusSel`: after a change of view, where the focus lands (the arrows
+    // keep it on themselves)
+    function renderCal(focusSel) {
+        const today = todayStr(), picked = calTarget.value;
+        const months = calView === 'months';
+        calTitle.textContent = months ? String(calYear) : CAL_MONTHS[calMonth] + ' ' + calYear;
+        calTitle.setAttribute('aria-label', months ? calYear + ', חזרה לימים' : CAL_MONTHS[calMonth] + ' ' + calYear + ', בחירת חודש');
+        calPrev.setAttribute('aria-label', months ? 'השנה הקודמת' : 'החודש הקודם');
+        calNext.setAttribute('aria-label', months ? 'השנה הבאה' : 'החודש הבא');
+        calBody.textContent = '';
+        if (months) {
+            const grid = calEl('div', 'cal-months');
+            CAL_MONTHS.forEach(function (name, m) {
+                const b = calEl('button', 'cal-month', name);
+                b.dataset.month = m;
+                const ym = calIso(calYear, m, 1).slice(0, 7);
+                if (today.slice(0, 7) === ym) b.classList.add('today');
+                if (picked.slice(0, 7) === ym) { b.classList.add('selected'); b.setAttribute('aria-current', 'true'); }
+                grid.append(b);
+            });
+            calBody.append(grid);
+        } else {
+            const week = calEl('div', 'cal-week');
+            week.setAttribute('aria-hidden', 'true');
+            CAL_WEEK.forEach(function (w) { week.append(calEl('span', '', w)); });
+            const grid = calEl('div', 'cal-days');
+            const lead = new Date(calYear, calMonth, 1).getDay();
+            const count = new Date(calYear, calMonth + 1, 0).getDate();
+            for (let i = 0; i < lead; i++) grid.append(calEl('span'));
+            for (let d = 1; d <= count; d++) {
+                const iso = calIso(calYear, calMonth, d);
+                const b = calEl('button', 'cal-day', d);
+                b.dataset.iso = iso;
+                b.setAttribute('aria-label', d + ' ב' + CAL_MONTHS[calMonth] + ' ' + calYear);
+                if (iso === today) b.classList.add('today');
+                if (iso === picked) { b.classList.add('selected'); b.setAttribute('aria-current', 'date'); }
+                grid.append(b);
+            }
+            calBody.append(week, grid);
+        }
+        if (focusSel) (calBody.querySelector('.selected') || calBody.querySelector('.today') || calBody.querySelector('button')).focus();
+    }
+    function openCal(target, opener, optional) {
+        if (!calPop) buildCal();
+        calTarget = target; calOpener = opener; calOptional = !!optional;
+        const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
+        // An empty last date opens on the transaction's month
+        const base = isDate(target.value) ? target.value : isDate(txDate.value) ? txDate.value : todayStr();
+        calClear.hidden = !(calOptional && target.value);
+        calPop.querySelector('.cal-card').setAttribute('aria-label', opener.getAttribute('aria-label'));
+        calYear = parseInt(base.slice(0, 4), 10);
+        calMonth = parseInt(base.slice(5, 7), 10) - 1;
+        calView = 'days';
+        calPop.hidden = false;
+        renderCal('.selected, .today');
+    }
+    function closeCal() {
+        if (!calPop || calPop.hidden) return;
+        const inside = calPop.contains(document.activeElement);
+        calPop.hidden = true;
+        if (inside && calOpener) calOpener.focus({ preventScroll: true });
+    }
+    // A tap on the field's label reaches the field itself: the same calendar,
+    // and not the device's picker
+    function calFor(target, opener, optional) {
+        if (!target || !opener) return;
+        opener.addEventListener('click', function () { openCal(target, opener, optional); });
+        target.addEventListener('click', function (e) { e.preventDefault(); openCal(target, opener, optional); });
+    }
+    calFor(txDate, datePickBtn, false);
+    calFor(txEndDate, document.getElementById('endDateBtn'), true);
     document.querySelectorAll('.date-quick-chips .date-chip').forEach(function (chip) {
         chip.addEventListener('click', function () {
             txDate.value = dateStr(parseInt(chip.dataset.days, 10));
@@ -582,6 +760,7 @@
 
     function closeModal() {
         draftAt = 0;
+        closeCal();
         overlay.classList.remove('open');
         document.body.style.overflow = '';
         scanSeq++;                              // a scan still running: no longer any form's
@@ -714,7 +893,24 @@
         return !!editId && editSnapshot !== null && formSnapshot() === editSnapshot;
     }
 
+    /* While a field is being typed in on a phone, the big button says "אישור"
+     * and only puts the keyboard away (Matan, 1.12): the number keyboard has no
+     * key that closes it, and the only button in sight saved the transaction
+     * before the rest was filled in. With a mouse and a real keyboard nothing
+     * covers the form, so the button stays Save. */
+    function confirmsTyping() {
+        return !!typingField() && window.matchMedia('(pointer: coarse)').matches
+            && !submitBtn.classList.contains('is-busy');
+    }
+
     function updateSubmitLabel() {
+        if (submitBtn.classList.contains('is-busy')) return;    // "שומר…" stays
+        if (confirmsTyping()) {
+            submitBtn.classList.remove('is-unchanged');
+            submitBtn.removeAttribute('aria-disabled');
+            submitLabel.textContent = 'אישור';
+            return;
+        }
         const same = isUnchanged();
         submitBtn.classList.toggle('is-unchanged', same);
         if (same) submitBtn.setAttribute('aria-disabled', 'true');
@@ -1658,8 +1854,31 @@
 
     const hapticSubmit = document.getElementById('hapticSubmit');
     if (hapticSubmit) {
-        hapticSubmit.addEventListener('change', function () { requestSubmit(); });
+        hapticSubmit.addEventListener('change', function () {
+            // "אישור": the tap began while a field was being typed in. Asked
+            // when the finger landed too: some browsers take the focus away
+            // before the switch changes
+            const field = typingField();
+            const confirming = confirmsTyping() || Date.now() - confirmDownAt < 1500;
+            confirmDownAt = 0;
+            if (confirming) { if (field) field.blur(); return; }
+            requestSubmit();
+        });
     }
+    // The keyboard's own "סיום" key does the same: on a phone it saved the
+    // transaction from inside the amount or the description
+    txForm.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || e.isComposing || e.target !== typingField() || !confirmsTyping()) return;
+        e.preventDefault();
+        e.target.blur();
+    });
+    let confirmDownAt = 0;
+    submitBtn.addEventListener('pointerdown', function () { confirmDownAt = confirmsTyping() ? Date.now() : 0; });
+    submitBtn.addEventListener('pointercancel', function () { confirmDownAt = 0; });
+    // The label follows the focus: "אישור" while typing, Save once it is over
+    ['focusin', 'focusout'].forEach(function (ev) {
+        modalSheetEl.addEventListener(ev, function () { requestAnimationFrame(updateSubmitLabel); });
+    });
 
     // Keyboard: a label with role="button" isn't submitted by itself on Enter/space
 
