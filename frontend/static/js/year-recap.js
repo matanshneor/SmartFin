@@ -222,11 +222,32 @@
         if (m) { openMonth(m); return; }
         if (!overlay.hidden && (e.target === overlay || e.target.closest('#yrClose, [data-yr-close]'))) close();
     });
-    function openMonth(el) {
-        const ym = el.dataset.monthRecap.split('-'), year = parseInt(ym[0], 10), month = parseInt(ym[1], 10);
-        if (!year || !(month >= 1 && month <= 12)) return;
-        open('/api/month-recap?year=' + year + '&month=' + month, MONTHS[month - 1] + ' ' + year, renderMonth, el);
+    function openMonth(el) { openMonthOf(el.dataset.monthRecap, el); }
+    // "2026-11", or anything else for the month that just closed (the server
+    // knows which)
+    function openMonthOf(value, trigger) {
+        const ym = String(value || '').split('-'), year = parseInt(ym[0], 10), month = parseInt(ym[1], 10);
+        if (year && month >= 1 && month <= 12) {
+            open('/api/month-recap?year=' + year + '&month=' + month, MONTHS[month - 1] + ' ' + year, renderMonth, trigger);
+        } else {
+            open('/api/month-recap', 'סיכום החודש', renderMonth, trigger);
+        }
     }
+    // The "month closed" notification lands on the home page with
+    // `?month_recap=2026-11` (`push.month_closed`): the summary opens by
+    // itself. The parameter is then dropped from the address, so a refresh or
+    // "back" doesn't open it again.
+    (function () {
+        let asked = null;
+        try { asked = new URLSearchParams(location.search).get('month_recap'); } catch (e) { return; }
+        if (!asked) return;
+        try {
+            const url = new URL(location.href);
+            url.searchParams.delete('month_recap');
+            history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+        } catch (e) { /* the address stays; the summary still opens */ }
+        openMonthOf(asked, null);
+    })();
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && !overlay.hidden) close();
     });

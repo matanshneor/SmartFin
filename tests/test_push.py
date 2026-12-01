@@ -123,7 +123,7 @@ def test_no_emojis_anywhere():
 def test_the_wording_matan_chose():
     assert push.month_closed(10, 14000, 11200, 800) == {
         "title": "אוקטובר נסגר", "body": "הכנסות ₪14,000 · הוצאות ₪11,200 · חיסכון ₪800",
-        "url": "/month", "tag": "month-closed"}
+        "url": "/?month_recap=last", "tag": "month-closed"}
     assert push.salary(14000, 11)["title"] == "משכורת נכנסה"
     assert push.salary(14000, 11)["body"] == "משכורת של ₪14,000 נרשמה לנובמבר"
     assert push.last_installment("ACE", 400)["title"] == "תשלום אחרון של ACE"
@@ -319,14 +319,15 @@ def test_the_week_summary_migration_counts_what_the_week_card_counts():
     assert "'wk-' || to_char(p_today - 7, 'YYYY-MM-DD')" in sql
 
 
-def test_month_closed_opens_that_months_page_not_the_comparison():
-    """Matan, 1.12: tapping "November closed" opened the comparison page."""
-    assert push.month_closed(11, 1, 1, 0, year=2026)["url"] == "/month?year=2026&month=11"
+def test_month_closed_opens_that_months_summary():
+    """Matan, 1.12: first the comparison page, then the month's page, and in the
+    evening the month's summary on the home page."""
+    assert push.month_closed(11, 1, 1, 0, year=2026)["url"] == "/?month_recap=2026-11"
 
 
 @pytest.mark.parametrize("today,month,url", [
-    ("2026-12-01", 11, "/month?year=2026&month=11"),
-    ("2027-01-01", 12, "/month?year=2026&month=12"),   # December closes in the new year
+    ("2026-12-01", 11, "/?month_recap=2026-11"),
+    ("2027-01-01", 12, "/?month_recap=2026-12"),   # December closes in the new year
 ], ids=["november", "december"])
 def test_the_daily_route_points_month_closed_at_the_month_that_closed(client, monkeypatch, today, month, url):
     from datetime import date

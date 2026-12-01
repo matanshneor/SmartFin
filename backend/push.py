@@ -224,9 +224,12 @@ def salary(amount, month: int) -> dict:
 
 
 def month_closed(month: int, income, expense, savings, year: int = None) -> dict:
-    """A tap opens the month that closed, not the comparison page (Matan, 1.12:
-    "it should take me to that month's page"). Without a year, the current month."""
-    url = f"/month?year={int(year)}&month={int(month)}" if year else "/month"
+    """A tap opens the summary of the month that closed, on the home page
+    (Matan, 1.12, evening: "it should open the monthly summary we built";
+    that morning it was the month's page, and before that the comparison).
+    `year-recap.js` reads `month_recap` and opens the screen. Without a year,
+    the month that just closed (`/api/month-recap` without a month)."""
+    url = f"/?month_recap={int(year)}-{int(month)}" if year else "/?month_recap=last"
     return {"title": f"{HEBREW_MONTHS[month]} נסגר",
             "body": f"הכנסות {_shekels(income)} · הוצאות {_shekels(expense)} · חיסכון {_shekels(savings)}",
             "url": url, "tag": "month-closed"}

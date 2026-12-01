@@ -391,7 +391,9 @@
 {# The search screen: outside `main`, so a soft refresh (after editing from the
    results) doesn't close it midway #}
 {% include "_search_screen.html" %}
-{% if year_recap_year or recap %}{% include "_year_recap.html" %}{% endif %}
+{# Always on the page: the "month closed" notification opens the month's
+   summary here on any day (`?month_recap=`), not only when a card shows #}
+{% include "_year_recap.html" %}
 {# "What's new" and a family member who joined (`js/whats-new.js`, Matan 12.10) #}
 <span id="sfHomeInfo" hidden data-new-family="{{ 'true' if is_new_family else 'false' }}"
       data-me="{{ user.id }}" data-family="{{ user.family_id }}"
