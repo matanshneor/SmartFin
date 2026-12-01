@@ -325,6 +325,9 @@ function fillHero(hero) {
         return box;
     }));
     chips.hidden = false;
+    // "סיכום החודש", on a month that ended and has something in it
+    const recap = byId('monthRecapBtn');
+    if (recap) recap.hidden = !hero.chips.some(function (c) { return Number(c.countup) > 0; });
 }
 
 // "עוד צפוי החודש" (Matan, 1.12): the parts of "צפוי השבוע" on home, with the

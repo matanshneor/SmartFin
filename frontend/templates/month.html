@@ -84,6 +84,12 @@
         <p class="kpi-value savings" data-countup="{{ summary.savings | round | int }}">₪{{ summary.savings | round | int | money }}</p>
     {% if has_breakdown %}</a>{% else %}</div>{% endif %}
 </div>
+{# "סיכום החודש" on a month that has ended (Matan, 1.12, option א of three): the
+   same summary the home page's "נובמבר נסגר" opens (`_year_recap.html`). Not on
+   the current month, which isn't over, and not on a month with nothing in it. #}
+{% if not is_current and not is_future and (summary.income or summary.expense or summary.savings) %}
+<button type="button" class="month-recap-btn" id="monthRecapBtn" data-month-recap="{{ '%04d-%02d' % (year, month) }}" aria-haspopup="dialog"><span class="month-recap-icon" aria-hidden="true">{{ ui_icon("bar-chart") }}</span>סיכום החודש</button>
+{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -685,6 +691,7 @@
 {% endblock %}
 
 {% block scripts %}
+{% include "_year_recap.html" %}
 {% include "_search_screen.html" %}
 {# Chart.js is loaded only when there is something to draw: 70KB compressed
    that there is no point downloading for an empty month #}
