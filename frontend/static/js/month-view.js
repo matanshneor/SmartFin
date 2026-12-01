@@ -57,7 +57,9 @@ function txRow(r) {
     if (r.installment) desc.append(make('span', 'installment-tag', r.installment));
     else if (r.recurring) desc.append(' · ', clone('tplRepeatIcon'), ' ' + r.recurring);
     put(slot(box, 'project'), r.project_tag);
-    if (!r.projected) slot(box, 'projected').remove();
+    // `expected`: still to come this month ("עוד צפוי החודש"), whether a
+    // recurring one not created yet (`projected`) or one already entered
+    if (!r.projected && !r.expected) slot(box, 'projected').remove();
     const owner = slot(box, 'owner');
     if (r.owner) {
         owner.classList.add('owner-' + r.owner.color);
@@ -323,8 +325,30 @@ function fillHero(hero) {
     chips.hidden = false;
 }
 
+// "עוד צפוי החודש" (Matan, 1.12): the parts of "צפוי השבוע" on home, with the
+// month's own rows, so a tap opens what a row opens anywhere on this page
+function aheadCard(ahead) {
+    const card = first('tplAheadCard');
+    card.querySelector('#monthAheadTitle').textContent = ahead.title;
+    ahead.parts.forEach(function (part) {
+        const box = first('tplAheadPart');
+        slot(box, 'title').textContent = part.title;
+        const total = slot(box, 'total');
+        total.classList.add('is-' + part.kind);
+        total.textContent = part.total;
+        // Open, not behind a tap: a short list, and the point of the card
+        const list = rowList(part.rows);
+        list.classList.add('cat-tx-list-standalone');
+        box.appendChild(list);
+        card.appendChild(box);
+    });
+    return card;
+}
+
 function fill(view) {
     fillHero(view.hero);
+    const ahead = byId('monthAhead');
+    ahead.replaceChildren.apply(ahead, view.ahead ? [aheadCard(view.ahead)] : []);
     const body = byId('monthBody');
     byId('monthEmpty').hidden = !view.empty;
     body.hidden = view.empty;

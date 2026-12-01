@@ -4044,7 +4044,8 @@ def fetch_home_page(family_id: str, today, recent_limit: int, viewer_user_id: st
         "categories": data.get("categories") or [],
         "rows":       rows,
         # Same as `get_monthly_summary`: no project transactions
-        "summary":    summary_from_rows([r for r in rows if not r.get("project_id")]),
+        # As of today: a transaction dated later this month counts from its day
+        "summary":    summary_from_rows([r for r in split_by_today(rows, today)[0] if not r.get("project_id")]),
         "recent":     data.get("recent") or [],
         "week":       week_from_rows(data.get("week_rows") or [],
                                      data.get("week_has_older"), today),
@@ -4195,6 +4196,22 @@ def _household_rows(rows: list) -> list:
     expense that distorts the picture of a "normal month", so it is shown
     separately. Applied here once instead of in seven queries."""
     return [r for r in rows if not r.get("project_id")]
+
+
+def split_by_today(rows: list, today) -> tuple:
+    """`(happened, ahead)`: the current month's rows up to and including today,
+    and those dated later.
+
+    A transaction entered with a date still to come (a deposit on the 10th,
+    added on the 29th of the month before) used to count from the moment it was
+    entered: on the 1st the month said "₪2,000 saved" for money that moves on the
+    10th (Matan, 1.12). It is counted from its day; until then it is shown as
+    expected (`month_ahead`), as a recurring transaction already is."""
+    t = today.isoformat()
+    happened, ahead = [], []
+    for r in rows or []:
+        (ahead if str(r.get("date") or "")[:10] > t else happened).append(r)
+    return happened, ahead
 
 
 def summary_from_rows(rows: list) -> dict:

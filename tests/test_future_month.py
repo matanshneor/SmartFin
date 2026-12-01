@@ -9,9 +9,14 @@ and are counted in the totals, until the series ends, "like a forecast". Marked
 "expected" and not opened for editing. (From 4.10 to 1.11 a future month didn't
 show them either.)
 
-A transaction entered by hand with a future date is an ordinary row: it appears,
-is counted, and opens for editing.
+A transaction entered by hand with a future date is an ordinary row in a future
+month: it appears, is counted, and opens for editing.
+
+The current month as of today (Matan, 1.12): what is dated after today, entered
+by hand or a recurring one the engine hasn't created yet, is counted in none of
+the month's sums, and appears under "עוד צפוי החודש", marked expected.
 """
+import json
 import datetime
 
 import pytest
@@ -64,13 +69,20 @@ def month_page(monkeypatch):
     return render
 
 
-def test_the_current_month_shows_nothing_before_its_date(month_page, monkeypatch):
-    """The current month, as before: no question at all about projected occurrences."""
-    monkeypatch.setattr(db, "projected_recurring_rows",
-                        lambda *a, **k: pytest.fail("the current month doesn't show projected ones"))
+def test_the_current_month_counts_nothing_before_its_date(month_page, monkeypatch):
+    """The current month (Matan, 1.12): what is still to come is asked for, for
+    "עוד צפוי החודש", and counted in none of the month's sums. Today is 4.10:
+    a rent on the 15th is still to come; one on the 2nd would already have been
+    created by the engine, and is not asked for again."""
+    rent = dict(_row("projected-rent-2026-10-15", 5500, "2026-10-15", "שכר דירה", "🏠"),
+                recurring_parent_id="rent", projected=True)
+    early = dict(_row("projected-gym-2026-10-02", 255, "2026-10-02", "חדר כושר", "🏋️"),
+                 recurring_parent_id="gym", projected=True)
+    monkeypatch.setattr(db, "projected_recurring_rows", lambda *a, **k: [rent, early])
     html = month_page([], "/month")
 
-    assert "empty-state" in html
+    assert "empty-state" in html, "nothing has happened yet this month"
+    assert "₪5,500" not in html.split("empty-state")[0], "not counted in the hero"
 
 
 def test_a_future_month_shows_and_counts_what_is_expected(month_page, monkeypatch):
@@ -169,3 +181,91 @@ def test_expected_rows_sit_in_date_order_among_real_ones(month_page, monkeypatch
 
     tail = html[html.index('chart-title">כל העסקאות'):]
     assert tail.index("20.11") < tail.index("10.11") < tail.index("02.11")
+
+
+# ─── The current month as of today (Matan, 1.12) ─────────────────────────────
+
+def _api(month_page, rows):
+    return json.loads(month_page(rows, "/api/screens/month"))
+
+
+def _deposit():
+    """Entered on the 29th of the month before, for the 10th: like Matan's."""
+    return dict(_row("deposit", 2000, "2026-10-10", "פיקדון", "🏦"), type="savings")
+
+
+def test_split_by_today_keeps_today_and_sets_aside_what_is_later():
+    rows = [{"date": "2026-10-03"}, {"date": "2026-10-04"}, {"date": "2026-10-05T00:00:00"}]
+    happened, ahead = db.split_by_today(rows, _TODAY)
+    assert [r["date"] for r in happened] == ["2026-10-03", "2026-10-04"]
+    assert [r["date"] for r in ahead] == ["2026-10-05T00:00:00"]
+
+
+def test_a_transaction_dated_later_this_month_is_not_counted_yet(month_page):
+    rent = _row("rent", 5500, "2026-10-01", "שכר דירה", "🏠")
+    view = _api(month_page, [rent, _deposit()])
+    chips = {c["kind"]: c["value"] for c in view["hero"]["chips"]}
+    assert chips == {"income": "₪0", "expense": "₪5,500", "savings": "₪0"}, "the deposit moves on the 10th"
+    listed = [r["attrs"] for r in view["all"]["preview"]] if view.get("all") else []
+    assert not any(["id", "deposit"] in a for a in listed), "not among what happened"
+
+
+def test_what_is_still_to_come_this_month_is_shown_apart(month_page, monkeypatch):
+    gym = dict(_row("projected-gym-2026-10-20", 255, "2026-10-20", "חדר כושר", "🏋️"),
+               recurring_parent_id="gym", projected=True)
+    past = dict(_row("projected-x-2026-10-02", 99, "2026-10-02", "כבר נוצר", "💳"),
+                recurring_parent_id="x", projected=True)
+    monkeypatch.setattr(db, "projected_recurring_rows", lambda *a, **k: [gym, past])
+    view = _api(month_page, [_row("rent", 5500, "2026-10-01", "שכר דירה", "🏠"), _deposit()])
+
+    ahead = view["ahead"]
+    assert ahead["title"] == "עוד צפוי החודש"
+    parts = {p["kind"]: p for p in ahead["parts"]}
+    assert set(parts) == {"expense", "savings"}
+    assert parts["savings"]["total"] == "₪2,000" and parts["expense"]["total"] == "₪255"
+    gym_row, = parts["expense"]["rows"]
+    assert gym_row["projected"] and gym_row["expected"], "a recurring one not created yet"
+    deposit_row, = parts["savings"]["rows"]
+    assert not deposit_row["projected"] and deposit_row["expected"], "already entered: opens for editing"
+    assert ["id", "deposit"] in deposit_row["attrs"]
+    assert all("כבר נוצר" not in r["text"] for p in ahead["parts"] for r in p["rows"]), \
+        "an occurrence on or before today is the engine's, not expected"
+
+
+def test_an_empty_month_still_says_what_is_coming(month_page):
+    view = _api(month_page, [_deposit()])
+    assert view["empty"] is True and view["ahead"]["parts"][0]["kind"] == "savings"
+
+
+def test_a_past_month_has_nothing_ahead(month_page):
+    view = json.loads(month_page([_row("rent", 5500, "2026-09-01", "שכר דירה", "🏠")],
+                                 "/api/screens/month?year=2026&month=9"))
+    assert view.get("ahead") is None
+
+
+def test_the_comparison_page_counts_the_current_month_as_of_today_in_sql():
+    """It sums in SQL (`get_months_page`), so the rule is in the migration."""
+    from pathlib import Path
+    mig = (Path(__file__).resolve().parent.parent /
+           "backend/supabase/migrations/20261201112940_months_page_as_of_today.sql").read_text(encoding="utf-8")
+    assert "and not (date > (now() at time zone 'Asia/Jerusalem')::date and date < p_to)" in mig
+    assert "and t.date <= (now() at time zone 'Asia/Jerusalem')::date" in mig
+    assert "where p_family_id = public.get_my_family_id();" in mig, "the access check stays"
+
+
+def test_home_counts_the_month_as_of_today(monkeypatch):
+    """Home's balance comes from `get_home_page` (`fetch_home_page`): the same rule."""
+    class _RPC:
+        def __init__(self, data): self.data = data
+        def execute(self): return self
+
+    class _Client:
+        def rpc(self, name, params):
+            assert name == "get_home_page"
+            return _RPC({"family": {}, "members": [], "categories": [], "recent": [], "week_rows": [],
+                         "rows": [dict(_row("rent", 5500, "2026-10-01", "שכר דירה", "🏠")),
+                                  dict(_deposit())]})
+    monkeypatch.setattr(db, "get_client", lambda: _Client())
+    page = db._real_fetch_home_page(_FAM, _TODAY, 10, _ME)   # the real one (conftest replaces it)
+    assert page["summary"]["expense"] == 5500 and page["summary"]["savings"] == 0
+    assert len(page["rows"]) == 2, "the rows themselves stay whole (alerts split them too)"

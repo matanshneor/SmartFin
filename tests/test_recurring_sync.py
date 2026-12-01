@@ -37,6 +37,8 @@ def client(monkeypatch):
         ("fetch_month_page", {"family": {}, "settings": dict(_db.DEFAULT_FAMILY_SETTINGS),
                               "members": [], "categories": [], "rows": [], "archive": []}),
         ("get_month_transactions", []),
+        # The current month asks what is still to come ("עוד צפוי החודש", 1.12)
+        ("projected_recurring_rows", []),
     ]:
         # Without raising=True (the default) a renamed name is silently swallowed.
         # Three names in this list no longer existed: the fake did nothing, nobody

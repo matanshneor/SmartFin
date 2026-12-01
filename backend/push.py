@@ -223,10 +223,13 @@ def salary(amount, month: int) -> dict:
             "url": "/", "tag": "salary"}
 
 
-def month_closed(month: int, income, expense, savings) -> dict:
+def month_closed(month: int, income, expense, savings, year: int = None) -> dict:
+    """A tap opens the month that closed, not the comparison page (Matan, 1.12:
+    "it should take me to that month's page"). Without a year, the current month."""
+    url = f"/month?year={int(year)}&month={int(month)}" if year else "/month"
     return {"title": f"{HEBREW_MONTHS[month]} נסגר",
             "body": f"הכנסות {_shekels(income)} · הוצאות {_shekels(expense)} · חיסכון {_shekels(savings)}",
-            "url": "/months", "tag": "month-closed"}
+            "url": url, "tag": "month-closed"}
 
 
 def last_installment(description: str, amount) -> dict:
