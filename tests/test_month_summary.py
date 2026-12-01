@@ -161,8 +161,8 @@ def test_only_the_button_opens_the_summary_on_both_home_pages():
             'לסיכום החודש המלא</button>') in old
     assert '<button type="button" class="recap-more">לסיכום החודש המלא</button>' in new
     assert "node.querySelector('.recap-more').dataset.monthRecap = r.month;" in home
-    # The screen is on the page whenever the card is
-    assert '{% if year_recap_year or recap %}{% include "_year_recap.html" %}{% endif %}' in old
+    # The screen is always on the page: the notification opens it on any day
+    assert '\n{% include "_year_recap.html" %}' in old and "{% if year_recap_year or recap %}" not in old
     # The card itself is not a button and carries no month to open
     assert '<section class="recap-card" aria-label="סיכום {{ rm }}">' in old and '<section class="recap-card">' in new
     assert "recap-card[data-month-recap]" not in css and ".dataset.monthRecap" not in home.replace(".recap-more').dataset.monthRecap", "")
@@ -179,3 +179,19 @@ def test_the_screen_draws_a_month():
     draw = js[js.index("function renderMonth(d) {"):js.index("function render(d) {")]
     for title in ("'סיכום החודש'", "מאזן החודש", "'ההוצאות הגדולות של החודש'", "'הפרויקטים של החודש'"):
         assert title in draw
+
+
+def test_the_month_closed_notification_opens_the_summary():
+    """Matan, 1.12: a tap on the notification opens the monthly summary."""
+    from backend import push
+    assert push.month_closed(11, 1, 1, 0, year=2026)["url"] == "/?month_recap=2026-11"
+    js = (ROOT / "frontend/static/js/year-recap.js").read_text(encoding="utf-8")
+    land = js[js.index("new URLSearchParams(location.search).get('month_recap')"):]
+    land = land[:land.index("})();")]
+    assert "url.searchParams.delete('month_recap');" in land and "history.replaceState(" in land
+    assert "openMonthOf(asked, null);" in land
+    # Without a month in the address, the server picks the one that just closed
+    assert "open('/api/month-recap', 'סיכום החודש', renderMonth, trigger);" in js
+    # The service worker keeps the address's query on the tap
+    sw = (ROOT / "frontend/static/sw.js").read_text(encoding="utf-8")
+    assert "target = u.pathname + u.search;" in sw
