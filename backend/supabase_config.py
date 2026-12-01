@@ -4954,6 +4954,88 @@ def _format_transactions(rows: list, settings: dict = None) -> list:
 _YEAR_COMPARE_MIN = 500
 
 
+def _recap_by_member(rows, typ):
+    """Who brought in / who spent (Matan, 29.11). Household rows by `user_id`,
+    and without an owner, "shared": the same split as the charts on the month
+    and comparison pages. One name alone isn't a comparison: `None`."""
+    out = {}
+    for r in _household_rows(rows):
+        if r["type"] != typ:
+            continue
+        uid, profile = r.get("user_id"), r.get("profiles")
+        m = out.setdefault(uid or "__shared__", {
+            "user_id": uid, "total": 0.0,
+            "name": first_name(profile["name"]) if uid and profile and profile.get("name") else "משותפת"})
+        m["total"] += float(r["amount"])
+    people = sorted(out.values(), key=lambda m: -m["total"])
+    whole = sum(m["total"] for m in people)
+    for m in people:
+        m["share"] = round(m["total"] / whole * 100) if whole else 0
+        m["total"] = round(m["total"], 2)
+    return people if len(people) > 1 else None
+
+
+def _recap_members(rows, attribution):
+    """Only for the types in `attribution`: the family turned "whose" on for
+    them and has more than one person."""
+    members = {t: _recap_by_member(rows, t) for t in ("income", "expense") if (attribution or {}).get(t)}
+    return {t: people for t, people in members.items() if people} or None
+
+
+def _recap_by_category(rows):
+    out = {}
+    for r in _household_rows(rows):
+        if r["type"] != "expense":
+            continue
+        cat = r.get("categories") or {}
+        key = r.get("category_id") or ""
+        c = out.setdefault(key, {"name": cat.get("name") or "ללא קטגוריה",
+                                 "icon": cat.get("icon") or "📦", "total": 0.0})
+        c["total"] += float(r["amount"])
+    return out
+
+
+def _recap_top(cats, expense):
+    top = sorted(cats.values(), key=lambda c: -c["total"])[:3]
+    for c in top:
+        c["total"] = round(c["total"], 2)
+        c["share"] = round(c["total"] / expense * 100) if expense else 0
+    return top
+
+
+def _recap_compare(totals, cats, prev, minimum):
+    """Against the period before: expenses, savings, and the category that rose
+    and the one that fell the most. A category counts only when at least
+    `minimum` went to it before: ₪40 → ₪90 is a "+125%" that says nothing."""
+    before = summary_from_rows(prev)
+    changes = []
+    for key, c in _recap_by_category(prev).items():
+        if c["total"] < minimum:
+            continue
+        now_total = cats.get(key, {}).get("total", 0.0)
+        changes.append({"name": c["name"], "icon": c["icon"],
+                        "pct": round((now_total - c["total"]) / c["total"] * 100)})
+    up = max(changes, key=lambda c: c["pct"], default=None)
+    down = min(changes, key=lambda c: c["pct"], default=None)
+    return {"expense_diff": round(totals["expense"] - before["expense"], 2),
+            "savings_diff": round(totals["savings"] - before["savings"], 2),
+            "up": up if up and up["pct"] > 0 else None,
+            "down": down if down and down["pct"] < 0 else None}
+
+
+def _recap_projects(rows):
+    projects = {}
+    for r in rows:
+        if not r.get("project_id") or r["type"] != "expense":
+            continue
+        p = r.get("projects") or {}
+        e = projects.setdefault(r["project_id"], {"name": p.get("name") or "פרויקט",
+                                                  "icon": p.get("icon") or "🎯", "total": 0.0})
+        e["total"] += float(r["amount"])
+    return sorted(({**p, "total": round(p["total"], 2)} for p in projects.values()),
+                  key=lambda p: -p["total"])
+
+
 def year_recap_due(today):
     """Which year the home-page card sums up: January 1–15, otherwise `None`. Not
     from December: "the year isn't over yet" (Matan, 1.11)."""
@@ -5040,76 +5122,15 @@ def year_recap(family_id: str, viewer_user_id: str, year: int, today=None, attri
         "balance": peak("remaining", positive=False),
     }
 
-    # Who brought in and who spent (Matan, 29.11). Household rows by `user_id`,
-    # and without an owner, "shared": the same split as the charts on the month
-    # and comparison pages. One name alone isn't a comparison.
-    def by_member(typ):
-        out = {}
-        for r in _household_rows(cur):
-            if r["type"] != typ:
-                continue
-            uid, profile = r.get("user_id"), r.get("profiles")
-            m = out.setdefault(uid or "__shared__", {
-                "user_id": uid, "total": 0.0,
-                "name": first_name(profile["name"]) if uid and profile and profile.get("name") else "משותפת"})
-            m["total"] += float(r["amount"])
-        people = sorted(out.values(), key=lambda m: -m["total"])
-        whole = sum(m["total"] for m in people)
-        for m in people:
-            m["share"] = round(m["total"] / whole * 100) if whole else 0
-            m["total"] = round(m["total"], 2)
-        return people if len(people) > 1 else None
-
-    members = {t: by_member(t) for t in ("income", "expense") if (attribution or {}).get(t)}
-    members = {t: people for t, people in members.items() if people} or None
-
-    def by_category(rs):
-        out = {}
-        for r in _household_rows(rs):
-            if r["type"] != "expense":
-                continue
-            cat = r.get("categories") or {}
-            key = r.get("category_id") or ""
-            c = out.setdefault(key, {"name": cat.get("name") or "ללא קטגוריה",
-                                     "icon": cat.get("icon") or "📦", "total": 0.0})
-            c["total"] += float(r["amount"])
-        return out
-
-    cats = by_category(cur)
-    top = sorted(cats.values(), key=lambda c: -c["total"])[:3]
-    for c in top:
-        c["total"] = round(c["total"], 2)
-        c["share"] = round(c["total"] / totals["expense"] * 100) if totals["expense"] else 0
+    members = _recap_members(cur, attribution)
+    cats = _recap_by_category(cur)
+    top = _recap_top(cats, totals["expense"])
 
     compare = None
     if any(str(r["date"])[5:7] == "01" for r in _household_rows(prev)):
-        before = summary_from_rows(prev)
-        old = by_category(prev)
-        changes = []
-        for key, c in old.items():
-            if c["total"] < _YEAR_COMPARE_MIN:
-                continue
-            now_total = cats.get(key, {}).get("total", 0.0)
-            changes.append({"name": c["name"], "icon": c["icon"],
-                            "pct": round((now_total - c["total"]) / c["total"] * 100)})
-        up = max(changes, key=lambda c: c["pct"], default=None)
-        down = min(changes, key=lambda c: c["pct"], default=None)
-        compare = {"year": year - 1,
-                   "expense_diff": round(totals["expense"] - before["expense"], 2),
-                   "savings_diff": round(totals["savings"] - before["savings"], 2),
-                   "up": up if up and up["pct"] > 0 else None,
-                   "down": down if down and down["pct"] < 0 else None}
+        compare = {"year": year - 1, **_recap_compare(totals, cats, prev, _YEAR_COMPARE_MIN)}
 
-    projects = {}
-    for r in cur:
-        if not r.get("project_id") or r["type"] != "expense":
-            continue
-        p = r.get("projects") or {}
-        e = projects.setdefault(r["project_id"], {"name": p.get("name") or "פרויקט",
-                                                  "icon": p.get("icon") or "🎯", "total": 0.0})
-        e["total"] += float(r["amount"])
-    projects = sorted(({**p, "total": round(p["total"], 2)} for p in projects.values()),
-                      key=lambda p: -p["total"])
+    projects = _recap_projects(cur)
 
     return {
         "year": year,
@@ -5128,5 +5149,79 @@ def year_recap(family_id: str, viewer_user_id: str, year: int, today=None, attri
         "costliest": max(active, key=lambda m: m["expense"])["month"] if active else None,
         "top": top,
         "projects": projects,
+        "compare": compare,
+    }
+
+
+# ─── A month in review (Matan, 1.12) ────────────────────────────────────────
+
+# As `_YEAR_COMPARE_MIN`, at a month's scale
+_MONTH_COMPARE_MIN = 100
+
+
+def month_summary(family_id: str, viewer_user_id: str, year: int, month: int, today=None, attribution=None) -> dict:
+    """"נובמבר 2026": a month's summary, the same screen as the year's (Matan,
+    1.12: "the same page, only for the month"). Opens on a tap on "נובמבר נסגר"
+    on the home page; the card itself is `month_recap`.
+
+    The household's income, expenses and savings (no projects, like every
+    summary), the month's balance, the biggest categories, the month's biggest
+    single expenses (`biggest`), who brought in and who spent (`members`, as in
+    `year_recap`), the month's projects, and against the month before **only
+    when it has household data**. The current month is a checkpoint
+    (`partial`): up to today, against the same days of the month before. One
+    query for both months. Another family member's personal project isn't
+    included. Raises `DataUnavailable`."""
+    client = get_client()
+    if not client:
+        raise DataUnavailable("month_summary: no client")
+    py, pm = (year, month - 1) if month > 1 else (year - 1, 12)
+    ny, nm = (year, month + 1) if month < 12 else (year + 1, 1)
+    try:
+        rows = _fetch_all(lambda: client.table("transactions")
+                          .select("id, amount, type, date, description, category_id, project_id, user_id, "
+                                  "categories(name, icon), projects(owner_id, name, icon), profiles(name)")
+                          .eq("family_id", family_id)
+                          .gte("date", f"{py}-{pm:02d}-01").lt("date", f"{ny}-{nm:02d}-01")
+                          .order("id"))
+    except Exception as e:
+        raise DataUnavailable("month_summary") from e
+    rows = _filter_hidden_personal_projects(rows, viewer_user_id)
+    today = today or clock.today()
+    partial = (year, month) == (today.year, today.month)
+    this = f"{year}-{month:02d}"
+    cur = [r for r in rows if str(r["date"]).startswith(this)]
+    prev = [r for r in rows if not str(r["date"]).startswith(this)]
+    if partial:
+        upto = f"{today.day:02d}"
+        cur = [r for r in cur if str(r["date"])[8:10] <= upto]
+        prev = [r for r in prev if str(r["date"])[8:10] <= upto]
+
+    totals = summary_from_rows(cur)
+    cats = _recap_by_category(cur)
+
+    compare = None
+    if _household_rows(prev):
+        compare = {"year": py, "month": pm, **_recap_compare(totals, cats, prev, _MONTH_COMPARE_MIN)}
+
+    # The month's biggest single expenses: what a month has in place of the
+    # year's record months
+    spent = sorted((r for r in _household_rows(cur) if r["type"] == "expense"),
+                   key=lambda r: -float(r["amount"]))[:3]
+    biggest = [{"name": (r.get("description") or "").strip() or (r.get("categories") or {}).get("name") or "הוצאה",
+                "icon": (r.get("categories") or {}).get("icon") or "📦",
+                "day": int(str(r["date"])[8:10]), "total": round(float(r["amount"]), 2)} for r in spent]
+
+    return {
+        "year": year, "month": month,
+        "partial": partial,
+        "income": totals["income"], "expense": totals["expense"], "savings": totals["savings"],
+        "remaining": totals["remaining"],
+        "savings_rate": round(totals["savings"] / totals["income"] * 100) if totals["income"] else None,
+        "count": len(cur),
+        "top": _recap_top(cats, totals["expense"]),
+        "biggest": biggest,
+        "members": _recap_members(cur, attribution),
+        "projects": _recap_projects(cur),
         "compare": compare,
     }

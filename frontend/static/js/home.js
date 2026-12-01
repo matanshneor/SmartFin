@@ -69,6 +69,8 @@ function recapCard(r) {
     const node = clone('tplRecap'), wrap = node.querySelector('.alert-wrap');
     wrap.dataset.alertKey = r.key;
     node.querySelector('.recap-card').setAttribute('aria-label', r.aria);
+    // A tap opens the month's full summary (`year-recap.js`)
+    node.querySelector('.recap-card').dataset.monthRecap = r.month;
     slot(node, 'title').textContent = r.title;
     ['income', 'expense', 'savings'].forEach(function (k) { slot(node, k).textContent = r[k]; });
     const lines = slot(node, 'lines');
