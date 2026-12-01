@@ -190,6 +190,9 @@
     // The field being picked for (the date, or the series' last date), the
     // button that opened the calendar, and whether the field may be emptied
     let calTarget = txDate, calOpener = null, calOptional = false;
+    // The earliest day that can be picked, or '' (the series' last date can't
+    // come before the transaction's own date)
+    let calMin = '';
     function calSet(value) {
         calTarget.value = value;
         calTarget.dispatchEvent(new Event('input', { bubbles: true }));
@@ -218,6 +221,9 @@
         card.setAttribute('role', 'dialog');
         card.setAttribute('aria-modal', 'true');
         card.setAttribute('aria-label', 'בחירת תאריך');
+        // A click on an empty part of the card keeps the focus inside, so
+        // Escape and Tab still reach the calendar's keys
+        card.tabIndex = -1;
         const head = calEl('div', 'cal-head');
         // Right to left: "previous" sits on the right and points right
         calPrev = calArrow('', '9 6 15 12 9 18');
@@ -277,7 +283,7 @@
                 renderCal();
             }
             const to = calBody.querySelector('[data-iso="' + calIso(d.getFullYear(), d.getMonth(), d.getDate()) + '"]');
-            if (to) to.focus();
+            if (to && !to.disabled) to.focus();
         });
     }
     function calStep(by) {
@@ -324,20 +330,23 @@
                 b.setAttribute('aria-label', d + ' ב' + CAL_MONTHS[calMonth] + ' ' + calYear);
                 if (iso === today) b.classList.add('today');
                 if (iso === picked) { b.classList.add('selected'); b.setAttribute('aria-current', 'date'); }
+                if (calMin && iso < calMin) b.disabled = true;
                 grid.append(b);
             }
             calBody.append(week, grid);
         }
-        if (focusSel) (calBody.querySelector('.selected') || calBody.querySelector('.today') || calBody.querySelector('button')).focus();
+        if (focusSel) (calBody.querySelector('.selected:not(:disabled)') || calBody.querySelector('.today:not(:disabled)')
+                       || calBody.querySelector('button:not(:disabled)') || calTitle).focus();
     }
     function openCal(target, opener, optional) {
         if (!calPop) buildCal();
         calTarget = target; calOpener = opener; calOptional = !!optional;
         const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
+        calMin = target === txEndDate && isDate(txDate.value) ? txDate.value : '';
         // An empty last date opens on the transaction's month
         const base = isDate(target.value) ? target.value : isDate(txDate.value) ? txDate.value : todayStr();
         calClear.hidden = !(calOptional && target.value);
-        calPop.querySelector('.cal-card').setAttribute('aria-label', opener.getAttribute('aria-label'));
+        calPop.querySelector('.cal-card').setAttribute('aria-label', opener.dataset.calLabel || opener.getAttribute('aria-label'));
         calYear = parseInt(base.slice(0, 4), 10);
         calMonth = parseInt(base.slice(5, 7), 10) - 1;
         calView = 'days';
@@ -346,7 +355,9 @@
     }
     function closeCal() {
         if (!calPop || calPop.hidden) return;
-        const inside = calPop.contains(document.activeElement);
+        // Also when the focus fell to the page (a tap on the backdrop): from
+        // there Escape no longer reached the sheet
+        const inside = calPop.contains(document.activeElement) || document.activeElement === document.body;
         calPop.hidden = true;
         if (inside && calOpener) calOpener.focus({ preventScroll: true });
     }
@@ -359,6 +370,35 @@
     }
     calFor(txDate, datePickBtn, false);
     calFor(txEndDate, document.getElementById('endDateBtn'), true);
+
+    /* The series' last date reads like the app's own dates, "30.6.2027", and
+     * not the way the device writes a date field (audit, 1.12). The button
+     * shows it; the field under it only holds the value. The field's value is
+     * set from several places in code (opening an edit, "this month is the
+     * last time", a new form), and none of them fires an event, so the text
+     * follows the value itself. */
+    (function () {
+        const btn = document.getElementById('endDateBtn'), text = document.getElementById('endDateText');
+        if (!btn || !text || !txEndDate) return;
+        function show() {
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(txEndDate.value);
+            const said = m ? parseInt(m[3], 10) + '.' + parseInt(m[2], 10) + '.' + m[1] : '';
+            text.textContent = said || 'בחירת תאריך';
+            btn.classList.toggle('is-empty', !said);
+            btn.setAttribute('aria-label', said ? 'מועד אחרון: ' + said + ', שינוי' : 'בחירת מועד אחרון');
+        }
+        const own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        if (own && own.set) {
+            Object.defineProperty(txEndDate, 'value', {
+                configurable: true,
+                get: function () { return own.get.call(this); },
+                set: function (v) { own.set.call(this, v); show(); }
+            });
+        }
+        txEndDate.addEventListener('change', show);
+        txForm.addEventListener('reset', function () { setTimeout(show, 0); });
+        show();
+    })();
     document.querySelectorAll('.date-quick-chips .date-chip').forEach(function (chip) {
         chip.addEventListener('click', function () {
             txDate.value = dateStr(parseInt(chip.dataset.days, 10));
@@ -603,6 +643,7 @@
 
     function openModal() {
         resetSheetDrag();
+        Object.keys(pickedCategory).forEach(function (k) { delete pickedCategory[k]; });   // another transaction
         loadDescriptions();
         hideSuggest();
         // Already open (the draft's "clear"): the way back stays the + behind it
@@ -900,7 +941,31 @@
      * covers the form, so the button stays Save. */
     function confirmsTyping() {
         return !!typingField() && window.matchMedia('(pointer: coarse)').matches
-            && !submitBtn.classList.contains('is-busy');
+            && !submitBtn.classList.contains('is-busy')
+            && (keyboardUp() || Date.now() - typingSince < KEYBOARD_RISES_MS);
+    }
+    /* Only while the keyboard is really up (audit, 1.12). The focus alone isn't
+     * the keyboard: Android's "back" puts the keyboard away and leaves the
+     * field focused, and a tablet with a real keyboard never shows one; there
+     * "אישור" cost a tap that did nothing, and Enter stopped saving. The
+     * keyboard is up when the visible screen is clearly shorter than it was
+     * with no field focused. It takes a moment to rise, so right after the
+     * focus it is taken to be on its way. A browser that doesn't report the
+     * visible screen: as before, the focus decides. */
+    const KEYBOARD_RISES_MS = 1200, KEYBOARD_MIN_PX = 120;
+    const screenNow = window.visualViewport;
+    let screenFull = screenNow ? screenNow.height : 0, typingSince = 0;
+    function keyboardUp() {
+        return !screenNow || screenFull - screenNow.height > KEYBOARD_MIN_PX;
+    }
+    if (screenNow) {
+        screenNow.addEventListener('resize', function () {
+            // The full height is learned only with no field focused; a turn of
+            // the phone while typing leaves the taller one, which reads as
+            // "keyboard up": the safe side
+            if (!typingField()) screenFull = screenNow.height;
+            updateSubmitLabel();
+        });
     }
 
     function updateSubmitLabel() {
@@ -1446,9 +1511,17 @@
     // Switching type keeps the chosen project, if it tracks the new type too
     // (`buildProjectSelect` drops it if not). Before, every switch reset it.
 
-    toggleExp.addEventListener('click', () => setType('expense', undefined, undefined, txProject.value));
-    toggleInc.addEventListener('click', () => setType('income', undefined, undefined, txProject.value));
-    toggleSav.addEventListener('click', () => setType('savings', undefined, undefined, txProject.value));
+    // Each type remembers the category picked for it: a look at "הכנסה" and
+    // back to "הוצאה" doesn't lose the choice (audit, 1.12)
+    const pickedCategory = {};
+    function switchType(type) {
+        if (type === currentType) return;
+        pickedCategory[currentType] = txCategory.value;
+        setType(type, pickedCategory[type] || undefined, undefined, txProject.value);
+    }
+    toggleExp.addEventListener('click', () => switchType('expense'));
+    toggleInc.addEventListener('click', () => switchType('income'));
+    toggleSav.addEventListener('click', () => switchType('savings'));
 
     // Owner toggle
     ownerToggle.addEventListener('click', function (e) {
@@ -1669,7 +1742,8 @@
             txAmount.value = data.amount;
             fitAmount();
             if (data.merchant) txDescription.value = data.merchant;
-            if (data.date) txDate.value = data.date;
+            // The chips follow: "היום" stayed lit over the receipt's date
+            if (data.date) { txDate.value = data.date; syncDateChips(); }
             if (previous && previous !== data.receipt_path) discardReceipt(previous);
             txReceiptPath.value = data.receipt_path || '';
             if (data.category_id) {
@@ -1879,6 +1953,12 @@
     ['focusin', 'focusout'].forEach(function (ev) {
         modalSheetEl.addEventListener(ev, function () { requestAnimationFrame(updateSubmitLabel); });
     });
+    modalSheetEl.addEventListener('focusin', function () {
+        if (!typingField()) return;
+        typingSince = Date.now();
+        // No keyboard came up after all: the button goes back to Save
+        setTimeout(updateSubmitLabel, KEYBOARD_RISES_MS + 50);
+    });
 
     // Keyboard: a label with role="button" isn't submitted by itself on Enter/space
 
@@ -1991,6 +2071,16 @@
 
     txForm.addEventListener('submit', function (e) {
         e.preventDefault();
+        // The keyboard's "סיום" in the middle of a Hebrew word (audit, 1.12):
+        // that Enter arrives as part of the word being composed, the keydown
+        // above lets it through, and the form's hidden button submits. Only
+        // that button is an Enter from inside a field; Save itself asks for
+        // the submit with no button.
+        if (e.submitter && e.submitter.classList.contains('submit-fallback') && confirmsTyping()) {
+            const field = typingField();
+            if (field) field.blur();
+            return;
+        }
         if (isSubmitting) return;
         if (isUnchanged()) return;              // the button is disabled: nothing to save
         formError.textContent = '';

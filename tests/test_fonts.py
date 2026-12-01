@@ -56,7 +56,10 @@ def test_every_font_the_css_asks_for_exists_and_is_a_real_font(client):
     fixed, only without anyone noticing."""
     urls = re.findall(r"url\('([^']+)'\)", _CSS)
 
-    assert len(urls) == 8, f"{len(urls)} files: 8 expected (4 weights × 2 subsets)"
+    # One file per script: it is a variable font, and the four "weights" were
+    # the same file four times (audit, 1.12)
+    assert len(urls) == 2, f"{len(urls)} files: 2 expected (one per subset)"
+    assert sorted(p.name for p in _FONTS.glob("*.woff2")) == ["rubik-hebrew.woff2", "rubik-latin.woff2"]
     for url in urls:
         response = client.get(url)
         assert response.status_code == 200, url
@@ -66,7 +69,7 @@ def test_every_font_the_css_asks_for_exists_and_is_a_real_font(client):
 def test_only_hebrew_and_latin_are_shipped():
     """Google serves six subsets per weight: Cyrillic, Greek, Arabic and more.
     None of them is relevant, and each one is another file."""
-    subsets = set(re.findall(r"/static/fonts/rubik-(\w+)-\d+\.woff2", _CSS))
+    subsets = set(re.findall(r"/static/fonts/rubik-(\w+)\.woff2", _CSS))
 
     assert subsets == {"hebrew", "latin"}
 
@@ -75,11 +78,14 @@ def test_the_weights_match_what_the_stylesheet_uses():
     """A weight that isn't loaded is faked by the browser and looks different; a
     weight loaded and not used is a download for nothing."""
     app_css = (_ROOT / "frontend/static/css/style.css").read_text(encoding="utf-8")
-    used   = set(re.findall(r"font-weight:\s*(\d00)", app_css))
-    loaded = set(re.findall(r"font-weight:\s*(\d+)", _CSS))
+    used   = {int(w) for w in re.findall(r"font-weight:\s*(\d00)", app_css)}
+    # Every face covers a range of the variable font's weight axis
+    ranges = re.findall(r"font-weight:\s*(\d+) (\d+);", _CSS)
 
-    assert used <= loaded, f"used and not loaded: {used - loaded}"
-    assert loaded - used == set(), f"loaded and not used: {loaded - used}"
+    assert len(ranges) == 2 and len(set(ranges)) == 1
+    low, high = (int(n) for n in ranges[0])
+    assert all(low <= w <= high for w in used), f"used and not covered: {used}"
+    assert {low, high} <= used, "the range is wider than what is used"
 
 
 def test_text_is_visible_while_the_font_loads():
@@ -89,7 +95,7 @@ def test_text_is_visible_while_the_font_loads():
     # doesn't count
     faces = re.findall(r"@font-face\s*\{[^}]*\}", _CSS)
 
-    assert len(faces) == 8
+    assert len(faces) == 2
     assert all("font-display: swap" in f for f in faces)
 
 
@@ -100,6 +106,18 @@ def test_the_font_is_served_from_our_own_origin(client):
     intercepts only our own origins."""
     for url in re.findall(r"url\('([^']+)'\)", _CSS):
         assert url.startswith("/static/"), url
+
+
+def test_the_font_files_are_cached_for_a_year_too(client):
+    """Their addresses carry the start of the file's own md5, so they get the
+    year-long cache and aren't checked against the server on every load; a
+    replaced file must change its address."""
+    import hashlib
+    for url in re.findall(r"url\('([^']+)'\)", _CSS):
+        path, _, version = url.partition("?v=")
+        data = (_ROOT / "frontend" / path.lstrip("/")).read_bytes()
+        assert version == hashlib.md5(data).hexdigest()[:10], url
+        assert "max-age=31536000" in client.get(url).headers["Cache-Control"]
 
 
 def test_the_font_css_is_cached_for_a_year_like_any_other_asset(client):

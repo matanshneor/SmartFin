@@ -626,7 +626,7 @@ def test_the_plus_on_a_project_page_starts_in_that_project():
     assert "setType(type, undefined, undefined, project ? project.id : undefined)" in js
     assert ": project.track_income ? 'income' : 'savings'" in js
     # switching type doesn't reset the project
-    assert "setType('income', undefined, undefined, txProject.value)" in js
+    assert "setType(type, pickedCategory[type] || undefined, undefined, txProject.value)" in js
 
 
 def test_tapping_a_month_in_the_compare_chart_opens_it():
