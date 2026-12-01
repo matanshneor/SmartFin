@@ -341,6 +341,9 @@ function aheadCard(ahead) {
         const total = slot(box, 'total');
         total.classList.add('is-' + part.kind);
         total.textContent = part.total;
+        // One transaction is its own total: the same amount twice read as two
+        // different sums (Matan, 1.12)
+        if (part.rows.length === 1) total.remove();
         // Open, not behind a tap: a short list, and the point of the card
         const list = rowList(part.rows);
         list.classList.add('cat-tx-list-standalone');

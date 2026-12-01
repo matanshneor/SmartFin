@@ -6487,3 +6487,10 @@ html.small-sheet-typing body > :not(.color-sheet):not(.toast) { visibility: hidd
    home, with the month's own rows; a line says the amounts are not counted yet */
 .month-ahead-note { margin: 0 0 4px; font-size: var(--text-xs); color: var(--color-text-muted); }
 .month-ahead-card .cat-tx-list { margin-top: 2px; }
+/* Every row here is still to come, whether it is already entered or a charge
+   of a series not made yet, and the card's title says so (Matan, 1.12: "some
+   are dark and some light, and I didn't understand the difference"). So no
+   "צפוי" tag on each and no dimming: they all look the same. */
+.month-ahead-card .projected-tag { display: none; }
+.month-ahead-card .cat-tx-row.is-projected .cat-tx-desc,
+.month-ahead-card .cat-tx-row.is-projected .cat-tx-amount { opacity: 1; }

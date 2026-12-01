@@ -2391,7 +2391,9 @@ def _month_payload(view: dict) -> dict:
                 ["cat-key", j(tx.get("cat_key", ""))], ["search", search],
                 ["template-id", j(tx.get("recurring_parent_id"))], ["date", j(tx["date"])],
                 ["label", j(tx.get("description") or tx.get("category_name"))]], projected=True)
-            row["installment"] = installment(tx)
+            # "כל חודש" on it as on a charge already made (Matan, 1.12: "why does
+            # only one of them say every month?"); installments say their count
+            recurring_mark(tx, row)
             return row
         row = base(tx, text + (f" · {tx['workplace']}" if tx.get("workplace") else ""), signed(tx),
                    edit_attrs(tx) + [["cat-key", j(tx.get("cat_key", ""))], ["search", search]])
