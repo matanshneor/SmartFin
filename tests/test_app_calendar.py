@@ -23,19 +23,30 @@ def test_a_button_opens_the_calendar_and_the_field_only_holds_the_value():
     assert ".date-pick-input { pointer-events: none; }" in _CSS
     # The device's picker is no longer opened from the code
     assert "showPicker" not in _JS
-    assert "datePickBtn.addEventListener('click', openCal)" in _JS
+    assert "calFor(txDate, datePickBtn, false);" in _JS
 
 
 def test_a_month_opens_its_days_and_only_a_day_closes():
     body = _JS[_JS.index("calBody.addEventListener('click'"):_JS.index("calPop.addEventListener('keydown'")]
     month, day = body.split("} else if (b.dataset.iso) {")
     assert "calView = 'days'" in month and "renderCal(" in month and "closeCal()" not in month
-    assert "txDate.value = b.dataset.iso" in day and "closeCal()" in day
+    assert "calSet(b.dataset.iso);" in day
     # Everything that listens to the date field hears the pick
-    assert "new Event('change', { bubbles: true })" in day
+    put = _JS[_JS.index("function calSet(value) {"):_JS.index("function calEl(")]
+    assert "calTarget.value = value;" in put and "new Event('change', { bubbles: true })" in put and "closeCal();" in put
 
 
 def test_the_calendar_closes_with_the_window_and_escape_closes_only_it():
     close = _JS[_JS.index("function closeModal() {"):]
     assert "closeCal();" in close[:120]
     assert "if (e.key === 'Escape') { e.stopPropagation(); closeCal(); return; }" in _JS
+
+
+def test_the_series_last_date_uses_the_same_calendar_and_can_be_cleared():
+    field = _BASE[_BASE.index('<div class="date-field">'):_BASE.index('id="txLastTime"')]
+    assert 'type="date" id="txEndDate" tabindex="-1"' in field and 'id="endDateBtn"' in field
+    assert ".date-field .form-input { pointer-events: none; }" in _CSS
+    assert "calFor(txEndDate, document.getElementById('endDateBtn'), true);" in _JS
+    # "ניקוי" only where the date is optional and there is one to clear
+    assert "calClear.hidden = !(calOptional && target.value);" in _JS
+    assert "calClear.addEventListener('click', function () { calSet(''); });" in _JS

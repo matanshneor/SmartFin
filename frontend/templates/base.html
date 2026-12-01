@@ -318,7 +318,13 @@
                                does, like a deadline, and fits income and savings too
                                ("תשלום אחרון" didn't). #}
                             <label class="form-label" for="txEndDate">מועד אחרון (אופציונלי)</label>
-                            <input class="form-input" type="date" id="txEndDate">
+                            {# The same calendar as the transaction's date (Matan, 1.12):
+                               the field shows the value, the button over it opens the
+                               app's calendar, with "ניקוי" since this date is optional #}
+                            <div class="date-field">
+                                <input class="form-input" type="date" id="txEndDate" tabindex="-1">
+                                <button type="button" class="date-pick-btn" id="endDateBtn" aria-haspopup="dialog" aria-label="בחירת מועד אחרון"></button>
+                            </div>
                             {# One tap instead of picking the month's last day by hand (Matan,
                                29.11). Only on a series opened from "recurring transactions"
                                in settings; it fills the field, and saving does the rest. #}

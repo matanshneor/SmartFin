@@ -186,7 +186,16 @@
                         'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
     const CAL_WEEK = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
     const calIso = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
-    let calPop = null, calBody = null, calTitle = null, calPrev = null, calNext = null;
+    let calPop = null, calBody = null, calTitle = null, calPrev = null, calNext = null, calClear = null;
+    // The field being picked for (the date, or the series' last date), the
+    // button that opened the calendar, and whether the field may be emptied
+    let calTarget = txDate, calOpener = null, calOptional = false;
+    function calSet(value) {
+        calTarget.value = value;
+        calTarget.dispatchEvent(new Event('input', { bubbles: true }));
+        calTarget.dispatchEvent(new Event('change', { bubbles: true }));
+        closeCal();
+    }
     let calYear = 0, calMonth = 0, calView = 'days';
 
     function calEl(tag, cls, text) {
@@ -218,12 +227,14 @@
         calBody = calEl('div', 'cal-body');
         const foot = calEl('div', 'cal-foot');
         const cancel = calEl('button', 'cal-cancel', 'ביטול');
-        foot.append(cancel);
+        calClear = calEl('button', 'cal-clear', 'ניקוי');
+        foot.append(cancel, calClear);
         card.append(head, calBody, foot);
         calPop.append(card);
         overlay.append(calPop);
 
         cancel.addEventListener('click', closeCal);
+        calClear.addEventListener('click', function () { calSet(''); });
         calPop.addEventListener('click', function (e) { if (e.target === calPop) closeCal(); });
         calPrev.addEventListener('click', function () { calStep(-1); });
         calNext.addEventListener('click', function () { calStep(1); });
@@ -240,10 +251,7 @@
                 calView = 'days';
                 renderCal('.selected, .today');
             } else if (b.dataset.iso) {
-                txDate.value = b.dataset.iso;
-                txDate.dispatchEvent(new Event('input', { bubbles: true }));
-                txDate.dispatchEvent(new Event('change', { bubbles: true }));
-                closeCal();
+                calSet(b.dataset.iso);
             }
         });
         // Before the sheet's own keys: Escape closes only the calendar, Tab
@@ -283,7 +291,7 @@
     // `focusSel`: after a change of view, where the focus lands (the arrows
     // keep it on themselves)
     function renderCal(focusSel) {
-        const today = todayStr(), picked = txDate.value;
+        const today = todayStr(), picked = calTarget.value;
         const months = calView === 'months';
         calTitle.textContent = months ? String(calYear) : CAL_MONTHS[calMonth] + ' ' + calYear;
         calTitle.setAttribute('aria-label', months ? calYear + ', חזרה לימים' : CAL_MONTHS[calMonth] + ' ' + calYear + ', בחירת חודש');
@@ -322,9 +330,14 @@
         }
         if (focusSel) (calBody.querySelector('.selected') || calBody.querySelector('.today') || calBody.querySelector('button')).focus();
     }
-    function openCal() {
+    function openCal(target, opener, optional) {
         if (!calPop) buildCal();
-        const base = /^\d{4}-\d{2}-\d{2}$/.test(txDate.value) ? txDate.value : todayStr();
+        calTarget = target; calOpener = opener; calOptional = !!optional;
+        const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
+        // An empty last date opens on the transaction's month
+        const base = isDate(target.value) ? target.value : isDate(txDate.value) ? txDate.value : todayStr();
+        calClear.hidden = !(calOptional && target.value);
+        calPop.querySelector('.cal-card').setAttribute('aria-label', opener.getAttribute('aria-label'));
         calYear = parseInt(base.slice(0, 4), 10);
         calMonth = parseInt(base.slice(5, 7), 10) - 1;
         calView = 'days';
@@ -335,9 +348,17 @@
         if (!calPop || calPop.hidden) return;
         const inside = calPop.contains(document.activeElement);
         calPop.hidden = true;
-        if (inside && datePickBtn) datePickBtn.focus({ preventScroll: true });
+        if (inside && calOpener) calOpener.focus({ preventScroll: true });
     }
-    if (datePickBtn) datePickBtn.addEventListener('click', openCal);
+    // A tap on the field's label reaches the field itself: the same calendar,
+    // and not the device's picker
+    function calFor(target, opener, optional) {
+        if (!target || !opener) return;
+        opener.addEventListener('click', function () { openCal(target, opener, optional); });
+        target.addEventListener('click', function (e) { e.preventDefault(); openCal(target, opener, optional); });
+    }
+    calFor(txDate, datePickBtn, false);
+    calFor(txEndDate, document.getElementById('endDateBtn'), true);
     document.querySelectorAll('.date-quick-chips .date-chip').forEach(function (chip) {
         chip.addEventListener('click', function () {
             txDate.value = dateStr(parseInt(chip.dataset.days, 10));
