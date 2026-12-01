@@ -1758,10 +1758,11 @@ def _home_view(user) -> dict:
     alerts = []
     if (batch["settings"] or {}).get("limits"):
         try:
+            rows_now = (month_rows if month_rows is not None
+                        else _timed("alerts", lambda: db.fetch_month_rows(family_id, now.year, now.month)))
+            # As of today, like the balance above them (`split_by_today`)
             alerts = db.month_alerts(db.apply_budgets(db.category_breakdown_from_rows(
-                month_rows if month_rows is not None
-                else _timed("alerts", lambda: db.fetch_month_rows(family_id, now.year, now.month)),
-                batch["categories"], "expense"),
+                db.split_by_today(rows_now, clock.today())[0], batch["categories"], "expense"),
                 batch["settings"]))
         except db.DataUnavailable:
             pass
@@ -2072,7 +2073,7 @@ def _month_view(user, year: int, month: int) -> dict:
     if not family_id:
         return dict(
             summary=db._empty_summary(), expense_breakdown=[], income_breakdown=[], income_sources=[],
-            savings_breakdown=[], member_breakdowns=[], month_transactions=[],
+            savings_breakdown=[], member_breakdowns=[], month_transactions=[], month_ahead=[],
             member_colors={}, **cal,
             strip_months=[{"year": year, "month": month}], hebrew_months=_HEBREW_MONTHS,
             summary_data=db._empty_summary(),
@@ -2113,6 +2114,17 @@ def _month_view(user, year: int, month: int) -> dict:
         # Like the query itself, newest first, so the projected ones go into
         # their place and not at the end
         rows.sort(key=lambda r: str(r.get("date") or ""), reverse=True)
+    # The current month as of today (Matan, 1.12): a transaction dated later
+    # counts from its day, and what is still to come this month, it and the
+    # recurring ones the engine will create on their days, is shown apart as
+    # "עוד צפוי החודש", counted in none of the month's sums
+    ahead_rows = []
+    if is_current:
+        today = clock.today()
+        rows, ahead_rows = db.split_by_today(rows, today)
+        ahead_rows = list(ahead_rows) + [
+            r for r in db.projected_recurring_rows(family_id, user["id"], year, month)
+            if str(r.get("date") or "")[:10] > today.isoformat()]
 
     # Fed here and not right before `render_template` as before: stage 2
     # queries (overages, pace, standing orders) access the categories and
@@ -2156,6 +2168,9 @@ def _month_view(user, year: int, month: int) -> dict:
     active_types = [t for t in ("expense", "income", "savings")
                     if settings_["owner_attribution"].get(t) and len(p1["members"] or []) > 1]
     month_transactions = db.month_transactions_from_rows(rows, settings_, user["id"])
+    # Still to come this month, household only, in the order they will happen
+    month_ahead = sorted((t for t in db.month_transactions_from_rows(ahead_rows, settings_, user["id"])
+                          if not t.get("project_id")), key=lambda t: str(t.get("date") or ""))
     # The category row under "expenses" etc. in "all transactions" (Matan, 30.9)
     tx_cat_chips = db.category_filter_chips(month_transactions)
 
@@ -2245,6 +2260,7 @@ def _month_view(user, year: int, month: int) -> dict:
         member_breakdowns=member_breakdowns,
         fixed_split=fixed_split,
         month_transactions=month_transactions,
+        month_ahead=month_ahead,
         tx_cat_chips=tx_cat_chips,
         project_month=project_month,
         member_colors=_member_colors(family_id),
@@ -2382,8 +2398,22 @@ def _month_payload(view: dict) -> dict:
                    "href": f"#{key}-breakdown" if has_breakdown else None}
                   for key, label in (("income", "הכנסות"), ("expense", "הוצאות"), ("savings", "חיסכון"))],
     }
+    # "עוד צפוי החודש" (Matan, 1.12): what is still to come this month, in the
+    # three parts of "צפוי השבוע" on the home page, each with its total. Counted
+    # in none of the sums above. A transaction already entered (a date still to
+    # come) opens for editing; a recurring one not created yet is `projected`.
+    ahead = None
+    if view.get("month_ahead"):
+        parts = []
+        for key, title in (("income", "הכנסות"), ("expense", "הוצאות"), ("savings", "חיסכון")):
+            items = [t for t in view["month_ahead"] if t["type"] == key]
+            if items:
+                parts.append({"kind": key, "title": title,
+                              "total": "₪" + format_money(round(sum(t["amount"] for t in items), 2)),
+                              "rows": [dict(tx_row(t), expected=True) for t in items]})
+        ahead = {"title": "עוד צפוי החודש", "parts": parts}
     if not has_breakdown:
-        return {"hero": hero, "empty": True, "charts": None}
+        return {"hero": hero, "empty": True, "charts": None, "ahead": ahead}
 
     # ── Expenses by category ──
     breakdown = view.get("expense_breakdown") or []
@@ -2514,7 +2544,7 @@ def _month_payload(view: dict) -> dict:
                          "rows": rows, "href": url_for("project_detail", project_id=proj["project_id"])})
 
     return {
-        "hero": hero, "empty": False,
+        "hero": hero, "empty": False, "ahead": ahead,
         "expense": expense, "income": income, "savings": savings, "members": members,
         "all": all_tx, "projects": projects,
         # What the charts draw: the template's `sf-view-data`, as it was

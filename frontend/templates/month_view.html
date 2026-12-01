@@ -81,6 +81,10 @@
     </div>
 </section>
 
+{# "עוד צפוי החודש" (the current month only): what is still to come, counted
+   in none of the sums above it. Outside `monthBody`: an empty month has it too. #}
+<div id="monthAhead"></div>
+
 {# The sections, built anew on every fill #}
 <div id="monthBody" hidden></div>
 
@@ -288,6 +292,20 @@
         <span class="owner-pill owner-pill-sm" data-slot="owner"></span>
         <span class="receipt-badge" title="צפייה בקבלה" aria-hidden="true" data-slot="receipt">{{ ui_icon("receipt") }}</span>
         <span class="cat-tx-amount" data-slot="amount"></span>
+    </div>
+</template>
+<template id="tplAheadCard">
+<section class="chart-card upcoming-card month-ahead-card" aria-labelledby="monthAheadTitle">
+    <h2 class="chart-title" id="monthAheadTitle"></h2>
+    <p class="month-ahead-note">לא נספר בסכומים עד היום שבו הוא יורד</p>
+</section>
+</template>
+<template id="tplAheadPart">
+    <div class="upcoming-part">
+        <p class="upcoming-part-head">
+            <span data-slot="title"></span>
+            <b class="upcoming-part-total" data-slot="total"></b>
+        </p>
     </div>
 </template>
 <template id="tplMoreRow"><div class="cat-tx-row cat-tx-more"><a></a></div></template>

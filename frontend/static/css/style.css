@@ -6351,3 +6351,8 @@ html.small-sheet-typing body > :not(.color-sheet):not(.toast) { visibility: hidd
 .month-net[hidden], .kpi-chips[hidden] { display: none !important; }
 /* And the home page's two heroes, of which the data shows one (`index_view.html`) */
 .hero-balance[hidden] { display: none !important; }
+
+/* "עוד צפוי החודש" on the month page (Matan, 1.12): the "צפוי השבוע" card of
+   home, with the month's own rows; a line says the amounts are not counted yet */
+.month-ahead-note { margin: 0 0 4px; font-size: var(--text-xs); color: var(--color-text-muted); }
+.month-ahead-card .cat-tx-list { margin-top: 2px; }
