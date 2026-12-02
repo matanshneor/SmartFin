@@ -868,6 +868,9 @@
                 // The sheet just got shorter: the field being typed in stays
                 // in sight, at once — before iOS draws its caret elsewhere
                 if (moved) revealInSheet(a, false);
+                // The description's suggestions hang under the field: the
+                // keyboard's own bar changing height must not cover them again
+                if (moved && a.id === 'txDescription') revealSuggest();
             } else if (fitted) {
                 overlay.style.top = overlay.style.bottom = overlay.style.height = '';
                 overlay.style.removeProperty('--sheet-room');
@@ -2989,6 +2992,10 @@
             .then(d => { pastDescriptions = d.descriptions || []; })
             .catch(() => { pastDescriptions = null; });   // try again on the next open
     }
+    function revealSuggest() {
+        const box = document.getElementById('descSuggest');
+        if (box && !box.hidden) revealInSheet(box, false);
+    }
     function hideSuggest() { if (descSuggest) { descSuggest.hidden = true; descSuggest.innerHTML = ''; } }
     function descMatches(q) {
         const needle = q.trim().toLowerCase();
@@ -3014,8 +3021,14 @@
             descSuggest.hidden = !found.length;
             // The suggestions open under the field, behind the sticky Save
             // when the keyboard is up (Matan, 2.12): the sheet moves up so
-            // they show above it
-            if (found.length) revealInSheet(descSuggest, true);
+            // they show above it. At once and not in a glide: on the iPhone
+            // the next key stopped the glide midway. And again a moment
+            // later, after the keyboard's bar settled.
+            if (found.length) {
+                revealSuggest();
+                requestAnimationFrame(revealSuggest);
+                setTimeout(revealSuggest, 300);
+            }
         });
         // `mousedown` and not `click`: otherwise the field's blur hides the
         // suggestions before the click
