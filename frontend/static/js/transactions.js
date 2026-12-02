@@ -3012,6 +3012,10 @@
                 descSuggest.appendChild(b);
             });
             descSuggest.hidden = !found.length;
+            // The suggestions open under the field, behind the sticky Save
+            // when the keyboard is up (Matan, 2.12): the sheet moves up so
+            // they show above it
+            if (found.length) revealInSheet(descSuggest, true);
         });
         // `mousedown` and not `click`: otherwise the field's blur hides the
         // suggestions before the click
