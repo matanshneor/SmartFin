@@ -81,13 +81,23 @@
         return '<div class="yr-who"><p class="yr-who-label">' + label + '</p>' + bar + '</div>' + rows + '</ul></div>';
     }
 
-    function topCard(top) {
+    // `month`: the month's summary, where a category opens its expenses under
+    // it (Matan, 4.12); the year's has no rows, and stays as it was
+    function topCard(top, month) {
         const lead = top[0].total || 1;
         let rank = '<ol class="yr-rank">';
         top.forEach(function (c, i) {
-            rank += '<li><span class="yr-rank-n" aria-hidden="true">' + (i + 1) + '</span><span class="yr-rank-name">' + esc(c.icon) + ' ' + esc(c.name) + '</span>'
-                  + '<span class="yr-rank-amount">' + money(c.total) + '<small>' + c.share + '%</small></span>'
-                  + '<span class="yr-rank-bar" aria-hidden="true"><i style="width:' + Math.max(2, Math.round(c.total / lead * 100)) + '%"></i></span></li>';
+            const open = !!(c.rows && c.rows.length);
+            const row = '<span class="yr-rank-n" aria-hidden="true">' + (i + 1) + '</span><span class="yr-rank-name">' + esc(c.icon) + ' ' + esc(c.name) + '</span>'
+                  + '<span class="yr-rank-amount">' + money(c.total) + '<small>' + c.share + '%</small>'
+                  + (open ? '<span class="yr-rank-chev" aria-hidden="true"></span>' : '') + '</span>'
+                  + '<span class="yr-rank-bar" aria-hidden="true"><i style="width:' + Math.max(2, Math.round(c.total / lead * 100)) + '%"></i></span>';
+            if (!open) { rank += '<li>' + row + '</li>'; return; }
+            let list = '<ul class="yr-projects yr-biggest yr-rank-rows" hidden>';
+            c.rows.forEach(function (r) {
+                list += '<li><span>' + esc(r.name) + ' <small>' + r.day + '.' + month + '</small></span><b>' + money(r.total) + '</b></li>';
+            });
+            rank += '<li class="yr-rank-item"><button type="button" class="yr-rank-btn" aria-expanded="false">' + row + '</button>' + list + '</ul></li>';
         });
         return card('pie', 'על מה הוצאתם הכי הרבה', rank + '</ol>');
     }
@@ -180,7 +190,7 @@
         let html = card('calendar', 'המאזן',
             '<p class="yr-net"><span>מאזן החודש</span><b class="' + (Math.round(d.remaining) < 0 ? 'bad' : 'good') + '">' + signed(d.remaining) + '</b></p>'
             + (d.savings_rate ? '<p class="yr-net"><span>חסכתם מההכנסות</span><b>' + d.savings_rate + '%</b></p>' : ''));
-        if (d.top.length) html += topCard(d.top);
+        if (d.top.length) html += topCard(d.top, d.month);
         if (d.biggest.length) {
             let big = '<ul class="yr-projects yr-biggest">';
             d.biggest.forEach(function (b) {
@@ -256,6 +266,30 @@
     }
 
     document.addEventListener('click', function (e) {
+        // A category of the month: its expenses open under it
+        const cat = e.target.closest && e.target.closest('.yr-rank-btn');
+        if (cat) {
+            const opened = cat.getAttribute('aria-expanded') !== 'true';
+            cat.setAttribute('aria-expanded', String(opened));
+            cat.nextElementSibling.hidden = !opened;
+            return;
+        }
+        // "לפירוט … בעמוד החודש" (Matan, 4.12: "it doesn't open"). Opened from
+        // that month's own page, the link only moved the page behind this
+        // screen, which stayed open over it. Here: this screen closes, and the
+        // page goes to the part (`sfGoToBreakdown`, month.js). Another page: the
+        // link goes there, and the month page finds the part as it arrives.
+        const go = e.target.closest && e.target.closest('.yr-who-link');
+        if (go) {
+            let u = null;
+            try { u = new URL(go.href, location.href); } catch (err) { /* the link as it is */ }
+            if (u && u.pathname === location.pathname && u.search === location.search && window.sfGoToBreakdown) {
+                e.preventDefault();
+                close();
+                setTimeout(function () { window.sfGoToBreakdown(u.hash.slice(1)); }, 260);
+            }
+            return;
+        }
         const t = e.target.closest && e.target.closest('[data-year-recap]');
         if (t) { open('/api/year-recap?year=' + encodeURIComponent(t.dataset.yearRecap), t.dataset.yearRecap, render, t); return; }
         const m = e.target.closest && e.target.closest('[data-month-recap]');

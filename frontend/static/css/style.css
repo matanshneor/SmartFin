@@ -3501,8 +3501,14 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
        long form hides there */
     padding: calc(24px + env(safe-area-inset-top, 0px)) 16px
              calc(24px + env(safe-area-inset-bottom, 0px));
+    /* A height that doesn't move (Matan, 4.12: the sign-in page jumped up and
+       down while iPhone's password autofill was open). `100dvh` follows the
+       screen's changing height, and this page centers its card in it: every
+       change moved the card, and the move changed the height again. `100svh` is
+       the screen's smallest height, fixed; the same lesson as `body` above
+       (`100lvh`, 30.9). */
     min-height: 100vh;
-    min-height: 100dvh;
+    min-height: 100svh;
     background:
         radial-gradient(ellipse 90% 50% at 80% -10%, rgba(212, 175, 55, 0.14), transparent 55%),
         linear-gradient(160deg, var(--hero-bg-2) 0%, var(--hero-bg) 70%);
@@ -6203,6 +6209,21 @@ body.tx-screen-open { overflow: hidden; }
 .yr-rank-amount small { display: inline-block; margin-inline-start: 8px; font-weight: 400; font-size: var(--text-sm); color: var(--color-text-muted); }
 .yr-rank-bar { grid-column: 2 / 4; height: 8px; border-radius: 4px; background: rgba(var(--ink-rgb), 0.07); overflow: hidden; }
 .yr-rank-bar i { display: block; height: 100%; border-radius: 4px; background: var(--gradient-gold); }
+/* A category of the month's summary opens its expenses (Matan, 4.12): the row
+   is a button laid out like the others, with a chevron that turns */
+.yr-rank li.yr-rank-item { display: block; }
+.yr-rank-btn { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center;
+               width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.yr-rank-chev { display: inline-block; width: 7px; height: 7px; margin-inline-start: 8px; border: solid var(--color-text-muted);
+                border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
+.yr-rank-btn[aria-expanded="true"] .yr-rank-chev { transform: translateY(1px) rotate(-135deg); }
+/* Under `.yr-rank`: `.yr-projects` (the same list look) comes later in the file */
+.yr-rank .yr-rank-rows { margin: 8px 0 0; padding: 0; padding-inline-start: 36px; }
+.yr-rank .yr-rank-rows[hidden] { display: none; }
+.yr-rank .yr-rank-rows li { padding: 7px 0; font-size: var(--text-sm); }
+.yr-rank .yr-rank-rows li:first-child { padding-top: 0; }
+.yr-rank .yr-rank-rows span { font-weight: 500; }
+.yr-rank .yr-rank-rows b { font-weight: 600; }
 /* Who brought in and who spent: `.owner-N` gives each person's colour in both
    themes; the inner <i> paints it solid (the class's own background is a tint) */
 /* In the month's summary each split is a link to the same split on the month's
