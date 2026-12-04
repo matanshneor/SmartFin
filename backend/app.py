@@ -1697,9 +1697,19 @@ STATIC_PAGES = {
 }
 
 
+# The page routes the gate may be asked about: the ones in the frontend's route
+# map (`frontend/build.py` ROUTES; `tests/test_two_services.py` keeps the two
+# together). Anywhere else the header means nothing: an API call or a form's
+# POST carrying it is an ordinary request, token and all.
+_GATED_ENDPOINTS = frozenset({
+    "dashboard", "login", "signup", "month_view", "months", "projects", "project_new",
+    "project_detail", "project_edit", "settings", "import_page"})
+
+
 def _gate_request() -> bool:
     """The frontend asking where this address goes, not for the page itself."""
-    return request.headers.get("X-SF-Gate") == "1"
+    return (request.headers.get("X-SF-Gate") == "1" and request.method in ("GET", "HEAD")
+            and request.endpoint in _GATED_ENDPOINTS)
 
 
 def _gate_answer(page: str):

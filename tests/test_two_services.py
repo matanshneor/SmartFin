@@ -174,7 +174,7 @@ def test_the_gate_answers_as_the_pages_do(signed_in, monkeypatch):
     assert _gate(known, "/?intro=1")[:2] == (200, "landing")
 
     me = signed_in()
-    for route in frontend_build.ROUTES:
+    for route in (r for r in frontend_build.ROUTES if r["gate"]):
         status, page, location, body = _gate(me, _sample(route["path"]))
         if route["path"] in ("/login", "/signup"):
             assert (status, location) == (302, "/")
@@ -446,3 +446,16 @@ def test_every_screen_gets_its_data_address_written_in(dist):
         cases.append({"html": html, "url": "https://smartfin.test" + url, "today": None})
     got = _browser(cases)
     assert [g["view_url"] for g in got] == [_python_view_url(c["url"][len("https://smartfin.test"):]) for c in cases]
+
+
+def test_the_gate_header_means_nothing_outside_the_page_routes(signed_in, monkeypatch):
+    """While the backend is still reachable directly, anyone can send the
+    header: on an API call or a POST it must be an ordinary request."""
+    with app.test_request_context("/api/frame", headers={"X-SF-Gate": "1"}):
+        assert not app_module._gate_request()
+    with app.test_request_context("/login", method="POST", headers={"X-SF-Gate": "1"}):
+        assert not app_module._gate_request()
+    with app.test_request_context("/month", headers={"X-SF-Gate": "1"}):
+        assert app_module._gate_request()
+    served = {app.url_map.bind("").match(_sample(r["path"]))[0] for r in frontend_build.ROUTES if r["gate"]}
+    assert served == set(app_module._GATED_ENDPOINTS)
