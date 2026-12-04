@@ -210,3 +210,15 @@ def test_newer_browser_features_are_checked_before_use():
                 if re.search(use, re.sub(r"//.*$", "", line)):
                     window = "\n".join(lines[max(0, i - 25):i + 1])
                     assert re.search(guard, window), f"{f.name}:{i + 1} uses {use} without checking for it"
+
+
+def test_after_a_delete_the_numbers_follow_at_once_where_the_page_redraws_in_place():
+    """Matan, 5.12: "I deleted a transaction and the numbers didn't update at
+    once, I had to refresh". The totals waited 6 seconds for "undo" (a full
+    reload would have taken it off the screen); a page that redraws in place
+    takes nothing away. In a browser: 0.4s on the month page and on the home,
+    with "undo" still there."""
+    tx = (_ROOT / "frontend/static/js/transactions.js").read_text(encoding="utf-8")
+    assert "return document.querySelector('main[data-soft-reload]') ? 350 : whenReloading;" in tx
+    assert tx.count("setTimeout(refreshAfterDelete, refreshDelay(") == 3
+    assert not re.search(r"setTimeout\(refreshAfterDelete, \d", tx), "a delete that waits whole seconds"

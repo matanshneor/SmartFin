@@ -2501,6 +2501,16 @@
         return overlay.classList.contains('open');
     }
 
+    /* How long after a delete the page's numbers follow (Matan, 5.12: "I deleted
+     * a transaction and the numbers didn't update at once, I had to refresh").
+     * The row left at once but the totals waited 6 seconds, so "undo" stayed on
+     * screen: a full reload would have taken it away. A page that redraws in
+     * place (`softReload`) takes nothing away, so there the numbers follow as
+     * soon as the row has finished leaving. */
+    function refreshDelay(whenReloading) {
+        return document.querySelector('main[data-soft-reload]') ? 350 : whenReloading;
+    }
+
     function refreshAfterDelete() {
         if (somethingIsBeingEdited()) {
             refreshWhenEditingEnds = true;
@@ -2651,7 +2661,7 @@
         removeTransactionRows(txData.id, row);
         window.showToast('העסקה כבר נמחקה');
         clearTimeout(pendingDeleteReload);
-        pendingDeleteReload = setTimeout(refreshAfterDelete, 2500);
+        pendingDeleteReload = setTimeout(refreshAfterDelete, refreshDelay(2500));
     }
 
     function sendSeriesDelete(txData, row, mode, total, onFail) {
@@ -2676,7 +2686,7 @@
                     ? 'העסקה נמחקה. שאר החודשים של העסקה הקבועה נשארו'
                     : window.sfCount(n, 'עסקה אחת נמחקה', 'עסקאות נמחקו') + ', והעסקה הקבועה נעצרה');
                 clearTimeout(pendingDeleteReload);
-                pendingDeleteReload = setTimeout(refreshAfterDelete, 2500);
+                pendingDeleteReload = setTimeout(refreshAfterDelete, refreshDelay(2500));
             })
             .catch(function () { if (onFail) onFail(window.sfNetError()); });
     }
@@ -2738,7 +2748,7 @@
                     },
                 });
                 clearTimeout(pendingDeleteReload);
-                pendingDeleteReload = setTimeout(refreshAfterDelete, 6000);
+                pendingDeleteReload = setTimeout(refreshAfterDelete, refreshDelay(6000));
             })
             .catch(function () {
                 if (onFail) onFail(window.sfNetError());
