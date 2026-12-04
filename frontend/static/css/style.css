@@ -6218,10 +6218,15 @@ body.tx-screen-open { overflow: hidden; }
                 border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
 .yr-rank-btn[aria-expanded="true"] .yr-rank-chev { transform: translateY(1px) rotate(-135deg); }
 /* Under `.yr-rank`: `.yr-projects` (the same list look) comes later in the file */
-.yr-rank .yr-rank-rows { margin: 8px 0 0; padding: 0; padding-inline-start: 36px; }
+/* In a soft box of its own (Matan, 4.12, option B): the open list ended right
+   against the next category, and where one stopped and the other began wasn't
+   clear */
+.yr-rank .yr-rank-rows { margin: 10px 0 8px; margin-inline-start: 36px; padding: 2px 14px;
+                         background: rgba(var(--ink-rgb), 0.04); border-radius: var(--radius-sm); }
 .yr-rank .yr-rank-rows[hidden] { display: none; }
 .yr-rank .yr-rank-rows li { padding: 7px 0; font-size: var(--text-sm); }
-.yr-rank .yr-rank-rows li:first-child { padding-top: 0; }
+.yr-rank .yr-rank-rows li:first-child { padding-top: 9px; }
+.yr-rank .yr-rank-rows li:last-child { padding-bottom: 9px; }
 .yr-rank .yr-rank-rows span { font-weight: 500; }
 .yr-rank .yr-rank-rows b { font-weight: 600; }
 /* Who brought in and who spent: `.owner-N` gives each person's colour in both
