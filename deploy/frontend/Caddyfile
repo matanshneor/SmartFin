@@ -47,7 +47,9 @@
 	header -ETag
 	header -Last-Modified
 	header +Vary Cookie
-	file_server
+	file_server {
+		precompressed br gzip
+	}
 }
 
 :{$PORT:8080} {
@@ -88,7 +90,9 @@
 			@plain expression `{http.request.uri.query.v} == ""`
 			header @versioned Cache-Control "public, max-age=31536000, immutable"
 			header @plain Cache-Control "no-cache"
-			file_server
+			file_server {
+				precompressed br gzip
+			}
 		}
 		# Not here: the backend's 404 page
 		handle {
@@ -101,7 +105,9 @@
 		root * {$SITE_ROOT:/srv}
 		rewrite * /static/sw.js
 		header Cache-Control "no-cache"
-		file_server
+		file_server {
+			precompressed br gzip
+		}
 	}
 
 	@icons path /favicon.ico /apple-touch-icon.png /apple-touch-icon-precomposed.png
@@ -109,7 +115,9 @@
 		root * {$SITE_ROOT:/srv}
 		rewrite * /static/icons/icon-180.png
 		header Cache-Control "public, max-age=604800"
-		file_server
+		file_server {
+			precompressed br gzip
+		}
 	}
 
 	# This service's own health check (Railway's, on this service): alive

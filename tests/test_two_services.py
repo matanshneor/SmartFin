@@ -471,3 +471,37 @@ def test_a_built_page_never_names_the_machine_it_was_built_on(dist):
         (dist / "pages" / "login.html").read_text(encoding="utf-8")
     for template in (_ROOT / "frontend/templates").glob("*.html"):
         assert "_external" not in template.read_text(encoding="utf-8"), template.name
+
+
+# ─── Speed: nothing is compressed per request, nothing of the API is kept ───
+
+def test_every_text_file_is_compressed_once_at_build(dist):
+    """The frontend compressed the stylesheet again for every phone that asked
+    (Matan, 5.12: "as fast and efficient as it can be"). Now once, at the
+    strongest level, at build."""
+    import gzip
+    css = dist / "static/css/style.css"
+    packed = css.with_name("style.css.gz")
+    assert gzip.decompress(packed.read_bytes()) == css.read_bytes()
+    assert packed.stat().st_size < css.stat().st_size / 4
+    for page in (dist / "pages").glob("*.html"):
+        assert page.with_name(page.name + ".gz").exists(), page.name
+    assert not (dist / "static/icons/icon-180.png.gz").exists(), "an image is already compressed"
+    try:
+        import brotli
+    except ImportError:
+        return
+    assert brotli.decompress(css.with_name("style.css.br").read_bytes()) == css.read_bytes()
+
+
+def test_the_frontend_serves_the_compressed_copies():
+    servers = re.findall(r"file_server(?: \{\n\s*precompressed br gzip\n\s*\})?", _CADDY)
+    assert len(servers) == 4 and all("precompressed br gzip" in s for s in servers)
+    assert "requirements.txt brotli" in (_ROOT / "deploy/frontend/Dockerfile").read_text(encoding="utf-8")
+
+
+def test_an_api_answer_is_never_kept_by_a_browser_or_a_proxy(signed_in):
+    anon = app.test_client()
+    assert anon.get("/api/frame").headers["Cache-Control"] == "no-store"          # 401 too
+    assert anon.get("/api/auth/remembered").headers["Cache-Control"] == "no-store"
+    assert "Cache-Control" not in anon.get("/privacy").headers, "a page keeps its own rules"

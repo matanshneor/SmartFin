@@ -100,7 +100,11 @@ They are set with `?` (only where missing), so the backend's responses keep
 their own. Cache headers copy the backend: a page has no validators and
 `Vary: Cookie`; `landing`/`login` are `no-store`; `/static/*?v=` is immutable for
 a year, without `?v=` `no-cache`; `/sw.js` `no-cache`; icons a week. gzip as
-`_gzip`: from 1 KB, the same content types, 200 only.
+`_gzip`: from 1 KB, the same content types, 200 only. Files the frontend serves
+itself are compressed once at build (`precompress` in `build.py`: gzip 9 and
+brotli 11) and served as they are (`precompressed br gzip`); the stylesheet is
+48 KB in brotli against 64 KB compressed per request before. Every `/api/`
+answer is `no-store`.
 
 ## Files
 
