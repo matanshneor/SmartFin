@@ -81,6 +81,7 @@ def test_a_page_without_soft_reload_still_gets_its_totals_updated():
     assert "window.location.reload()" in _fn("refreshAfterDelete")
 
 
-def test_the_six_second_undo_window_is_unchanged():
-    """The deferral is about what happens at the end of the window, not during it."""
-    assert re.search(r"setTimeout\(refreshAfterDelete,\s*6000\)", _JS)
+def test_the_six_second_undo_window_is_unchanged_where_the_page_reloads():
+    """The deferral is about what happens at the end of the window, not during it.
+    Where the page redraws in place nothing waits (5.12, `refreshDelay`)."""
+    assert re.search(r"setTimeout\(refreshAfterDelete,\s*refreshDelay\(6000\)\)", _JS)
