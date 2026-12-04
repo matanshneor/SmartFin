@@ -109,11 +109,13 @@ def test_a_joiner_waiting_on_an_unfinished_family_gets_an_explanation(client, mo
                         lambda fid: [{"id": _ME, "name": "מתן"},
                                      {"id": "other", "name": "אור"}])
 
-    html = client.get("/onboarding").get_data(as_text=True)
+    # The page is the same for everyone (the frontend/backend split, step 3):
+    # who is waiting comes from its data, and the script shows the waiting
+    # screen instead of the opening one (`test_onboarding_wizard.py`)
+    state = client.get("/api/screens/onboarding").get_json()
 
-    assert "הצטרפתם בהצלחה" in html
-    assert "אור" in html
-    assert 'id="step0"' not in html, "the opening screen is still shown"
+    assert state["waiting_for"] == "אור", "the opening screen is still shown"
+    assert "הצטרפתם בהצלחה" in client.get("/onboarding").get_data(as_text=True)
 
 
 def test_the_manager_keeps_the_wizard_even_after_someone_joins(client, monkeypatch):
@@ -127,10 +129,9 @@ def test_the_manager_keeps_the_wizard_even_after_someone_joins(client, monkeypat
                         lambda fid: [{"id": _ME, "name": "מתן"},
                                      {"id": "other", "name": "אור"}])
 
-    html = client.get("/onboarding").get_data(as_text=True)
+    state = client.get("/api/screens/onboarding").get_json()
 
-    assert 'id="step0"' in html, "whoever opens the family is locked out of their own wizard"
-    assert "הצטרפתם בהצלחה" not in html
+    assert state["waiting_for"] is None, "whoever opens the family is locked out of their own wizard"
 
 
 def test_the_first_member_still_gets_the_wizard(client, monkeypatch):
@@ -139,10 +140,9 @@ def test_the_first_member_still_gets_the_wizard(client, monkeypatch):
     monkeypatch.setattr(app_module.db, "get_family_members",
                         lambda fid: [{"id": _ME, "name": "מתן"}])
 
-    html = client.get("/onboarding").get_data(as_text=True)
+    state = client.get("/api/screens/onboarding").get_json()
 
-    assert 'id="step0"' in html
-    assert "הצטרפתם בהצלחה" not in html
+    assert state["waiting_for"] is None
 
 
 def test_an_unreadable_member_list_falls_back_to_the_wizard(client, monkeypatch):
@@ -153,7 +153,7 @@ def test_an_unreadable_member_list_falls_back_to_the_wizard(client, monkeypatch)
         raise app_module.db.DataUnavailable("members")
     monkeypatch.setattr(app_module.db, "get_family_members", _boom)
 
-    assert 'id="step0"' in client.get("/onboarding").get_data(as_text=True)
+    assert client.get("/api/screens/onboarding").get_json()["waiting_for"] is None
 
 
 # ─── The file doesn't crash on the new screen ───────────────────────────────

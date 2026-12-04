@@ -463,10 +463,12 @@ def test_a_failed_insert_says_nothing_was_saved(client, monkeypatch):
 
 
 def test_the_import_page_renders_with_expense_categories_only(client):
+    # The page is the same for everyone (the frontend/backend split, step 3):
+    # its categories come from `/api/screens/import`
     res = client.get("/import")
-    html = res.get_data(as_text=True)
     assert res.status_code == 200
-    data = json.loads(html.split('id="importData">')[1].split("</script>")[0])
+    assert 'data-url="/api/screens/import"' in res.get_data(as_text=True)
+    data = client.get("/api/screens/import").get_json()
     assert [c["id"] for c in data["categories"]] == [_FOOD, _CAR, _HOME]
 
 

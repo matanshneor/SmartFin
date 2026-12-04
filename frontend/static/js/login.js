@@ -230,3 +230,24 @@ if (window.location.hash.includes('type=recovery')) {
     guardSubmit(document.getElementById('loginPanel'),  'מתחברים…');
     guardSubmit(document.getElementById('signupPanel'), 'נרשמים…');
 })();
+
+
+/* The email or phone of the last sign-in on this device (the frontend/backend
+ * split, step 3): the sign-in page is the same for everyone, so this device's
+ * saved identifier is asked for here (`/api/auth/remembered`) instead of being
+ * written into the page. Only into an empty field nobody is typing in: what
+ * the person typed after a failed attempt (the server's answer), or what a
+ * password manager filled in, stays. Without JS the field is just empty, and
+ * signing in works as before. */
+(function () {
+    const field = document.getElementById('identifier');
+    if (!field || field.value) return;
+    fetch('/api/auth/remembered', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+            if (!d || !d.identifier || field.value || document.activeElement === field) return;
+            field.value = d.identifier;
+            field.defaultValue = d.identifier;
+        })
+        .catch(function () { /* the field stays empty: typing works as always */ });
+})();

@@ -132,9 +132,10 @@ def test_the_error_page_itself_survives_a_dead_database(broken):
             with c.session_transaction() as sess:
                 sess["user_id"]   = "11111111-1111-1111-1111-111111111111"
                 sess["family_id"] = "22222222-2222-2222-2222-222222222222"
-            # A page the server still builds from the family's data (every
-            # signed-in screen is a fixed page that fetches nothing)
-            response = c.get("/import")
+            # A page the server still reads the database for before answering
+            # (whether onboarding is needed): every other signed-in page is
+            # the same HTML for everyone and fetches nothing
+            response = c.get("/onboarding")
 
         # 503 when the failure surfaces as DataUnavailable, 500 when it is a raw
         # exception; both render error.html, which is what this test guards. It

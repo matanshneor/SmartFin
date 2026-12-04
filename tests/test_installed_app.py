@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from backend import app as app_module
 from backend.app import app, limiter
 
 pytestmark = pytest.mark.unit
@@ -64,13 +65,23 @@ def test_budget_fields_open_the_number_keyboard():
 def test_a_new_familys_name_field_starts_empty():
     """"המשפחה שלי" inside the field had to be deleted before typing; now it is a
     grey example."""
-    from flask import render_template_string
+    # The page is the same for everyone (the frontend/backend split, step 3):
+    # the field is empty in it, and the name to prefill comes from the data
     src = (_ROOT / "frontend/templates/onboarding.html").read_text(encoding="utf-8")
     tag = src[src.index('id="familyName"'):]
-    tag = tag[:tag.index(">")]
-    with app.test_request_context():
-        assert 'value=""' in render_template_string(tag, family={"name": "המשפחה שלי"})
-        assert 'value="משפחת כהן"' in render_template_string(tag, family={"name": "משפחת כהן"})
+    assert 'value=""' in tag[:tag.index(">")]
+    for name, prefill in (("המשפחה שלי", ""), ("משפחת כהן", "משפחת כהן")):
+        fam = {"name": name, "invite_code": "K4F2QX", "manager_id": "me"}
+        real = (app_module.db.family_needs_onboarding, app_module.db.get_family, app_module.db.get_family_members)
+        app_module.db.family_needs_onboarding = lambda fid: True
+        app_module.db.get_family = lambda fid, _f=fam: _f
+        app_module.db.get_family_members = lambda fid: []
+        try:
+            got = app_module._onboarding_state({"id": "me", "family_id": "fam"})
+        finally:
+            (app_module.db.family_needs_onboarding, app_module.db.get_family,
+             app_module.db.get_family_members) = real
+        assert got["family_name"] == prefill, name
 
 
 # ─── The icon ───────────────────────────────────────────────────────────────

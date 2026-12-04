@@ -10,8 +10,35 @@
 (function () {
 'use strict';
 
-const data = window.sfData('importData');
-const categories = data.categories || [];
+/* The page is the same for everyone (the frontend/backend split, step 3): the
+ * expense categories and "whose card?" come from `/api/screens/import`, asked
+ * for as the page opens (and preloaded in its <head>). A file is read on the
+ * server for a few seconds, so they are here long before the review needs
+ * them; a preview still waits for them (`ready`). */
+let categories = [];
+const ready = (function () {
+    const holder = document.getElementById('importDataUrl');
+    return window.sfViewData.get(holder.dataset.url)
+        .then(function (r) {
+            return r.json().catch(function () { return {}; }).then(function (d) {
+                if (r.status === 409 && d.redirect) { window.location.replace(d.redirect); return null; }
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return d;
+            });
+        })
+        .then(function (d) {
+            if (!d) return;
+            categories = d.categories || [];
+            const wrap = document.getElementById('importOwnerWrap');
+            if (!d.show_owner) { wrap.remove(); return; }
+            const select = document.getElementById('importOwner'), shared = select.lastElementChild;
+            (d.members || []).forEach(function (m) {
+                const opt = new Option(m.name, m.id, m.id === d.me, m.id === d.me);
+                select.insertBefore(opt, shared);
+            });
+            wrap.hidden = false;
+        });
+})();
 const LAYOUTS_KEY = 'sf_import_layouts';
 
 const $ = function (id) { return document.getElementById(id); };
@@ -89,6 +116,8 @@ function preview(mapping) {
         .then(function (r) {
             return r.json().catch(function () { return { error: 'שגיאה בקריאת הקובץ — נסו שוב' }; });
         })
+        // The review files rows under the family's categories: they must be here
+        .then(function (res) { return ready.then(function () { return res; }); })
         .then(function (res) {
             busy(false);
             if (res.error) {
@@ -101,6 +130,9 @@ function preview(mapping) {
         })
         .catch(function () { busy(false); errorEl.textContent = window.sfNetError(); });
 }
+
+// The page's data didn't arrive: said now, not at the end of an upload
+ready.catch(function () { errorEl.textContent = window.sfNetError(); });
 
 fileInput.addEventListener('change', function () {
     currentFile = fileInput.files && fileInput.files[0];

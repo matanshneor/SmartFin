@@ -73,17 +73,15 @@
     </div>
     <p class="import-summary" id="importSummary" aria-live="polite"></p>
 
-    {% if show_owner %}
-    <label class="form-group import-owner">
+    {# "Whose card?": kept by `import.js` only when `/api/screens/import` says
+       the family attributes expenses and is more than one person, filled with
+       its members; otherwise removed, and the import sends no owner #}
+    <label class="form-group import-owner" id="importOwnerWrap" hidden>
         <span class="form-label">של מי הכרטיס?</span>
         <select class="form-input" id="importOwner">
-            {% for m in members %}
-            <option value="{{ m.id }}"{% if m.id == user.id %} selected{% endif %}>{{ m.name }}</option>
-            {% endfor %}
             <option value="shared">משותפת</option>
         </select>
     </label>
-    {% endif %}
 
     <div class="import-bulk">
         <button type="button" class="btn-sm btn-ghost" id="importAll">סימון הכל</button>
@@ -117,9 +115,7 @@
     </div>
 </section>
 
-<script type="application/json" id="importData">
-    {{ {'categories': categories, 'showOwner': show_owner} | tojson }}
-</script>
+<span id="importDataUrl" hidden data-url="{{ view_url }}"></span>
 {% endblock %}
 
 {% block scripts %}
