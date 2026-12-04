@@ -47,7 +47,7 @@ def test_the_preview_image_is_absolute(page):
     block = html[html.index('property="og:image"'):]
     block = block[:block.index(">") + 1]
 
-    assert "_external=True" in block
+    assert block.startswith('property="og:image" content="{{ public_url }}{{ url_for('), "the public address, not the one asked for: a page is a file"
 
 
 @pytest.mark.parametrize("page", _PUBLIC)

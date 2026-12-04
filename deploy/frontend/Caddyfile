@@ -114,7 +114,7 @@
 
 	# This service's own health check (Railway's, on this service): alive
 	# without the backend, so a backend restart doesn't fail a frontend deploy
-	@alive path /frontend-health
+	@alive path /frontend-health /frontend_health
 	handle @alive {
 		respond "ok" 200
 	}
