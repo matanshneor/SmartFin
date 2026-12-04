@@ -114,7 +114,17 @@ const BREAKDOWNS = ['income-breakdown', 'expense-breakdown', 'savings-breakdown'
                     // "by family member", from the month's summary (`year-recap.js`)
                     'members-income', 'members-expense', 'members-savings'];
 
+// "By family member" exists only for the types the family attributes; the
+// month's summary shows who brought in either way (Matan, 4.12: the link led
+// nowhere). Missing, the type's own breakdown stands in for it.
+function breakdownOf(id) {
+    if (document.getElementById(id)) return id;
+    const m = /^members-(income|expense|savings)$/.exec(id);
+    return m && document.getElementById(m[1] + '-breakdown') ? m[1] + '-breakdown' : id;
+}
+
 function flashBreakdown(id) {
+    id = breakdownOf(id);
     const el = document.getElementById(id);
     if (!el) return null;
     el.classList.remove('flash');
@@ -134,6 +144,16 @@ document.addEventListener('click', function (e) {
     el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
     try { history.replaceState(null, '', '#' + id); } catch (err) { /* not critical */ }
 });
+
+// From the month's summary opened on this same page (`year-recap.js`): to the
+// part, flashed, as a tile's link does
+window.sfGoToBreakdown = function (id) {
+    const el = flashBreakdown(id);
+    if (!el) return;
+    const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    try { history.replaceState(null, '', '#' + el.id); } catch (err) { /* not critical */ }
+};
 
 // Guarding `location`: a file-level line that throws takes down all of
 // month.js: charts, legend, opening categories (exactly how core.js once fell

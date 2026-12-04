@@ -5246,6 +5246,19 @@ def month_summary(family_id: str, viewer_user_id: str, year: int, month: int, to
                 "icon": (r.get("categories") or {}).get("icon") or "📦",
                 "day": int(str(r["date"])[8:10]), "total": round(float(r["amount"]), 2)} for r in spent]
 
+    # The biggest categories, each with its expenses (Matan, 4.12: "a tap on a
+    # category opens all its expenses under it"), newest first. The month's
+    # only: a year's would be hundreds of rows.
+    keys = {id(v): k for k, v in cats.items()}
+    top = _recap_top(cats, totals["expense"])
+    for c in top:
+        key = keys.get(id(c))
+        mine = sorted((r for r in _household_rows(cur)
+                       if r["type"] == "expense" and (r.get("category_id") or "") == key),
+                      key=lambda r: (str(r["date"])[:10], float(r["amount"])), reverse=True)
+        c["rows"] = [{"name": (r.get("description") or "").strip() or c["name"],
+                      "day": int(str(r["date"])[8:10]), "total": round(float(r["amount"]), 2)} for r in mine]
+
     return {
         "year": year, "month": month,
         "partial": partial,
@@ -5253,7 +5266,7 @@ def month_summary(family_id: str, viewer_user_id: str, year: int, month: int, to
         "remaining": totals["remaining"],
         "savings_rate": round(totals["savings"] / totals["income"] * 100) if totals["income"] else None,
         "count": len(cur),
-        "top": _recap_top(cats, totals["expense"]),
+        "top": top,
         "biggest": biggest,
         "members": _recap_members(cur, attribution),
         "projects": _recap_projects(cur),

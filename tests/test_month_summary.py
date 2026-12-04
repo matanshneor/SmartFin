@@ -260,3 +260,48 @@ def test_the_month_is_read_with_or_without_a_leading_zero(value, asked):
     out = subprocess.run(["node", "-e", "const ym = %s.split('-'); console.log('year=' + parseInt(ym[0], 10) + '&month=' + parseInt(ym[1], 10))"
                           % json.dumps(value)], capture_output=True, text=True, check=True).stdout.strip()
     assert out == asked
+
+
+# ─── A category opens its expenses; the link goes somewhere (Matan, 4.12) ────
+
+def test_each_top_category_carries_its_expenses_newest_first(monkeypatch):
+    rows = [_r("2026-11-01", "income", 10000), _r("2026-11-05", "expense", 2000, "food", text="שופרסל"),
+            _r("2026-11-07", "expense", 5000, "rent"), _r("2026-11-09", "expense", 300, "food", text="  "),
+            _r("2026-11-12", "expense", 3000, "food", "p1"), _r("2026-11-03", "savings", 500, "food")]
+    d = _summary(monkeypatch, rows)
+    by = {c["name"]: c["rows"] for c in d["top"]}
+    assert by["סופר"] == [{"name": "סופר", "day": 9, "total": 300.0},
+                          {"name": "שופרסל", "day": 5, "total": 2000.0}], \
+        "newest first; no description: the category; no project, no savings"
+    assert by["דירה"] == [{"name": "דירה", "day": 7, "total": 5000.0}]
+
+
+def test_the_year_recap_has_no_rows_under_its_categories():
+    """A year's would be hundreds of rows: the month's summary only."""
+    code = (ROOT / "backend/supabase_config.py").read_text(encoding="utf-8")
+    year = code[code.index("def year_recap("):code.index("def month_summary(")]
+    assert '"rows"' not in year
+
+
+def test_a_category_row_opens_and_closes_in_the_summary():
+    js = (ROOT / "frontend/static/js/year-recap.js").read_text(encoding="utf-8")
+    assert "html += topCard(d.top, d.month);" in js, "the month's summary only"
+    click = js[js.index("const cat = e.target.closest && e.target.closest('.yr-rank-btn');"):][:400]
+    assert "cat.setAttribute('aria-expanded', String(opened));" in click
+    assert "cat.nextElementSibling.hidden = !opened;" in click
+    assert "esc(r.name)" in js, "a description is the user's own text"
+
+
+def test_the_link_to_the_month_page_closes_the_summary_and_finds_its_part():
+    """Opened from that month's own page, the link only moved the page behind the
+    summary, which stayed open; and "by family member" exists only for the types
+    the family attributes, so `#members-income` could lead nowhere."""
+    js = (ROOT / "frontend/static/js/year-recap.js").read_text(encoding="utf-8")
+    go = js[js.index("const go = e.target.closest && e.target.closest('.yr-who-link');"):][:700]
+    assert "u.pathname === location.pathname && u.search === location.search" in go
+    assert go.index("close();") < go.index("window.sfGoToBreakdown(u.hash.slice(1))")
+    month = (ROOT / "frontend/static/js/month.js").read_text(encoding="utf-8")
+    assert "window.sfGoToBreakdown = function (id)" in month
+    fallback = month[month.index("function breakdownOf(id)"):][:400]
+    assert "m[1] + '-breakdown'" in fallback, "missing per-person part: the type's own breakdown"
+    assert month.index("function breakdownOf(id)") < month.index("function flashBreakdown(id)")
