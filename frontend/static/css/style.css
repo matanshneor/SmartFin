@@ -3650,12 +3650,12 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
    can't be forgotten on a step added in the future.
    The JS keeps managing the transitions with style.display, which beats both. */
 .onboarding-step { display: none; }
-/* Two opening screens, both exclusive in the template: whoever reached the
-   wizard sees step0, and whoever joined a family that hasn't finished sees
-   stepWaiting instead. Without the second line the waiting screen is rendered
-   and not visible: a completely blank page. */
-.onboarding-step#step0,
-.onboarding-step#stepWaiting { display: block; }
+/* Two opening screens. The page is the same for everyone (the frontend/backend
+   split, step 3), so both are in it: step0 shows by default, and whoever joined
+   a family that hasn't finished gets stepWaiting instead, switched by
+   `onboarding.js` (style.display, like every other step) once
+   `/api/screens/onboarding` says so. */
+.onboarding-step#step0 { display: block; }
 
 .onboarding-sub {
     font-size: var(--text-md);
@@ -6508,3 +6508,8 @@ html.small-sheet-typing body > :not(.color-sheet):not(.toast) { visibility: hidd
 .month-ahead-card .cat-tx-row.is-projected .cat-tx-desc,
 .month-ahead-card .cat-tx-row.is-projected .cat-tx-amount { opacity: 1; }
 
+
+/* "Whose card?" on the import page waits hidden until its data says whether
+   the family has the question (the frontend/backend split, step 3): `hidden`
+   holds over the form-group's display */
+.import-owner[hidden] { display: none !important; }

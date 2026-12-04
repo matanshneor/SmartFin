@@ -28,7 +28,7 @@
                 </svg>
             </div>
             <h1 class="auth-app-name">SmartFin</h1>
-            <p class="auth-tagline">{% if waiting_for %}אתם בפנים{% else %}בואו נגדיר את המשפחה שלכם{% endif %}</p>
+            <p class="auth-tagline" id="onboardingTagline" data-waiting="אתם בפנים">בואו נגדיר את המשפחה שלכם</p>
         </div>
 
         <div class="auth-form-card onboarding-card">
@@ -52,11 +52,12 @@
                measures. Without this screen the welcome screen showed here,
                which reads as a failure and offers "open a new family", i.e.
                splitting the family in two. #}
-            {% if waiting_for %}
+            {# Both are in the page, the same for everyone; `onboarding.js` shows
+               the waiting screen when `/api/screens/onboarding` says so #}
             <section class="onboarding-step" id="stepWaiting">
                 <h2 class="auth-form-title">הצטרפתם בהצלחה</h2>
                 <p class="onboarding-sub">
-                    אתם במשפחה של {{ waiting_for }}, ו{{ waiting_for }} עדיין באמצע ההגדרה
+                    אתם במשפחה של <span data-slot="waiting"></span>, ו<span data-slot="waiting"></span> עדיין באמצע ההגדרה
                     הראשונית. ברגע שזה יסתיים תראו כאן את התקציב המשותף — אין מה
                     לעשות בינתיים.
                 </p>
@@ -68,7 +69,6 @@
                     <button type="button" class="submit-btn" id="waitingRefreshBtn">רענון</button>
                 </div>
             </section>
-            {% else %}
             <section class="onboarding-step" id="step0">
                 <h2 class="auth-form-title">ברוכים הבאים ל-SmartFin</h2>
                 <p class="onboarding-sub">איך תרצו להתחיל?</p>
@@ -114,7 +114,6 @@
             </section>
 
             <!-- Step 1: the family name -->
-            {% endif %}
 
             <section class="onboarding-step" id="step1" style="display:none;">
                 <h2 class="auth-form-title">איך קוראים למשפחה שלכם?</h2>
@@ -123,7 +122,7 @@
                 <div class="form-group">
                     <label class="form-label" for="familyName">שם המשפחה</label>
                     <input class="form-input" type="text" id="familyName" maxlength="50"
-                           value="{{ '' if family.get('name', 'המשפחה שלי') == 'המשפחה שלי' else family.get('name') }}" placeholder="לדוגמה: משפחת כהן">
+                           value="" placeholder="לדוגמה: משפחת כהן">
                 </div>
 
                 <div class="onboarding-actions">
@@ -151,7 +150,7 @@
 
                 <div class="settings-card invite-code-card">
                     <p class="invite-code-label">קוד ההזמנה שלכם</p>
-                    <p class="invite-code-value" id="onboardingInviteCode">{{ family.get('invite_code', '') }}</p>
+                    <p class="invite-code-value" id="onboardingInviteCode"></p>
                     <button type="button" class="btn-sm btn-ghost" id="copyInviteBtn">העתקת ההזמנה</button>
                 </div>
 

@@ -16,6 +16,7 @@ import time
 from datetime import timedelta
 
 import pytest
+from pathlib import Path
 
 from backend import app as app_module
 from backend.app import app
@@ -352,11 +353,29 @@ def test_the_router_is_never_cached(guest):
 
 
 def test_the_login_form_remembers_who_you_are(guest):
+    """The sign-in page is the same for everyone (the frontend/backend split,
+    step 3): this device's saved identifier comes from `/api/auth/remembered`,
+    and `login.js` fills it into the empty field."""
     guest.set_cookie("sf_last_id", "someone@example.com")
 
     body = guest.get("/login").get_data(as_text=True)
+    assert "someone@example.com" not in body, "the page itself carries nothing of the device"
+    res = guest.get("/api/auth/remembered")
+    assert res.get_json() == {"identifier": "someone@example.com"}
+    assert res.headers["Cache-Control"] == "no-store" and "Cookie" in res.headers["Vary"]
+    js = (Path(__file__).resolve().parent.parent / "frontend/static/js/login.js").read_text(encoding="utf-8")
+    fill = js[js.index("fetch('/api/auth/remembered'"):]
+    assert "field.value || document.activeElement === field" in fill, \
+        "never over what was typed, or what a password manager filled in"
 
-    assert 'value="someone@example.com"' in body
+
+def test_a_failed_sign_in_keeps_what_was_typed_without_js(guest, monkeypatch):
+    """The answer to a submission still carries what was typed, so a wrong
+    password doesn't mean typing the email again, with or without JS."""
+    from backend import app as app_module
+    monkeypatch.setattr(app_module.db, "sign_in", lambda email, pw: (None, "Invalid login credentials"))
+    body = guest.post("/login", data={"identifier": "typed@example.com", "password": "x"}).get_data(as_text=True)
+    assert 'value="typed@example.com"' in body
 
 
 def test_logging_out_brings_you_back_to_the_landing_page(client_with_expiring_token):

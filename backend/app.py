@@ -1124,11 +1124,13 @@ def login():
         return redirect(url_for("dashboard"))
 
     error = None
-    # What fills the "email or phone" field. On GET it is the identifier saved
-    # from the previous sign-in on this device; after a failed attempt it is
-    # what the user just typed, so they don't have to type it again after a
-    # wrong password.
-    identifier = _remembered_identifier()
+    # What fills the "email or phone" field. After a failed attempt it is what
+    # the user just typed, so they don't have to type it again after a wrong
+    # password: that answer is a response to their own submission. The page
+    # itself (GET) is the same for everyone (the frontend/backend split, step
+    # 3): the identifier saved from the previous sign-in on this device is
+    # asked for by `login.js` (`/api/auth/remembered`).
+    identifier = ""
     if request.method == "POST":
         identifier = request.form.get("identifier", "").strip()
         password   = request.form.get("password", "")
@@ -1151,11 +1153,25 @@ def login():
                 # marketing page.
                 return _remember_device(redirect(url_for("dashboard")), identifier)
 
-    # The page now carries the saved identifier, so it depends on the cookie
-    # exactly like the root and must not be cached by a browser or proxy.
+    # A signed-in visitor is sent home, and a failed attempt carries what was
+    # typed: the response depends on the cookie and the request, so it must
+    # not be cached by a browser or proxy.
     response = make_response(render_template("login.html", error=error,
                                              active_tab="login",
                                              remembered_identifier=identifier))
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Vary"] = "Cookie"
+    return response
+
+
+@app.route("/api/auth/remembered", methods=["GET"])
+@limiter.limit("60 per minute")
+def auth_remembered():
+    """The email or phone saved from the previous sign-in on this device (the
+    `_LAST_ID_COOKIE` cookie), for the sign-in form, which is the same page for
+    everyone and fills it in itself (`login.js`). Only this device's own
+    cookie comes back: nothing here says anything about any account."""
+    response = jsonify({"identifier": _remembered_identifier()})
     response.headers["Cache-Control"] = "no-store"
     response.headers["Vary"] = "Cookie"
     return response
@@ -1443,12 +1459,12 @@ _DEFAULT_CATEGORIES = [
 ]
 
 
-@app.route("/onboarding")
-@login_required
-def onboarding():
-    user = get_current_user()
+def _onboarding_state(user):
+    """What the onboarding page shows for this user: the wizard, or "you're in,
+    waiting for whoever opened the family", the family name to prefill and
+    its invite code. None when there is nothing to set up."""
     if not user["family_id"] or not db.family_needs_onboarding(user["family_id"]):
-        return redirect(url_for("dashboard"))
+        return None
 
     family = db.get_family(user["family_id"])
 
@@ -1472,14 +1488,36 @@ def onboarding():
         others = []
     if family.get("manager_id") == user["id"]:
         others = []
+    name = family.get("name", "המשפחה שלי")
+    return {
+        "waiting_for": others[0].get("name") if others else None,
+        # The default name isn't a name anyone chose: the field starts empty
+        "family_name": "" if name == "המשפחה שלי" else (name or ""),
+        "invite_code": family.get("invite_code", "") or "",
+    }
 
-    return render_template(
-        "onboarding.html",
-        user=user,
-        family=family,
-        waiting_for=others[0].get("name") if others else None,
-        default_categories=_DEFAULT_CATEGORIES,
-    )
+
+@app.route("/onboarding")
+@login_required
+def onboarding():
+    """The onboarding wizard: the same page for everyone (the frontend/backend
+    split, step 3). Who is waiting, the family's name and its invite code come
+    from `/api/screens/onboarding`."""
+    user = get_current_user()
+    if _onboarding_state(user) is None:
+        return redirect(url_for("dashboard"))
+    return render_template("onboarding.html", default_categories=_DEFAULT_CATEGORIES)
+
+
+@app.route("/api/screens/onboarding")
+@login_required
+def api_screen_onboarding():
+    """The onboarding page's data. Nothing to set up any more (finished on
+    another device, a family changed): 409, with where to go."""
+    state = _onboarding_state(get_current_user())
+    if state is None:
+        return jsonify({"error": "ההגדרה הראשונית כבר הושלמה", "redirect": url_for("dashboard")}), 409
+    return jsonify(state)
 
 
 @app.route("/api/onboarding/complete", methods=["POST"])
@@ -5541,15 +5579,30 @@ def import_page():
     user = get_current_user()
     if not user["family_id"]:
         return redirect(url_for("onboarding"))
+    # The same page for everyone (the frontend/backend split, step 3): the
+    # categories and "whose card?" come from `/api/screens/import`
+    return render_template("import.html", active_page="settings", user=user,
+                           view_url=url_for("api_screen_import"))
+
+
+@app.route("/api/screens/import")
+@login_required
+def api_screen_import():
+    """The import page's data: the expense categories a row can be filed under,
+    and "whose card?" (only when the family attributes expenses and is more than
+    one person), with this user first in the choice."""
+    user = get_current_user()
+    if not user["family_id"]:
+        return jsonify({"error": "לא משויכת משפחה לחשבון", "redirect": url_for("onboarding")}), 409
     attribution = (family_settings() or {}).get("owner_attribution", {}).get("expense", False)
     members = db.get_family_members(user["family_id"]) if attribution else []
-    return render_template(
-        "import.html", active_page="settings", user=user,
-        categories=[{"id": c["id"], "name": c.get("name") or "", "icon": c.get("icon") or ""}
-                    for c in _expense_categories(user["family_id"])],
-        members=[{"id": m["id"], "name": m.get("name") or ""} for m in members],
-        show_owner=bool(attribution and len(members) > 1),
-    )
+    return jsonify({
+        "categories": [{"id": c["id"], "name": c.get("name") or "", "icon": c.get("icon") or ""}
+                       for c in _expense_categories(user["family_id"])],
+        "members": [{"id": m["id"], "name": m.get("name") or ""} for m in members],
+        "show_owner": bool(attribution and len(members) > 1),
+        "me": user["id"],
+    })
 
 
 @app.route("/api/import/preview", methods=["POST"])

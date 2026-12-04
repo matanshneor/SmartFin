@@ -33,10 +33,41 @@ window.escapeHtml = window.escapeHtml || function (s) {
         });
     }
 
-    // The "joined successfully" screen is served instead of the whole wizard,
-    // and has none of the elements below. Without this return the file falls
-    // over on the first missing one, and everything after it with it, exactly
-    // as happened in core.js.
+    /* The page is the same for everyone (the frontend/backend split, step 3):
+     * who is waiting, the family's name and its invite code come from
+     * `/api/screens/onboarding`. Waiting for whoever opened the family: that
+     * screen instead of the wizard. Nothing left to set up (finished on another
+     * device): where the server says. The name only into a field nobody has
+     * typed in yet. */
+    fetch('/api/screens/onboarding', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+        .then(function (r) {
+            if (r.status === 401) return null;     // `auth-guard.js` is already on it
+            return r.json().catch(function () { return {}; }).then(function (d) {
+                if (r.status === 409 && d.redirect) { window.location.replace(d.redirect); return null; }
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return d;
+            });
+        })
+        .then(function (d) {
+            if (!d) return;
+            if (d.waiting_for) {
+                if (step0) step0.style.display = 'none';
+                document.querySelectorAll('#stepWaiting [data-slot="waiting"]').forEach(function (el) {
+                    el.textContent = d.waiting_for;
+                });
+                document.getElementById('stepWaiting').style.display = 'block';
+                const tag = document.getElementById('onboardingTagline');
+                tag.textContent = tag.dataset.waiting;
+            }
+            const name = document.getElementById('familyName');
+            if (name && !name.value && document.activeElement !== name) {
+                name.value = name.defaultValue = d.family_name || '';
+            }
+            document.getElementById('onboardingInviteCode').textContent = d.invite_code || '';
+        })
+        .catch(function () {
+            if (errorBox) errorBox.textContent = window.sfNetError ? window.sfNetError() : 'לא הצלחנו לטעון — נסו לרענן';
+        });
 
     if (!step0) return;
 

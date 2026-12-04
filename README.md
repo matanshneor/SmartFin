@@ -24,7 +24,7 @@ restrained charts and motion.
 ```
 SmartFin/
 ├── backend/
-│   ├── app.py                  # all 98 routes: pages, API, auth, hardening
+│   ├── app.py                  # all 101 routes: pages, API, auth, hardening
 │   ├── clock.py                # Asia/Jerusalem — every "today" in the app comes from here
 │   ├── money.py                # the one rule for showing an amount (agorot only when present)
 │   ├── wording.py              # Hebrew counts, percentages that sum to 100, day labels, month names
@@ -287,9 +287,22 @@ The screens were converted one at a time, each tried behind a switch by one
 family first, opened to every family on 30.11, and their server-built
 templates deleted on 4.12. What each API sent while the old page was still
 there to compare with is kept in `tests/golden/` (`tests/_golden.py`): a change
-of wording or rounding fails a test exactly as it did then. The pages a
-signed-out user sees, onboarding, and the page of a user with no family yet are
-still built on the server.
+of wording or rounding fails a test exactly as it did then.
+
+The rest followed (step 3): the sign-in and sign-up pages, password reset,
+the landing page, privacy and terms, onboarding, the import page and the home
+of a user with no family are the same HTML for every visitor too. What they
+carried per visitor comes from an API: the email saved on this device
+(`GET /api/auth/remembered`, filled into an empty field by `login.js`), the
+family's name, invite code and who it is waiting for
+(`GET /api/screens/onboarding`), and the import's categories and "whose card?"
+(`GET /api/screens/import`). What a page may still carry, by design: what comes
+from its address (`?invite=`, `?reset=`), and the answer to a form just sent
+(a wrong password with what was typed, a sign-up error): sign-in and sign-up
+stay real `<form>` POSTs, so they work without JS and with password managers,
+with their rate limits, generic messages and redirects exactly as before.
+Error pages (`error.html`) are the answer to one failure and stay on the
+server.
 
 What every screen relies on:
 

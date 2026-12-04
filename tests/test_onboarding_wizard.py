@@ -34,10 +34,11 @@ _FAM = "11111111-1111-1111-1111-111111111111"
 def _render(repo_root, waiting_for):
     """Renders the page as it is actually served.
 
-    The template holds two mutually exclusive opening screens
-    ({% if waiting_for %}), so reading the file as text counts both and reports a
-    clash that doesn't exist. What needs testing is what reaches the browser, in
-    both arrivals."""
+    The page is the same for everyone (the frontend/backend split, step 3):
+    both opening screens are in it, and `onboarding.js` switches to the
+    waiting one when `/api/screens/onboarding` says so. What reaches the
+    browser on arrival is checked for both kinds of arrival, and must be the
+    same page."""
     from backend import app as app_module
     from backend.app import app
 
@@ -86,10 +87,17 @@ def _is_hidden_inline(tag: str) -> bool:
     return re.search(r'style="[^"]*display\s*:\s*none', tag, re.IGNORECASE) is not None
 
 
+def _visible(repo_root, waiting_for):
+    """On arrival: not hidden inline, and shown by a rule of the stylesheet
+    (whose default hides every step)."""
+    return [t for t in _steps(repo_root, waiting_for)
+            if not _is_hidden_inline(t) and _shown_by_css(repo_root, t)]
+
+
 @pytest.mark.parametrize("waiting_for", [None, "אור"])
 def test_exactly_one_step_is_visible_on_arrival(repo_root, waiting_for):
     """The heart: a new user sees one screen, not two on top of each other."""
-    visible = [t for t in _steps(repo_root, waiting_for) if not _is_hidden_inline(t)]
+    visible = _visible(repo_root, waiting_for)
 
     assert len(visible) == 1, (
         f"{len(visible)} steps visible on load instead of one: "
@@ -97,25 +105,27 @@ def test_exactly_one_step_is_visible_on_arrival(repo_root, waiting_for):
     )
 
 
-@pytest.mark.parametrize("waiting_for,expected", [(None, "step0"), ("אור", "stepWaiting")])
-def test_the_visible_step_is_the_first_one(repo_root, waiting_for, expected):
-    """Control: one visible step isn't enough if it is the wrong step."""
-    visible = [t for t in _steps(repo_root, waiting_for) if not _is_hidden_inline(t)]
-
-    assert f'id="{expected}"' in visible[0], (
-        f"the visible step isn't the opening screen but: {visible[0]}"
-    )
-
-
 @pytest.mark.parametrize("waiting_for", [None, "אור"])
-def test_the_visible_step_is_actually_shown_by_the_stylesheet(repo_root, waiting_for):
-    """The absence of inline display:none isn't visibility: the CSS default hides
-    every step, and one with no rule of its own renders an empty page."""
-    visible = [t for t in _steps(repo_root, waiting_for) if not _is_hidden_inline(t)]
+def test_the_visible_step_is_the_first_one(repo_root, waiting_for):
+    """Control: one visible step isn't enough if it is the wrong step. On
+    arrival it is the wizard's opening screen for everyone; whoever joined a
+    family still being set up is switched to the waiting screen by the script
+    (below)."""
+    visible = _visible(repo_root, waiting_for)
 
-    assert _shown_by_css(repo_root, visible[0]), (
-        f"no CSS rule shows {visible[0]}: the page will load empty"
-    )
+    assert 'id="step0"' in visible[0], f"the visible step isn't the opening screen but: {visible[0]}"
+
+
+def test_the_waiting_screen_replaces_the_wizard_when_the_data_says_so(repo_root):
+    """The waiting screen has no rule of its own in the stylesheet (it would show
+    under the wizard for everyone): the script shows it, and hides the
+    wizard's opening screen, both the way every step is switched."""
+    js = (repo_root / "frontend/static/js/onboarding.js").read_text(encoding="utf-8")
+    switch = js[js.index("if (d.waiting_for) {"):]
+    switch = switch[:switch.index("const name = document.getElementById('familyName');")]
+    assert "step0.style.display = 'none'" in switch
+    assert "document.getElementById('stepWaiting').style.display = 'block'" in switch
+    assert _STEP.search((repo_root / _TEMPLATE).read_text(encoding="utf-8")), "the template still has steps"
 
 
 def test_hiding_a_step_does_not_depend_on_remembering(repo_root):
