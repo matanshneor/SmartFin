@@ -334,12 +334,9 @@ window.appFeedback = function () {
     try {
         pending = sessionStorage.getItem('sf_toast');
     } catch (e) { /* no storage: the deferred message just won't be shown */ }
-    // A message from the server (`_notice.html`), e.g. "your family changed"
-
-    const noticeEl = document.getElementById('sfNotice');
-    if (!pending && noticeEl) {
-        try { pending = JSON.parse(noticeEl.textContent); } catch (e) {}
-    }
+    // A message from the server ("your family changed") arrives with the
+    // frame's data (`sfFrame`, below), not inside the page
+    window.sfToastAtLoad = pending;
     if (pending) {
         try { sessionStorage.removeItem('sf_toast'); } catch (e) {}
         setTimeout(function () { window.showToast(pending); }, 350);
@@ -785,6 +782,7 @@ window.sfViewData = (function () {
     }
     return { get: get, peek: peek, forget: forget, prefetchTab: prefetchTab };
 })();
+
 
 /* A screen still waiting for its first answer shows the shape of what is
  * coming (`skeleton.js`), not an empty page. Only after a moment, so a quick
@@ -1385,6 +1383,39 @@ document.addEventListener('click', function (e) {
         })
         .catch(function () { window.showToast(window.sfNetError(), 'error'); })
         .then(function () { btn.disabled = false; });
+});
+
+
+/* ═══ The frame's data (`/api/frame`, the frontend/backend split, step 2) ═══
+ *
+ * The page is the same HTML for every user; what the frame knows about this
+ * one (whether the add window asks "whose?", its categories, members and
+ * projects, whether the app was installed, a one-time notice) is asked for
+ * once per page load, preloaded in `<head>` alongside the screen's data, and
+ * kept here for as long as the document lives: switching tabs swaps the screen,
+ * not the frame. `null` when it couldn't be had: everything that reads it
+ * falls back to asking for itself, as before. */
+window.sfFrame = (function () {
+    const url = document.body && document.body.dataset && document.body.dataset.frameUrl;
+    if (!url) return Promise.resolve(null);
+    return window.sfViewData.get(url)
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+})();
+
+// The one-time notice: shown once. It is taken from the session when the frame
+// is asked for; a request running alongside could write the session back with
+// it (the cookie, see `_project_missing`), so the text shown lately in this tab
+// is remembered for a minute and not shown twice, nor when the same words
+// already came as the deferred toast.
+window.sfFrame.then(function (frame) {
+    const notice = frame && frame.notice;
+    if (!notice || notice === window.sfToastAtLoad) return;
+    let seen = null;
+    try { seen = JSON.parse(sessionStorage.getItem('sf_notice_seen') || 'null'); } catch (e) { /* show it */ }
+    if (seen && seen.text === notice && Date.now() - seen.at < 60 * 1000) return;
+    try { sessionStorage.setItem('sf_notice_seen', JSON.stringify({ text: notice, at: Date.now() })); } catch (e) { /* */ }
+    setTimeout(function () { window.showToast(notice); }, 350);
 });
 
 

@@ -807,31 +807,6 @@ def inject_family_settings():
             "push_key": push.public_key()}
 
 
-@app.context_processor
-def _client_lists():
-    """The categories and family members for the "add transaction" window, inside
-    the page (Matan, 13.10).
-
-    Until now every page sent two more requests after it (`/api/categories`,
-    `/api/family/members`) just to warm up the window, and in the logs many of
-    them were cut off midway when the user moved to the next page. Most pages
-    already fetched exactly this, so it is taken from the request cache only:
-    what wasn't fetched isn't fetched for our sake, and the window will ask as
-    usual."""
-    def client_lists() -> dict:
-        fid = session.get("family_id")
-        cache = g.get("_sf_cache") or {}
-        out = {}
-        cats = cache.get(f"categories:{fid}") if fid else None
-        if cats is not None:
-            out["categories"] = cats
-        members = cache.get(f"members:{fid}") if fid else None
-        if members is not None:
-            out["members"] = [{"id": m["id"], "name": m["name"]} for m in members]
-        return out
-    return {"client_lists": client_lists}
-
-
 class _LazySingleMember:
     """`single_member()` in templates: whether the family is one person. When in
     doubt (the query failed), no."""
@@ -4569,6 +4544,38 @@ def _validated_category(category_id, user: dict, tx_type: str):
 
 
 # ─── API: Transactions ────────────────────────────────────────────────────────
+
+@app.route("/api/frame", methods=["GET"])
+@login_required
+def api_frame():
+    """What every signed-in page's frame (`base.html`) knows about this user and
+    family, for the page that is the same HTML for everyone (the frontend/backend
+    split, step 2). Asked once per page load, in parallel with the screen's own
+    data (`<link rel="preload">`), and kept in memory across tab switches.
+
+    - `attribution`, `single_member`: whether the add window asks "whose?"
+    - `lists`: the add window's categories, members and projects (finished ones
+      too, marked), so its first tap needs no request of its own
+    - `installed`: the app was opened once from the home screen icon: no "add
+      to home screen" bar
+    - `notice`: a one-time message ("your family changed"), taken from the
+      session here, so it is shown once (`core.js`)"""
+    user = get_current_user()
+    family_id = user["family_id"]
+    settings = family_settings()
+    members = db.get_family_members(family_id) if family_id else []
+    return jsonify({
+        "attribution": (settings or {}).get("owner_attribution") or {},
+        "single_member": len(members) == 1,
+        "lists": {
+            "categories": db.get_categories(family_id) if family_id else [],
+            "members": [{"id": m["id"], "name": m["name"]} for m in members],
+            "projects": db.get_projects(family_id, user["id"], archived=None) if family_id else [],
+        },
+        "installed": bool(((settings or {}).get("app_installed") or {}).get(user["id"])),
+        "notice": session.pop("sf_notice", None),
+    })
+
 
 @app.route("/api/family/members", methods=["GET"])
 @login_required

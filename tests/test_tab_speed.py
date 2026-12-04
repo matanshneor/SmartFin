@@ -63,7 +63,10 @@ def test_the_page_carries_the_list_and_preloads_its_own_data(monkeypatch):
             """"/months": "/api/screens/months", "/projects": "/api/screens/projects", """
             """"/settings": "/api/screens/settings"}'""") in page
     assert '<link rel="preload" href="/api/screens/projects" as="fetch" crossorigin="anonymous">' in page
-    assert page.count('rel="preload" href="/api/') == 1, "only its own data"
+    # Its own data, and the frame's (`/api/frame`, the split's step 2): the same
+    # for every page, so the HTML carries nothing of the family
+    assert '<link rel="preload" href="/api/frame" as="fetch" crossorigin="anonymous">' in page
+    assert page.count('rel="preload" href="/api/') == 2, "only its own data and the frame's"
 
 
 # ─── The data layer: one request, and never an old number shown as fresh ────

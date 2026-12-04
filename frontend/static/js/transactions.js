@@ -52,7 +52,15 @@
     // shown (on window so the settings page updates the modal right away when a
     // setting changes)
 
-    window.SF_ATTRIBUTION = window.SF_PAGE_DATA.attribution || {};
+    // Filled in by the frame's data (`sfFrame` in core.js) once it arrives,
+    // unless the settings page changed it meanwhile
+    const NO_ATTRIBUTION = {};
+    window.SF_ATTRIBUTION = NO_ATTRIBUTION;
+    (window.sfFrame || Promise.resolve(null)).then(function (frame) {
+        if (!frame) return;
+        if (window.SF_ATTRIBUTION === NO_ATTRIBUTION) window.SF_ATTRIBUTION = frame.attribution || {};
+        window.SF_PAGE_DATA.singleMember = !!frame.single_member;
+    });
     const OWNER_LABELS = { expense: 'של מי ההוצאה?', income: 'של מי ההכנסה?', savings: 'של מי החיסכון?' };
 
     let currentType   = 'expense';
@@ -410,13 +418,16 @@
     /* Settings and the project edit page change categories without leaving the
      * page. The cache here didn't know about it: a category added didn't appear
      * in +, and one deleted did appear, and failed on save. */
-    // What the page already fetched on the server arrives inside it
-    // (`client_lists` in app.py), with no two extra requests on every page
-    // (Matan, 13.10)
-
-    const pageLists = (window.SF_PAGE_DATA && window.SF_PAGE_DATA.lists) || {};
-    if (Array.isArray(pageLists.categories)) categoriesCache = pageLists.categories;
-    if (Array.isArray(pageLists.members)) membersCache = pageLists.members;
+    // The lists arrive with the frame's data (`/api/frame`, asked for with the
+    // page), with no requests of their own (Matan, 13.10; the page itself is
+    // the same HTML for everyone since the split's step 2). A list asked for
+    // meanwhile, or forgotten since (`sfForgetCategories`), is not replaced.
+    (window.sfFrame || Promise.resolve(null)).then(function (frame) {
+        const lists = (frame && frame.lists) || {};
+        if (!categoriesCache && Array.isArray(lists.categories)) categoriesCache = lists.categories;
+        if (!membersCache && Array.isArray(lists.members)) membersCache = lists.members;
+        if (!projectsCache && !projectsLoading && Array.isArray(lists.projects)) projectsCache = lists.projects;
+    });
 
     window.sfForgetCategories = function () {
         categoriesCache = null;
@@ -452,11 +463,11 @@
 
     // The + waited for this list on its first tap in every page: 100-290ms on
     // the server plus the way there, with the sheet not opening meanwhile
-    // (Matan, 22.11: "make the app faster"). The categories and the members
-    // already arrive inside the page; the projects cost two more queries, so
-    // they are fetched on their own once the page is at rest, and again the
-    // moment a finger lands on the +. A failure here is silent: the tap itself
-    // asks again and shows the error.
+    // (Matan, 22.11: "make the app faster"). The lists come with the frame's
+    // data (`/api/frame`); should it not have arrived, the projects are
+    // fetched on their own once the page is at rest, and again the moment a
+    // finger lands on the +. A failure here is silent: the tap itself asks
+    // again and shows the error.
     function warmProjects() {
         if (!fabBtn || projectsCache) return;
         loadProjects().catch(function () {});

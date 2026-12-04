@@ -116,21 +116,31 @@ def test_nothing_is_checked_when_nothing_failed(client, monkeypatch):
     assert calls == []
 
 
-def test_the_notice_is_shown_once():
-    """The message sits in the session until a page shows it, and then disappears."""
-    from flask import render_template, session
-    with app.test_request_context():
-        session["sf_notice"] = "המשפחה שלך השתנתה"
-        first = render_template("_notice.html")
-        second = render_template("_notice.html")
+def test_the_notice_is_shown_once(client, monkeypatch):
+    """The message sits in the session until the frame's data takes it
+    (`/api/frame`, the split's step 2: no longer inside the page), and then
+    disappears."""
+    for fn in ("get_family_members", "get_categories", "get_projects"):
+        monkeypatch.setattr(db, fn, lambda *a, **k: [])
+    from backend import app as app_module
+    monkeypatch.setattr(app_module, "family_settings", lambda: dict(db.DEFAULT_FAMILY_SETTINGS))
+    with client.session_transaction() as sess:
+        sess["sf_notice"] = "המשפחה שלך השתנתה"
+    first = client.get("/api/frame").get_json()
+    second = client.get("/api/frame").get_json()
 
-    assert 'id="sfNotice"' in first
-    assert json.loads(first[first.index(">", first.index("sfNotice")) + 1:first.index("</script>")]) \
-        == "המשפחה שלך השתנתה"
-    assert 'id="sfNotice"' not in second
+    assert first["notice"] == "המשפחה שלך השתנתה"
+    assert second["notice"] is None
 
 
 def test_every_page_includes_the_notice():
+    """Every signed-in page asks for the frame's data, and the script shows its
+    notice, once (a request alongside can write the cookie back with it)."""
     base = open("frontend/templates/base.html", encoding="utf-8").read()
+    core = open("frontend/static/js/core.js", encoding="utf-8").read()
 
-    assert '{% include "_notice.html" %}' in base
+    assert "data-frame-url=\"{{ url_for('api_frame') }}\"" in base
+    assert "window.sfFrame.then(function (frame) {" in core
+    shown = core[core.index("window.sfFrame.then(function (frame) {"):]
+    assert "const notice = frame && frame.notice;" in shown[:200]
+    assert "window.showToast(notice)" in shown[:900] and "sf_notice_seen" in shown[:900]
