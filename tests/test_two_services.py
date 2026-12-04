@@ -459,3 +459,15 @@ def test_the_gate_header_means_nothing_outside_the_page_routes(signed_in, monkey
         assert app_module._gate_request()
     served = {app.url_map.bind("").match(_sample(r["path"]))[0] for r in frontend_build.ROUTES if r["gate"]}
     assert served == set(app_module._GATED_ENDPOINTS)
+
+
+def test_a_built_page_never_names_the_machine_it_was_built_on(dist):
+    """Found on the first real build (4.12): `og:image` was written with
+    `_external=True`, so the file said `https://localhost/...`."""
+    for page in (dist / "pages").glob("*.html"):
+        html = page.read_text(encoding="utf-8")
+        assert "localhost" not in html, page.name
+    assert 'property="og:image" content="https://smartfin.up.railway.app/static/icons/og-image.png?v=' in \
+        (dist / "pages" / "login.html").read_text(encoding="utf-8")
+    for template in (_ROOT / "frontend/templates").glob("*.html"):
+        assert "_external" not in template.read_text(encoding="utf-8"), template.name

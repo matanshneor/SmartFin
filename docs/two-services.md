@@ -160,7 +160,7 @@ might be needed; make it as its own deploy and check `/health` publicly after.
 
 **2. Create the frontend service.** Same repository and branch, Dockerfile
 path `deploy/frontend/Dockerfile`, the variables above, healthcheck path
-`/frontend-health` (answers without the backend, so a backend restart doesn't
+`/frontend_health` (Railway allows no hyphen there; answers without the backend, so a backend restart doesn't
 fail a frontend deploy), the same region as the backend (`europe-west4`).
 Watch paths, optional: `frontend/**`, `deploy/frontend/**`,
 `backend/app.py`, `requirements.txt` (pages are rendered by the backend's
