@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from _address import address
+
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app
@@ -83,6 +85,8 @@ def test_a_truly_empty_month_still_says_so(month_page):
     view = month_page([])
 
     assert view["empty"] is True and "projects" not in view
-    assert "'לא נרשמו עסקאות ב' ~ month_label" in _PAGE
+    assert 'data-sf-cal="empty"' in _PAGE
+    assert address("monthPage", "?year=2026&month=8", {"year": 2026, "month": 12, "day": 4})["empty"] \
+        == "לא נרשמו עסקאות באוגוסט 2026"
 
 

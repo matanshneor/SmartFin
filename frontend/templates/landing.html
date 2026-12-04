@@ -13,6 +13,9 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='fonts/rubik.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+    {# The demo's month (`data-sf-now-month`) is written in by `js/address.js`
+       at the end of the page: asked for here, with the stylesheet #}
+    <link rel="preload" href="{{ url_for('static', filename='js/address.js') }}" as="script">
 {% set og_title = "SmartFin – תקציב אחד לכל המשפחה" %}
 {% set og_description = "כל אחד מזין מהטלפון שלו, וכולם רואים כמה נשאר החודש — לפי קטגוריה ולפי בן משפחה." %}
     {# A preview when shared (WhatsApp, Telegram, Facebook, iMessage).
@@ -24,7 +27,7 @@
     <meta property="og:locale" content="he_IL">
     <meta property="og:title" content="{{ og_title }}">
     <meta property="og:description" content="{{ og_description }}">
-    <meta property="og:url" content="{{ request.url }}">
+    <meta property="og:url" content="{{ public_url }}">
     <meta property="og:image" content="{{ url_for('static', filename='icons/og-image.png', _external=True) }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -65,7 +68,7 @@
             <div class="lp-phone">
                 <div class="lp-phone-screen">
                     <div class="lp-app-hero">
-                        <p class="lp-app-greeting">{{ demo_month }}</p>
+                        <p class="lp-app-greeting" data-sf-now-month></p>
                         <p class="lp-app-label">מאזן החודש</p>
                         <p class="lp-app-amount">₪4,820</p>
                         <p class="lp-app-sub">מתוך ₪18,400 הכנסות החודש</p>
@@ -240,5 +243,6 @@
     </nav>
 </footer>
 
+<script src="{{ url_for('static', filename='js/address.js') }}"></script>
 </body>
 </html>

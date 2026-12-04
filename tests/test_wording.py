@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from datetime import date
+
 from backend.wording import count_of
 from tests._screens import screen_source
 
@@ -104,13 +106,10 @@ def test_a_sequence_of_steps_reads_right_to_left():
 def test_back_to_this_month_points_the_right_way(is_future, arrow):
     """From November, when September is the current month, returning is backwards in
     time."""
-    from jinja2 import Environment
-    src = screen_source("month")
-    line = src[src.index("{% if is_current %}"):]
-    line = line[:line.index("</p>")]
-    html = Environment().from_string(line).render(is_current=False, is_future=is_future,
-                                                  url_for=lambda *a, **k: "/month")
-    assert arrow in html
+    from _address import month_page
+    today = date(2026, 11, 15)
+    m = month_page("year=2027&month=1" if is_future else "year=2026&month=9", today)
+    assert m["back"]["text"] == arrow and m["back"]["older"] is is_future
 
 
 def test_the_route_knows_a_future_month():
@@ -118,10 +117,11 @@ def test_the_route_knows_a_future_month():
     from backend import app as app_module
     # What the calendar says (`_month_calendar`) reaches both versions of the
     # page: the empty family and the full one in `_month_view`, and the page
-    # that loads its own data in the route
+    # that loads its own data from its address (`js/address.js`, the same rule)
     assert "is_future=(year, month) > (now.year, now.month)" in inspect.getsource(app_module._month_calendar)
     assert inspect.getsource(app_module._month_view).count("**cal") == 2
-    assert "**_month_calendar(year, month)" in inspect.getsource(app_module.month_view)
+    js = (_ROOT / "frontend/static/js/address.js").read_text(encoding="utf-8")
+    assert "is_future: year > t.year || (year === t.year && month > t.month)," in js
 
 
 @pytest.mark.parametrize("totals,expected", [

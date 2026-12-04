@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from _address import view_url
+
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app
@@ -47,9 +49,9 @@ def home(monkeypatch):
             with c.session_transaction() as sess:
                 sess["user_id"] = _ME
                 sess["family_id"] = _FAM
-            page = c.get(url).get_data(as_text=True)
-            view_url = re.search(r'data-view-url="([^"]*)"', page).group(1).replace("&amp;", "&")
-            res = c.get(view_url)
+            assert c.get(url).status_code == 200
+            # The page asks with its own address (`js/address.js`)
+            res = c.get(view_url(url))
             assert res.status_code == 200
             return res.get_json()["welcome"]
     return render

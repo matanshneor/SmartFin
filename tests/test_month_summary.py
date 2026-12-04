@@ -10,6 +10,10 @@ from pathlib import Path
 
 import pytest
 
+from datetime import date
+
+from _address import month_page
+
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, limiter
@@ -236,13 +240,17 @@ def test_a_month_that_ended_has_a_button_to_its_summary():
     on the month's page, for months that have ended."""
     page = (ROOT / "frontend/templates/month_view.html").read_text(encoding="utf-8")
     hero = page[page.index("{% block hero %}"):page.index("{% endblock %}", page.index("{% block hero %}"))]
-    assert 'class="month-recap-btn" id="monthRecapBtn" data-month-recap="{{ \'%04d-%02d\' % (year, month) }}"' in hero
+    assert 'class="month-recap-btn" id="monthRecapBtn" data-sf-cal="recap"' in hero
     assert "סיכום החודש</button>" in hero
     # The summary's screen is on the page
     assert '{% include "_year_recap.html" %}' in page
-    # Not on the current month (it isn't over), nor a future one (the page knows
-    # from the calendar), nor an empty one (the script, once the numbers arrive)
-    assert "{% if not is_current and not is_future %}" in page
+    # Not on the current month (it isn't over), nor a future one (the address
+    # knows from the calendar, `js/address.js`), nor an empty one (the script,
+    # once the numbers arrive)
+    today = date(2026, 12, 4)
+    assert month_page("year=2026&month=11", today)["recap"] == "2026-11"
+    assert month_page("", today)["recap"] is None
+    assert month_page("year=2027&month=1", today)["recap"] is None
     view = (ROOT / "frontend/static/js/month-view.js").read_text(encoding="utf-8")
     assert "recap.hidden = !hero.chips.some(function (c) { return Number(c.countup) > 0; });" in view
 

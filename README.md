@@ -296,8 +296,8 @@ carried per visitor comes from an API: the email saved on this device
 (`GET /api/auth/remembered`, filled into an empty field by `login.js`), the
 family's name, invite code and who it is waiting for
 (`GET /api/screens/onboarding`), and the import's categories and "whose card?"
-(`GET /api/screens/import`). What a page may still carry, by design: what comes
-from its address (`?invite=`, `?reset=`), and the answer to a form just sent
+(`GET /api/screens/import`). What a page may still carry, by design: the
+answer to a form just sent
 (a wrong password with what was typed, a sign-up error): sign-in and sign-up
 stay real `<form>` POSTs, so they work without JS and with password managers,
 with their rate limits, generic messages and redirects exactly as before.
@@ -341,6 +341,26 @@ filled, and does not refresh in place either), and `month` (the month page,
 the calendar alone, so the page renders them itself; paging to another month
 swaps in that month's page, and its data is asked for as the swipe starts,
 `sfMonthPrefetch`).
+
+**Step 4: every page is a file** (`docs/two-services.md`). What a page still
+took from its address (the screen's data address, the month page's name and
+arrows, `?invite=`, `?reset=`, the landing page's month) is worked out in the
+browser by `js/address.js`, so each page is rendered once
+(`STATIC_PAGES`, `render_static_page`) and can be served as a file by a
+separate frontend service: `frontend/build.py` builds the site and
+`deploy/frontend/` is that service (Caddy). The backend decides where an
+address goes (signed out → sign-in, and so on) for both: its page routes answer
+a request marked `X-SF-Gate` with the page's name instead of the page.
+
+**Dead after cutover.** Once the public address is on the frontend service,
+these backend routes no longer send a page to a browser; they only answer the
+gate: `/` (except the home of a user with no family), `/login` and `/signup`
+(GET; their POSTs stay live), `/month`, `/months`, `/projects`,
+`/projects/new`, `/projects/<id>`, `/projects/<id>/edit`, `/settings`,
+`/import`. Never called at all: `/reset-password` (GET), `/privacy`, `/terms`,
+and `/static/*`, `/sw.js`, the icons and `robots.txt` (Caddy serves them).
+Keep them: they are the rollback (moving the address back to the backend), and
+the tests compare the files with them.
 
 ## Before you change anything
 

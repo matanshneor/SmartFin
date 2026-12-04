@@ -41,9 +41,13 @@ def test_only_letters_and_digits_get_through(client):
 
 
 def test_signup_shows_the_code_already_filled_in(client):
+    """The page is one file for every address (the frontend/backend split): the
+    code is written into the field by login.js, from the address."""
     html = client.get("/signup?invite=K4F2QX").get_data(as_text=True)
-    assert 'value="K4F2QX"' in html
-    assert 'id="tabSignup"' in html
+    assert 'id="tabSignup"' in html and 'id="invite_code"' in html and "js/login.js" in html
+    assert "K4F2QX" not in html
+    js = (Path(__file__).resolve().parent.parent / "frontend/static/js/login.js").read_text(encoding="utf-8")
+    assert "get('invite')" in js and "replace(/[^A-Za-z0-9]/g, '')" in js and "invite_code" in js
 
 
 def test_signup_without_a_link_is_empty(client):

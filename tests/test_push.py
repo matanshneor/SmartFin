@@ -275,7 +275,9 @@ def test_notifications_are_offered_by_default_on_every_page():
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent
     base = (root / "frontend/templates/base.html").read_text(encoding="utf-8")
-    assert 'id="pushBar"' in base and "js/push.js" in base and "'pushKey'" in base
+    assert 'id="pushBar"' in base and "js/push.js" in base
+    # The key comes with the frame (`/api/frame`): the page is one file for everyone
+    assert "frame.push_key" in (root / "frontend/static/js/push.js").read_text(encoding="utf-8")
     assert base.index("js/pwa.js") < base.index("js/push.js")   # after the install bar
     js = (root / "frontend/static/js/push.js").read_text(encoding="utf-8")
     assert "Notification.permission === 'granted'" in js and "sf_push_off" in js
@@ -285,13 +287,15 @@ def test_notifications_are_offered_by_default_on_every_page():
 
 
 def test_every_signed_in_page_gets_the_key(client, monkeypatch):
+    """With the frame (`/api/frame`), which every signed-in page asks for: the
+    page itself is one file for everyone (the frontend/backend split)."""
     monkeypatch.setattr(app_module, "family_settings", lambda: dict(db.DEFAULT_FAMILY_SETTINGS))
     from flask import session
     with app.test_request_context():
         session["user_id"] = _ME
-        assert app_module.inject_family_settings()["push_key"] == push.public_key()
-    with app.test_request_context():                     # guest: no key
-        assert app_module.inject_family_settings()["push_key"] is None
+        assert "push_key" not in app_module.inject_family_settings()
+    import inspect
+    assert '"push_key": push.public_key()' in inspect.getsource(app_module.api_frame)
 
 
 # ─── The week's summary (Matan, 22.11) ───────────────────────────────────────

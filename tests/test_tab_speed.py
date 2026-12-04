@@ -62,11 +62,17 @@ def test_the_page_carries_the_list_and_preloads_its_own_data(monkeypatch):
     assert ("""data-tab-views='{"/": "/api/screens/home", "/month": "/api/screens/month", """
             """"/months": "/api/screens/months", "/projects": "/api/screens/projects", """
             """"/settings": "/api/screens/settings"}'""") in page
-    assert '<link rel="preload" href="/api/screens/projects" as="fetch" crossorigin="anonymous">' in page
-    # Its own data, and the frame's (`/api/frame`, the split's step 2): the same
-    # for every page, so the HTML carries nothing of the family
+    # Its own data: asked for from `<head>` by `js/address.js` (the page is one
+    # file for every address), as the `<link rel="preload">` the server wrote
+    assert 'js/address.js' in page and 'data-view-page></script>' in page
+    assert page.index("data-view-page></script>") < page.index("</head>")
+    address_js = (_ROOT / "frontend/static/js/address.js").read_text(encoding="utf-8")
+    assert "link.rel = 'preload';" in address_js and "link.as = 'fetch';" in address_js
+    assert "link.crossOrigin = 'anonymous';" in address_js
+    # and the frame's (`/api/frame`, the split's step 2): the same for every
+    # page, so the HTML carries nothing of the family
     assert '<link rel="preload" href="/api/frame" as="fetch" crossorigin="anonymous">' in page
-    assert page.count('rel="preload" href="/api/') == 2, "only its own data and the frame's"
+    assert page.count('rel="preload" href="/api/') == 1, "only the frame's, written"
 
 
 # ─── The data layer: one request, and never an old number shown as fresh ────
@@ -165,7 +171,7 @@ def test_arriving_at_a_tab_shows_its_numbers_at_once_and_a_save_counts_again():
     motion = (_ROOT / "frontend/static/js/motion.js").read_text(encoding="utf-8")
     assert "if (reduceMotion || from === target || window.sfTabArrival) {" in motion
     switch = _CORE[_CORE.index("window.sfSwitchTab = function (url) {"):]
-    assert switch.index("window.sfTabArrival = true;") < switch.index("sfApplyHtml(html, SF_RELOAD_REGIONS, true)")
+    assert switch.index("window.sfTabArrival = true;") < switch.index("sfApplyHtml(html, SF_RELOAD_REGIONS, true, url)")
     reload = _CORE[_CORE.index("window.softReload = function"):_CORE.index("window.softNavigate = function")]
     assert "window.sfTabArrival = false;" in reload[:200], "a save on the screen: the count shows the change"
     paging = _CORE[_CORE.index("window.softNavigate = function"):]

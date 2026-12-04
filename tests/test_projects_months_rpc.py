@@ -138,6 +138,8 @@ def test_the_months_page_makes_no_other_trip(monkeypatch):
     for fn in ("get_months_archive", "category_trend", "member_trend",
                "_fetch_categories", "_fetch_family", "_fetch_family_members"):
         monkeypatch.setattr(db, fn, lambda *a, **k: pytest.fail("separate query"))
+    # The recurring charges' check reads the settings, once a day (`_sync_recurring`)
+    monkeypatch.setattr(db, "get_family_settings", lambda fid: dict(db.DEFAULT_FAMILY_SETTINGS))
     monkeypatch.setattr(db, "fetch_months_page", lambda *a, **k: {
         "family": {"id": _FAM}, "settings": dict(db.DEFAULT_FAMILY_SETTINGS),
         "members": [{"id": _ME, "name": "מתן"}], "categories": [],

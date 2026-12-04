@@ -6,6 +6,25 @@ if (window.location.hash.includes('type=recovery')) {
 }
 
 
+// What the address says. The page is the same file for every address (the
+// frontend/backend split, step 4); the server used to write these two in.
+(function () {
+    let p;
+    try { p = new URLSearchParams(window.location.search); } catch (e) { return; }
+    // `?reset=1`: back from setting a new password
+    const done = document.getElementById('resetDoneNotice');
+    if (done && p.get('reset')) done.parentNode.replaceChild(done.content.cloneNode(true), done);
+    // `?invite=` (from `/join/<code>`): the code, cleaned as `_clean_invite`
+    // does (letters and digits, up to 12, upper-case). What was typed wins.
+    const invite = document.getElementById('invite_code');
+    const code = (p.get('invite') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 12).toUpperCase();
+    if (invite && !invite.value && code) {
+        invite.setAttribute('value', code);
+        invite.value = code;
+    }
+})();
+
+
 (function () {
     const tabLogin    = document.getElementById('tabLogin');
     const tabSignup   = document.getElementById('tabSignup');

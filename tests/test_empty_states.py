@@ -12,6 +12,9 @@ from pathlib import Path
 
 import pytest
 
+from _address import month_page
+from datetime import date
+
 from backend.app import app
 from backend import supabase_config as db
 from tests.test_screen_month_api import client  # noqa: F401 (fixture)
@@ -53,7 +56,10 @@ def test_a_month_with_nothing_in_it_explains_itself(client):
     assert _render_month([])["empty"] is True
     html = _page(client)
     assert 'id="monthEmpty"' in html and "empty-state" in html
-    assert "אין עדיין עסקאות החודש" in html
+    # The words come from the address (the page is one file for every month,
+    # `js/address.js`)
+    assert 'data-sf-cal="empty"' in html
+    assert month_page()["empty"] == "אין עדיין עסקאות החודש"
     assert "byId('monthEmpty').hidden = !view.empty;" in _MONTH_JS
 
 
@@ -68,7 +74,9 @@ def test_it_does_not_render_five_blank_charts():
 def test_a_past_month_offers_the_way_back(client):
     """'No transactions recorded in August' with no way back is a dead end."""
     html = _page(client, "?year=2026&month=8")
-    assert "לא נרשמו עסקאות באוגוסט 2026" in html and "לחזור לחודש הנוכחי" in html
+    assert "לחזור לחודש הנוכחי" in html and 'data-sf-cal="other"' in html
+    words = month_page("year=2026&month=8", date(2026, 12, 4))
+    assert words["empty"] == "לא נרשמו עסקאות באוגוסט 2026" and words["empty_sub"] == "other"
 
 
 def test_a_month_with_data_is_untouched():

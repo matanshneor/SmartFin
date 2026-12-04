@@ -2,10 +2,14 @@
 
 {# The month page that loads its own data (the frontend/backend split).
 
-   What the calendar alone says is rendered here: the month's name, the arrows
-   to the months around it, "back to the current month", and the date + starts
-   from. Paging between months reads the arrows' addresses as soon as a page
-   arrives, and none of it belongs to a family. Everything else (the balance,
+   What the calendar alone says (the month's name, the arrows to the months
+   around it, "back to the current month", the words of an empty month) is
+   written in from the address by `js/address.js` (`data-sf-cal`), by the same
+   rules as `_month_args` and `_month_calendar` on the server: this page is
+   the same file for every month (the frontend/backend split, step 4). It is
+   written in before the page's scripts run, and into a page fetched for
+   paging before it is swapped in (`sfApplyHtml`), so paging reads the arrows'
+   addresses as soon as a page arrives. Everything else (the balance,
    the tiles, the breakdowns, every transaction) is filled in by
    `month-view.js` from `view_url` (`/api/screens/month`), built from the
    `<template>`s below. Until the answer arrives the hero's numbers and the body
@@ -16,30 +20,23 @@
    which then asks for its own data. #}
 
 {% block soft_reload %} data-soft-reload{% endblock %}
-{% block main_attrs %}{% if not is_current %} data-default-month="{{ '%04d-%02d' % (year, month) }}"{% endif %}{% endblock %}
-{% block title %}SmartFin – {{ month_label }}{% endblock %}
+{% block main_attrs %} data-sf-cal="month"{% endblock %}
+{% block title %}SmartFin{% endblock %}
 
 {% block hero %}
-{% set prev_month = month - 1 if month > 1 else 12 %}
-{% set prev_year  = year if month > 1 else year - 1 %}
-{% set next_month = month + 1 if month < 12 else 1 %}
-{% set next_year  = year if month < 12 else year + 1 %}
-
 <div class="hero-top">
     <div>
-        <h1 class="hero-title">{{ month_label }}</h1>
-        <p class="hero-subtitle">
-            {% if is_current %}החודש הנוכחי{% else %}<a href="{{ url_for('month_view') }}" class="back-to-current"{% if is_future %} data-older="true"{% endif %}>{% if is_future %}→ חזרה לחודש הנוכחי{% else %}חזרה לחודש הנוכחי ←{% endif %}</a>{% endif %}
-        </p>
+        <h1 class="hero-title" data-sf-cal="label"></h1>
+        <p class="hero-subtitle" data-sf-cal="subtitle"></p>
     </div>
     <div class="stats-month-nav">
         <button type="button" class="stats-nav-btn" id="searchOpen" aria-label="חיפוש בכל העסקאות" aria-haspopup="dialog">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
         </button>
-        <a href="{{ url_for('month_view', year=prev_year, month=prev_month) }}" class="stats-nav-btn" aria-label="חודש קודם">
+        <a href="{{ url_for('month_view') }}" class="stats-nav-btn" aria-label="חודש קודם" data-sf-cal="prev">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
         </a>
-        <a href="{{ url_for('month_view', year=next_year, month=next_month) }}" class="stats-nav-btn" aria-label="חודש הבא">
+        <a href="{{ url_for('month_view') }}" class="stats-nav-btn" aria-label="חודש הבא" data-sf-cal="next">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
         </a>
     </div>
@@ -54,15 +51,14 @@
 {# "סיכום החודש" on a month that has ended (Matan, 1.12, option א of three): the
    same summary the home page's "נובמבר נסגר" opens (`_year_recap.html`). Not on
    the current month, which isn't over, and not on a month with nothing in it. #}
-{# Shown by the script once the numbers arrive, and only when there are any #}
-{% if not is_current and not is_future %}
-<button type="button" class="month-recap-btn" id="monthRecapBtn" data-month-recap="{{ '%04d-%02d' % (year, month) }}" aria-haspopup="dialog" hidden><span class="month-recap-icon" aria-hidden="true">{{ ui_icon("bar-chart") }}</span>סיכום החודש</button>
-{% endif %}
+{# Shown by the script once the numbers arrive, and only when there are any;
+   taken out from the current month and a future one (`js/address.js`) #}
+<button type="button" class="month-recap-btn" id="monthRecapBtn" data-sf-cal="recap" aria-haspopup="dialog" hidden><span class="month-recap-icon" aria-hidden="true">{{ ui_icon("bar-chart") }}</span>סיכום החודש</button>
 {% endblock %}
 
 {% block content %}
 
-<div id="monthView" data-view-url="{{ view_url }}" aria-busy="true">
+<div id="monthView" data-view-url="" aria-busy="true">
 
 <div class="empty-state" id="monthError" style="margin: 24px 16px;" role="alert" hidden>
     <p class="empty-text">לא הצלחנו לטעון את הנתונים</p>
@@ -75,15 +71,15 @@
 <section class="chart-card" id="monthEmpty" hidden>
     <div class="empty-state">
         {{ empty_illus("calendar") }}
-        <p class="empty-text">{{ 'אין עדיין עסקאות החודש' if is_current else 'לא נרשמו עסקאות ב' ~ month_label }}</p>
-        <p class="empty-sub">
-            {% if is_current %}
+        <p class="empty-text" data-sf-cal="empty"></p>
+        {# One of the two stays: the current month's, or another month's #}
+        <p class="empty-sub" data-sf-cal="current">
             הוסיפו עסקה ראשונה עם + למטה, וכאן יופיע הפירוט: מאיפה הגיע הכסף,
             לאן הלך, ומי הוציא מה.
-            {% else %}
+        </p>
+        <p class="empty-sub" data-sf-cal="other">
             אפשר לדפדף לחודש אחר עם החצים למעלה, או
             <a href="{{ url_for('month_view') }}">לחזור לחודש הנוכחי</a>.
-            {% endif %}
         </p>
     </div>
 </section>
@@ -256,7 +252,7 @@
             </button>
             <div class="tx-screen-heading">
                 <h2 class="tx-screen-title" id="txScreenTitle">כל העסקאות</h2>
-                <span class="tx-screen-month">{{ month_label }}</span>
+                <span class="tx-screen-month" data-sf-cal="label"></span>
             </div>
             <span class="all-tx-count"></span>
         </div>

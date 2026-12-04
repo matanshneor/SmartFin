@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from _address import view_url
+
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, limiter
@@ -162,7 +164,8 @@ def test_a_missing_project_sends_back_to_the_list(client):
         assert "sf_notice" not in sess
     # The page itself is the same fixed page: its script reads the 404 and goes
     page = client.get(f"/projects/{_PID}/edit")
-    assert page.status_code == 200 and f'data-view-url="/api/screens/project/{_PID}/edit"' in page.get_data(as_text=True)
+    assert page.status_code == 200 and 'data-view-url=""' in page.get_data(as_text=True)
+    assert view_url(f"/projects/{_PID}/edit") == f"/api/screens/project/{_PID}/edit"     # `js/address.js`
 
 
 def test_the_fixed_page_fetches_no_project(client, monkeypatch):
@@ -171,7 +174,7 @@ def test_the_fixed_page_fetches_no_project(client, monkeypatch):
         raise AssertionError("the fixed page fetched the project")
     monkeypatch.setattr(app_module, "_project_edit_view", boom)
     page = client.get(f"/projects/{_PID}/edit").get_data(as_text=True)
-    assert f'data-view-url="/api/screens/project/{_PID}/edit"' in page
+    assert 'data-view-url=""' in page and _PID not in page
     region = re.search(r'<header class="page-hero">.*?</main>', page, re.S).group(0)
     assert "יוון" not in region and "1,200" not in region and "על ידי" not in region
 

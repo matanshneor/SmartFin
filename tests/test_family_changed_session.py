@@ -72,6 +72,7 @@ def test_a_page_goes_home_with_a_notice(client, monkeypatch):
     family changed (and fixes the session), and the page goes home with the notice."""
     _profile_in(monkeypatch, _NEW)
     monkeypatch.setattr(db, "materialize_recurring", lambda fid: (0, True))
+    monkeypatch.setattr(db, "get_family_settings", lambda fid: dict(db.DEFAULT_FAMILY_SETTINGS))
     monkeypatch.setattr(db, "fetch_month_page", _broken)    # the month page of someone who was removed
 
     r = client.get("/api/screens/month")
