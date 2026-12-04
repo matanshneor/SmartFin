@@ -222,8 +222,7 @@ def test_who_brought_in_and_who_spent_leads_to_the_months_page():
     assert "membersCard(d.members, '/month?year=' + d.year + '&month=' + d.month)" in js
     assert """href="' + to + '#members-' + type + '">""" in js
     assert "html += membersCard(d.members);" in js            # the year's summary: no link
-    old = (ROOT / "frontend/templates/month.html").read_text(encoding="utf-8")
-    assert '<section class="chart-card" id="members-{{ mb.type }}">' in old
+    # The month's page: each "by family member" card is where the link lands
     view = (ROOT / "frontend/static/js/month-view.js").read_text(encoding="utf-8")
     assert "if (mb.type) card.id = 'members-' + mb.type;" in view
     month = (ROOT / "frontend/static/js/month.js").read_text(encoding="utf-8")
@@ -235,17 +234,15 @@ def test_who_brought_in_and_who_spent_leads_to_the_months_page():
 def test_a_month_that_ended_has_a_button_to_its_summary():
     """Matan, 1.12 (option א of three): a wide button under the three numbers
     on the month's page, for months that have ended."""
-    old = (ROOT / "frontend/templates/month.html").read_text(encoding="utf-8")
-    new = (ROOT / "frontend/templates/month_view.html").read_text(encoding="utf-8")
-    for page in (old, new):
-        hero = page[page.index("{% block hero %}"):page.index("{% endblock %}", page.index("{% block hero %}"))]
-        assert 'class="month-recap-btn" id="monthRecapBtn" data-month-recap="{{ \'%04d-%02d\' % (year, month) }}"' in hero
-        assert "סיכום החודש</button>" in hero
-        # The summary's screen is on the page
-        assert '{% include "_year_recap.html" %}' in page
-    # Not on the current month (it isn't over), nor a future one, nor an empty one
-    assert "{% if not is_current and not is_future and (summary.income or summary.expense or summary.savings) %}" in old
-    assert "{% if not is_current and not is_future %}" in new
+    page = (ROOT / "frontend/templates/month_view.html").read_text(encoding="utf-8")
+    hero = page[page.index("{% block hero %}"):page.index("{% endblock %}", page.index("{% block hero %}"))]
+    assert 'class="month-recap-btn" id="monthRecapBtn" data-month-recap="{{ \'%04d-%02d\' % (year, month) }}"' in hero
+    assert "סיכום החודש</button>" in hero
+    # The summary's screen is on the page
+    assert '{% include "_year_recap.html" %}' in page
+    # Not on the current month (it isn't over), nor a future one (the page knows
+    # from the calendar), nor an empty one (the script, once the numbers arrive)
+    assert "{% if not is_current and not is_future %}" in page
     view = (ROOT / "frontend/static/js/month-view.js").read_text(encoding="utf-8")
     assert "recap.hidden = !hero.chips.some(function (c) { return Number(c.countup) > 0; });" in view
 

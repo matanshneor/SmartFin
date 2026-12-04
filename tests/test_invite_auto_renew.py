@@ -11,6 +11,7 @@ isn't the manager (Matan's request): the renewal goes through a function that
 can't cancel a valid code, so the manager's permission to replace a code ("new
 code") isn't weakened.
 """
+import json
 from datetime import timedelta
 
 import pytest
@@ -57,13 +58,17 @@ def settings_page(monkeypatch):
                         lambda: dict(db.DEFAULT_FAMILY_SETTINGS))
 
     def open_as(manager, code="OLD111", expires_in_days=-1):
+        """The settings page's invite as `/api/screens/settings` sends it, in
+        words: the code and what the page says about it."""
         state["family"] = {"id": _FAM, "name": "שניאור", "manager_id": manager,
                            "invite_code": code, "invite_code_expires_at": _stamp(expires_in_days)}
         with app.test_client() as c:
             with c.session_transaction() as sess:
                 sess["user_id"] = _ME
                 sess["family_id"] = _FAM
-            return c.get("/settings").get_data(as_text=True)
+            r = c.get("/api/screens/settings")
+            assert r.status_code == 200, r.get_data(as_text=True)
+            return json.dumps(r.get_json()["family"]["invite"], ensure_ascii=False)
     return state, open_as
 
 

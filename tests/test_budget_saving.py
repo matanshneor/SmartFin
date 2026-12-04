@@ -23,6 +23,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from tests._screens import screen_source
+from tests.test_screen_settings_api import client, _api  # noqa: F401 (fixture)
 
 pytestmark = pytest.mark.unit
 
@@ -41,7 +43,7 @@ def test_there_is_no_separate_alert_question():
     """There was a second checkbox, "alert on overage". In practice it was a
     distinction without a difference: whoever bothered to set a budget wants to
     know when they went over it."""
-    html = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    html = screen_source("settings")
     js   = (_JS / "settings.js").read_text(encoding="utf-8")
 
     assert "budget-alert" not in html
@@ -139,25 +141,27 @@ def test_manage_mode_still_hides_the_list_management_controls():
 # ─── The structure Matan asked for ──────────────────────────────────────────
 
 def _budget_block():
-    """The budget link on a category's row in the template.
+    """The budget link on a category's row in the settings page.
 
     Since 22.11 (Matan: "one place to set a budget") the row in settings only
     shows the budget and opens the sheet on the month page; the switch, the
     amount box and the save button that used to be here are gone."""
-    html = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    from tests._screens import screen_page
+    html = screen_page("settings")
     start = html.index('<a class="cat-budget-link')
     return html[start:html.index("</a>", start)]
 
 
-def test_the_row_shows_the_budget_and_opens_the_month_sheet():
+def test_the_row_shows_the_budget_and_opens_the_month_sheet(client):
     """One place to set a budget: the sheet on the month page. The settings row
     says what the budget is (or offers to set one) and leads there."""
     block = _budget_block()
-
     assert "url_for('month_view') }}?budgets=1" in block
-    assert "תקציב ₪{{ limit.amount | round | int | money }}" in block
-    assert "קביעת תקציב" in block
     assert 'type="checkbox"' not in block, "the budget is no longer set from this row"
+    rows = {c["id"]: c["budget"] for c in _api(client)["categories"]["expense"]}
+    assert rows["c1"] == {"href": "/month?budgets=1&cat=c1", "set": True, "text": "תקציב ₪2,500",
+                          "label": "תקציב חודשי לאוכל: 2,500 שקלים, שינוי"}
+    assert rows["c3"]["text"] == "קביעת תקציב" and rows["c3"]["set"] is False
     js = (_ROOT / "frontend/static/js/month.js").read_text(encoding="utf-8")
     assert ".get('budgets') === '1'" in js and "history.replaceState(null, '', window.location.pathname);" in js
 

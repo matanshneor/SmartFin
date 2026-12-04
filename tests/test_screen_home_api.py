@@ -4,11 +4,12 @@ frontend/backend split (see `test_screen_projects_api.py` for the mechanism).
 The home page decides more than any other in its template: the balance or "what
 went out" (a month with no income isn't a deficit), red or not by the number
 shown, the split bar, the month recap's lines, the pinned project's sentence,
-the marks on a recent transaction. Here it is checked that `/api/screens/home`
+the marks on a recent transaction. It was checked that `/api/screens/home`
 reaches the same decisions, by giving both pages the same gathered data
-(`_home_view`) and comparing what a person would read.
+(`_home_view`) and comparing what a person would read. Since the server-built
+page was deleted (12.2026), what the API sent then is kept in
+`tests/golden/home.json` (`tests/_golden.py`) and checked here instead.
 """
-import html as html_lib
 import re
 from pathlib import Path
 
@@ -17,6 +18,7 @@ import pytest
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, limiter
+from tests._golden import golden
 
 pytestmark = pytest.mark.unit
 
@@ -77,8 +79,6 @@ def client(monkeypatch):
     from datetime import date, datetime
     limiter.reset()
     app.config["TESTING"] = True
-    monkeypatch.delenv("SF_API_SCREENS", raising=False)
-    monkeypatch.delenv("SF_API_SCREENS_PREVIEW", raising=False)
     monkeypatch.setattr(app_module.clock, "now", lambda: datetime(2026, 11, 11, 12, 0))
     monkeypatch.setattr(app_module.clock, "today", lambda: date(2026, 11, 11))
     monkeypatch.setattr(app_module, "family_settings", lambda: dict(db.DEFAULT_FAMILY_SETTINGS))
@@ -100,22 +100,14 @@ def _api(client, url="/api/screens/home"):
     return r.get_json()
 
 
-def _old(client):
-    r = client.get("/")
-    assert r.status_code == 200
-    return r.get_data(as_text=True)
-
-
-def _read(fragment: str) -> str:
-    return re.sub(r"\s+", "", html_lib.unescape(re.sub(r"<[^>]+>", "", fragment)))
-
-
-def _plain(*texts) -> str:
-    return re.sub(r"\s+", "", "".join(str(t) for t in texts if t))
-
-
-def _hero(page):
-    return re.search(r'<header class="page-hero">(.*?)</header>', page, re.S).group(1)
+def _as_proven(client, case, *parts):
+    """The API's payload, checked part by part against what it sent when the
+    page built on the server was still there and read the same."""
+    api = _api(client)
+    want = golden("home", case, api, parts)
+    for part in parts:
+        assert api[part] == want[part], part
+    return api
 
 
 # ─── The hero ───────────────────────────────────────────────────────────────
@@ -132,66 +124,31 @@ _SUMMARIES = {
 
 @pytest.mark.parametrize("name", list(_SUMMARIES), ids=list(_SUMMARIES))
 def test_the_balance_reads_as_on_the_old_page(client, name):
+    """The label, the amount and its colour, the line under it, the split bar
+    and its legend."""
     client.state["view"] = _view(summary=dict(_SUMMARIES[name], balance=0))
-    b, hero = _api(client)["balance"], _hero(_old(client))
-    block = re.search(r'<section class="hero-balance" aria-label="מאזן החודש">(.*?)</section>', hero, re.S).group(1)
-    assert _read(re.search(r'<p class="hero-label">(.*?)</p>', block).group(1)) == _plain(b["label"])
-    amount = re.search(r'<p class="hero-amount ?([^"]*)"\s*data-countup="(\d+)"\s*(data-prefix="-")?>(.*?)</p>',
-                       block, re.S)
-    assert (amount.group(1).strip() == "deficit") == b["deficit"] == bool(amount.group(3))
-    assert int(amount.group(2)) == b["countup"]
-    assert _read(amount.group(4)) == _plain(b["amount"])
-    assert _read(re.search(r'<p class="hero-sub">(.*?)</p>', block, re.S).group(1)) == _plain(b["sub"])
-
-    bar = re.search(r'aria-valuenow="(\d+)".*?aria-label="([^"]*)">\s*<div class="balance-bar-fill spent ?([^"]*)"'
-                    r'\s*style="width: (\d+)%;"></div>\s*<div class="balance-bar-fill saved"\s*style="width: (\d+)%;"',
-                    block, re.S)
-    if b["bar"] is None:
-        assert bar is None
-        return
-    x = b["bar"]
-    assert (int(bar.group(1)), html_lib.unescape(bar.group(2)), bar.group(3).strip() == "danger",
-            int(bar.group(4)), int(bar.group(5))) == (x["spent"], x["aria"], x["danger"], x["spent_width"],
-                                                     x["saved_width"])
-    legend = re.search(r'<div class="balance-bar-legend">(.*?)</div>', block, re.S).group(1)
-    assert _read(legend) == _plain(x["spent_text"], x["saved_text"])
+    _as_proven(client, "balance-" + name, "balance")
 
 
 def test_the_month_and_the_three_cards(client):
-    api, old = _api(client), _old(client)
-    assert f'<h1 class="month-title">{api["month_label"]}</h1>' in old
-    for kind in ("income", "expense", "savings"):
-        card = re.search(rf'<a class="summary-card {kind}".*?<p class="card-amount">(.*?)</p>', old, re.S).group(1)
-        assert _read(card) == _plain(api["cards"][kind])
+    _as_proven(client, "default", "month_label", "cards")
+    assert "byId('homeMonth').textContent = view.month_label;" in _JS
 
 
 def test_a_new_family_gets_the_invitation_and_nothing_else(client):
     client.state["view"] = _view(is_new_family=True, transactions=[], week=None)
-    api, old = _api(client), _old(client)
+    api = _api(client)
     assert api["new_family"] and api["balance"] is None and api["cards"] is None and api["recent"] is None
-    assert "hero-start" in old and "summary-cards" not in old and "transactions-section" not in old
+    assert "hero-start" in _VIEW and "cards.hidden = !view.cards;" in _JS
 
 
 # ─── The recent transactions ────────────────────────────────────────────────
 
 def test_every_recent_row_reads_and_opens_as_on_the_old_page(client):
-    old = re.findall(r'<li class="transaction-item"(.*?)>\s*<div class="tx-head"[^>]*aria-label="([^"]*)">(.*?)</li>',
-                     _old(client), re.S)
-    new = _api(client)["recent"]
-    assert len(old) == len(new) == len(_TXS)
-    for (attrs, aria, body), row in zip(old, new):
-        data = dict(re.findall(r'data-([a-z-]+)="([^"]*)"', attrs))
-        for key, value in row["data"].items():
-            got = html_lib.unescape(data[key.replace("_", "-")])
-            assert (float(got) == value) if key == "amount" else (got == str(value)), key
-        assert html_lib.unescape(aria) == row["aria"]
-        assert _read(body) == _plain(row["icon"], row["name"], row["meta"], row["amount"],
-                                     row["owner"]["name"] if row["owner"] else "")
-        assert f'class="tx-icon {row["data"]["type"]}"' in body
-        owner = re.search(r'class="owner-pill owner-([^"]+)"', body)
-        assert (owner.group(1) if owner else None) == (str(row["owner"]["color"]) if row["owner"] else None)
-        receipt = re.search(r'class="receipt-badge" data-href="([^"]*)"', body)
-        assert (receipt.group(1) if receipt else None) == row["receipt"]
+    """Each row: the `data-*` the edit window opens with, what a screen reader
+    says, what it reads, its icon's colour, whose it is, its receipt."""
+    new = _as_proven(client, "default", "recent")["recent"]
+    assert len(new) == len(_TXS)
 
 
 def test_the_marks_on_a_recent_row(client):
@@ -205,7 +162,7 @@ def test_the_marks_on_a_recent_row(client):
 
 def test_no_transaction_this_month_is_said_plainly(client):
     client.state["view"] = _view(transactions=[])
-    assert _api(client)["recent"] == [] and "אין עסקאות עדיין החודש" in _old(client)
+    assert _api(client)["recent"] == [] and "אין עסקאות עדיין החודש" in _VIEW
 
 
 # ─── The announcements, the alerts, the pinned project ──────────────────────
@@ -216,37 +173,20 @@ _RECAP = {"year": 2026, "month": 10, "income": 15000.4, "expense": 9000.5, "savi
 
 @pytest.mark.parametrize("recap", [_RECAP, dict(_RECAP, diff=120.0, top=None), dict(_RECAP, month=1, diff=5.0),
                                    dict(_RECAP, diff=None)], ids=["less", "more-no-top", "january", "no-diff"])
-def test_the_month_recap_reads_as_on_the_old_page(client, recap):
+def test_the_month_recap_reads_as_on_the_old_page(client, recap, request):
+    """Its key, its title, the three amounts, "הוצאתם … פחות/יותר", the top
+    category, and the button to the month's full summary (Matan, 1.12)."""
     client.state["view"] = _view(recap=recap)
-    r, old = _api(client)["recap"], _old(client)
-    wrap = re.search(r'<div class="alert-wrap recap-wrap" data-alert-key="([^"]*)">(.*?)</section>', old, re.S)
-    assert wrap.group(1) == r["key"]
-    card = wrap.group(2)
-    assert f'aria-label="{r["aria"]}"' in card
-    lines = [r["title"], "הכנסות", r["income"], "הוצאות", r["expense"], "חיסכון", r["savings"]]
-    if r["diff"]:
-        lines += ["הוצאתם", r["diff"]["amount"], " " + r["diff"]["before"]]
-        mark = "good" if r["diff"]["good"] else "bad"
-        assert f'class="recap-line-icon {mark}"' in card and f'<span class="{mark}">' in card
-    if r["top"]:
-        lines += [r["top"]["icon"], "הכי הרבה הלך על", r["top"]["name"], r["top"]["total"]]
-    # The button opens the month's full summary (Matan, 1.12)
-    lines += ["לסיכום החודש המלא"]
-    assert _read(card) == _plain(*lines)
-    assert f'<button type="button" class="recap-more" data-month-recap="{r["month"]}">' in card
+    r = _as_proven(client, "recap-" + request.node.callspec.id, "recap")["recap"]
+    assert r["month"] == f'{recap["year"]}-{recap["month"]}'
 
 
 def test_the_year_card_and_the_alerts_keep_their_keys(client):
     alerts = [{"severity": "danger", "target": "cat-c1", "text": "סופר: ₪350 מעל התקציב"},
               {"severity": "warning", "target": None, "text": "כמעט במסגרת"}]
     client.state["view"] = _view(year_recap_year=2026, alerts=alerts)
-    api, old = _api(client), _old(client)
-    assert f'data-alert-key="{api["year"]["key"]}"' in old and f'data-year-recap="{api["year"]["year"]}"' in old
-    assert f'<span class="year-card-title">{api["year"]["title"]}</span>' in old
-    cards = re.findall(r'<div class="alert-wrap" data-alert-key="([^"]*)">\s*<a class="alert-card ([^"]*)"\s*'
-                       r'href="([^"]*)">\s*<span class="alert-text">(.*?)</span>', old, re.S)
-    assert [(html_lib.unescape(k), s, h, html_lib.unescape(t)) for k, s, h, t in cards] == \
-        [(a["key"], a["severity"], a["href"], a["text"]) for a in api["alerts"]]
+    api = _as_proven(client, "year-and-alerts", "year", "alerts")
+    assert [(a["severity"], a["text"]) for a in api["alerts"]] == [(a["severity"], a["text"]) for a in alerts]
 
 
 def _pinned(**over):
@@ -269,28 +209,18 @@ _PINNED = {
 
 @pytest.mark.parametrize("name", list(_PINNED), ids=list(_PINNED))
 def test_the_pinned_project_reads_as_on_the_old_page(client, name):
+    """Its icon and name, the sentence ("יצאו …", "נחסכו …", "… מעל התקציב"),
+    the link, the + and its label, and the bar."""
     client.state["view"] = _view(pinned_project=_PINNED[name])
-    p, old = _api(client)["pinned"], _old(client)
-    block = re.search(r'<div class="pinned-project">(.*?)</button>\s*</div>', old, re.S).group(1)
-    line = p["line"]
-    words = {"savings": "נחסכו", "spent": "יצאו"}
-    said = "" if not line else (line["amount"] + " מעל התקציב" + line["rest"] if line["kind"] == "over"
-                                else words[line["kind"]] + line["amount"] + line["rest"])
-    assert _read(block) == _plain(p["icon"], p["name"], said, "＋")
-    assert f'href="{p["href"]}"' in block and f'data-add-to-project="{p["id"]}"' in block
-    assert html_lib.unescape(re.search(r'aria-label="([^"]*)"', block).group(1)) == p["add_label"]
-    bar = re.search(r'<span class="project-tile-bar" aria-hidden="true"><span class="([^"]*)" style="width: (\d+)%;">',
-                    block)
-    assert (None if bar is None else {"kind": bar.group(1), "width": int(bar.group(2))}) == p["bar"]
-    assert ('<span class="deficit">' in block) == (line is not None and line["kind"] == "over")
+    p = _as_proven(client, "pinned-" + name, "pinned")["pinned"]
+    assert p["id"] == "p1"
 
 
 def test_the_week_card_is_the_same_html(client):
-    api, old = _api(client), _old(client)
-    card = re.search(r'<section class="chart-card week-card".*?\n</section>', old, re.S).group(0)
-    assert re.sub(r"\s+", " ", api["week_html"]).strip() == re.sub(r"\s+", " ", card).strip()
+    _as_proven(client, "default", "week_html")
+    assert 'class="chart-card week-card"' in _api(client)["week_html"]
     client.state["view"] = _view(week=dict(_WEEK, total=0, last_week=0, has_older=False))
-    assert _api(client)["week_html"] is None and "week-card" not in _old(client)
+    assert _api(client)["week_html"] is None
 
 
 def test_what_is_due_this_week(client):
@@ -301,36 +231,23 @@ def test_what_is_due_this_week(client):
             {"id": "r2", "day": "שישי", "icon": "📺", "name": "נטפליקס", "amount": 49.9, "soon": False},
             {"id": "r3", "day": "שבת", "icon": "📱", "name": "סלולר", "amount": 40.0, "soon": False}]}]}
     client.state["view"] = _view(upcoming=upcoming)
-    parts, old = _api(client)["upcoming"], _old(client)
-    card = re.search(r'<section class="chart-card upcoming-card".*?</section>', old, re.S).group(0)
-    said = ["צפוי השבוע"]
-    for part in parts:
-        said += [part["title"], part["total"]]
-        for i in part["items"]:
-            said += [i["day"], i["icon"], i["name"], i["amount"]]
-            assert f'href="{html_lib.escape(i["href"])}"' in card or f'href="{i["href"]}"' in card
-    assert _read(card) == _plain(*said)
-    assert card.count("is-soon") == 1 and "is-income" in card
+    parts = _as_proven(client, "upcoming", "upcoming")["upcoming"]
+    assert [p["title"] for p in parts] == ["הכנסות", "הוצאות"]
+    assert [i["soon"] for p in parts for i in p["items"]] == [True, False, False]
 
 
 # ─── Once a page: what's new, a member who joined, the welcome invite ───────
 
 def test_the_home_info_is_what_the_old_page_carried(client):
-    info, old = _api(client)["info"], _old(client)
-    tag = re.search(r'<span id="sfHomeInfo"[^>]*>', old).group(0)
-    assert f'data-new-family="{"true" if info["new_family"] else "false"}"' in tag
-    assert f'data-me="{info["me"]}"' in tag and f'data-family="{info["family"]}"' in tag
-    import json
-    members = html_lib.unescape(re.search(r"data-members='([^']*)'", tag).group(1))
-    assert json.loads(members) == info["members"]
+    _as_proven(client, "default", "info")
+    assert "const info = byId('sfHomeInfo');" in _JS
 
 
 def test_the_welcome_invite_travels_with_the_page(client, monkeypatch):
     client.state["view"] = _view(welcome_invite={"code": "K7M2QX", "family_name": "שניאור"})
     assert _api(client)["welcome"] == {"code": "K7M2QX", "family_name": "שניאור"}
-    old = _old(client)
-    assert 'data-code="K7M2QX"' in old and 'data-family="שניאור"' in old
-    monkeypatch.setenv("SF_API_SCREENS", "home")
+    assert "sheet.dataset.code = view.welcome.code;" in _JS
+    assert "sheet.dataset.family = view.welcome.family_name;" in _JS
     page = client.get("/?welcome=1").get_data(as_text=True)
     assert 'data-view-url="/api/screens/home?welcome=1"' in page
     assert 'data-view-url="/api/screens/home"' in client.get("/").get_data(as_text=True)
@@ -338,41 +255,36 @@ def test_the_welcome_invite_travels_with_the_page(client, monkeypatch):
 
 # ─── Who gets which page, and who may ask ───────────────────────────────────
 
-def test_the_switch_decides_which_page_is_served(client, monkeypatch):
-    assert 'id="homeView"' not in _old(client)
-    monkeypatch.setenv("SF_API_SCREENS", "home")
-    assert 'id="homeView"' in _old(client)
-
-
 def test_the_fixed_page_fetches_nothing(client, monkeypatch):
-    monkeypatch.setenv("SF_API_SCREENS", "home")
 
     def boom(*a, **k):
         raise AssertionError("the fixed page gathered the home page")
     monkeypatch.setattr(app_module, "_home_view", boom)
-    page = _old(client)
+    page = client.get("/").get_data(as_text=True)
+    assert 'id="homeView"' in page
     region = re.search(r'<header class="page-hero">.*?</main>', page, re.S).group(0)
     assert "₪" not in region and "נובמבר" not in region and "סופר" not in region
 
 
-def test_a_guest_and_a_user_without_a_family_keep_their_pages(client, monkeypatch):
-    monkeypatch.setenv("SF_API_SCREENS", "home")
+def test_a_guest_and_a_user_without_a_family_keep_their_pages(client):
     limiter.reset()
     guest = app.test_client().get("/?intro=1").get_data(as_text=True)
     assert 'id="homeView"' not in guest
     with client.session_transaction() as sess:
         sess["family_id"] = None
-    page = _old(client)
+    page = client.get("/").get_data(as_text=True)
     assert 'id="homeView"' not in page and "hero-start" in page
     r = client.get("/api/screens/home")
     assert r.status_code == 409 and r.get_json()["redirect"] == "/"
 
 
-def test_onboarding_not_finished_is_a_redirect_in_both(client):
+def test_onboarding_not_finished_is_a_redirect(client):
+    """The page is the same fixed page; the API says where to go, and the
+    script goes there."""
     client.state["view"] = {"redirect": "/onboarding"}
-    assert client.get("/").headers["Location"].endswith("/onboarding")
     r = client.get("/api/screens/home")
     assert r.status_code == 409 and r.get_json()["redirect"] == "/onboarding"
+    assert "if (r.status === 409) {" in _JS and "window.location.replace(d.redirect || '/');" in _JS
 
 
 def test_the_api_refuses_whoever_is_not_signed_in():

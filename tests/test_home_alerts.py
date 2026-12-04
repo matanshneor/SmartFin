@@ -12,6 +12,7 @@ import pytest
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -73,15 +74,19 @@ def home(monkeypatch):
         monkeypatch.setattr(db, fn, lambda *a, _v=val, **k: _v)
 
     def render(alerts):
+        """The alerts `/api/screens/home` sends."""
         monkeypatch.setattr(db, "month_alerts", lambda *a, **k: list(alerts))
         with app.test_client() as c:
             with c.session_transaction() as sess:
                 sess["user_id"] = _ME
                 sess["family_id"] = _FAM
-            res = c.get("/")
+            res = c.get("/api/screens/home")
             assert res.status_code == 200
-            return res.get_data(as_text=True)
+            return res.get_json()["alerts"]
     return render
+
+
+_JS = _read("frontend/static/js/home.js")
 
 
 def test_without_budgets_the_month_is_not_even_fetched(monkeypatch):
@@ -101,25 +106,24 @@ def test_without_budgets_the_month_is_not_even_fetched(monkeypatch):
         with c.session_transaction() as sess:
             sess["user_id"] = _ME
             sess["family_id"] = _FAM
-        html = c.get("/").get_data(as_text=True)
-    assert 'class="alerts-section"' not in html
+        r = c.get("/api/screens/home")
+    assert r.status_code == 200 and r.get_json()["alerts"] == []
 
 
 def test_no_alerts_no_empty_area(home):
-    html = home([])
-    assert 'class="alerts-section"' not in html
+    assert home([]) == []
+    assert "if (view.alerts.length) {\n        const section = clone('tplAlerts')" in _JS
 
 
 def test_each_alert_on_the_home_page_links_to_its_target(home):
-    html = home([
+    alerts = home([
         {"severity": "warning", "text": "🛒 סופר: חריגה", "target": f"cat-{_FOOD}"},
         {"severity": "danger", "text": "ההוצאות גבוהות מההכנסות", "target": "expense-breakdown"},
         {"severity": "danger", "text": "מאזן החודש שלילי", "target": None},
     ])
-    assert 'class="alerts-section"' in html
-    assert f'<a class="alert-card warning"\n       href="/month#cat-{_FOOD}">' in html
-    assert '<a class="alert-card danger"\n       href="/month#expense-breakdown">' in html
-    assert '<a class="alert-card danger"\n       href="/month">' in html
+    assert [(a["severity"], a["href"]) for a in alerts] == [
+        ("warning", f"/month#cat-{_FOOD}"), ("danger", "/month#expense-breakdown"), ("danger", "/month")]
+    assert "card.classList.add(a.severity);\n            card.href = a.href;" in _JS
 
 
 def test_a_failure_in_the_alerts_does_not_take_the_home_page_down(home, monkeypatch):
@@ -130,14 +134,16 @@ def test_a_failure_in_the_alerts_does_not_take_the_home_page_down(home, monkeypa
         with c.session_transaction() as sess:
             sess["user_id"] = _ME
             sess["family_id"] = _FAM
-        assert c.get("/").status_code == 200
+        assert c.get("/api/screens/home").status_code == 200
 
 
 # ─── The month page ─────────────────────────────────────────────────────
 
 def test_the_month_page_has_an_anchor_per_category():
-    tpl = _read("frontend/templates/month.html")
-    assert '<li class="legend-item-wrap"{% if item.category_id %} id="cat-{{ item.category_id }}"{% endif %}>' in tpl
+    from tests._screens import month_payload
+    cats = [i for i in month_payload()["expense"]["items"] if i["kind"] == "category"]
+    assert [c["anchor"] for c in cats] == ["cat-c-food", "cat-c-car"]
+    assert "if (item.anchor) li.id = item.anchor;" in _read("frontend/static/js/month-view.js")
 
 
 def test_alerts_are_on_the_home_page_only():
@@ -145,7 +151,7 @@ def test_alerts_are_on_the_home_page_only():
     already written under the category, and a negative balance is red at the top
     of the page."""
     import inspect
-    tpl = _read("frontend/templates/month.html")
+    tpl = screen_source("month")
     assert "alerts-section" not in tpl and "alert-card" not in tpl
     assert "month_alerts" not in inspect.getsource(app_module.month_view)
     assert "month_alerts" not in inspect.getsource(app_module._month_view)

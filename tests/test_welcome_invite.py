@@ -5,6 +5,7 @@ family member, with a button that sends the invite. Once: only when arriving fro
 the opening wizard (?welcome=1), and only when there is no one else in the family
 yet.
 """
+import re
 from pathlib import Path
 
 import pytest
@@ -39,33 +40,42 @@ def home(monkeypatch):
         "invite_code_expires_at": "2099-01-01T00:00:00+00:00"})
 
     def render(url="/?welcome=1", members=(_ME_ROW,)):
+        """What the home page's API sends about the invite: the page asks with
+        the address's `?welcome=1`."""
         monkeypatch.setattr(db, "get_family_members", lambda *a, **k: list(members))
         with app.test_client() as c:
             with c.session_transaction() as sess:
                 sess["user_id"] = _ME
                 sess["family_id"] = _FAM
-            res = c.get(url)
+            page = c.get(url).get_data(as_text=True)
+            view_url = re.search(r'data-view-url="([^"]*)"', page).group(1).replace("&amp;", "&")
+            res = c.get(view_url)
             assert res.status_code == 200
-            return res.get_data(as_text=True)
+            return res.get_json()["welcome"]
     return render
 
 
-def test_right_after_opening_a_family_the_home_page_explains_how_to_add_someone(home):
-    html = home()
+_PAGE = (_ROOT / "frontend/templates/index_view.html").read_text(encoding="utf-8")
+_JS = (_ROOT / "frontend/static/js/home.js").read_text(encoding="utf-8")
 
-    assert 'id="welcomeInvite"' in html
-    assert "איך מצרפים בן משפחה?" in html
-    assert 'data-code="K4F2QX"' in html and 'data-family="משפחת שניאור"' in html
-    assert ">שליחת הזמנה</button>" in html
-    assert "js/welcome-invite.js" in html
+
+def test_right_after_opening_a_family_the_home_page_explains_how_to_add_someone(home):
+    assert home() == {"code": "K4F2QX", "family_name": "משפחת שניאור"}
+
+    assert 'id="welcomeInvite"' in _PAGE
+    assert "איך מצרפים בן משפחה?" in _PAGE
+    assert "sheet.dataset.code = view.welcome.code;" in _JS
+    assert "sheet.dataset.family = view.welcome.family_name;" in _JS
+    assert ">שליחת הזמנה</button>" in _PAGE
+    assert "js/welcome-invite.js" in _PAGE
 
 
 def test_not_on_an_ordinary_visit(home):
-    assert 'id="welcomeInvite"' not in home("/")
+    assert home("/") is None
 
 
 def test_not_once_someone_has_already_joined(home):
-    assert 'id="welcomeInvite"' not in home(members=(_ME_ROW, {"id": "x", "name": "אור"}))
+    assert home(members=(_ME_ROW, {"id": "x", "name": "אור"})) is None
 
 
 def test_not_with_an_expired_code_that_could_not_be_renewed(home, monkeypatch):
@@ -74,7 +84,7 @@ def test_not_with_an_expired_code_that_could_not_be_renewed(home, monkeypatch):
         "invite_code_expires_at": "2000-01-01T00:00:00+00:00"})
     monkeypatch.setattr(db, "renew_expired_invite_code", lambda: (None, "boom"))
 
-    assert 'id="welcomeInvite"' not in home()
+    assert home() is None
 
 
 def test_the_wizard_lands_on_it_and_a_refresh_does_not_bring_it_back():

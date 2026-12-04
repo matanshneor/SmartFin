@@ -22,6 +22,7 @@ import pytest
 
 from backend import app as app_module
 from backend.app import app
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -165,7 +166,7 @@ def test_the_preview_respects_the_expiry_too():
 def test_settings_shows_when_the_code_stops_working():
     """Without this there is no way to know that the code you are sending on
     WhatsApp won't work anymore."""
-    html = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    html = screen_source("settings")
 
     assert "invite_expired" in html
     assert "invite_expires_in" in html

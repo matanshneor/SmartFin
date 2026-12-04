@@ -1,0 +1,7001 @@
+{
+ "balance-deficit--₪801": {
+  "hero": {
+   "chips": [
+    {
+     "countup": 1000,
+     "href": "#income-breakdown",
+     "kind": "income",
+     "label": "הכנסות",
+     "value": "₪1,000"
+    },
+    {
+     "countup": 1801,
+     "href": "#expense-breakdown",
+     "kind": "expense",
+     "label": "הוצאות",
+     "value": "₪1,801"
+    },
+    {
+     "countup": 0,
+     "href": "#savings-breakdown",
+     "kind": "savings",
+     "label": "חיסכון",
+     "value": "₪0"
+    }
+   ],
+   "net": {
+    "countup": 801,
+    "kind": "deficit",
+    "prefix": "-",
+    "text": "-₪801"
+   }
+  }
+ },
+ "balance-none-—": {
+  "hero": {
+   "chips": [
+    {
+     "countup": 0,
+     "href": "#income-breakdown",
+     "kind": "income",
+     "label": "הכנסות",
+     "value": "₪0"
+    },
+    {
+     "countup": 800,
+     "href": "#expense-breakdown",
+     "kind": "expense",
+     "label": "הוצאות",
+     "value": "₪800"
+    },
+    {
+     "countup": 0,
+     "href": "#savings-breakdown",
+     "kind": "savings",
+     "label": "חיסכון",
+     "value": "₪0"
+    }
+   ],
+   "net": {
+    "countup": null,
+    "kind": "",
+    "prefix": null,
+    "text": "—"
+   }
+  }
+ },
+ "balance-surplus-₪0": {
+  "hero": {
+   "chips": [
+    {
+     "countup": 100,
+     "href": "#income-breakdown",
+     "kind": "income",
+     "label": "הכנסות",
+     "value": "₪100"
+    },
+    {
+     "countup": 100,
+     "href": "#expense-breakdown",
+     "kind": "expense",
+     "label": "הוצאות",
+     "value": "₪100"
+    },
+    {
+     "countup": 0,
+     "href": "#savings-breakdown",
+     "kind": "savings",
+     "label": "חיסכון",
+     "value": "₪0"
+    }
+   ],
+   "net": {
+    "countup": 0,
+    "kind": "surplus",
+    "prefix": null,
+    "text": "₪0"
+   }
+  }
+ },
+ "balance-surplus-₪9,574": {
+  "hero": {
+   "chips": [
+    {
+     "countup": 12400,
+     "href": "#income-breakdown",
+     "kind": "income",
+     "label": "הכנסות",
+     "value": "₪12,400"
+    },
+    {
+     "countup": 2126,
+     "href": "#expense-breakdown",
+     "kind": "expense",
+     "label": "הוצאות",
+     "value": "₪2,126"
+    },
+    {
+     "countup": 700,
+     "href": "#savings-breakdown",
+     "kind": "savings",
+     "label": "חיסכון",
+     "value": "₪700"
+    }
+   ],
+   "net": {
+    "countup": 9574,
+    "kind": "surplus",
+    "prefix": null,
+    "text": "₪9,574"
+   }
+  }
+ },
+ "current": {
+  "all": {
+   "csv_href": "/month.csv?year=2026&month=11",
+   "preview": [
+    {
+     "amount": "-₪1,200.50",
+     "attrs": [
+      [
+       "id",
+       "t1"
+      ],
+      [
+       "amount",
+       "1200.5"
+      ],
+      [
+       "type",
+       "expense"
+      ],
+      [
+       "category-id",
+       "c-food"
+      ],
+      [
+       "project-category-id",
+       ""
+      ],
+      [
+       "description",
+       "סופר <b>שכונתי</b>"
+      ],
+      [
+       "date",
+       "2026-11-20"
+      ],
+      [
+       "user-id",
+       "u0"
+      ],
+      [
+       "is-recurring",
+       "false"
+      ],
+      [
+       "recurring-frequency",
+       ""
+      ],
+      [
+       "recurring-end-date",
+       ""
+      ],
+      [
+       "recurring-parent-id",
+       ""
+      ],
+      [
+       "project-id",
+       ""
+      ],
+      [
+       "installments",
+       ""
+      ],
+      [
+       "installment-no",
+       ""
+      ],
+      [
+       "cat-key",
+       "c-food"
+      ],
+      [
+       "search",
+       "אוכל "
+      ]
+     ],
+     "day": "20.11",
+     "installment": null,
+     "kind": "expense",
+     "owner": {
+      "color": "0",
+      "name": "מתן"
+     },
+     "project_tag": null,
+     "projected": false,
+     "receipt": "/receipts/t1",
+     "recurring": null,
+     "text": "🍽️ סופר <b>שכונתי</b>"
+    },
+    {
+     "amount": "-₪300",
+     "attrs": [
+      [
+       "id",
+       "t2"
+      ],
+      [
+       "amount",
+       "300.0"
+      ],
+      [
+       "type",
+       "expense"
+      ],
+      [
+       "category-id",
+       "c-food"
+      ],
+      [
+       "project-category-id",
+       ""
+      ],
+      [
+       "description",
+       "עסקה 2"
+      ],
+      [
+       "date",
+       "2026-11-18"
+      ],
+      [
+       "user-id",
+       "u0"
+      ],
+      [
+       "is-recurring",
+       "false"
+      ],
+      [
+       "recurring-frequency",
+       ""
+      ],
+      [
+       "recurring-end-date",
+       ""
+      ],
+      [
+       "recurring-parent-id",
+       ""
+      ],
+      [
+       "project-id",
+       ""
+      ],
+      [
+       "installments",
+       "3"
+      ],
+      [
+       "installment-no",
+       "2"
+      ],
+      [
+       "cat-key",
+       "c-food"
+      ],
+      [
+       "search",
+       "אוכל "
+      ]
+     ],
+     "day": "18.11",
+     "installment": "תשלום 2 מתוך 3",
+     "kind": "expense",
+     "owner": {
+      "color": "0",
+      "name": "מתן"
+     },
+     "project_tag": null,
+     "projected": false,
+     "receipt": null,
+     "recurring": null,
+     "text": "🍽️ עסקה 2"
+    },
+    {
+     "amount": "-₪80",
+     "attrs": [
+      [
+       "id",
+       "t3"
+      ],
+      [
+       "amount",
+       "80.0"
+      ],
+      [
+       "type",
+       "expense"
+      ],
+      [
+       "category-id",
+       "c-car"
+      ],
+      [
+       "project-category-id",
+       ""
+      ],
+      [
+       "description",
+       "עסקה 3"
+      ],
+      [
+       "date",
+       "2026-11-10"
+      ],
+      [
+       "user-id",
+       ""
+      ],
+      [
+       "is-recurring",
+       "true"
+      ],
+      [
+       "recurring-frequency",
+       "weekly"
+      ],
+      [
+       "recurring-end-date",
+       ""
+      ],
+      [
+       "recurring-parent-id",
+       ""
+      ],
+      [
+       "project-id",
+       ""
+      ],
+      [
+       "installments",
+       ""
+      ],
+      [
+       "installment-no",
+       ""
+      ],
+      [
+       "cat-key",
+       "c-car"
+      ],
+      [
+       "search",
+       "תחבורה "
+      ]
+     ],
+     "day": "10.11",
+     "installment": null,
+     "kind": "expense",
+     "owner": {
+      "color": "shared",
+      "name": "משותפת"
+     },
+     "project_tag": null,
+     "projected": false,
+     "receipt": null,
+     "recurring": "כל שבוע",
+     "text": "🚗 עסקה 3"
+    },
+    {
+     "amount": "+₪12,000",
+     "attrs": [
+      [
+       "id",
+       "t4"
+      ],
+      [
+       "amount",
+       "12000.0"
+      ],
+      [
+       "type",
+       "income"
+      ],
+      [
+       "category-id",
+       "c-sal"
+      ],
+      [
+       "project-category-id",
+       ""
+      ],
+      [
+       "description",
+       "עסקה 4"
+      ],
+      [
+       "date",
+       "2026-11-05"
+      ],
+      [
+       "user-id",
+       "u1"
+      ],
+      [
+       "is-recurring",
+       "false"
+      ],
+      [
+       "recurring-frequency",
+       ""
+      ],
+      [
+       "recurring-end-date",
+       ""
+      ],
+      [
+       "recurring-parent-id",
+       ""
+      ],
+      [
+       "project-id",
+       ""
+      ],
+      [
+       "installments",
+       ""
+      ],
+      [
+       "installment-no",
+       ""
+      ],
+      [
+       "cat-key",
+       "c-sal"
+      ],
+      [
+       "search",
+       "משכורת "
+      ]
+     ],
+     "day": "05.11",
+     "installment": null,
+     "kind": "income",
+     "owner": {
+      "color": "1",
+      "name": "אור"
+     },
+     "project_tag": null,
+     "projected": false,
+     "receipt": null,
+     "recurring": null,
+     "text": "💼 עסקה 4 · אינטל"
+    },
+    {
+     "amount": "-₪45.25",
+     "attrs": [
+      [
+       "id",
+       "t5"
+      ],
+      [
+       "amount",
+       "45.25"
+      ],
+      [
+       "type",
+       "expense"
+      ],
+      [
+       "category-id",
+       "c-car"
+      ],
+      [
+       "project-category-id",
+       ""
+      ],
+      [
+       "description",
+       ""
+      ],
+      [
+       "date",
+       "2026-11-04"
+      ],
+      [
+       "user-id",
+       "u0"
+      ],
+      [
+       "is-recurring",
+       "false"
+      ],
+      [
+       "recurring-frequency",
+       "odd"
+      ],
+      [
+       "recurring-end-date",
+       ""
+      ],
+      [
+       "recurring-parent-id",
+       "t3"
+      ],
+      [
+       "project-id",
+       ""
+      ],
+      [
+       "installments",
+       ""
+      ],
+      [
+       "installment-no",
+       ""
+      ],
+      [
+       "cat-key",
+       "c-car"
+      ],
+      [
+       "search",
+       "תחבורה "
+      ]
+     ],
+     "day": "04.11",
+     "installment": null,
+     "kind": "expense",
+     "owner": {
+      "color": "0",
+      "name": "מתן"
+     },
+     "project_tag": null,
+     "projected": false,
+     "receipt": null,
+     "recurring": "חודשי",
+     "text": "🚗 תחבורה"
+    }
+   ],
+   "screen": {
+    "cat_rows": [
+     {
+      "all": "כל ההוצאות",
+      "chips": [
+       {
+        "amount": "₪2,000.50",
+        "key": "c-food",
+        "text": "🍽️ אוכל"
+       },
+       {
+        "amount": "₪950",
+        "key": "pc-pc-1",
+        "text": "✈️ טיסות"
+       },
+       {
+        "amount": "₪125.25",
+        "key": "c-car",
+        "text": "🚗 תחבורה"
+       }
+      ],
+      "hidden": true,
+      "label": "קטגוריות הוצאות",
+      "type": "expense"
+     },
+     {
+      "all": "כל ההכנסות",
+      "chips": [
+       {
+        "amount": "₪12,000",
+        "key": "c-sal",
+        "text": "💼 משכורת"
+       },
+       {
+        "amount": "₪400",
+        "key": "c-ref",
+        "text": "💸 החזר"
+       },
+       {
+        "amount": "₪100",
+        "key": "pc-pc-2",
+        "text": "💸 החזר"
+       }
+      ],
+      "hidden": true,
+      "label": "קטגוריות הכנסות",
+      "type": "income"
+     },
+     {
+      "all": "כל החיסכון",
+      "chips": [
+       {
+        "amount": "₪700",
+        "key": "c-fund",
+        "text": "🐷 קרן"
+       }
+      ],
+      "hidden": true,
+      "label": "קטגוריות חיסכון",
+      "type": "savings"
+     }
+    ],
+    "count": 8,
+    "rows": [
+     {
+      "amount": "-₪1,200.50",
+      "attrs": [
+       [
+        "id",
+        "t1"
+       ],
+       [
+        "amount",
+        "1200.5"
+       ],
+       [
+        "type",
+        "expense"
+       ],
+       [
+        "category-id",
+        "c-food"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "סופר <b>שכונתי</b>"
+       ],
+       [
+        "date",
+        "2026-11-20"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-food"
+       ],
+       [
+        "search",
+        "אוכל "
+       ]
+      ],
+      "day": "20.11",
+      "installment": null,
+      "kind": "expense",
+      "owner": {
+       "color": "0",
+       "name": "מתן"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": "/receipts/t1",
+      "recurring": null,
+      "text": "🍽️ סופר <b>שכונתי</b>"
+     },
+     {
+      "amount": "-₪300",
+      "attrs": [
+       [
+        "id",
+        "t2"
+       ],
+       [
+        "amount",
+        "300.0"
+       ],
+       [
+        "type",
+        "expense"
+       ],
+       [
+        "category-id",
+        "c-food"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "עסקה 2"
+       ],
+       [
+        "date",
+        "2026-11-18"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        "3"
+       ],
+       [
+        "installment-no",
+        "2"
+       ],
+       [
+        "cat-key",
+        "c-food"
+       ],
+       [
+        "search",
+        "אוכל "
+       ]
+      ],
+      "day": "18.11",
+      "installment": "תשלום 2 מתוך 3",
+      "kind": "expense",
+      "owner": {
+       "color": "0",
+       "name": "מתן"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "🍽️ עסקה 2"
+     },
+     {
+      "amount": "-₪80",
+      "attrs": [
+       [
+        "id",
+        "t3"
+       ],
+       [
+        "amount",
+        "80.0"
+       ],
+       [
+        "type",
+        "expense"
+       ],
+       [
+        "category-id",
+        "c-car"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "עסקה 3"
+       ],
+       [
+        "date",
+        "2026-11-10"
+       ],
+       [
+        "user-id",
+        ""
+       ],
+       [
+        "is-recurring",
+        "true"
+       ],
+       [
+        "recurring-frequency",
+        "weekly"
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-car"
+       ],
+       [
+        "search",
+        "תחבורה "
+       ]
+      ],
+      "day": "10.11",
+      "installment": null,
+      "kind": "expense",
+      "owner": {
+       "color": "shared",
+       "name": "משותפת"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": "כל שבוע",
+      "text": "🚗 עסקה 3"
+     },
+     {
+      "amount": "+₪12,000",
+      "attrs": [
+       [
+        "id",
+        "t4"
+       ],
+       [
+        "amount",
+        "12000.0"
+       ],
+       [
+        "type",
+        "income"
+       ],
+       [
+        "category-id",
+        "c-sal"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "עסקה 4"
+       ],
+       [
+        "date",
+        "2026-11-05"
+       ],
+       [
+        "user-id",
+        "u1"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-sal"
+       ],
+       [
+        "search",
+        "משכורת "
+       ]
+      ],
+      "day": "05.11",
+      "installment": null,
+      "kind": "income",
+      "owner": {
+       "color": "1",
+       "name": "אור"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "💼 עסקה 4 · אינטל"
+     },
+     {
+      "amount": "-₪45.25",
+      "attrs": [
+       [
+        "id",
+        "t5"
+       ],
+       [
+        "amount",
+        "45.25"
+       ],
+       [
+        "type",
+        "expense"
+       ],
+       [
+        "category-id",
+        "c-car"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        ""
+       ],
+       [
+        "date",
+        "2026-11-04"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        "odd"
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        "t3"
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-car"
+       ],
+       [
+        "search",
+        "תחבורה "
+       ]
+      ],
+      "day": "04.11",
+      "installment": null,
+      "kind": "expense",
+      "owner": {
+       "color": "0",
+       "name": "מתן"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": "חודשי",
+      "text": "🚗 תחבורה"
+     },
+     {
+      "amount": "₪700",
+      "attrs": [
+       [
+        "id",
+        "t6"
+       ],
+       [
+        "amount",
+        "700.0"
+       ],
+       [
+        "type",
+        "savings"
+       ],
+       [
+        "category-id",
+        "c-fund"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "עסקה 6"
+       ],
+       [
+        "date",
+        "2026-11-03"
+       ],
+       [
+        "user-id",
+        "u1"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-fund"
+       ],
+       [
+        "search",
+        "קרן "
+       ]
+      ],
+      "day": "03.11",
+      "installment": null,
+      "kind": "savings",
+      "owner": null,
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "🐷 עסקה 6"
+     },
+     {
+      "amount": "-₪500",
+      "attrs": [
+       [
+        "cat-key",
+        "c-food"
+       ],
+       [
+        "search",
+        "אוכל "
+       ],
+       [
+        "template-id",
+        "tpl-1"
+       ],
+       [
+        "date",
+        "2026-11-25"
+       ],
+       [
+        "label",
+        "אוכל"
+       ]
+      ],
+      "day": "25.11",
+      "installment": "תשלום 4 מתוך 12",
+      "kind": "expense",
+      "owner": null,
+      "project_tag": null,
+      "projected": true,
+      "receipt": null,
+      "recurring": null,
+      "text": "🍽️ אוכל"
+     },
+     {
+      "amount": "+₪400",
+      "attrs": [
+       [
+        "id",
+        "t8"
+       ],
+       [
+        "amount",
+        "400.0"
+       ],
+       [
+        "type",
+        "income"
+       ],
+       [
+        "category-id",
+        "c-ref"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "עסקה 8"
+       ],
+       [
+        "date",
+        "2026-11-02"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-ref"
+       ],
+       [
+        "search",
+        "החזר "
+       ]
+      ],
+      "day": "02.11",
+      "installment": null,
+      "kind": "income",
+      "owner": {
+       "color": "0",
+       "name": "מתן"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "💸 עסקה 8"
+     }
+    ],
+    "types": [
+     [
+      "expense",
+      "הוצאות"
+     ],
+     [
+      "income",
+      "הכנסות"
+     ],
+     [
+      "savings",
+      "חיסכון"
+     ]
+    ]
+   }
+  },
+  "expense": {
+   "budgets": [
+    {
+     "budget": 1500,
+     "budget_excess": 500.5,
+     "budget_left": 0,
+     "budget_over": true,
+     "budget_pct": 133.4,
+     "category_id": "c-food",
+     "color_idx": 0,
+     "icon": "🍽️",
+     "name": "אוכל",
+     "pct": 60,
+     "total": 2000.5
+    },
+    {
+     "budget": 400,
+     "budget_excess": 0,
+     "budget_left": 274.75,
+     "budget_over": false,
+     "budget_pct": 31.3,
+     "category_id": "c-car",
+     "color_idx": 3,
+     "icon": "🚗",
+     "name": "תחבורה",
+     "pct": 4,
+     "total": 125.25
+    },
+    {
+     "category_id": "c-wear",
+     "color_idx": 1,
+     "icon": "👕",
+     "name": "ביגוד",
+     "pct": 0,
+     "total": 0
+    },
+    {
+     "category_id": "c-health",
+     "color_idx": 2,
+     "icon": "💊",
+     "name": "בריאות",
+     "pct": 0,
+     "total": 0
+    }
+   ],
+   "chart": {
+    "split": {
+     "fixed": "₪625",
+     "variable": "₪1,500"
+    },
+    "total": "₪2,126"
+   },
+   "items": [
+    {
+     "amount": "₪2,000",
+     "anchor": "cat-c-food",
+     "budget": {
+      "over": true,
+      "text": "₪500 מעל התקציב של ₪1,500",
+      "width": 100
+     },
+     "color": 0,
+     "icon": "🍽️",
+     "kind": "category",
+     "more_href": "/months?cat=c-food#cat-trend",
+     "name": "אוכל",
+     "pct": "60",
+     "rows": [
+      {
+       "amount": "₪1,200.50",
+       "attrs": [
+        [
+         "id",
+         "t1"
+        ],
+        [
+         "amount",
+         "1200.5"
+        ],
+        [
+         "type",
+         "expense"
+        ],
+        [
+         "category-id",
+         "c-food"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "סופר <b>שכונתי</b>"
+        ],
+        [
+         "date",
+         "2026-11-20"
+        ],
+        [
+         "user-id",
+         "u0"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         ""
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "20.11",
+       "installment": null,
+       "kind": "expense",
+       "owner": {
+        "color": "0",
+        "name": "מתן"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": "/receipts/t1",
+       "recurring": null,
+       "text": "סופר <b>שכונתי</b>"
+      },
+      {
+       "amount": "₪300",
+       "attrs": [
+        [
+         "id",
+         "t2"
+        ],
+        [
+         "amount",
+         "300.0"
+        ],
+        [
+         "type",
+         "expense"
+        ],
+        [
+         "category-id",
+         "c-food"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "עסקה 2"
+        ],
+        [
+         "date",
+         "2026-11-18"
+        ],
+        [
+         "user-id",
+         "u0"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         ""
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         "3"
+        ],
+        [
+         "installment-no",
+         "2"
+        ]
+       ],
+       "day": "18.11",
+       "installment": "תשלום 2 מתוך 3",
+       "kind": "expense",
+       "owner": {
+        "color": "0",
+        "name": "מתן"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": null,
+       "text": "עסקה 2"
+      },
+      {
+       "amount": "-₪500",
+       "attrs": [
+        [
+         "cat-key",
+         "c-food"
+        ],
+        [
+         "search",
+         "אוכל "
+        ],
+        [
+         "template-id",
+         "tpl-1"
+        ],
+        [
+         "date",
+         "2026-11-25"
+        ],
+        [
+         "label",
+         "אוכל"
+        ]
+       ],
+       "day": "25.11",
+       "installment": "תשלום 4 מתוך 12",
+       "kind": "expense",
+       "owner": null,
+       "project_tag": null,
+       "projected": true,
+       "receipt": null,
+       "recurring": null,
+       "text": "🍽️ אוכל"
+      }
+     ]
+    },
+    {
+     "amount": "₪125",
+     "anchor": "cat-c-car",
+     "budget": {
+      "over": false,
+      "text": "נשאר ₪275 מתוך ₪400",
+      "width": 31.3
+     },
+     "color": 3,
+     "icon": "🚗",
+     "kind": "category",
+     "more_href": "/months?cat=c-car#cat-trend",
+     "name": "תחבורה",
+     "pct": "4",
+     "rows": [
+      {
+       "amount": "₪80",
+       "attrs": [
+        [
+         "id",
+         "t3"
+        ],
+        [
+         "amount",
+         "80.0"
+        ],
+        [
+         "type",
+         "expense"
+        ],
+        [
+         "category-id",
+         "c-car"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "עסקה 3"
+        ],
+        [
+         "date",
+         "2026-11-10"
+        ],
+        [
+         "user-id",
+         ""
+        ],
+        [
+         "is-recurring",
+         "true"
+        ],
+        [
+         "recurring-frequency",
+         "weekly"
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "10.11",
+       "installment": null,
+       "kind": "expense",
+       "owner": {
+        "color": "shared",
+        "name": "משותפת"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": "כל שבוע",
+       "text": "עסקה 3"
+      },
+      {
+       "amount": "₪45.25",
+       "attrs": [
+        [
+         "id",
+         "t5"
+        ],
+        [
+         "amount",
+         "45.25"
+        ],
+        [
+         "type",
+         "expense"
+        ],
+        [
+         "category-id",
+         "c-car"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         ""
+        ],
+        [
+         "date",
+         "2026-11-04"
+        ],
+        [
+         "user-id",
+         "u0"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         "odd"
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         "t3"
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "04.11",
+       "installment": null,
+       "kind": "expense",
+       "owner": {
+        "color": "0",
+        "name": "מתן"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": "חודשי",
+       "text": "תחבורה"
+      }
+     ]
+    },
+    {
+     "amount": "₪950",
+     "color": 5,
+     "href": "/projects/p1",
+     "icon": "✈️",
+     "kind": "project",
+     "name": "חופשה",
+     "pct": "30"
+    },
+    {
+     "amount": "₪200",
+     "color": 5,
+     "href": null,
+     "icon": "🎯",
+     "kind": "project",
+     "name": "פרויקט ישן",
+     "pct": "6"
+    }
+   ],
+   "zero": {
+    "items": [
+     {
+      "icon": "👕",
+      "name": "ביגוד"
+     },
+     {
+      "icon": "💊",
+      "name": "בריאות"
+     }
+    ],
+    "label": "עוד 2 קטגוריות ללא פעילות"
+   }
+  },
+  "income": {
+   "chart": {
+    "total": "₪12,400"
+   },
+   "projects": [
+    {
+     "amount": "₪100",
+     "href": "/projects/p1",
+     "icon": "✈️",
+     "name": "חופשה"
+    }
+   ],
+   "sources": [
+    {
+     "amount": "₪12,000",
+     "color": "#2E8B6E",
+     "icon": "💼",
+     "name": "משכורת · אור",
+     "pct": "97",
+     "rows": [
+      {
+       "amount": "₪12,000",
+       "attrs": [
+        [
+         "id",
+         "t4"
+        ],
+        [
+         "amount",
+         "12000.0"
+        ],
+        [
+         "type",
+         "income"
+        ],
+        [
+         "category-id",
+         "c-sal"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "עסקה 4"
+        ],
+        [
+         "date",
+         "2026-11-05"
+        ],
+        [
+         "user-id",
+         "u1"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         ""
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "05.11",
+       "installment": null,
+       "kind": "income",
+       "owner": {
+        "color": "1",
+        "name": "אור"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": null,
+       "text": "עסקה 4 · אינטל"
+      }
+     ]
+    },
+    {
+     "amount": "₪400",
+     "color": "#9CA3AF",
+     "icon": "💸",
+     "name": "הכנסות נוספות",
+     "pct": "3",
+     "rows": [
+      {
+       "amount": "₪400",
+       "attrs": [
+        [
+         "id",
+         "t8"
+        ],
+        [
+         "amount",
+         "400.0"
+        ],
+        [
+         "type",
+         "income"
+        ],
+        [
+         "category-id",
+         "c-ref"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "עסקה 8"
+        ],
+        [
+         "date",
+         "2026-11-02"
+        ],
+        [
+         "user-id",
+         "u0"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         ""
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "02.11",
+       "installment": null,
+       "kind": "income",
+       "owner": {
+        "color": "0",
+        "name": "מתן"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": null,
+       "text": "עסקה 8"
+      }
+     ]
+    }
+   ]
+  },
+  "members": [
+   {
+    "rows": [
+     {
+      "amount": "₪1,545.75",
+      "color": "#A67C00",
+      "name": "מתן",
+      "rows": [
+       {
+        "amount": "-₪1,200.50",
+        "attrs": [
+         [
+          "id",
+          "t1"
+         ],
+         [
+          "amount",
+          "1200.5"
+         ],
+         [
+          "type",
+          "expense"
+         ],
+         [
+          "category-id",
+          "c-food"
+         ],
+         [
+          "project-category-id",
+          ""
+         ],
+         [
+          "description",
+          "סופר <b>שכונתי</b>"
+         ],
+         [
+          "date",
+          "2026-11-20"
+         ],
+         [
+          "user-id",
+          "u0"
+         ],
+         [
+          "is-recurring",
+          "false"
+         ],
+         [
+          "recurring-frequency",
+          ""
+         ],
+         [
+          "recurring-end-date",
+          ""
+         ],
+         [
+          "recurring-parent-id",
+          ""
+         ],
+         [
+          "project-id",
+          ""
+         ],
+         [
+          "installments",
+          ""
+         ],
+         [
+          "installment-no",
+          ""
+         ],
+         [
+          "cat-key",
+          "c-food"
+         ],
+         [
+          "search",
+          "אוכל "
+         ]
+        ],
+        "day": "20.11",
+        "installment": null,
+        "kind": "expense",
+        "owner": {
+         "color": "0",
+         "name": "מתן"
+        },
+        "project_tag": null,
+        "projected": false,
+        "receipt": "/receipts/t1",
+        "recurring": null,
+        "text": "🍽️ סופר <b>שכונתי</b>"
+       },
+       {
+        "amount": "-₪300",
+        "attrs": [
+         [
+          "id",
+          "t2"
+         ],
+         [
+          "amount",
+          "300.0"
+         ],
+         [
+          "type",
+          "expense"
+         ],
+         [
+          "category-id",
+          "c-food"
+         ],
+         [
+          "project-category-id",
+          ""
+         ],
+         [
+          "description",
+          "עסקה 2"
+         ],
+         [
+          "date",
+          "2026-11-18"
+         ],
+         [
+          "user-id",
+          "u0"
+         ],
+         [
+          "is-recurring",
+          "false"
+         ],
+         [
+          "recurring-frequency",
+          ""
+         ],
+         [
+          "recurring-end-date",
+          ""
+         ],
+         [
+          "recurring-parent-id",
+          ""
+         ],
+         [
+          "project-id",
+          ""
+         ],
+         [
+          "installments",
+          "3"
+         ],
+         [
+          "installment-no",
+          "2"
+         ],
+         [
+          "cat-key",
+          "c-food"
+         ],
+         [
+          "search",
+          "אוכל "
+         ]
+        ],
+        "day": "18.11",
+        "installment": "תשלום 2 מתוך 3",
+        "kind": "expense",
+        "owner": {
+         "color": "0",
+         "name": "מתן"
+        },
+        "project_tag": null,
+        "projected": false,
+        "receipt": null,
+        "recurring": null,
+        "text": "🍽️ עסקה 2"
+       }
+      ],
+      "width": 100.0
+     },
+     {
+      "amount": "₪80",
+      "color": "#78716C",
+      "name": "משותפת",
+      "rows": [],
+      "width": 5.2
+     }
+    ],
+    "title": "הוצאות לפי בן משפחה",
+    "type": "expense"
+   }
+  ],
+  "projects": [
+   {
+    "amounts": [
+     {
+      "kind": "expense",
+      "value": "₪950",
+      "word": "יצאו"
+     },
+     {
+      "kind": "income",
+      "value": "₪100",
+      "word": "נכנסו"
+     }
+    ],
+    "href": "/projects/p1",
+    "icon": "✈️",
+    "name": "חופשה",
+    "rows": [
+     {
+      "amount": "-₪950",
+      "attrs": [
+       [
+        "id",
+        "t20"
+       ],
+       [
+        "amount",
+        "950.0"
+       ],
+       [
+        "type",
+        "expense"
+       ],
+       [
+        "category-id",
+        ""
+       ],
+       [
+        "project-category-id",
+        "pc-1"
+       ],
+       [
+        "description",
+        "עסקה 20"
+       ],
+       [
+        "date",
+        "2026-11-12"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        "p1"
+       ],
+       [
+        "installments",
+        "2"
+       ],
+       [
+        "installment-no",
+        "1"
+       ]
+      ],
+      "day": "12.11",
+      "installment": "תשלום 1 מתוך 2",
+      "kind": "expense",
+      "owner": null,
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "✈️ עסקה 20"
+     },
+     {
+      "amount": "+₪100",
+      "attrs": [
+       [
+        "id",
+        "t21"
+       ],
+       [
+        "amount",
+        "100.0"
+       ],
+       [
+        "type",
+        "income"
+       ],
+       [
+        "category-id",
+        ""
+       ],
+       [
+        "project-category-id",
+        "pc-2"
+       ],
+       [
+        "description",
+        "עסקה 21"
+       ],
+       [
+        "date",
+        "2026-11-13"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        "p1"
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ]
+      ],
+      "day": "13.11",
+      "installment": null,
+      "kind": "income",
+      "owner": null,
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "💸 עסקה 21"
+     }
+    ]
+   }
+  ],
+  "savings": {
+   "items": [
+    {
+     "amount": "₪700",
+     "color": "#A67C00",
+     "icon": "🐷",
+     "name": "קרן",
+     "pct": "100",
+     "rows": [
+      {
+       "amount": "₪700",
+       "attrs": [
+        [
+         "id",
+         "t6"
+        ],
+        [
+         "amount",
+         "700.0"
+        ],
+        [
+         "type",
+         "savings"
+        ],
+        [
+         "category-id",
+         "c-fund"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "עסקה 6"
+        ],
+        [
+         "date",
+         "2026-11-03"
+        ],
+        [
+         "user-id",
+         "u1"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         ""
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "03.11",
+       "installment": null,
+       "kind": "savings",
+       "owner": null,
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": null,
+       "text": "עסקה 6"
+      }
+     ]
+    }
+   ],
+   "projects": [
+    {
+     "amount": "₪250",
+     "href": null,
+     "icon": "🚗",
+     "name": "חיסכון לרכב"
+    }
+   ],
+   "total": {
+    "of_income": "6% מההכנסות החודש",
+    "value": "₪700"
+   }
+  }
+ },
+ "default": {
+  "all": {
+   "csv_href": "/month.csv?year=2026&month=11",
+   "preview": [
+    {
+     "amount": "-₪1,200.50",
+     "attrs": [
+      [
+       "id",
+       "t1"
+      ],
+      [
+       "amount",
+       "1200.5"
+      ],
+      [
+       "type",
+       "expense"
+      ],
+      [
+       "category-id",
+       "c-food"
+      ],
+      [
+       "project-category-id",
+       ""
+      ],
+      [
+       "description",
+       "סופר <b>שכונתי</b>"
+      ],
+      [
+       "date",
+       "2026-11-20"
+      ],
+      [
+       "user-id",
+       "u0"
+      ],
+      [
+       "is-recurring",
+       "false"
+      ],
+      [
+       "recurring-frequency",
+       ""
+      ],
+      [
+       "recurring-end-date",
+       ""
+      ],
+      [
+       "recurring-parent-id",
+       ""
+      ],
+      [
+       "project-id",
+       ""
+      ],
+      [
+       "installments",
+       ""
+      ],
+      [
+       "installment-no",
+       ""
+      ],
+      [
+       "cat-key",
+       "c-food"
+      ],
+      [
+       "search",
+       "אוכל "
+      ]
+     ],
+     "day": "20.11",
+     "installment": null,
+     "kind": "expense",
+     "owner": {
+      "color": "0",
+      "name": "מתן"
+     },
+     "project_tag": null,
+     "projected": false,
+     "receipt": "/receipts/t1",
+     "recurring": null,
+     "text": "🍽️ סופר <b>שכונתי</b>"
+    },
+    {
+     "amount": "-₪300",
+     "attrs": [
+      [
+       "id",
+       "t2"
+      ],
+      [
+       "amount",
+       "300.0"
+      ],
+      [
+       "type",
+       "expense"
+      ],
+      [
+       "category-id",
+       "c-food"
+      ],
+      [
+       "project-category-id",
+       ""
+      ],
+      [
+       "description",
+       "עסקה 2"
+      ],
+      [
+       "date",
+       "2026-11-18"
+      ],
+      [
+       "user-id",
+       "u0"
+      ],
+      [
+       "is-recurring",
+       "false"
+      ],
+      [
+       "recurring-frequency",
+       ""
+      ],
+      [
+       "recurring-end-date",
+       ""
+      ],
+      [
+       "recurring-parent-id",
+       ""
+      ],
+      [
+       "project-id",
+       ""
+      ],
+      [
+       "installments",
+       "3"
+      ],
+      [
+       "installment-no",
+       "2"
+      ],
+      [
+       "cat-key",
+       "c-food"
+      ],
+      [
+       "search",
+       "אוכל "
+      ]
+     ],
+     "day": "18.11",
+     "installment": "תשלום 2 מתוך 3",
+     "kind": "expense",
+     "owner": {
+      "color": "0",
+      "name": "מתן"
+     },
+     "project_tag": null,
+     "projected": false,
+     "receipt": null,
+     "recurring": null,
+     "text": "🍽️ עסקה 2"
+    },
+    {
+     "amount": "-₪80",
+     "attrs": [
+      [
+       "id",
+       "t3"
+      ],
+      [
+       "amount",
+       "80.0"
+      ],
+      [
+       "type",
+       "expense"
+      ],
+      [
+       "category-id",
+       "c-car"
+      ],
+      [
+       "project-category-id",
+       ""
+      ],
+      [
+       "description",
+       "עסקה 3"
+      ],
+      [
+       "date",
+       "2026-11-10"
+      ],
+      [
+       "user-id",
+       ""
+      ],
+      [
+       "is-recurring",
+       "true"
+      ],
+      [
+       "recurring-frequency",
+       "weekly"
+      ],
+      [
+       "recurring-end-date",
+       ""
+      ],
+      [
+       "recurring-parent-id",
+       ""
+      ],
+      [
+       "project-id",
+       ""
+      ],
+      [
+       "installments",
+       ""
+      ],
+      [
+       "installment-no",
+       ""
+      ],
+      [
+       "cat-key",
+       "c-car"
+      ],
+      [
+       "search",
+       "תחבורה "
+      ]
+     ],
+     "day": "10.11",
+     "installment": null,
+     "kind": "expense",
+     "owner": {
+      "color": "shared",
+      "name": "משותפת"
+     },
+     "project_tag": null,
+     "projected": false,
+     "receipt": null,
+     "recurring": "כל שבוע",
+     "text": "🚗 עסקה 3"
+    },
+    {
+     "amount": "+₪12,000",
+     "attrs": [
+      [
+       "id",
+       "t4"
+      ],
+      [
+       "amount",
+       "12000.0"
+      ],
+      [
+       "type",
+       "income"
+      ],
+      [
+       "category-id",
+       "c-sal"
+      ],
+      [
+       "project-category-id",
+       ""
+      ],
+      [
+       "description",
+       "עסקה 4"
+      ],
+      [
+       "date",
+       "2026-11-05"
+      ],
+      [
+       "user-id",
+       "u1"
+      ],
+      [
+       "is-recurring",
+       "false"
+      ],
+      [
+       "recurring-frequency",
+       ""
+      ],
+      [
+       "recurring-end-date",
+       ""
+      ],
+      [
+       "recurring-parent-id",
+       ""
+      ],
+      [
+       "project-id",
+       ""
+      ],
+      [
+       "installments",
+       ""
+      ],
+      [
+       "installment-no",
+       ""
+      ],
+      [
+       "cat-key",
+       "c-sal"
+      ],
+      [
+       "search",
+       "משכורת "
+      ]
+     ],
+     "day": "05.11",
+     "installment": null,
+     "kind": "income",
+     "owner": {
+      "color": "1",
+      "name": "אור"
+     },
+     "project_tag": null,
+     "projected": false,
+     "receipt": null,
+     "recurring": null,
+     "text": "💼 עסקה 4 · אינטל"
+    },
+    {
+     "amount": "-₪45.25",
+     "attrs": [
+      [
+       "id",
+       "t5"
+      ],
+      [
+       "amount",
+       "45.25"
+      ],
+      [
+       "type",
+       "expense"
+      ],
+      [
+       "category-id",
+       "c-car"
+      ],
+      [
+       "project-category-id",
+       ""
+      ],
+      [
+       "description",
+       ""
+      ],
+      [
+       "date",
+       "2026-11-04"
+      ],
+      [
+       "user-id",
+       "u0"
+      ],
+      [
+       "is-recurring",
+       "false"
+      ],
+      [
+       "recurring-frequency",
+       "odd"
+      ],
+      [
+       "recurring-end-date",
+       ""
+      ],
+      [
+       "recurring-parent-id",
+       "t3"
+      ],
+      [
+       "project-id",
+       ""
+      ],
+      [
+       "installments",
+       ""
+      ],
+      [
+       "installment-no",
+       ""
+      ],
+      [
+       "cat-key",
+       "c-car"
+      ],
+      [
+       "search",
+       "תחבורה "
+      ]
+     ],
+     "day": "04.11",
+     "installment": null,
+     "kind": "expense",
+     "owner": {
+      "color": "0",
+      "name": "מתן"
+     },
+     "project_tag": null,
+     "projected": false,
+     "receipt": null,
+     "recurring": "חודשי",
+     "text": "🚗 תחבורה"
+    }
+   ],
+   "screen": {
+    "cat_rows": [
+     {
+      "all": "כל ההוצאות",
+      "chips": [
+       {
+        "amount": "₪2,000.50",
+        "key": "c-food",
+        "text": "🍽️ אוכל"
+       },
+       {
+        "amount": "₪950",
+        "key": "pc-pc-1",
+        "text": "✈️ טיסות"
+       },
+       {
+        "amount": "₪125.25",
+        "key": "c-car",
+        "text": "🚗 תחבורה"
+       }
+      ],
+      "hidden": true,
+      "label": "קטגוריות הוצאות",
+      "type": "expense"
+     },
+     {
+      "all": "כל ההכנסות",
+      "chips": [
+       {
+        "amount": "₪12,000",
+        "key": "c-sal",
+        "text": "💼 משכורת"
+       },
+       {
+        "amount": "₪400",
+        "key": "c-ref",
+        "text": "💸 החזר"
+       },
+       {
+        "amount": "₪100",
+        "key": "pc-pc-2",
+        "text": "💸 החזר"
+       }
+      ],
+      "hidden": true,
+      "label": "קטגוריות הכנסות",
+      "type": "income"
+     },
+     {
+      "all": "כל החיסכון",
+      "chips": [
+       {
+        "amount": "₪700",
+        "key": "c-fund",
+        "text": "🐷 קרן"
+       }
+      ],
+      "hidden": true,
+      "label": "קטגוריות חיסכון",
+      "type": "savings"
+     }
+    ],
+    "count": 8,
+    "rows": [
+     {
+      "amount": "-₪1,200.50",
+      "attrs": [
+       [
+        "id",
+        "t1"
+       ],
+       [
+        "amount",
+        "1200.5"
+       ],
+       [
+        "type",
+        "expense"
+       ],
+       [
+        "category-id",
+        "c-food"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "סופר <b>שכונתי</b>"
+       ],
+       [
+        "date",
+        "2026-11-20"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-food"
+       ],
+       [
+        "search",
+        "אוכל "
+       ]
+      ],
+      "day": "20.11",
+      "installment": null,
+      "kind": "expense",
+      "owner": {
+       "color": "0",
+       "name": "מתן"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": "/receipts/t1",
+      "recurring": null,
+      "text": "🍽️ סופר <b>שכונתי</b>"
+     },
+     {
+      "amount": "-₪300",
+      "attrs": [
+       [
+        "id",
+        "t2"
+       ],
+       [
+        "amount",
+        "300.0"
+       ],
+       [
+        "type",
+        "expense"
+       ],
+       [
+        "category-id",
+        "c-food"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "עסקה 2"
+       ],
+       [
+        "date",
+        "2026-11-18"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        "3"
+       ],
+       [
+        "installment-no",
+        "2"
+       ],
+       [
+        "cat-key",
+        "c-food"
+       ],
+       [
+        "search",
+        "אוכל "
+       ]
+      ],
+      "day": "18.11",
+      "installment": "תשלום 2 מתוך 3",
+      "kind": "expense",
+      "owner": {
+       "color": "0",
+       "name": "מתן"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "🍽️ עסקה 2"
+     },
+     {
+      "amount": "-₪80",
+      "attrs": [
+       [
+        "id",
+        "t3"
+       ],
+       [
+        "amount",
+        "80.0"
+       ],
+       [
+        "type",
+        "expense"
+       ],
+       [
+        "category-id",
+        "c-car"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "עסקה 3"
+       ],
+       [
+        "date",
+        "2026-11-10"
+       ],
+       [
+        "user-id",
+        ""
+       ],
+       [
+        "is-recurring",
+        "true"
+       ],
+       [
+        "recurring-frequency",
+        "weekly"
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-car"
+       ],
+       [
+        "search",
+        "תחבורה "
+       ]
+      ],
+      "day": "10.11",
+      "installment": null,
+      "kind": "expense",
+      "owner": {
+       "color": "shared",
+       "name": "משותפת"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": "כל שבוע",
+      "text": "🚗 עסקה 3"
+     },
+     {
+      "amount": "+₪12,000",
+      "attrs": [
+       [
+        "id",
+        "t4"
+       ],
+       [
+        "amount",
+        "12000.0"
+       ],
+       [
+        "type",
+        "income"
+       ],
+       [
+        "category-id",
+        "c-sal"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "עסקה 4"
+       ],
+       [
+        "date",
+        "2026-11-05"
+       ],
+       [
+        "user-id",
+        "u1"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-sal"
+       ],
+       [
+        "search",
+        "משכורת "
+       ]
+      ],
+      "day": "05.11",
+      "installment": null,
+      "kind": "income",
+      "owner": {
+       "color": "1",
+       "name": "אור"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "💼 עסקה 4 · אינטל"
+     },
+     {
+      "amount": "-₪45.25",
+      "attrs": [
+       [
+        "id",
+        "t5"
+       ],
+       [
+        "amount",
+        "45.25"
+       ],
+       [
+        "type",
+        "expense"
+       ],
+       [
+        "category-id",
+        "c-car"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        ""
+       ],
+       [
+        "date",
+        "2026-11-04"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        "odd"
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        "t3"
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-car"
+       ],
+       [
+        "search",
+        "תחבורה "
+       ]
+      ],
+      "day": "04.11",
+      "installment": null,
+      "kind": "expense",
+      "owner": {
+       "color": "0",
+       "name": "מתן"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": "חודשי",
+      "text": "🚗 תחבורה"
+     },
+     {
+      "amount": "₪700",
+      "attrs": [
+       [
+        "id",
+        "t6"
+       ],
+       [
+        "amount",
+        "700.0"
+       ],
+       [
+        "type",
+        "savings"
+       ],
+       [
+        "category-id",
+        "c-fund"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "עסקה 6"
+       ],
+       [
+        "date",
+        "2026-11-03"
+       ],
+       [
+        "user-id",
+        "u1"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-fund"
+       ],
+       [
+        "search",
+        "קרן "
+       ]
+      ],
+      "day": "03.11",
+      "installment": null,
+      "kind": "savings",
+      "owner": null,
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "🐷 עסקה 6"
+     },
+     {
+      "amount": "-₪500",
+      "attrs": [
+       [
+        "cat-key",
+        "c-food"
+       ],
+       [
+        "search",
+        "אוכל "
+       ],
+       [
+        "template-id",
+        "tpl-1"
+       ],
+       [
+        "date",
+        "2026-11-25"
+       ],
+       [
+        "label",
+        "אוכל"
+       ]
+      ],
+      "day": "25.11",
+      "installment": "תשלום 4 מתוך 12",
+      "kind": "expense",
+      "owner": null,
+      "project_tag": null,
+      "projected": true,
+      "receipt": null,
+      "recurring": null,
+      "text": "🍽️ אוכל"
+     },
+     {
+      "amount": "+₪400",
+      "attrs": [
+       [
+        "id",
+        "t8"
+       ],
+       [
+        "amount",
+        "400.0"
+       ],
+       [
+        "type",
+        "income"
+       ],
+       [
+        "category-id",
+        "c-ref"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "עסקה 8"
+       ],
+       [
+        "date",
+        "2026-11-02"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-ref"
+       ],
+       [
+        "search",
+        "החזר "
+       ]
+      ],
+      "day": "02.11",
+      "installment": null,
+      "kind": "income",
+      "owner": {
+       "color": "0",
+       "name": "מתן"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "💸 עסקה 8"
+     }
+    ],
+    "types": [
+     [
+      "expense",
+      "הוצאות"
+     ],
+     [
+      "income",
+      "הכנסות"
+     ],
+     [
+      "savings",
+      "חיסכון"
+     ]
+    ]
+   }
+  },
+  "charts": {
+   "expense": [
+    {
+     "budget": 1500,
+     "budget_excess": 500.5,
+     "budget_left": 0,
+     "budget_over": true,
+     "budget_pct": 133.4,
+     "category_id": "c-food",
+     "color_idx": 0,
+     "icon": "🍽️",
+     "name": "אוכל",
+     "pct": 60,
+     "total": 2000.5
+    },
+    {
+     "budget": 400,
+     "budget_excess": 0,
+     "budget_left": 274.75,
+     "budget_over": false,
+     "budget_pct": 31.3,
+     "category_id": "c-car",
+     "color_idx": 3,
+     "icon": "🚗",
+     "name": "תחבורה",
+     "pct": 4,
+     "total": 125.25
+    },
+    {
+     "color_idx": 17,
+     "icon": "✈️",
+     "is_project": true,
+     "name": "חופשה",
+     "pct": 30,
+     "project_id": "p1",
+     "total": 950
+    },
+    {
+     "color_idx": 5,
+     "icon": "🎯",
+     "is_project": true,
+     "name": "פרויקט ישן",
+     "pct": 6,
+     "project_id": null,
+     "total": 200
+    }
+   ],
+   "income": [],
+   "members": [
+    {
+     "label": "הוצאות",
+     "rows": [
+      {
+       "color": "#A67C00",
+       "expense": 1545.75,
+       "name": "מתן",
+       "transactions": [
+        {
+         "amount": 1200.5,
+         "cat_key": "c-food",
+         "category_icon": "🍽️",
+         "category_id": "c-food",
+         "category_name": "אוכל",
+         "created_by": "u0",
+         "date": "2026-11-20",
+         "description": "סופר <b>שכונתי</b>",
+         "has_receipt": true,
+         "id": "t1",
+         "installment_no": null,
+         "installment_total": null,
+         "installments": null,
+         "is_recurring": false,
+         "project_category_id": null,
+         "project_icon": null,
+         "project_id": null,
+         "project_name": null,
+         "projected": false,
+         "recurring_end_date": null,
+         "recurring_frequency": null,
+         "recurring_parent_id": null,
+         "type": "expense",
+         "user_id": "u0",
+         "user_name": "מתן",
+         "workplace": null
+        },
+        {
+         "amount": 300.0,
+         "cat_key": "c-food",
+         "category_icon": "🍽️",
+         "category_id": "c-food",
+         "category_name": "אוכל",
+         "created_by": "u0",
+         "date": "2026-11-18",
+         "description": "עסקה 2",
+         "has_receipt": false,
+         "id": "t2",
+         "installment_no": 2,
+         "installment_total": null,
+         "installments": 3,
+         "is_recurring": false,
+         "project_category_id": null,
+         "project_icon": null,
+         "project_id": null,
+         "project_name": null,
+         "projected": false,
+         "recurring_end_date": null,
+         "recurring_frequency": null,
+         "recurring_parent_id": null,
+         "type": "expense",
+         "user_id": "u0",
+         "user_name": "מתן",
+         "workplace": null
+        }
+       ],
+       "user_id": "u0"
+      },
+      {
+       "color": "#78716C",
+       "expense": 80,
+       "name": "משותפת",
+       "transactions": [],
+       "user_id": null
+      }
+     ],
+     "type": "expense"
+    }
+   ],
+   "savings": [],
+   "summary": {
+    "expense": 2125.75,
+    "income": 12400,
+    "remaining": 9574.25,
+    "savings": 700
+   }
+  },
+  "expense": {
+   "budgets": [
+    {
+     "budget": 1500,
+     "budget_excess": 500.5,
+     "budget_left": 0,
+     "budget_over": true,
+     "budget_pct": 133.4,
+     "category_id": "c-food",
+     "color_idx": 0,
+     "icon": "🍽️",
+     "name": "אוכל",
+     "pct": 60,
+     "total": 2000.5
+    },
+    {
+     "budget": 400,
+     "budget_excess": 0,
+     "budget_left": 274.75,
+     "budget_over": false,
+     "budget_pct": 31.3,
+     "category_id": "c-car",
+     "color_idx": 3,
+     "icon": "🚗",
+     "name": "תחבורה",
+     "pct": 4,
+     "total": 125.25
+    },
+    {
+     "category_id": "c-wear",
+     "color_idx": 1,
+     "icon": "👕",
+     "name": "ביגוד",
+     "pct": 0,
+     "total": 0
+    },
+    {
+     "category_id": "c-health",
+     "color_idx": 2,
+     "icon": "💊",
+     "name": "בריאות",
+     "pct": 0,
+     "total": 0
+    }
+   ],
+   "chart": {
+    "split": {
+     "fixed": "₪625",
+     "variable": "₪1,500"
+    },
+    "total": "₪2,126"
+   },
+   "items": [
+    {
+     "amount": "₪2,000",
+     "anchor": "cat-c-food",
+     "budget": {
+      "over": true,
+      "text": "₪500 מעל התקציב של ₪1,500",
+      "width": 100
+     },
+     "color": 0,
+     "icon": "🍽️",
+     "kind": "category",
+     "more_href": "/months?cat=c-food#cat-trend",
+     "name": "אוכל",
+     "pct": "60",
+     "rows": [
+      {
+       "amount": "₪1,200.50",
+       "attrs": [
+        [
+         "id",
+         "t1"
+        ],
+        [
+         "amount",
+         "1200.5"
+        ],
+        [
+         "type",
+         "expense"
+        ],
+        [
+         "category-id",
+         "c-food"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "סופר <b>שכונתי</b>"
+        ],
+        [
+         "date",
+         "2026-11-20"
+        ],
+        [
+         "user-id",
+         "u0"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         ""
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "20.11",
+       "installment": null,
+       "kind": "expense",
+       "owner": {
+        "color": "0",
+        "name": "מתן"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": "/receipts/t1",
+       "recurring": null,
+       "text": "סופר <b>שכונתי</b>"
+      },
+      {
+       "amount": "₪300",
+       "attrs": [
+        [
+         "id",
+         "t2"
+        ],
+        [
+         "amount",
+         "300.0"
+        ],
+        [
+         "type",
+         "expense"
+        ],
+        [
+         "category-id",
+         "c-food"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "עסקה 2"
+        ],
+        [
+         "date",
+         "2026-11-18"
+        ],
+        [
+         "user-id",
+         "u0"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         ""
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         "3"
+        ],
+        [
+         "installment-no",
+         "2"
+        ]
+       ],
+       "day": "18.11",
+       "installment": "תשלום 2 מתוך 3",
+       "kind": "expense",
+       "owner": {
+        "color": "0",
+        "name": "מתן"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": null,
+       "text": "עסקה 2"
+      },
+      {
+       "amount": "-₪500",
+       "attrs": [
+        [
+         "cat-key",
+         "c-food"
+        ],
+        [
+         "search",
+         "אוכל "
+        ],
+        [
+         "template-id",
+         "tpl-1"
+        ],
+        [
+         "date",
+         "2026-11-25"
+        ],
+        [
+         "label",
+         "אוכל"
+        ]
+       ],
+       "day": "25.11",
+       "installment": "תשלום 4 מתוך 12",
+       "kind": "expense",
+       "owner": null,
+       "project_tag": null,
+       "projected": true,
+       "receipt": null,
+       "recurring": null,
+       "text": "🍽️ אוכל"
+      }
+     ]
+    },
+    {
+     "amount": "₪125",
+     "anchor": "cat-c-car",
+     "budget": {
+      "over": false,
+      "text": "נשאר ₪275 מתוך ₪400",
+      "width": 31.3
+     },
+     "color": 3,
+     "icon": "🚗",
+     "kind": "category",
+     "more_href": "/months?cat=c-car#cat-trend",
+     "name": "תחבורה",
+     "pct": "4",
+     "rows": [
+      {
+       "amount": "₪80",
+       "attrs": [
+        [
+         "id",
+         "t3"
+        ],
+        [
+         "amount",
+         "80.0"
+        ],
+        [
+         "type",
+         "expense"
+        ],
+        [
+         "category-id",
+         "c-car"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "עסקה 3"
+        ],
+        [
+         "date",
+         "2026-11-10"
+        ],
+        [
+         "user-id",
+         ""
+        ],
+        [
+         "is-recurring",
+         "true"
+        ],
+        [
+         "recurring-frequency",
+         "weekly"
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "10.11",
+       "installment": null,
+       "kind": "expense",
+       "owner": {
+        "color": "shared",
+        "name": "משותפת"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": "כל שבוע",
+       "text": "עסקה 3"
+      },
+      {
+       "amount": "₪45.25",
+       "attrs": [
+        [
+         "id",
+         "t5"
+        ],
+        [
+         "amount",
+         "45.25"
+        ],
+        [
+         "type",
+         "expense"
+        ],
+        [
+         "category-id",
+         "c-car"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         ""
+        ],
+        [
+         "date",
+         "2026-11-04"
+        ],
+        [
+         "user-id",
+         "u0"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         "odd"
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         "t3"
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "04.11",
+       "installment": null,
+       "kind": "expense",
+       "owner": {
+        "color": "0",
+        "name": "מתן"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": "חודשי",
+       "text": "תחבורה"
+      }
+     ]
+    },
+    {
+     "amount": "₪950",
+     "color": 5,
+     "href": "/projects/p1",
+     "icon": "✈️",
+     "kind": "project",
+     "name": "חופשה",
+     "pct": "30"
+    },
+    {
+     "amount": "₪200",
+     "color": 5,
+     "href": null,
+     "icon": "🎯",
+     "kind": "project",
+     "name": "פרויקט ישן",
+     "pct": "6"
+    }
+   ],
+   "zero": {
+    "items": [
+     {
+      "icon": "👕",
+      "name": "ביגוד"
+     },
+     {
+      "icon": "💊",
+      "name": "בריאות"
+     }
+    ],
+    "label": "עוד 2 קטגוריות ללא פעילות"
+   }
+  },
+  "hero": {
+   "chips": [
+    {
+     "countup": 12400,
+     "href": "#income-breakdown",
+     "kind": "income",
+     "label": "הכנסות",
+     "value": "₪12,400"
+    },
+    {
+     "countup": 2126,
+     "href": "#expense-breakdown",
+     "kind": "expense",
+     "label": "הוצאות",
+     "value": "₪2,126"
+    },
+    {
+     "countup": 700,
+     "href": "#savings-breakdown",
+     "kind": "savings",
+     "label": "חיסכון",
+     "value": "₪700"
+    }
+   ],
+   "net": {
+    "countup": 9574,
+    "kind": "surplus",
+    "prefix": null,
+    "text": "₪9,574"
+   }
+  },
+  "income": {
+   "chart": {
+    "total": "₪12,400"
+   },
+   "projects": [
+    {
+     "amount": "₪100",
+     "href": "/projects/p1",
+     "icon": "✈️",
+     "name": "חופשה"
+    }
+   ],
+   "sources": [
+    {
+     "amount": "₪12,000",
+     "color": "#2E8B6E",
+     "icon": "💼",
+     "name": "משכורת · אור",
+     "pct": "97",
+     "rows": [
+      {
+       "amount": "₪12,000",
+       "attrs": [
+        [
+         "id",
+         "t4"
+        ],
+        [
+         "amount",
+         "12000.0"
+        ],
+        [
+         "type",
+         "income"
+        ],
+        [
+         "category-id",
+         "c-sal"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "עסקה 4"
+        ],
+        [
+         "date",
+         "2026-11-05"
+        ],
+        [
+         "user-id",
+         "u1"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         ""
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "05.11",
+       "installment": null,
+       "kind": "income",
+       "owner": {
+        "color": "1",
+        "name": "אור"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": null,
+       "text": "עסקה 4 · אינטל"
+      }
+     ]
+    },
+    {
+     "amount": "₪400",
+     "color": "#9CA3AF",
+     "icon": "💸",
+     "name": "הכנסות נוספות",
+     "pct": "3",
+     "rows": [
+      {
+       "amount": "₪400",
+       "attrs": [
+        [
+         "id",
+         "t8"
+        ],
+        [
+         "amount",
+         "400.0"
+        ],
+        [
+         "type",
+         "income"
+        ],
+        [
+         "category-id",
+         "c-ref"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "עסקה 8"
+        ],
+        [
+         "date",
+         "2026-11-02"
+        ],
+        [
+         "user-id",
+         "u0"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         ""
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "02.11",
+       "installment": null,
+       "kind": "income",
+       "owner": {
+        "color": "0",
+        "name": "מתן"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": null,
+       "text": "עסקה 8"
+      }
+     ]
+    }
+   ]
+  },
+  "members": [
+   {
+    "rows": [
+     {
+      "amount": "₪1,545.75",
+      "color": "#A67C00",
+      "name": "מתן",
+      "rows": [
+       {
+        "amount": "-₪1,200.50",
+        "attrs": [
+         [
+          "id",
+          "t1"
+         ],
+         [
+          "amount",
+          "1200.5"
+         ],
+         [
+          "type",
+          "expense"
+         ],
+         [
+          "category-id",
+          "c-food"
+         ],
+         [
+          "project-category-id",
+          ""
+         ],
+         [
+          "description",
+          "סופר <b>שכונתי</b>"
+         ],
+         [
+          "date",
+          "2026-11-20"
+         ],
+         [
+          "user-id",
+          "u0"
+         ],
+         [
+          "is-recurring",
+          "false"
+         ],
+         [
+          "recurring-frequency",
+          ""
+         ],
+         [
+          "recurring-end-date",
+          ""
+         ],
+         [
+          "recurring-parent-id",
+          ""
+         ],
+         [
+          "project-id",
+          ""
+         ],
+         [
+          "installments",
+          ""
+         ],
+         [
+          "installment-no",
+          ""
+         ],
+         [
+          "cat-key",
+          "c-food"
+         ],
+         [
+          "search",
+          "אוכל "
+         ]
+        ],
+        "day": "20.11",
+        "installment": null,
+        "kind": "expense",
+        "owner": {
+         "color": "0",
+         "name": "מתן"
+        },
+        "project_tag": null,
+        "projected": false,
+        "receipt": "/receipts/t1",
+        "recurring": null,
+        "text": "🍽️ סופר <b>שכונתי</b>"
+       },
+       {
+        "amount": "-₪300",
+        "attrs": [
+         [
+          "id",
+          "t2"
+         ],
+         [
+          "amount",
+          "300.0"
+         ],
+         [
+          "type",
+          "expense"
+         ],
+         [
+          "category-id",
+          "c-food"
+         ],
+         [
+          "project-category-id",
+          ""
+         ],
+         [
+          "description",
+          "עסקה 2"
+         ],
+         [
+          "date",
+          "2026-11-18"
+         ],
+         [
+          "user-id",
+          "u0"
+         ],
+         [
+          "is-recurring",
+          "false"
+         ],
+         [
+          "recurring-frequency",
+          ""
+         ],
+         [
+          "recurring-end-date",
+          ""
+         ],
+         [
+          "recurring-parent-id",
+          ""
+         ],
+         [
+          "project-id",
+          ""
+         ],
+         [
+          "installments",
+          "3"
+         ],
+         [
+          "installment-no",
+          "2"
+         ],
+         [
+          "cat-key",
+          "c-food"
+         ],
+         [
+          "search",
+          "אוכל "
+         ]
+        ],
+        "day": "18.11",
+        "installment": "תשלום 2 מתוך 3",
+        "kind": "expense",
+        "owner": {
+         "color": "0",
+         "name": "מתן"
+        },
+        "project_tag": null,
+        "projected": false,
+        "receipt": null,
+        "recurring": null,
+        "text": "🍽️ עסקה 2"
+       }
+      ],
+      "width": 100.0
+     },
+     {
+      "amount": "₪80",
+      "color": "#78716C",
+      "name": "משותפת",
+      "rows": [],
+      "width": 5.2
+     }
+    ],
+    "title": "הוצאות לפי בן משפחה",
+    "type": "expense"
+   }
+  ],
+  "projects": [
+   {
+    "amounts": [
+     {
+      "kind": "expense",
+      "value": "₪950",
+      "word": "יצאו"
+     },
+     {
+      "kind": "income",
+      "value": "₪100",
+      "word": "נכנסו"
+     }
+    ],
+    "href": "/projects/p1",
+    "icon": "✈️",
+    "name": "חופשה",
+    "rows": [
+     {
+      "amount": "-₪950",
+      "attrs": [
+       [
+        "id",
+        "t20"
+       ],
+       [
+        "amount",
+        "950.0"
+       ],
+       [
+        "type",
+        "expense"
+       ],
+       [
+        "category-id",
+        ""
+       ],
+       [
+        "project-category-id",
+        "pc-1"
+       ],
+       [
+        "description",
+        "עסקה 20"
+       ],
+       [
+        "date",
+        "2026-11-12"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        "p1"
+       ],
+       [
+        "installments",
+        "2"
+       ],
+       [
+        "installment-no",
+        "1"
+       ]
+      ],
+      "day": "12.11",
+      "installment": "תשלום 1 מתוך 2",
+      "kind": "expense",
+      "owner": null,
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "✈️ עסקה 20"
+     },
+     {
+      "amount": "+₪100",
+      "attrs": [
+       [
+        "id",
+        "t21"
+       ],
+       [
+        "amount",
+        "100.0"
+       ],
+       [
+        "type",
+        "income"
+       ],
+       [
+        "category-id",
+        ""
+       ],
+       [
+        "project-category-id",
+        "pc-2"
+       ],
+       [
+        "description",
+        "עסקה 21"
+       ],
+       [
+        "date",
+        "2026-11-13"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        "p1"
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ]
+      ],
+      "day": "13.11",
+      "installment": null,
+      "kind": "income",
+      "owner": null,
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "💸 עסקה 21"
+     }
+    ]
+   }
+  ],
+  "savings": {
+   "items": [
+    {
+     "amount": "₪700",
+     "color": "#A67C00",
+     "icon": "🐷",
+     "name": "קרן",
+     "pct": "100",
+     "rows": [
+      {
+       "amount": "₪700",
+       "attrs": [
+        [
+         "id",
+         "t6"
+        ],
+        [
+         "amount",
+         "700.0"
+        ],
+        [
+         "type",
+         "savings"
+        ],
+        [
+         "category-id",
+         "c-fund"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "עסקה 6"
+        ],
+        [
+         "date",
+         "2026-11-03"
+        ],
+        [
+         "user-id",
+         "u1"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         ""
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "03.11",
+       "installment": null,
+       "kind": "savings",
+       "owner": null,
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": null,
+       "text": "עסקה 6"
+      }
+     ]
+    }
+   ],
+   "projects": [
+    {
+     "amount": "₪250",
+     "href": null,
+     "icon": "🚗",
+     "name": "חיסכון לרכב"
+    }
+   ],
+   "total": {
+    "of_income": "6% מההכנסות החודש",
+    "value": "₪700"
+   }
+  }
+ },
+ "past": {
+  "all": {
+   "csv_href": "/month.csv?year=2026&month=9",
+   "preview": [
+    {
+     "amount": "-₪1,200.50",
+     "attrs": [
+      [
+       "id",
+       "t1"
+      ],
+      [
+       "amount",
+       "1200.5"
+      ],
+      [
+       "type",
+       "expense"
+      ],
+      [
+       "category-id",
+       "c-food"
+      ],
+      [
+       "project-category-id",
+       ""
+      ],
+      [
+       "description",
+       "סופר <b>שכונתי</b>"
+      ],
+      [
+       "date",
+       "2026-11-20"
+      ],
+      [
+       "user-id",
+       "u0"
+      ],
+      [
+       "is-recurring",
+       "false"
+      ],
+      [
+       "recurring-frequency",
+       ""
+      ],
+      [
+       "recurring-end-date",
+       ""
+      ],
+      [
+       "recurring-parent-id",
+       ""
+      ],
+      [
+       "project-id",
+       ""
+      ],
+      [
+       "installments",
+       ""
+      ],
+      [
+       "installment-no",
+       ""
+      ],
+      [
+       "cat-key",
+       "c-food"
+      ],
+      [
+       "search",
+       "אוכל "
+      ]
+     ],
+     "day": "20.11",
+     "installment": null,
+     "kind": "expense",
+     "owner": {
+      "color": "0",
+      "name": "מתן"
+     },
+     "project_tag": null,
+     "projected": false,
+     "receipt": "/receipts/t1",
+     "recurring": null,
+     "text": "🍽️ סופר <b>שכונתי</b>"
+    },
+    {
+     "amount": "-₪300",
+     "attrs": [
+      [
+       "id",
+       "t2"
+      ],
+      [
+       "amount",
+       "300.0"
+      ],
+      [
+       "type",
+       "expense"
+      ],
+      [
+       "category-id",
+       "c-food"
+      ],
+      [
+       "project-category-id",
+       ""
+      ],
+      [
+       "description",
+       "עסקה 2"
+      ],
+      [
+       "date",
+       "2026-11-18"
+      ],
+      [
+       "user-id",
+       "u0"
+      ],
+      [
+       "is-recurring",
+       "false"
+      ],
+      [
+       "recurring-frequency",
+       ""
+      ],
+      [
+       "recurring-end-date",
+       ""
+      ],
+      [
+       "recurring-parent-id",
+       ""
+      ],
+      [
+       "project-id",
+       ""
+      ],
+      [
+       "installments",
+       "3"
+      ],
+      [
+       "installment-no",
+       "2"
+      ],
+      [
+       "cat-key",
+       "c-food"
+      ],
+      [
+       "search",
+       "אוכל "
+      ]
+     ],
+     "day": "18.11",
+     "installment": "תשלום 2 מתוך 3",
+     "kind": "expense",
+     "owner": {
+      "color": "0",
+      "name": "מתן"
+     },
+     "project_tag": null,
+     "projected": false,
+     "receipt": null,
+     "recurring": null,
+     "text": "🍽️ עסקה 2"
+    },
+    {
+     "amount": "-₪80",
+     "attrs": [
+      [
+       "id",
+       "t3"
+      ],
+      [
+       "amount",
+       "80.0"
+      ],
+      [
+       "type",
+       "expense"
+      ],
+      [
+       "category-id",
+       "c-car"
+      ],
+      [
+       "project-category-id",
+       ""
+      ],
+      [
+       "description",
+       "עסקה 3"
+      ],
+      [
+       "date",
+       "2026-11-10"
+      ],
+      [
+       "user-id",
+       ""
+      ],
+      [
+       "is-recurring",
+       "true"
+      ],
+      [
+       "recurring-frequency",
+       "weekly"
+      ],
+      [
+       "recurring-end-date",
+       ""
+      ],
+      [
+       "recurring-parent-id",
+       ""
+      ],
+      [
+       "project-id",
+       ""
+      ],
+      [
+       "installments",
+       ""
+      ],
+      [
+       "installment-no",
+       ""
+      ],
+      [
+       "cat-key",
+       "c-car"
+      ],
+      [
+       "search",
+       "תחבורה "
+      ]
+     ],
+     "day": "10.11",
+     "installment": null,
+     "kind": "expense",
+     "owner": {
+      "color": "shared",
+      "name": "משותפת"
+     },
+     "project_tag": null,
+     "projected": false,
+     "receipt": null,
+     "recurring": "כל שבוע",
+     "text": "🚗 עסקה 3"
+    },
+    {
+     "amount": "+₪12,000",
+     "attrs": [
+      [
+       "id",
+       "t4"
+      ],
+      [
+       "amount",
+       "12000.0"
+      ],
+      [
+       "type",
+       "income"
+      ],
+      [
+       "category-id",
+       "c-sal"
+      ],
+      [
+       "project-category-id",
+       ""
+      ],
+      [
+       "description",
+       "עסקה 4"
+      ],
+      [
+       "date",
+       "2026-11-05"
+      ],
+      [
+       "user-id",
+       "u1"
+      ],
+      [
+       "is-recurring",
+       "false"
+      ],
+      [
+       "recurring-frequency",
+       ""
+      ],
+      [
+       "recurring-end-date",
+       ""
+      ],
+      [
+       "recurring-parent-id",
+       ""
+      ],
+      [
+       "project-id",
+       ""
+      ],
+      [
+       "installments",
+       ""
+      ],
+      [
+       "installment-no",
+       ""
+      ],
+      [
+       "cat-key",
+       "c-sal"
+      ],
+      [
+       "search",
+       "משכורת "
+      ]
+     ],
+     "day": "05.11",
+     "installment": null,
+     "kind": "income",
+     "owner": {
+      "color": "1",
+      "name": "אור"
+     },
+     "project_tag": null,
+     "projected": false,
+     "receipt": null,
+     "recurring": null,
+     "text": "💼 עסקה 4 · אינטל"
+    },
+    {
+     "amount": "-₪45.25",
+     "attrs": [
+      [
+       "id",
+       "t5"
+      ],
+      [
+       "amount",
+       "45.25"
+      ],
+      [
+       "type",
+       "expense"
+      ],
+      [
+       "category-id",
+       "c-car"
+      ],
+      [
+       "project-category-id",
+       ""
+      ],
+      [
+       "description",
+       ""
+      ],
+      [
+       "date",
+       "2026-11-04"
+      ],
+      [
+       "user-id",
+       "u0"
+      ],
+      [
+       "is-recurring",
+       "false"
+      ],
+      [
+       "recurring-frequency",
+       "odd"
+      ],
+      [
+       "recurring-end-date",
+       ""
+      ],
+      [
+       "recurring-parent-id",
+       "t3"
+      ],
+      [
+       "project-id",
+       ""
+      ],
+      [
+       "installments",
+       ""
+      ],
+      [
+       "installment-no",
+       ""
+      ],
+      [
+       "cat-key",
+       "c-car"
+      ],
+      [
+       "search",
+       "תחבורה "
+      ]
+     ],
+     "day": "04.11",
+     "installment": null,
+     "kind": "expense",
+     "owner": {
+      "color": "0",
+      "name": "מתן"
+     },
+     "project_tag": null,
+     "projected": false,
+     "receipt": null,
+     "recurring": "חודשי",
+     "text": "🚗 תחבורה"
+    }
+   ],
+   "screen": {
+    "cat_rows": [
+     {
+      "all": "כל ההוצאות",
+      "chips": [
+       {
+        "amount": "₪2,000.50",
+        "key": "c-food",
+        "text": "🍽️ אוכל"
+       },
+       {
+        "amount": "₪950",
+        "key": "pc-pc-1",
+        "text": "✈️ טיסות"
+       },
+       {
+        "amount": "₪125.25",
+        "key": "c-car",
+        "text": "🚗 תחבורה"
+       }
+      ],
+      "hidden": true,
+      "label": "קטגוריות הוצאות",
+      "type": "expense"
+     },
+     {
+      "all": "כל ההכנסות",
+      "chips": [
+       {
+        "amount": "₪12,000",
+        "key": "c-sal",
+        "text": "💼 משכורת"
+       },
+       {
+        "amount": "₪400",
+        "key": "c-ref",
+        "text": "💸 החזר"
+       },
+       {
+        "amount": "₪100",
+        "key": "pc-pc-2",
+        "text": "💸 החזר"
+       }
+      ],
+      "hidden": true,
+      "label": "קטגוריות הכנסות",
+      "type": "income"
+     },
+     {
+      "all": "כל החיסכון",
+      "chips": [
+       {
+        "amount": "₪700",
+        "key": "c-fund",
+        "text": "🐷 קרן"
+       }
+      ],
+      "hidden": true,
+      "label": "קטגוריות חיסכון",
+      "type": "savings"
+     }
+    ],
+    "count": 8,
+    "rows": [
+     {
+      "amount": "-₪1,200.50",
+      "attrs": [
+       [
+        "id",
+        "t1"
+       ],
+       [
+        "amount",
+        "1200.5"
+       ],
+       [
+        "type",
+        "expense"
+       ],
+       [
+        "category-id",
+        "c-food"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "סופר <b>שכונתי</b>"
+       ],
+       [
+        "date",
+        "2026-11-20"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-food"
+       ],
+       [
+        "search",
+        "אוכל "
+       ]
+      ],
+      "day": "20.11",
+      "installment": null,
+      "kind": "expense",
+      "owner": {
+       "color": "0",
+       "name": "מתן"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": "/receipts/t1",
+      "recurring": null,
+      "text": "🍽️ סופר <b>שכונתי</b>"
+     },
+     {
+      "amount": "-₪300",
+      "attrs": [
+       [
+        "id",
+        "t2"
+       ],
+       [
+        "amount",
+        "300.0"
+       ],
+       [
+        "type",
+        "expense"
+       ],
+       [
+        "category-id",
+        "c-food"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "עסקה 2"
+       ],
+       [
+        "date",
+        "2026-11-18"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        "3"
+       ],
+       [
+        "installment-no",
+        "2"
+       ],
+       [
+        "cat-key",
+        "c-food"
+       ],
+       [
+        "search",
+        "אוכל "
+       ]
+      ],
+      "day": "18.11",
+      "installment": "תשלום 2 מתוך 3",
+      "kind": "expense",
+      "owner": {
+       "color": "0",
+       "name": "מתן"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "🍽️ עסקה 2"
+     },
+     {
+      "amount": "-₪80",
+      "attrs": [
+       [
+        "id",
+        "t3"
+       ],
+       [
+        "amount",
+        "80.0"
+       ],
+       [
+        "type",
+        "expense"
+       ],
+       [
+        "category-id",
+        "c-car"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "עסקה 3"
+       ],
+       [
+        "date",
+        "2026-11-10"
+       ],
+       [
+        "user-id",
+        ""
+       ],
+       [
+        "is-recurring",
+        "true"
+       ],
+       [
+        "recurring-frequency",
+        "weekly"
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-car"
+       ],
+       [
+        "search",
+        "תחבורה "
+       ]
+      ],
+      "day": "10.11",
+      "installment": null,
+      "kind": "expense",
+      "owner": {
+       "color": "shared",
+       "name": "משותפת"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": "כל שבוע",
+      "text": "🚗 עסקה 3"
+     },
+     {
+      "amount": "+₪12,000",
+      "attrs": [
+       [
+        "id",
+        "t4"
+       ],
+       [
+        "amount",
+        "12000.0"
+       ],
+       [
+        "type",
+        "income"
+       ],
+       [
+        "category-id",
+        "c-sal"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "עסקה 4"
+       ],
+       [
+        "date",
+        "2026-11-05"
+       ],
+       [
+        "user-id",
+        "u1"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-sal"
+       ],
+       [
+        "search",
+        "משכורת "
+       ]
+      ],
+      "day": "05.11",
+      "installment": null,
+      "kind": "income",
+      "owner": {
+       "color": "1",
+       "name": "אור"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "💼 עסקה 4 · אינטל"
+     },
+     {
+      "amount": "-₪45.25",
+      "attrs": [
+       [
+        "id",
+        "t5"
+       ],
+       [
+        "amount",
+        "45.25"
+       ],
+       [
+        "type",
+        "expense"
+       ],
+       [
+        "category-id",
+        "c-car"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        ""
+       ],
+       [
+        "date",
+        "2026-11-04"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        "odd"
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        "t3"
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-car"
+       ],
+       [
+        "search",
+        "תחבורה "
+       ]
+      ],
+      "day": "04.11",
+      "installment": null,
+      "kind": "expense",
+      "owner": {
+       "color": "0",
+       "name": "מתן"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": "חודשי",
+      "text": "🚗 תחבורה"
+     },
+     {
+      "amount": "₪700",
+      "attrs": [
+       [
+        "id",
+        "t6"
+       ],
+       [
+        "amount",
+        "700.0"
+       ],
+       [
+        "type",
+        "savings"
+       ],
+       [
+        "category-id",
+        "c-fund"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "עסקה 6"
+       ],
+       [
+        "date",
+        "2026-11-03"
+       ],
+       [
+        "user-id",
+        "u1"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-fund"
+       ],
+       [
+        "search",
+        "קרן "
+       ]
+      ],
+      "day": "03.11",
+      "installment": null,
+      "kind": "savings",
+      "owner": null,
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "🐷 עסקה 6"
+     },
+     {
+      "amount": "-₪500",
+      "attrs": [
+       [
+        "cat-key",
+        "c-food"
+       ],
+       [
+        "search",
+        "אוכל "
+       ],
+       [
+        "template-id",
+        "tpl-1"
+       ],
+       [
+        "date",
+        "2026-11-25"
+       ],
+       [
+        "label",
+        "אוכל"
+       ]
+      ],
+      "day": "25.11",
+      "installment": "תשלום 4 מתוך 12",
+      "kind": "expense",
+      "owner": null,
+      "project_tag": null,
+      "projected": true,
+      "receipt": null,
+      "recurring": null,
+      "text": "🍽️ אוכל"
+     },
+     {
+      "amount": "+₪400",
+      "attrs": [
+       [
+        "id",
+        "t8"
+       ],
+       [
+        "amount",
+        "400.0"
+       ],
+       [
+        "type",
+        "income"
+       ],
+       [
+        "category-id",
+        "c-ref"
+       ],
+       [
+        "project-category-id",
+        ""
+       ],
+       [
+        "description",
+        "עסקה 8"
+       ],
+       [
+        "date",
+        "2026-11-02"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        ""
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ],
+       [
+        "cat-key",
+        "c-ref"
+       ],
+       [
+        "search",
+        "החזר "
+       ]
+      ],
+      "day": "02.11",
+      "installment": null,
+      "kind": "income",
+      "owner": {
+       "color": "0",
+       "name": "מתן"
+      },
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "💸 עסקה 8"
+     }
+    ],
+    "types": [
+     [
+      "expense",
+      "הוצאות"
+     ],
+     [
+      "income",
+      "הכנסות"
+     ],
+     [
+      "savings",
+      "חיסכון"
+     ]
+    ]
+   }
+  },
+  "expense": {
+   "budgets": null,
+   "chart": {
+    "split": {
+     "fixed": "₪625",
+     "variable": "₪1,500"
+    },
+    "total": "₪2,126"
+   },
+   "items": [
+    {
+     "amount": "₪2,000",
+     "anchor": "cat-c-food",
+     "budget": {
+      "over": true,
+      "text": "₪500 מעל התקציב של ₪1,500",
+      "width": 100
+     },
+     "color": 0,
+     "icon": "🍽️",
+     "kind": "category",
+     "more_href": "/months?cat=c-food#cat-trend",
+     "name": "אוכל",
+     "pct": "60",
+     "rows": [
+      {
+       "amount": "₪1,200.50",
+       "attrs": [
+        [
+         "id",
+         "t1"
+        ],
+        [
+         "amount",
+         "1200.5"
+        ],
+        [
+         "type",
+         "expense"
+        ],
+        [
+         "category-id",
+         "c-food"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "סופר <b>שכונתי</b>"
+        ],
+        [
+         "date",
+         "2026-11-20"
+        ],
+        [
+         "user-id",
+         "u0"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         ""
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "20.11",
+       "installment": null,
+       "kind": "expense",
+       "owner": {
+        "color": "0",
+        "name": "מתן"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": "/receipts/t1",
+       "recurring": null,
+       "text": "סופר <b>שכונתי</b>"
+      },
+      {
+       "amount": "₪300",
+       "attrs": [
+        [
+         "id",
+         "t2"
+        ],
+        [
+         "amount",
+         "300.0"
+        ],
+        [
+         "type",
+         "expense"
+        ],
+        [
+         "category-id",
+         "c-food"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "עסקה 2"
+        ],
+        [
+         "date",
+         "2026-11-18"
+        ],
+        [
+         "user-id",
+         "u0"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         ""
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         "3"
+        ],
+        [
+         "installment-no",
+         "2"
+        ]
+       ],
+       "day": "18.11",
+       "installment": "תשלום 2 מתוך 3",
+       "kind": "expense",
+       "owner": {
+        "color": "0",
+        "name": "מתן"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": null,
+       "text": "עסקה 2"
+      },
+      {
+       "amount": "-₪500",
+       "attrs": [
+        [
+         "cat-key",
+         "c-food"
+        ],
+        [
+         "search",
+         "אוכל "
+        ],
+        [
+         "template-id",
+         "tpl-1"
+        ],
+        [
+         "date",
+         "2026-11-25"
+        ],
+        [
+         "label",
+         "אוכל"
+        ]
+       ],
+       "day": "25.11",
+       "installment": "תשלום 4 מתוך 12",
+       "kind": "expense",
+       "owner": null,
+       "project_tag": null,
+       "projected": true,
+       "receipt": null,
+       "recurring": null,
+       "text": "🍽️ אוכל"
+      }
+     ]
+    },
+    {
+     "amount": "₪125",
+     "anchor": "cat-c-car",
+     "budget": {
+      "over": false,
+      "text": "₪125 מתוך תקציב של ₪400",
+      "width": 31.3
+     },
+     "color": 3,
+     "icon": "🚗",
+     "kind": "category",
+     "more_href": "/months?cat=c-car#cat-trend",
+     "name": "תחבורה",
+     "pct": "4",
+     "rows": [
+      {
+       "amount": "₪80",
+       "attrs": [
+        [
+         "id",
+         "t3"
+        ],
+        [
+         "amount",
+         "80.0"
+        ],
+        [
+         "type",
+         "expense"
+        ],
+        [
+         "category-id",
+         "c-car"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "עסקה 3"
+        ],
+        [
+         "date",
+         "2026-11-10"
+        ],
+        [
+         "user-id",
+         ""
+        ],
+        [
+         "is-recurring",
+         "true"
+        ],
+        [
+         "recurring-frequency",
+         "weekly"
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "10.11",
+       "installment": null,
+       "kind": "expense",
+       "owner": {
+        "color": "shared",
+        "name": "משותפת"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": "כל שבוע",
+       "text": "עסקה 3"
+      },
+      {
+       "amount": "₪45.25",
+       "attrs": [
+        [
+         "id",
+         "t5"
+        ],
+        [
+         "amount",
+         "45.25"
+        ],
+        [
+         "type",
+         "expense"
+        ],
+        [
+         "category-id",
+         "c-car"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         ""
+        ],
+        [
+         "date",
+         "2026-11-04"
+        ],
+        [
+         "user-id",
+         "u0"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         "odd"
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         "t3"
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "04.11",
+       "installment": null,
+       "kind": "expense",
+       "owner": {
+        "color": "0",
+        "name": "מתן"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": "חודשי",
+       "text": "תחבורה"
+      }
+     ]
+    },
+    {
+     "amount": "₪950",
+     "color": 5,
+     "href": "/projects/p1",
+     "icon": "✈️",
+     "kind": "project",
+     "name": "חופשה",
+     "pct": "30"
+    },
+    {
+     "amount": "₪200",
+     "color": 5,
+     "href": null,
+     "icon": "🎯",
+     "kind": "project",
+     "name": "פרויקט ישן",
+     "pct": "6"
+    }
+   ],
+   "zero": {
+    "items": [
+     {
+      "icon": "👕",
+      "name": "ביגוד"
+     },
+     {
+      "icon": "💊",
+      "name": "בריאות"
+     }
+    ],
+    "label": "עוד 2 קטגוריות ללא פעילות"
+   }
+  },
+  "income": {
+   "chart": {
+    "total": "₪12,400"
+   },
+   "projects": [
+    {
+     "amount": "₪100",
+     "href": "/projects/p1",
+     "icon": "✈️",
+     "name": "חופשה"
+    }
+   ],
+   "sources": [
+    {
+     "amount": "₪12,000",
+     "color": "#2E8B6E",
+     "icon": "💼",
+     "name": "משכורת · אור",
+     "pct": "97",
+     "rows": [
+      {
+       "amount": "₪12,000",
+       "attrs": [
+        [
+         "id",
+         "t4"
+        ],
+        [
+         "amount",
+         "12000.0"
+        ],
+        [
+         "type",
+         "income"
+        ],
+        [
+         "category-id",
+         "c-sal"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "עסקה 4"
+        ],
+        [
+         "date",
+         "2026-11-05"
+        ],
+        [
+         "user-id",
+         "u1"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         ""
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "05.11",
+       "installment": null,
+       "kind": "income",
+       "owner": {
+        "color": "1",
+        "name": "אור"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": null,
+       "text": "עסקה 4 · אינטל"
+      }
+     ]
+    },
+    {
+     "amount": "₪400",
+     "color": "#9CA3AF",
+     "icon": "💸",
+     "name": "הכנסות נוספות",
+     "pct": "3",
+     "rows": [
+      {
+       "amount": "₪400",
+       "attrs": [
+        [
+         "id",
+         "t8"
+        ],
+        [
+         "amount",
+         "400.0"
+        ],
+        [
+         "type",
+         "income"
+        ],
+        [
+         "category-id",
+         "c-ref"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "עסקה 8"
+        ],
+        [
+         "date",
+         "2026-11-02"
+        ],
+        [
+         "user-id",
+         "u0"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         ""
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "02.11",
+       "installment": null,
+       "kind": "income",
+       "owner": {
+        "color": "0",
+        "name": "מתן"
+       },
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": null,
+       "text": "עסקה 8"
+      }
+     ]
+    }
+   ]
+  },
+  "members": [
+   {
+    "rows": [
+     {
+      "amount": "₪1,545.75",
+      "color": "#A67C00",
+      "name": "מתן",
+      "rows": [
+       {
+        "amount": "-₪1,200.50",
+        "attrs": [
+         [
+          "id",
+          "t1"
+         ],
+         [
+          "amount",
+          "1200.5"
+         ],
+         [
+          "type",
+          "expense"
+         ],
+         [
+          "category-id",
+          "c-food"
+         ],
+         [
+          "project-category-id",
+          ""
+         ],
+         [
+          "description",
+          "סופר <b>שכונתי</b>"
+         ],
+         [
+          "date",
+          "2026-11-20"
+         ],
+         [
+          "user-id",
+          "u0"
+         ],
+         [
+          "is-recurring",
+          "false"
+         ],
+         [
+          "recurring-frequency",
+          ""
+         ],
+         [
+          "recurring-end-date",
+          ""
+         ],
+         [
+          "recurring-parent-id",
+          ""
+         ],
+         [
+          "project-id",
+          ""
+         ],
+         [
+          "installments",
+          ""
+         ],
+         [
+          "installment-no",
+          ""
+         ],
+         [
+          "cat-key",
+          "c-food"
+         ],
+         [
+          "search",
+          "אוכל "
+         ]
+        ],
+        "day": "20.11",
+        "installment": null,
+        "kind": "expense",
+        "owner": {
+         "color": "0",
+         "name": "מתן"
+        },
+        "project_tag": null,
+        "projected": false,
+        "receipt": "/receipts/t1",
+        "recurring": null,
+        "text": "🍽️ סופר <b>שכונתי</b>"
+       },
+       {
+        "amount": "-₪300",
+        "attrs": [
+         [
+          "id",
+          "t2"
+         ],
+         [
+          "amount",
+          "300.0"
+         ],
+         [
+          "type",
+          "expense"
+         ],
+         [
+          "category-id",
+          "c-food"
+         ],
+         [
+          "project-category-id",
+          ""
+         ],
+         [
+          "description",
+          "עסקה 2"
+         ],
+         [
+          "date",
+          "2026-11-18"
+         ],
+         [
+          "user-id",
+          "u0"
+         ],
+         [
+          "is-recurring",
+          "false"
+         ],
+         [
+          "recurring-frequency",
+          ""
+         ],
+         [
+          "recurring-end-date",
+          ""
+         ],
+         [
+          "recurring-parent-id",
+          ""
+         ],
+         [
+          "project-id",
+          ""
+         ],
+         [
+          "installments",
+          "3"
+         ],
+         [
+          "installment-no",
+          "2"
+         ],
+         [
+          "cat-key",
+          "c-food"
+         ],
+         [
+          "search",
+          "אוכל "
+         ]
+        ],
+        "day": "18.11",
+        "installment": "תשלום 2 מתוך 3",
+        "kind": "expense",
+        "owner": {
+         "color": "0",
+         "name": "מתן"
+        },
+        "project_tag": null,
+        "projected": false,
+        "receipt": null,
+        "recurring": null,
+        "text": "🍽️ עסקה 2"
+       }
+      ],
+      "width": 100.0
+     },
+     {
+      "amount": "₪80",
+      "color": "#78716C",
+      "name": "משותפת",
+      "rows": [],
+      "width": 5.2
+     }
+    ],
+    "title": "הוצאות לפי בן משפחה",
+    "type": "expense"
+   }
+  ],
+  "projects": [
+   {
+    "amounts": [
+     {
+      "kind": "expense",
+      "value": "₪950",
+      "word": "יצאו"
+     },
+     {
+      "kind": "income",
+      "value": "₪100",
+      "word": "נכנסו"
+     }
+    ],
+    "href": "/projects/p1",
+    "icon": "✈️",
+    "name": "חופשה",
+    "rows": [
+     {
+      "amount": "-₪950",
+      "attrs": [
+       [
+        "id",
+        "t20"
+       ],
+       [
+        "amount",
+        "950.0"
+       ],
+       [
+        "type",
+        "expense"
+       ],
+       [
+        "category-id",
+        ""
+       ],
+       [
+        "project-category-id",
+        "pc-1"
+       ],
+       [
+        "description",
+        "עסקה 20"
+       ],
+       [
+        "date",
+        "2026-11-12"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        "p1"
+       ],
+       [
+        "installments",
+        "2"
+       ],
+       [
+        "installment-no",
+        "1"
+       ]
+      ],
+      "day": "12.11",
+      "installment": "תשלום 1 מתוך 2",
+      "kind": "expense",
+      "owner": null,
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "✈️ עסקה 20"
+     },
+     {
+      "amount": "+₪100",
+      "attrs": [
+       [
+        "id",
+        "t21"
+       ],
+       [
+        "amount",
+        "100.0"
+       ],
+       [
+        "type",
+        "income"
+       ],
+       [
+        "category-id",
+        ""
+       ],
+       [
+        "project-category-id",
+        "pc-2"
+       ],
+       [
+        "description",
+        "עסקה 21"
+       ],
+       [
+        "date",
+        "2026-11-13"
+       ],
+       [
+        "user-id",
+        "u0"
+       ],
+       [
+        "is-recurring",
+        "false"
+       ],
+       [
+        "recurring-frequency",
+        ""
+       ],
+       [
+        "recurring-end-date",
+        ""
+       ],
+       [
+        "recurring-parent-id",
+        ""
+       ],
+       [
+        "project-id",
+        "p1"
+       ],
+       [
+        "installments",
+        ""
+       ],
+       [
+        "installment-no",
+        ""
+       ]
+      ],
+      "day": "13.11",
+      "installment": null,
+      "kind": "income",
+      "owner": null,
+      "project_tag": null,
+      "projected": false,
+      "receipt": null,
+      "recurring": null,
+      "text": "💸 עסקה 21"
+     }
+    ]
+   }
+  ],
+  "savings": {
+   "items": [
+    {
+     "amount": "₪700",
+     "color": "#A67C00",
+     "icon": "🐷",
+     "name": "קרן",
+     "pct": "100",
+     "rows": [
+      {
+       "amount": "₪700",
+       "attrs": [
+        [
+         "id",
+         "t6"
+        ],
+        [
+         "amount",
+         "700.0"
+        ],
+        [
+         "type",
+         "savings"
+        ],
+        [
+         "category-id",
+         "c-fund"
+        ],
+        [
+         "project-category-id",
+         ""
+        ],
+        [
+         "description",
+         "עסקה 6"
+        ],
+        [
+         "date",
+         "2026-11-03"
+        ],
+        [
+         "user-id",
+         "u1"
+        ],
+        [
+         "is-recurring",
+         "false"
+        ],
+        [
+         "recurring-frequency",
+         ""
+        ],
+        [
+         "recurring-end-date",
+         ""
+        ],
+        [
+         "recurring-parent-id",
+         ""
+        ],
+        [
+         "project-id",
+         ""
+        ],
+        [
+         "installments",
+         ""
+        ],
+        [
+         "installment-no",
+         ""
+        ]
+       ],
+       "day": "03.11",
+       "installment": null,
+       "kind": "savings",
+       "owner": null,
+       "project_tag": null,
+       "projected": false,
+       "receipt": null,
+       "recurring": null,
+       "text": "עסקה 6"
+      }
+     ]
+    }
+   ],
+   "projects": [
+    {
+     "amount": "₪250",
+     "href": null,
+     "icon": "🚗",
+     "name": "חיסכון לרכב"
+    }
+   ],
+   "total": {
+    "of_income": "6% מההכנסות החודש",
+    "value": "₪700"
+   }
+  }
+ }
+}

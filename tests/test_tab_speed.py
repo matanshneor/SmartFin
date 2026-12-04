@@ -30,24 +30,22 @@ def _layer():
 
 # ─── Which tabs can be asked for ahead ──────────────────────────────────────
 
-def test_only_the_tabs_converted_for_this_family_are_listed(monkeypatch):
-    monkeypatch.delenv("SF_API_SCREENS", raising=False)
-    monkeypatch.setenv("SF_API_SCREENS_PREVIEW", "fam-1")
+def test_every_tab_is_listed_for_every_family():
+    """Every tab is a page that loads its own data since 12.2026: the list is
+    the five, for any family (it used to follow the switch, family by family)."""
     with app.test_request_context("/"):
         from flask import session
-        session["family_id"] = "fam-1"
-        views = app_module._tab_views()["tab_views"]()
-        assert views == {"/": "/api/screens/home", "/month": "/api/screens/month",
-                         "/months": "/api/screens/months", "/projects": "/api/screens/projects",
-                         "/settings": "/api/screens/settings"}
-        session["family_id"] = "fam-2"
-        assert app_module._tab_views()["tab_views"]() == {}, "another family: nothing to ask ahead"
+        for family in ("fam-1", "fam-2"):
+            session["family_id"] = family
+            assert app_module._tab_views()["tab_views"]() == {
+                "/": "/api/screens/home", "/month": "/api/screens/month",
+                "/months": "/api/screens/months", "/projects": "/api/screens/projects",
+                "/settings": "/api/screens/settings"}
 
 
 def test_the_page_carries_the_list_and_preloads_its_own_data(monkeypatch):
     limiter.reset()
     app.config["TESTING"] = True
-    monkeypatch.setenv("SF_API_SCREENS", "projects")
     monkeypatch.setattr(app_module, "family_settings", lambda: dict(db.DEFAULT_FAMILY_SETTINGS))
     monkeypatch.setattr(app_module.db, "get_family_members", lambda fid: [{"id": "u0", "name": "מתן"}])
 
@@ -61,11 +59,11 @@ def test_the_page_carries_the_list_and_preloads_its_own_data(monkeypatch):
         sess["user_id"] = "u0"
         sess["family_id"] = "fam-1"
     page = c.get("/projects").get_data(as_text=True)
-    assert """data-tab-views='{"/projects": "/api/screens/projects"}'""" in page
+    assert ("""data-tab-views='{"/": "/api/screens/home", "/month": "/api/screens/month", """
+            """"/months": "/api/screens/months", "/projects": "/api/screens/projects", """
+            """"/settings": "/api/screens/settings"}'""") in page
     assert '<link rel="preload" href="/api/screens/projects" as="fetch" crossorigin="anonymous">' in page
-    monkeypatch.delenv("SF_API_SCREENS")
-    old = c.get("/projects").get_data(as_text=True)
-    assert "data-tab-views" not in old and 'rel="preload" href="/api/' not in old, "nothing for a server-built page"
+    assert page.count('rel="preload" href="/api/') == 1, "only its own data"
 
 
 # ─── The data layer: one request, and never an old number shown as fresh ────

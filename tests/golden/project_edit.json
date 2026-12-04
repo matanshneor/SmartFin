@@ -1,0 +1,214 @@
+{
+ "everything": {
+  "delete": {
+   "hint": "לפרויקט יש 3 עסקאות",
+   "warning": "הפרויקט יימחק יחד עם 3 העסקאות שבו (הוצאות ₪1,200.50, הכנסות ₪300, חיסכון ₪50). ההוצאות של הבית לא ישתנו — כסף של פרויקט ממילא לא נספר בהן."
+  },
+  "fields": {
+   "budget": "",
+   "description": "שבוע \"באתונה\"",
+   "icon": "✈️",
+   "name": "חופשה <i>ביוון</i>",
+   "track_expense": true,
+   "track_income": true,
+   "track_savings": true
+  },
+  "kind": "expense",
+  "kind_locked": true,
+  "name": "חופשה <i>ביוון</i>",
+  "ownership": {
+   "button": "unshare",
+   "hint": "כל בני המשפחה רואים ועורכים את הפרויקט הזה. רק מי שיצר אותו יכול להחזיר אותו להיות אישי.",
+   "label": "פרויקט משותף",
+   "others_note": "2 עסקאות נרשמו כאן על ידי אור",
+   "personal": false
+  },
+  "tabs": [
+   {
+    "label": "הוצאות",
+    "type": "expense"
+   },
+   {
+    "label": "הכנסות",
+    "type": "income"
+   },
+   {
+    "label": "חיסכון",
+    "type": "savings"
+   }
+  ]
+ },
+ "one-transaction-no-target": {
+  "delete": {
+   "hint": "לפרויקט יש עסקה אחת",
+   "warning": "הפרויקט יימחק יחד עם העסקה שבו (הוצאות ₪1,200.50). ההוצאות של הבית לא ישתנו — כסף של פרויקט ממילא לא נספר בהן."
+  },
+  "fields": {
+   "budget": "",
+   "description": "שבוע \"באתונה\"",
+   "icon": "✈️",
+   "name": "חופשה <i>ביוון</i>",
+   "track_expense": true,
+   "track_income": true,
+   "track_savings": false
+  },
+  "kind": "expense",
+  "kind_locked": true,
+  "name": "חופשה <i>ביוון</i>",
+  "ownership": {
+   "button": "unshare",
+   "hint": "כל בני המשפחה רואים ועורכים את הפרויקט הזה. רק מי שיצר אותו יכול להחזיר אותו להיות אישי.",
+   "label": "פרויקט משותף",
+   "others_note": "",
+   "personal": false
+  },
+  "tabs": [
+   {
+    "label": "הוצאות",
+    "type": "expense"
+   },
+   {
+    "label": "הכנסות",
+    "type": "income"
+   }
+  ]
+ },
+ "personal": {
+  "delete": {
+   "hint": "לפרויקט יש 3 עסקאות",
+   "warning": "הפרויקט יימחק יחד עם 3 העסקאות שבו (הוצאות ₪1,200.50, הכנסות ₪300). ההוצאות של הבית לא ישתנו — כסף של פרויקט ממילא לא נספר בהן."
+  },
+  "fields": {
+   "budget": "12000",
+   "description": "",
+   "icon": "",
+   "name": "חופשה <i>ביוון</i>",
+   "track_expense": true,
+   "track_income": true,
+   "track_savings": false
+  },
+  "kind": "expense",
+  "kind_locked": true,
+  "name": "חופשה <i>ביוון</i>",
+  "ownership": {
+   "button": "share",
+   "hint": "הפרויקט הזה גלוי רק למי שיצר אותו. הפיכתו למשותף תפתח אותו לכל בני המשפחה, וההוצאות/הכנסות שכבר נרשמו בו יהפכו לשיוך משותף.",
+   "label": "פרויקט אישי",
+   "others_note": "",
+   "personal": true
+  },
+  "tabs": [
+   {
+    "label": "הוצאות",
+    "type": "expense"
+   },
+   {
+    "label": "הכנסות",
+    "type": "income"
+   }
+  ]
+ },
+ "savings-empty": {
+  "delete": {
+   "hint": "אין לפרויקט עסקאות",
+   "warning": "הפרויקט יימחק. אין לו עסקאות, אז שום כסף לא יושפע."
+  },
+  "fields": {
+   "budget": "5000.5",
+   "description": "שבוע \"באתונה\"",
+   "icon": "✈️",
+   "name": "חופשה <i>ביוון</i>",
+   "track_expense": false,
+   "track_income": false,
+   "track_savings": true
+  },
+  "kind": "savings",
+  "kind_locked": false,
+  "name": "חופשה <i>ביוון</i>",
+  "ownership": {
+   "button": "unshare",
+   "hint": "כל בני המשפחה רואים ועורכים את הפרויקט הזה. רק מי שיצר אותו יכול להחזיר אותו להיות אישי.",
+   "label": "פרויקט משותף",
+   "others_note": "",
+   "personal": false
+  },
+  "tabs": [
+   {
+    "label": "חיסכון",
+    "type": "savings"
+   }
+  ]
+ },
+ "shared-mine": {
+  "delete": {
+   "hint": "לפרויקט יש 3 עסקאות",
+   "warning": "הפרויקט יימחק יחד עם 3 העסקאות שבו (הוצאות ₪1,200.50, הכנסות ₪300). ההוצאות של הבית לא ישתנו — כסף של פרויקט ממילא לא נספר בהן."
+  },
+  "detail_href": "/projects/11111111-2222-3333-4444-555555555555",
+  "fields": {
+   "budget": "12000",
+   "description": "שבוע \"באתונה\"",
+   "icon": "✈️",
+   "name": "חופשה <i>ביוון</i>",
+   "track_expense": true,
+   "track_income": true,
+   "track_savings": false
+  },
+  "kind": "expense",
+  "kind_locked": true,
+  "name": "חופשה <i>ביוון</i>",
+  "ownership": {
+   "button": "unshare",
+   "hint": "כל בני המשפחה רואים ועורכים את הפרויקט הזה. רק מי שיצר אותו יכול להחזיר אותו להיות אישי.",
+   "label": "פרויקט משותף",
+   "others_note": "2 עסקאות נרשמו כאן על ידי אור",
+   "personal": false
+  },
+  "tabs": [
+   {
+    "label": "הוצאות",
+    "type": "expense"
+   },
+   {
+    "label": "הכנסות",
+    "type": "income"
+   }
+  ],
+  "title": "SmartFin – עריכת חופשה <i>ביוון</i>"
+ },
+ "shared-not-mine": {
+  "delete": {
+   "hint": "לפרויקט יש 3 עסקאות",
+   "warning": "הפרויקט יימחק יחד עם 3 העסקאות שבו (הוצאות ₪1,200.50, הכנסות ₪300). ההוצאות של הבית לא ישתנו — כסף של פרויקט ממילא לא נספר בהן."
+  },
+  "fields": {
+   "budget": "12000",
+   "description": "שבוע \"באתונה\"",
+   "icon": "✈️",
+   "name": "חופשה <i>ביוון</i>",
+   "track_expense": true,
+   "track_income": true,
+   "track_savings": false
+  },
+  "kind": "expense",
+  "kind_locked": true,
+  "name": "חופשה <i>ביוון</i>",
+  "ownership": {
+   "button": null,
+   "hint": "כל בני המשפחה רואים ועורכים את הפרויקט הזה.",
+   "label": "פרויקט משותף",
+   "others_note": "",
+   "personal": false
+  },
+  "tabs": [
+   {
+    "label": "הוצאות",
+    "type": "expense"
+   },
+   {
+    "label": "הכנסות",
+    "type": "income"
+   }
+  ]
+ }
+}

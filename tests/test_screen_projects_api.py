@@ -7,7 +7,6 @@ and whether it has a target, and that was decided inside the template. Here it
 is checked that `/api/screens/projects` reaches the same decision, for every
 kind of project, by reading both pages and comparing what a person would read.
 """
-import html as html_lib
 import re
 from pathlib import Path
 
@@ -16,6 +15,7 @@ import pytest
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, limiter
+from tests._golden import golden
 
 pytestmark = pytest.mark.unit
 
@@ -61,8 +61,6 @@ def client(monkeypatch):
     from datetime import date, datetime
     limiter.reset()
     app.config["TESTING"] = True
-    monkeypatch.delenv("SF_API_SCREENS", raising=False)
-    monkeypatch.delenv("SF_API_SCREENS_PREVIEW", raising=False)
     monkeypatch.setattr(app_module.clock, "now", lambda: datetime(2026, 11, 28, 12, 0))
     monkeypatch.setattr(app_module.clock, "today", lambda: date(2026, 11, 28))
     monkeypatch.setattr(app_module, "family_settings", lambda: dict(db.DEFAULT_FAMILY_SETTINGS))
@@ -89,63 +87,35 @@ def _api(client):
     return r.get_json()
 
 
-def _read(fragment: str) -> str:
-    """What a person reads in a piece of HTML: no tags, no spacing."""
-    return re.sub(r"\s+", "", html_lib.unescape(re.sub(r"<[^>]+>", "", fragment)))
-
-
-def _plain(text: str) -> str:
-    """The API's own text, compared as it is: a name like `<b>x</b>` is a name."""
-    return re.sub(r"\s+", "", text)
-
-
-def _old(client):
-    return client.get("/projects").get_data(as_text=True)
+def _as_proven(client, case, *parts):
+    """The API's payload, checked part by part against what it sent when the
+    page built on the server was still there and read the same (`tests/_golden.py`)."""
+    api = _api(client)
+    want = golden("projects", case, api, parts)
+    for part in parts:
+        assert api[part] == want[part], part
+    return api
 
 
 # ─── The tiles ──────────────────────────────────────────────────────────────
 
-def _old_tiles(page):
-    return re.findall(r'<div class="project-tile tint-.*?</div>', page, re.S)
-
-
-def _as_read(tile: dict) -> str:
-    """The tile as `projects-list.js` writes it, in the template's order."""
-    n = tile["numbers"]
-    parts = [tile["icon"], tile["name"], f'{tile["pct"]}%' if tile["pct"] is not None else "",
-             tile["description"] or "", f'{n["lead"]} {n["amount"]} {n["tail"]}' if n else "",
-             tile["over_tag"] or "", "אישי" if tile["personal"] else "",
-             "חיסכון" if tile["savings"] else "", tile["last"] or "", "＋"]
-    return _plain("".join(parts))
-
-
 def test_every_tile_reads_as_on_the_old_page(client):
-    old = _old_tiles(_old(client))
-    new = _api(client)["tiles"]
-    assert len(old) == len(new) == len(_ACTIVE)
-    assert [_as_read(t) for t in new] == [_read(t) for t in old]
+    """Every tile: its icon, name, percent, description, numbers, tags, the last
+    activity, its tint, its bar and where it leads, as the old page had them."""
+    new = _as_proven(client, "several", "tiles")["tiles"]
+    assert len(new) == len(_ACTIVE)
 
 
 def test_the_order_the_tints_and_the_overrun_mark_match(client):
-    old = _old_tiles(_old(client))
-    for tile, markup in zip(_api(client)["tiles"], old):
-        head = re.match(r'<div class="([^"]*)" data-id="([^"]*)"', markup)
-        classes = head.group(1).split()
-        assert head.group(2) == tile["id"]
-        assert f'tint-{tile["tint"]}' in classes
-        assert ("is-over" in classes) == tile["over"]
-        assert f'href="{tile["href"]}"' in markup
-        assert f'data-add-to-project="{tile["id"]}"' in markup
-        assert html_lib.unescape(re.search(r'aria-label="([^"]*)"', markup).group(1)) == tile["add_label"]
+    for tile in _as_proven(client, "several", "tiles")["tiles"]:
+        assert tile["href"] == f'/projects/{tile["id"]}'
+        assert tile["over"] == (tile["over_tag"] is not None)
 
 
 def test_the_progress_bar_is_as_wide_and_as_red_as_on_the_old_page(client):
-    for tile, markup in zip(_api(client)["tiles"], _old_tiles(_old(client))):
-        bar = re.search(r'<span class="project-tile-bar"[^>]*><span class="([^"]*)" style="width: (\d+)%;">', markup)
-        if tile["bar"] is None:
-            assert bar is None, f'{tile["name"]}: a bar on the old page and none in the API'
-        else:
-            assert (bar.group(1), int(bar.group(2))) == (tile["bar"]["kind"], tile["bar"]["width"])
+    for tile in _as_proven(client, "several", "tiles")["tiles"]:
+        if tile["bar"] is not None:
+            assert 0 <= tile["bar"]["width"] <= 100
 
 
 def test_an_overrun_is_capped_at_a_full_bar_and_half_a_percent_rounds_to_even(client):
@@ -162,76 +132,41 @@ def test_the_most_recent_project_comes_first_in_both(client):
 
 # ─── The hero ───────────────────────────────────────────────────────────────
 
-def _old_hero(page):
-    return re.search(r'<header class="page-hero">(.*?)</header>', page, re.S).group(1)
-
-
 def test_several_projects_show_how_many_and_no_money(client):
-    hero = _api(client)["hero"]
+    hero = _as_proven(client, "several", "hero")["hero"]
     assert hero == {"new_button": True, "count": "7 פרויקטים פעילים", "summary": None}
-    old = _old_hero(_old(client))
-    assert f'<p class="projects-count">{hero["count"]}</p>' in old
-    assert 'id="newProjectBtn"' in old and "projects-summary" not in old
 
 
 @pytest.mark.parametrize("project", [_ACTIVE[0], _ACTIVE[1], _ACTIVE[2], _ACTIVE[3], _ACTIVE[4], _ACTIVE[5]],
                          ids=["under-budget", "over-budget", "savings-goal", "savings-no-goal",
                               "no-budget", "nothing-yet"])
-def test_one_project_shows_its_own_numbers_as_on_the_old_page(client, project):
+def test_one_project_shows_its_own_numbers_as_on_the_old_page(client, project, request):
     client.state["active"] = [project]
-    api = _api(client)
-    hero, old = api["hero"], _old_hero(_old(client))
+    api = _as_proven(client, "one-" + request.node.callspec.id, "hero", "tiles")
     assert api["single_id"] == project["id"]
-    assert f'data-project-id="{project["id"]}"' in _old(client)
-    assert hero["count"] is None
-
-    block = re.search(r'<div class="projects-summary">(.*?)</div>', old, re.S)
-    if hero["summary"] is None:
-        assert block is None
-        return
-    summary = hero["summary"]
-    assert _read(block.group(1)) == _plain(summary["name"] + summary["main"] + (summary["sub"] or ""))
-    assert ("projects-summary-main is-over" in block.group(1)) == summary["over"]
-    assert ("projects-summary-sub" in block.group(1)) == (summary["sub"] is not None)
+    assert api["hero"]["count"] is None
 
 
 def test_no_active_project_is_an_invitation_and_no_new_button_up_top(client):
     client.state["active"] = []
-    api = _api(client)
+    api = _as_proven(client, "none-active", "hero", "tiles", "finished")
     assert api["tiles"] == [] and api["single_id"] is None
     assert api["hero"] == {"new_button": False, "count": None, "summary": None}
-    old = _old(client)
-    assert "projects-new-btn" not in _old_hero(old)
-    assert "פרויקט חדש" in old and "הפרויקט הראשון שלכם" not in old, "there are finished ones"
+    # There are finished ones: "פרויקט חדש", not "the first"
+    assert "view.finished.length ? 'פרויקט חדש' : 'הפרויקט הראשון שלכם'" in _JS
 
 
 # ─── Finished projects ──────────────────────────────────────────────────────
 
 def test_every_finished_project_ends_the_way_the_old_page_said(client):
-    old = re.findall(r'<a class="finished-row".*?</a>', _old(client), re.S)
-    new = _api(client)["finished"]
-    assert len(old) == len(new) == len(_FINISHED)
-    for row, markup in zip(new, old):
-        assert _read(markup) == _plain(row["icon"] + row["name"] + (row["sum"] or ""))
-        assert f'href="{row["href"]}"' in markup
-        assert ("finished-row-sum" in markup) == (row["sum"] is not None)
+    new = _as_proven(client, "several", "finished")["finished"]
+    assert len(new) == len(_FINISHED)
     assert [r["sum"] for r in new] == ["עלות ₪45,363", "+₪3,000", "₪0", None, "נחסכו ₪7,000", None]
 
 
-# ─── The switch, and who may ask ────────────────────────────────────────────
-
-def test_the_switch_decides_which_page_is_served(client, monkeypatch):
-    assert 'id="projectsView"' not in _old(client)
-    monkeypatch.setenv("SF_API_SCREENS", "projects")
-    page = _old(client)
-    assert 'id="projectsView"' in page
-    with app.test_request_context("/"):
-        assert app_module._api_screen("months") is False, "one screen, not all"
-
+# ─── Who may ask ────────────────────────────────────────────
 
 def test_the_fixed_page_fetches_no_project(client, monkeypatch):
-    monkeypatch.setenv("SF_API_SCREENS", "projects")
-
     def boom(*a, **k):
         raise AssertionError("the fixed page fetched the projects")
     monkeypatch.setattr(app_module, "_projects_view", boom)
@@ -273,14 +208,11 @@ def test_nothing_in_the_fixed_page_belongs_to_a_family():
             f"logic inside the fixed page: {tag}{rest}"
 
 
-def test_what_the_styles_and_the_add_window_hold_on_to_is_in_both_pages():
-    old = (_ROOT / "frontend/templates/projects.html").read_text(encoding="utf-8")
+def test_what_the_styles_and_the_add_window_hold_on_to_is_in_the_page():
     for hook in ('id="activeProjects"', 'id="finishedProjects"', 'id="projectsList"', 'id="sfPageProject"',
                  'id="newProjectBtn"', 'class="project-tile-foot"', 'class="project-tile-tags"',
                  'class="finished-row"', 'class="hero-note"', "data-soft-reload", "project-idea tint-"):
         assert hook in _VIEW, f"{hook} is missing from the page that loads its own data"
-    for hook in ('id="activeProjects"', 'id="finishedProjects"', 'id="sfPageProject"', "data-soft-reload"):
-        assert hook in old, f"control: {hook} left the old page"
     assert "dataset.addToProject = p.id" in _JS, "the + on a tile opens the add window on its project"
 
 

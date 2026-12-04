@@ -18,6 +18,8 @@ import pytest
 
 from backend import app as app_module
 from backend.app import app, limiter
+from tests._screens import screen_source
+from tests.test_screen_settings_api import client as settings_client  # noqa: F401 (fixture)
 
 pytestmark = pytest.mark.unit
 
@@ -271,22 +273,33 @@ def test_escaping_the_transaction_dialog_keeps_the_money():
     assert "return wipe ? WIPE : KEEP;" in block
 
 
-def test_the_remove_button_is_only_offered_to_the_manager():
+def test_the_remove_button_is_only_offered_to_the_manager(settings_client):
     """The rule is enforced in the DB anyway; hiding it here is so as not to offer
     an action that will fail."""
-    html = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    from tests import test_screen_settings_api as s
+    fam = s._api(settings_client)["family"]
+    assert fam["manager"] is True and [m["id"] for m in fam["removable"]] == ["u1", "u2"]
+    settings_client.state["view"] = s._view(**s._CASES["member"])
+    fam = s._api(settings_client)["family"]
+    assert fam["manager"] is False and fam["removable"] is None
+    js = (_ROOT / "frontend/static/js/settings.js").read_text(encoding="utf-8")
+    assert "} else drop('remove');" in js
+    assert "manager-badge" in screen_source("settings"), "the family manager isn't marked in the member list"
 
-    assert "user.id == family.get('manager_id')" in html
-    assert "manager-badge" in html, "the family manager isn't marked in the member list"
 
-
-def test_leaving_is_hidden_for_a_family_of_one():
+def test_leaving_is_hidden_for_a_family_of_one(settings_client):
     """Leaving a family you are alone in just creates another empty family."""
-    html = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
-
+    from tests import test_screen_settings_api as s
     # Since 11.10 leaving and joining are one row: someone alone sees only
     # "join", and "open a new family" (the leaving itself) is shown only when
     # there is someone else
-    assert "{% set alone = members | length <= 1 %}" in html
-    leave = html[html.index("{% if not alone %}"):]
-    assert 'id="leaveFamilyBtn"' in leave[:leave.index("{% endif %}")]
+    settings_client.state["view"] = s._view(**s._CASES["alone"])
+    assert s._api(settings_client)["family"]["alone"] is True
+    settings_client.state["view"] = s._view()
+    assert s._api(settings_client)["family"]["alone"] is False
+    assert "if (f.alone) drop('leave');" in (_ROOT / "frontend/static/js/settings.js").read_text(encoding="utf-8")
+    page = screen_source("settings")
+    leave = page[page.index('<div class="family-move-new" data-part="leave">'):]
+    assert 'id="leaveFamilyBtn"' in leave[:leave.index("</div>")]
+
+

@@ -10,6 +10,8 @@ from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app
 from tests._fake_db import FakeSupabase
+from tests._screens import screen_source
+from tests._screens import screen_page, screen_js
 
 pytestmark = pytest.mark.unit
 
@@ -94,19 +96,23 @@ def test_the_projects_page_has_two_sections():
     on its own, and not a closed section at the bottom. Since 5.10 the active ones
     are coloured boxes, and they are the main part of the page."""
     from pathlib import Path
-    tpl = (Path(__file__).resolve().parent.parent / "frontend/templates/projects.html").read_text(encoding="utf-8")
+    tpl = screen_source("projects")
     assert 'aria-label="פרויקטים פעילים"' in tpl
     assert '<h2 class="projects-section-title">הסתיימו</h2>' in tpl
     assert "<details" not in tpl
     assert tpl.index('id="activeProjects"') < tpl.index('id="finishedProjects"')
 
 
+def _view(client):
+    r = client.get("/api/screens/projects")
+    assert r.status_code == 200
+    return r.get_json()
+
+
 def test_the_page_renders_both_lists(client):
-    html = client.get("/projects").get_data(as_text=True)
-    active = html[html.index('id="activeProjects"'):html.index('id="finishedProjects"')]
-    finished = html[html.index('id="finishedProjects"'):]
-    assert "טיול" in active and "שיפוץ" not in active
-    assert "שיפוץ" in finished
+    view = _view(client)
+    assert [t["name"] for t in view["tiles"]] == ["טיול"]
+    assert [f["name"] for f in view["finished"]] == ["שיפוץ"]
 
 
 def test_no_active_projects_invites_to_start_one(client, fake):
@@ -114,38 +120,39 @@ def test_no_active_projects_invites_to_start_one(client, fake):
     with ideas (Matan, 5.10). When there are finished ones, the box says "פרויקט
     חדש" and not "the first"."""
     client.put(f"/api/projects/{_P_ACTIVE}/archive", json={"archived": True})
-    html = client.get("/projects").get_data(as_text=True)
-    active = html[html.index('id="activeProjects"'):]
-    active = active[:active.index("</section>")]
-    assert "רעיונות להתחלה" in active
-    assert active.count('class="project-tile project-idea') == 4
-    assert "פרויקט חדש" in active and "הפרויקט הראשון שלכם" not in active
+    view = _view(client)
+    assert view["tiles"] == [] and view["finished"]
+    invite = screen_page("projects")
+    invite = invite[invite.index('<template id="tplNoProjects">'):]
+    invite = invite[:invite.index("</template>")]
+    assert "רעיונות להתחלה" in invite
+    assert invite.count('class="project-tile project-idea') == 1, "one written in a loop over the four ideas"
+    assert "('✈️', 'טיול'), ('🔨', 'שיפוץ'), ('🎉', 'אירוע'), ('🚗', 'רכב')" in invite
+    assert "view.finished.length ? 'פרויקט חדש' : 'הפרויקט הראשון שלכם'" in screen_js("projects")
 
 
 def test_one_active_project_is_the_default_for_plus(client):
     """Matan (1.10): on the projects page, with one active project, + opens a form
     with it selected."""
-    html = client.get("/projects").get_data(as_text=True)
-    assert f'<span id="sfPageProject" data-project-id="{_P_ACTIVE}" hidden></span>' in html
+    assert _view(client)["single_id"] == _P_ACTIVE
+    assert "byId('sfPageProject').dataset.projectId = view.single_id || '';" in screen_js("projects")
 
 
 def test_several_active_projects_have_no_default(client, fake):
     client.put(f"/api/projects/{_P_DONE}/archive", json={"archived": False})
-    html = client.get("/projects").get_data(as_text=True)
-    assert 'id="sfPageProject"' not in html
+    assert _view(client)["single_id"] is None
 
 
 def test_no_active_project_no_default(client):
     client.put(f"/api/projects/{_P_ACTIVE}/archive", json={"archived": True})
-    html = client.get("/projects").get_data(as_text=True)
-    assert 'id="sfPageProject"' not in html
+    assert _view(client)["single_id"] is None
 
 
 def test_settings_has_no_plus():
     """Matan (1.10): settings have no + for adding a transaction."""
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent
-    tpl = (root / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    tpl = screen_source("settings")
     assert "{% block body_class %}no-fab settings-page{% endblock %}" in tpl
     assert "body.no-fab .fab { display: none; }" in (root / "frontend/static/css/style.css").read_text(encoding="utf-8")
 
@@ -154,20 +161,20 @@ def test_finished_projects_are_small_but_still_open(client):
     """Matan (30.9): the finished ones are smaller than the active ones, but still a
     link to the project page. Since 5.10: boxes for active ones, tags for finished
     ones."""
-    html = client.get("/projects").get_data(as_text=True)
-    active = html[html.index('id="activeProjects"'):html.index('id="finishedProjects"')]
-    finished = html[html.index('id="finishedProjects"'):]
-    finished = finished[:finished.index("</section>")]
-    assert 'class="project-tile tint-' in active
-    assert "project-tile" not in finished and 'class="finished-row"' in finished
-    assert f'href="/projects/{_P_DONE}"' in finished
+    view = _view(client)
+    assert view["tiles"][0]["tint"] == 0
+    assert view["finished"][0]["href"] == f"/projects/{_P_DONE}"
+    page = screen_page("projects")
+    row = page[page.index('<template id="tplFinishedRow">'):]
+    row = row[:row.index("</template>")]
+    assert 'class="finished-row"' in row and "project-tile" not in row
 
 
 def test_settings_says_no_recurring_instead_of_zero():
     """Matan (30.9): "אין עסקאות קבועות", not "0 עסקאות חוזרות פעילות". Since 11.10
     there is no count row under the heading, and the empty group says it inside."""
     from pathlib import Path
-    tpl = (Path(__file__).resolve().parent.parent / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    tpl = screen_source("settings")
     assert "עסקאות קבועות פעילות" not in tpl and "0 עסקאות" not in tpl
     assert '<p class="empty-text">אין עסקאות קבועות או תשלומים עדיין</p>' in tpl
 

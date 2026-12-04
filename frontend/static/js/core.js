@@ -739,6 +739,15 @@ window.sfViewData = (function () {
             .then(function (r) {
                 return r.text().then(function (text) {
                     if (r.ok && parse(text)) last[k] = { text: text, at: Date.now() };
+                    // The family changed behind this session's back (removed,
+                    // or left on another device): the server already moved the
+                    // session to the new one. Home, saying so, as a page built
+                    // on the server did (`handle_data_unavailable`, app.py).
+                    const said = r.status === 409 ? parse(text) : null;
+                    if (said && said.family_changed) {
+                        window.sfToastAfterReload(said.notice || said.error);
+                        window.location.replace('/');
+                    }
                     return {
                         status: r.status, ok: r.ok,
                         json: function () {

@@ -9,6 +9,7 @@ import pytest
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, assign_member_colors, _OWNER_HEX
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -105,17 +106,21 @@ def test_every_color_has_a_pill_in_both_themes():
 
 def test_the_settings_page_offers_the_colors():
     from pathlib import Path
-    tpl = (Path(__file__).resolve().parent.parent / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    tpl = screen_source("settings")
     # A "my colour" row in "my account" (Matan, 11.10; until then a button on my
     # row in the family member list), and a sheet with the name tag in every
     # colour, not circles under the name
     assert 'class="member-colors"' not in tpl
     mine = tpl[tpl.index('id="my-details"'):]
     mine = mine[:mine.index("</section>")]
-    assert "{% if member_colors and user.id in member_colors %}" in mine
+    # Only for whoever has a colour (the server sends none otherwise, and the
+    # script takes the row out)
+    assert 'if colors and user["id"] in colors:' in tpl
+    assert "if (!color) { drop('color'); return; }" in tpl
     assert 'id="memberColorOpen"' in mine
-    assert 'id="memberColorSheet"' in tpl and 'class="owner-pill owner-{{ idx }}"' in tpl
-    assert "{% if taken %}disabled{% endif %}" in tpl
+    assert 'id="memberColorSheet"' in tpl and '<span class="owner-pill" data-slot="name"></span>' in tpl
+    assert "swatch.classList.add('owner-' + o.idx);" in tpl
+    assert "btn.disabled = o.taken;" in tpl
 
 
 def test_the_color_window_opens_above_everything():

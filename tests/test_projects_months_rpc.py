@@ -127,9 +127,9 @@ def test_the_projects_page_makes_no_other_trip(monkeypatch):
         "active": [db.projects_from_rows([_proj("trip", name="טיול ליוון")], {}, _ME)[0]],
         "finished": [], "last_activity": {}})
 
-    res = _client().get("/projects")
+    res = _client().get("/api/screens/projects")
 
-    assert res.status_code == 200 and "טיול ליוון" in res.get_data(as_text=True)
+    assert res.status_code == 200 and [t["name"] for t in res.get_json()["tiles"]] == ["טיול ליוון"]
 
 
 def test_the_months_page_makes_no_other_trip(monkeypatch):
@@ -144,7 +144,7 @@ def test_the_months_page_makes_no_other_trip(monkeypatch):
         "archive": [{"year": 2026, "month": 10, "income": 100, "expense": 50, "savings": 0, "balance": 50}],
         "expense_rows": []})
 
-    assert _client().get("/months").status_code == 200
+    assert _client().get("/api/screens/months").status_code == 200
 
 
 def test_the_functions_guard_the_family_like_their_sisters():

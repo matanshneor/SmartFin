@@ -15,9 +15,11 @@ and no history. Hence two separate faults on one page:
    ₪2,000". A month that ended has no "remaining": there is nothing to spend.
    The ₪2,000 is also today's budget, not necessarily what it was then.
 
-The tests here render the real template and check what is seen on screen, not the
-code that is supposed to produce it.
+The tests here build the real payload the month page is filled from and check
+the words it carries, not the code that is supposed to produce it.
 """
+
+from pathlib import Path
 
 import pytest
 
@@ -42,28 +44,18 @@ def _breakdown(spent, budget=2000):
 
 
 def _render(breakdown, is_current):
-    ctx = dict(
-        active_page="month", user={"id": "x", "name": "מתן", "avatar_initial": "מ"},
-        summary={"income": 10000, "expense": 5000, "savings": 0, "balance": 5000,
-                 "remaining": 5000, "expense_pct": 50},
-        expense_breakdown=breakdown, income_breakdown=[], savings_breakdown=[],
-        member_breakdowns=[], member_colors={},
-        month_label="מרץ 2026", year=2026, month=3, is_current=is_current,
-        strip_months=[], hebrew_months=["", "ינואר"],
-        project_month={"transactions": [], "expense": 0, "income": 0},
-        summary_data={}, expense_data=[], members_data=[],
-        family_settings=dict(db.DEFAULT_FAMILY_SETTINGS),
-    )
-    tx = {"id": "1", "type": "expense", "amount": 1240, "date": "2026-03-04",
-          "description": "קניות", "category_name": "מכולת", "category_icon": "🛒",
-          "user_id": None, "user_name": "משותף", "is_recurring": False,
-          "project_id": None, "has_receipt": False, "recurring_parent_id": None,
-          "workplace": None, "recurring_frequency": None, "project_name": None,
-          "project_icon": None, "category_id": _CAT, "project_category_id": None,
-          "recurring_end_date": None}
+    """The month as `/api/screens/month` sends it (`_month_payload`): the same
+    view the server gathers, with this expense breakdown."""
+    from backend import app as app_module
+    from tests.test_screen_month_api import _month
+    view = _month(is_current=is_current)
+    view.update(expense_breakdown=breakdown, is_current=is_current, is_future=False)
     with app.test_request_context("/month"):
-        return app.jinja_env.get_template("month.html").render(
-            month_transactions=[tx], **ctx)
+        return app_module._month_payload(view)
+
+
+_JS = (Path(__file__).resolve().parent.parent / "frontend/static/js/month-view.js").read_text(encoding="utf-8")
+_PAGE = (Path(__file__).resolve().parent.parent / "frontend/templates/month_view.html").read_text(encoding="utf-8")
 
 
 # ─── The link ────────────────────────────────────────────────────────────────
@@ -72,8 +64,11 @@ def test_a_closed_month_does_not_offer_to_budget_it():
     """Matan's question."""
     rows = [_row(1240)]
 
-    html = _render(rows, is_current=False)
-    assert 'id="budgetsOpen"' not in html and "קביעת תקציב לקטגוריה" not in html
+    view = _render(rows, is_current=False)
+    assert view["expense"]["budgets"] is None
+    # No budgets to send: the page removes the button
+    assert "if (e.budgets) title.after(json('sf-budgets', e.budgets));\n    else card.querySelector('#budgetsOpen').remove();" in _JS
+    assert "קביעת תקציב לקטגוריה" not in _PAGE
 
 
 def test_the_current_month_still_offers_it():
@@ -83,19 +78,19 @@ def test_the_current_month_still_offers_it():
     rows = [_row(1240)]
 
     # one button at the top of the card (Matan, 30.9), not a link after each row
-    html = _render(rows, is_current=True)
-    assert 'id="budgetsOpen"' in html and 'id="sf-budgets"' in html
+    view = _render(rows, is_current=True)
+    assert [c["category_id"] for c in view["expense"]["budgets"]] == [_CAT]
+    assert 'id="budgetsOpen"' in _PAGE
 
 
 # ─── The wording ─────────────────────────────────────────────────────────────
 
-def _budget_text(html):
-    """Only the budget row. The word "נשאר" also appears in "נשאר בעו״ש החודש"
-    elsewhere on the page, and a check over all the HTML would fail on it."""
-    import re
-    m = re.search(r'<p class="cat-budget-text">(.*?)</p>', html, re.S)
-    assert m, "the budget row wasn't rendered at all"
-    return " ".join(m.group(1).split())
+def _budget_text(view):
+    """Only the budget row's sentence, as the page writes it into
+    `.cat-budget-text`."""
+    rows = [i for i in view["expense"]["items"] if i.get("budget")]
+    assert rows, "the budget row wasn't sent at all"
+    return " ".join(rows[0]["budget"]["text"].split())
 
 
 def test_a_closed_month_does_not_say_what_is_left_to_spend():
@@ -127,9 +122,11 @@ def test_a_closed_month_shows_the_sentence_without_a_bar():
     """Matan (13.10): "the line isn't useful and isn't informative": only the
     sentence. In a month that ended the sentence still says how much went out
     against the budget, so you can look back."""
-    html = _render(_breakdown(spent=1500), is_current=False)
-    assert "cat-budget-track" not in html and "cat-budget-fill" not in html
-    assert _budget_text(html) == "₪1,500 מתוך תקציב של ₪2,000"
+    view = _render(_breakdown(spent=1500), is_current=False)
+    tpl = _PAGE[_PAGE.index('<div class="cat-budget">'):]
+    tpl = tpl[:tpl.index("</div>")]
+    assert "cat-budget-track" not in tpl and "cat-budget-fill" not in tpl
+    assert _budget_text(view) == "₪1,500 מתוך תקציב של ₪2,000"
 
 
 def test_the_number_shown_is_what_was_actually_spent():

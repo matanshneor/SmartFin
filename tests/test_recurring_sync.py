@@ -55,10 +55,12 @@ def client(monkeypatch):
 
 # ─── Which pages it runs from ────────────────────────────────────────────────
 
+# Each page is a fixed page that asks its API for the figures: the sync runs
+# where the figures are gathered
 @pytest.mark.parametrize("path,why", [
-    ("/",       "הדשבורד — היה היחיד"),
-    ("/month",  "נפתח ישירות מסימנייה או מהתפריט, ומציג את כל מספרי החודש"),
-    ("/months", "משווה חודשים — חודש חסר מעוות את ההשוואה"),
+    ("/api/screens/home",   "הדשבורד — היה היחיד"),
+    ("/api/screens/month",  "נפתח ישירות מסימנייה או מהתפריט, ומציג את כל מספרי החודש"),
+    ("/api/screens/months", "משווה חודשים — חודש חסר מעוות את ההשוואה"),
 ])
 def test_opening_a_page_with_monthly_figures_fills_in_the_recurring_ones(
         client, monkeypatch, path, why):
@@ -78,9 +80,9 @@ def test_it_runs_once_a_day_and_not_on_every_page_load(client, monkeypatch):
     monkeypatch.setattr(app_module.db, "materialize_recurring",
                         lambda fid: (calls.append(fid) or (0, True)))
 
-    client.get("/")
-    client.get("/month")
-    client.get("/months")
+    client.get("/api/screens/home")
+    client.get("/api/screens/month")
+    client.get("/api/screens/months")
 
     assert len(calls) == 1, f"ran {len(calls)} times on the same day"
 
@@ -94,8 +96,8 @@ def test_a_failed_run_is_retried_on_the_next_page_load(client, monkeypatch):
     monkeypatch.setattr(app_module.db, "materialize_recurring",
                         lambda fid: (calls.append(fid) or (0, False)))
 
-    client.get("/")
-    client.get("/month")
+    client.get("/api/screens/home")
+    client.get("/api/screens/month")
 
     assert len(calls) == 2, "a failure was marked as success: it won't be retried until tomorrow"
 
@@ -107,7 +109,7 @@ def test_a_successful_run_is_marked(client, monkeypatch):
     """Control: without the mark this would run on every page load."""
     monkeypatch.setattr(app_module.db, "materialize_recurring", lambda fid: (3, True))
 
-    client.get("/")
+    client.get("/api/screens/home")
 
     with client.session_transaction() as sess:
         assert sess.get("recurring_synced")
@@ -121,5 +123,6 @@ def test_a_family_less_account_is_skipped(client, monkeypatch):
         sess["family_id"] = None
 
     client.get("/")
+    client.get("/api/screens/home")
 
     assert calls == []

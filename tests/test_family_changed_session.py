@@ -68,16 +68,23 @@ def test_an_api_call_says_the_family_changed_and_fixes_the_session(client, monke
 
 
 def test_a_page_goes_home_with_a_notice(client, monkeypatch):
+    """Every signed-in screen is a fixed page that asks its API: the API says the
+    family changed (and fixes the session), and the page goes home with the notice."""
     _profile_in(monkeypatch, _NEW)
     monkeypatch.setattr(db, "materialize_recurring", lambda fid: (0, True))
     monkeypatch.setattr(db, "fetch_month_page", _broken)    # the month page of someone who was removed
 
-    r = client.get("/month")
+    r = client.get("/api/screens/month")
 
-    assert r.status_code == 302 and r.headers["Location"].endswith("/")
+    assert r.status_code == 409 and r.get_json()["family_changed"] is True
+    assert r.get_json()["notice"] == 'המשפחה שלך השתנתה — "המשפחה שלי"'
     s = _session(client)
     assert s["family_id"] == _NEW
-    assert "המשפחה שלי" in s["sf_notice"]
+    from pathlib import Path
+    core = (Path(__file__).resolve().parent.parent / "frontend/static/js/core.js").read_text(encoding="utf-8")
+    layer = core[core.index("window.sfViewData = (function () {"):]
+    assert "if (said && said.family_changed) {" in layer
+    assert "window.sfToastAfterReload(said.notice || said.error);\n                        window.location.replace('/');" in layer
 
 
 def test_the_same_family_is_an_ordinary_failure(client, monkeypatch):

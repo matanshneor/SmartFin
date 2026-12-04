@@ -19,14 +19,18 @@ import pytest
 from backend import supabase_config as db
 from backend.app import app, limiter
 from tests._fake_db import FakeSupabase
+from tests._screens import screen_source
+from tests._screens import screen_page, screen_js, screen_server
+from tests.test_screen_project_api import client as project_client, _api as project_api, _project  # noqa: F401 (fixture)
+from tests.test_screen_project_edit_api import client as edit_client, _api as edit_api, _project as _edit_project  # noqa: F401 (fixture)
 
 pytestmark = pytest.mark.unit
 
 _ROOT = Path(__file__).resolve().parent.parent
-_LIST = (_ROOT / "frontend/templates/projects.html").read_text(encoding="utf-8")
-_EDIT = (_ROOT / "frontend/templates/project_edit.html").read_text(encoding="utf-8")
+_LIST = screen_source("projects")
+_EDIT = screen_source("project_edit")
 # deletion moved to the bottom of the project page (Matan, 9.10)
-_DETAIL = (_ROOT / "frontend/templates/project_detail.html").read_text(encoding="utf-8")
+_DETAIL = screen_source("project_detail")
 _JS = _ROOT / "frontend/static/js"
 
 _FAM, _ME = "f" * 8, "m" * 8
@@ -38,7 +42,6 @@ def test_finished_projects_show_their_final_cost():
     """A finished project: its name and its final cost, the expenses minus what
     came in, as at the top of its own page (Matan, 23.11; a day earlier the row
     showed the expenses alone). One with nothing in it: the name alone."""
-    from backend.app import app
     rows = [
         _proj(id="d1", name="ירח דבש", spent=55363.0, income=10000.0, track_income=True, archived=True),
         _proj(id="d2", name="רק הוצאות", spent=2740.0, archived=True),
@@ -46,14 +49,10 @@ def test_finished_projects_show_their_final_cost():
         _proj(id="d4", name="קרן", track_expense=False, track_savings=True, saved=18000.0, archived=True),
         _proj(id="d5", name="ריק", archived=True),
     ]
-    with app.test_request_context("/projects"):
-        html = app.jinja_env.get_template("projects.html").render(
-            active_page="projects", user={"id": "x", "name": "מתן", "avatar_initial": "מ"},
-            projects=[], finished_projects=rows)
-    finished = html[html.index('id="finishedProjects"'):]
-    sums = re.findall(r'<span class="finished-row-sum">([^<]*)</span>', finished)
-    assert sums == ["עלות ₪45,363", "עלות ₪2,740", "+₪3,000", "נחסכו ₪18,000"]
-    assert "hero-totals" not in _LIST and "הוצאתם" not in _LIST
+    finished = _payload([], rows)["finished"]
+    assert [r["sum"] for r in finished] == ["עלות ₪45,363", "עלות ₪2,740", "+₪3,000", "נחסכו ₪18,000", None]
+    page = screen_page("projects")
+    assert "hero-totals" not in page and "הוצאתם" not in page
 
     # The list's rows carry the income the cost is computed from
     src = (_ROOT / "backend/supabase_config.py").read_text(encoding="utf-8")
@@ -61,12 +60,16 @@ def test_finished_projects_show_their_final_cost():
     assert '"income": round(t["income"], 2),' in block[:block.index("\ndef ")]
 
 
-def _render_tiles(projects):
-    from backend.app import app
+def _payload(projects, finished=None):
+    """The projects list as `/api/screens/projects` sends it (`_projects_payload`)."""
+    from backend import app as app_module
     with app.test_request_context("/projects"):
-        return app.jinja_env.get_template("projects.html").render(
-            active_page="projects", user={"id": "x", "name": "מתן", "avatar_initial": "מ"},
-            projects=projects, finished_projects=[])
+        return app_module._projects_payload({"projects": projects, "finished_projects": finished or [],
+                                             "last_activity": {}})
+
+
+def _tiles(projects):
+    return _payload(projects)["tiles"]
 
 
 def _proj(**kw):
@@ -80,39 +83,41 @@ def test_a_tile_with_a_target_says_what_went_out_of_how_much():
     """The sentence and the bar say the same thing (Matan, 22.11): what went
     out. Without "Z left" since 24.11, as on the home page: the percent and the
     bar already say it."""
-    html = _render_tiles([_proj(budget_target=12000.0, spent=4200.0)])
-    assert "יצאו <b>₪4,200</b> מתוך ₪12,000" in html
-    assert "נשארו <b>" not in html
-    assert 'class="project-tile-bar"' in html and "width: 35%;" in html
-    assert '<span class="project-tile-pct">35%</span>' in html
+    tile, = _tiles([_proj(budget_target=12000.0, spent=4200.0)])
+    assert tile["numbers"] == {"lead": "יצאו", "amount": "₪4,200", "tail": "מתוך ₪12,000"}
+    assert tile["bar"] == {"width": 35, "kind": ""} and tile["pct"] == 35
+    # the amount bold, as `<b>` (projects-list.js)
+    assert "numbers.append(p.numbers.lead + ' ', make('b', '', p.numbers.amount), ' ' + p.numbers.tail);" in screen_js("projects")
 
 
 def test_a_tile_over_its_target_says_so():
-    html = _render_tiles([_proj(budget_target=1000.0, spent=1250.0)])
-    assert "width: 100%;" in html and 'class="danger"' in html
-    assert '<span class="project-tile-tag is-over">חריגה של ₪250</span>' in html
-    assert '<span class="project-tile-pct is-over">125%</span>' in html
+    tile, = _tiles([_proj(budget_target=1000.0, spent=1250.0)])
+    assert tile["bar"] == {"width": 100, "kind": "danger"}
+    assert tile["over_tag"] == "חריגה של ₪250"
+    assert tile["pct"] == 125 and tile["over"] is True
+    assert "if (p.over) pct.classList.add('is-over');" in screen_js("projects")
 
 
 def test_a_savings_project_counts_what_was_saved():
     """Matan (22.11): "קרן לרכב" said "נשארו ₪60,000 מתוך ₪60,000" with an empty bar,
     as if it were a budget nobody touched. In a savings project the amount is a
     goal: what was saved, of it, and a bar that fills."""
-    html = _render_tiles([_proj(track_expense=False, track_savings=True,
-                                budget_target=60000.0, saved=15000.0)])
-    assert "נחסכו <b>₪15,000</b> מתוך ₪60,000" in html
-    assert 'class="saving" style="width: 25%;"' in html
-    assert '<span class="project-tile-tag">חיסכון</span>' in html
-    assert "נשארו" not in html and "חריגה" not in html
+    tile, = _tiles([_proj(track_expense=False, track_savings=True, budget_target=60000.0, saved=15000.0)])
+    assert tile["numbers"] == {"lead": "נחסכו", "amount": "₪15,000", "tail": "מתוך ₪60,000"}
+    assert tile["bar"] == {"width": 25, "kind": "saving"}
+    assert tile["savings"] is True and tile["over_tag"] is None
 
 
 def test_the_plus_on_a_tile_adds_into_that_project():
-    html = _render_tiles([_proj(id="p9")])
-    assert 'data-add-to-project="p9"' in html
+    tile, = _tiles([_proj(id="p9")])
+    assert tile["id"] == "p9" and tile["tint"] == 0
+    assert "add.dataset.addToProject = p.id;" in screen_js("projects")
     js = (_JS / "transactions.js").read_text(encoding="utf-8")
     assert "addToProject = btn.dataset.addToProject;" in js
     # A button inside a link isn't valid: the tile is a div, the link covers it
-    assert '<div class="project-tile tint-0" data-id="p9">' in html
+    tpl = screen_page("projects")
+    tpl = tpl[tpl.index('<template id="tplProjectTile">'):]
+    assert tpl.index('<div class="project-tile">') < tpl.index('<a class="project-tile-name project-tile-link"')
 
 
 def test_the_kind_chosen_in_the_form_decides_what_belongs():
@@ -132,14 +137,17 @@ def test_the_kind_chosen_in_the_form_decides_what_belongs():
     assert old["track_savings"] is True and old["track_income"] is False
 
 
-def test_the_kind_does_not_change_once_there_are_transactions():
-    from backend import app as app_module
+def test_the_kind_does_not_change_once_there_are_transactions(edit_client):
     src = (_ROOT / "backend/app.py").read_text(encoding="utf-8")
     block = src[src.index("def update_project_route"):]
     block = block[:block.index("\n@app.route")]
     assert 'project_kind(current) != project_kind(fields) and current.get("transactions")' in block
     assert block.index("project_kind(current)") < block.index("db.update_project(")
-    assert "disabled{% endif %}" in _EDIT and "kind_locked = project.transactions | length > 0" in _EDIT
+    # The edit screen locks the two cards once there are transactions
+    assert edit_api(edit_client)["kind_locked"] is True
+    edit_client.state["project"] = _edit_project(transactions=[])
+    assert edit_api(edit_client)["kind_locked"] is False
+    assert "card.disabled = view.kind_locked;" in screen_js("project_edit")
 
 
 def test_last_movement_is_said_in_words():
@@ -151,35 +159,36 @@ def test_last_movement_is_said_in_words():
 
 
 def test_several_projects_are_counted_but_their_money_is_not_summed():
-    """Matan (22.11): "the money of different projects together means nothing".
-    Several projects: only how many. One project: its own numbers."""
-    many = _render_tiles([_proj(id="a", budget_target=12000.0, spent=8200.0),
-                          _proj(id="b", budget_target=45000.0, spent=28300.0),
-                          _proj(id="c", track_expense=False, track_savings=True,
-                                budget_target=60000.0, saved=15000.0)])
-    assert '<p class="projects-count">3 פרויקטים פעילים</p>' in many
-    assert "projects-summary" not in many and "20,500" not in many and "57,000" not in many
+    """Matan (22.11): three projects at once say only how many there are; their
+    money isn't added up into one sum that means nothing. One project: its own
+    numbers."""
+    many = _payload([_proj(id="a", budget_target=12000.0, spent=8200.0),
+                     _proj(id="b", budget_target=45000.0, spent=12300.0),
+                     _proj(id="c", spent=0.0)])["hero"]
+    assert many["count"] == "3 פרויקטים פעילים" and many["summary"] is None
 
-    one = _render_tiles([_proj(name="טיול", budget_target=12000.0, spent=8200.0)])
-    assert "projects-count" not in one
-    assert '<p class="projects-summary-count">טיול</p>' in one
-    assert "נשארו ₪3,800" in one and "מתוך תקציב של ₪12,000" in one
+    one = _payload([_proj(name="טיול", budget_target=12000.0, spent=8200.0)])["hero"]
+    assert one["count"] is None
+    assert one["summary"]["name"] == "טיול"
+    assert one["summary"]["main"] == "נשארו ₪3,800" and one["summary"]["sub"] == "מתוך תקציב של ₪12,000"
 
-    saving = _render_tiles([_proj(track_expense=False, track_savings=True,
-                                  budget_target=60000.0, saved=15000.0)])
-    assert "נחסכו ₪15,000" in saving and "מתוך יעד של ₪60,000" in saving
+    saving = _payload([_proj(track_expense=False, track_savings=True,
+                             budget_target=60000.0, saved=15000.0)])["hero"]["summary"]
+    assert saving["main"] == "נחסכו ₪15,000" and saving["sub"] == "מתוך יעד של ₪60,000"
 
     assert "_projects_summary" not in (_ROOT / "backend/app.py").read_text(encoding="utf-8")
 
 
 def test_a_tile_without_a_target_says_what_went_out():
-    assert "יצאו <b>₪18,350</b> עד עכשיו" in _render_tiles([_proj(spent=18350.0)])
-    assert "נחסכו <b>₪900</b> עד עכשיו" in _render_tiles(
-        [_proj(track_expense=False, track_savings=True, saved=900.0)])
+    assert _tiles([_proj(spent=18350.0)])[0]["numbers"] == {"lead": "יצאו", "amount": "₪18,350", "tail": "עד עכשיו"}
+    assert _tiles([_proj(track_expense=False, track_savings=True, saved=900.0)])[0]["numbers"] == \
+        {"lead": "נחסכו", "amount": "₪900", "tail": "עד עכשיו"}
 
 
 def test_an_empty_project_gets_no_line():
-    assert "project-tile-progress" not in _render_tiles([_proj()])
+    tile, = _tiles([_proj()])
+    assert tile["numbers"] is None and tile["bar"] is None
+    assert "else numbers.remove();" in screen_js("projects")
 
 
 def test_the_list_has_no_delete_button():
@@ -196,25 +205,26 @@ def test_nothing_still_listens_for_that_button():
 
 
 def test_the_tile_opens_the_project():
-    """The whole box is the link to the project (Matan, 5.10)."""
-    tile = _LIST[_LIST.index("{% macro tile(p, i) %}"):]
-    assert tile.index('<a class="project-tile') < tile.index("project_detail")
+    """The link covers the whole tile (`::after`), and leads to the project."""
+    tile, = _tiles([_proj(id="p7")])
+    assert tile["href"] == "/projects/p7"
+    assert "name.href = p.href;" in screen_js("projects")
 
 
 def test_the_name_and_description_survived():
-    """Control: we removed the amount and deletion, not the content."""
-    tile = _LIST[_LIST.index("{% macro tile(p, i) %}"):_LIST.index("{% endmacro %}", _LIST.index("{% macro tile(p, i) %}"))]
-    assert "p.name" in tile and "p.description" in tile
+    tile, = _tiles([_proj(name="שיפוץ", description="מטבח וסלון")])
+    assert tile["name"] == "שיפוץ" and tile["description"] == "מטבח וסלון"
+    js = screen_js("projects")
+    assert "name.textContent = p.name;" in js and "put(slot(node, 'description'), p.description);" in js
 
 
 # ─── Inside the project: the amount and deletion ─────────────────────────────
 
-def test_the_project_page_still_shows_the_totals():
+def test_the_project_page_still_shows_the_totals(project_client):
     """This is where the amount moved to."""
-    detail = (_ROOT / "frontend/templates/project_detail.html").read_text(encoding="utf-8")
-
-    assert "hero-totals" in detail
-    assert "project.spent" in detail
+    assert 'class="hero-totals"' in screen_page("project_detail")
+    chips = project_api(project_client)["hero"]["chips"]
+    assert {"label": "סה״כ הוצאות", "value": "₪1,686", "kind": "expense", "countup": 1686} in chips
 
 
 def test_deletion_lives_in_the_projects_settings():
@@ -237,12 +247,14 @@ def test_a_deleted_project_leaves_without_the_unsaved_changes_question():
     assert block.index("window.sfProjectEditLeaving();") < block.index("window.location.href = '/projects';")
 
 
-def test_finishing_stays_on_the_project_page():
-    card = _DETAIL[_DETAIL.index('class="chart-card project-finish"'):]
+def test_finishing_stays_on_the_project_page(project_client):
+    page = screen_page("project_detail")
+    card = page[page.index('class="chart-card project-finish"'):]
     card = card[:card.index("</section>")]
-    assert "data-archive-project" in card
+    assert 'data-archived="true" data-slot="archive"' in card
     # Only for a project still open; a finished one has "reopen" in its bar
-    assert _DETAIL.rindex("{% if not project.archived %}", 0, _DETAIL.index('class="chart-card project-finish"')) > 0
+    assert "finish.hidden = view.archived;" in screen_js("project_detail")
+    assert project_api(project_client)["archived"] is False
 
 
 def test_a_finished_project_can_still_be_deleted():
@@ -252,12 +264,12 @@ def test_a_finished_project_can_still_be_deleted():
     assert "project.archived" not in block, "deletion doesn't depend on the project's state"
 
 
-def test_it_says_how_many_transactions_will_be_affected():
-    """The ✕ in the list carried no number."""
-    block = _EDIT[_EDIT.index("project-danger"):]
-
-    assert "tx_count" in block
-    assert "אין לפרויקט עסקאות" in block, "an empty project gets its own wording"
+def test_it_says_how_many_transactions_will_be_affected(edit_client):
+    block = screen_page("project_edit")
+    assert 'id="deleteProjectHint"' in block[block.index("project-danger"):]
+    assert edit_api(edit_client)["delete"]["hint"] == "לפרויקט יש 3 עסקאות"
+    edit_client.state["project"] = _edit_project(transactions=[])
+    assert edit_api(edit_client)["delete"]["hint"] == "אין לפרויקט עסקאות", "an empty project gets its own wording"
 
 
 def test_there_is_no_choice_to_keep_the_transactions_any_more():
@@ -272,11 +284,10 @@ def test_there_is_no_choice_to_keep_the_transactions_any_more():
     assert "txMode" not in js
 
 
-def test_the_warning_says_what_goes_and_what_does_not_change():
-    block = _EDIT[_EDIT.index("project-danger"):]
-
-    assert "יחד עם" in block and "project.spent" in block, "it wasn't said what is deleted and how much money"
-    assert "ההוצאות של הבית לא ישתנו" in block
+def test_the_warning_says_what_goes_and_what_does_not_change(edit_client):
+    warning = edit_api(edit_client)["delete"]["warning"]
+    assert "יחד עם" in warning and "הוצאות ₪1,200.50" in warning, "it wasn't said what is deleted and how much money"
+    assert "ההוצאות של הבית לא ישתנו" in warning
 
 
 # ─── And that the route really does both actions ─────────────────────────────
@@ -414,7 +425,7 @@ def test_the_dividers_reach_the_edges():
 #    .category-row:last-child resets the bottom padding.
 # 3. "יעד תקציב": an amount field without a single word of explanation.
 
-_DETAIL = (_ROOT / "frontend/templates/project_detail.html").read_text(encoding="utf-8")
+_DETAIL = screen_source("project_detail")
 _BASE = (_ROOT / "frontend/templates/base.html").read_text(encoding="utf-8")
 _CSS = (_ROOT / "frontend/static/css/style.css").read_text(encoding="utf-8")
 
@@ -451,15 +462,16 @@ def test_the_old_budget_name_is_gone_everywhere():
 
 def test_the_budget_field_explains_what_it_does():
     """An amount field without explanation leaves the user guessing whether it is a
-    ceiling, a forecast or money already set aside."""
-    hint = _EDIT[_EDIT.index('id="budgetTargetHint"'):]
-    hint = hint[:hint.index("</p>")]
-    # without the tag and without indentation; otherwise spaces count as an
-    # explanation, and "סכום." on an indented line "passes" the length check.
-    words = " ".join(hint[hint.index(">") + 1:].split()).split(" ")
-
-    assert len(words) >= 12, f"the explanation is {len(words)} words: that isn't an explanation"
-    assert 'aria-describedby="budgetTargetHint"' in _EDIT, \
+    ceiling, a forecast or money already set aside. The two explanations sit on
+    the hint (`data-expense` / `data-savings`); the script writes the project's."""
+    page = screen_page("project_edit")
+    hint = page[page.index('id="budgetTargetHint"'):]
+    hint = hint[:hint.index(">")]
+    for kind in ("expense", "savings"):
+        text = re.search(rf'data-{kind}="([^"]*)"', hint).group(1)
+        assert len(text.split()) >= 12, f"the {kind} explanation is {len(text.split())} words: that isn't an explanation"
+    assert "hint.textContent = hint.dataset[view.kind];" in screen_js("project_edit")
+    assert 'aria-describedby="budgetTargetHint"' in page, \
         "the explanation exists but isn't linked to the field, so a screen reader won't hear it"
 
 
@@ -550,18 +562,12 @@ def test_the_new_rule_actually_wins():
 def test_four_colours_always_in_the_same_order():
     """Blue, peach, pink, green, and again (Matan, 5.10). By position in the list, so
     two identical ones never touch, even in two columns."""
-    from backend.app import app
     projects = [_proj(id=f"p{i}", name=f"פרויקט {i}", icon="🎯") for i in range(6)]
-    with app.test_request_context():
-        html = app.jinja_env.from_string(_LIST).blocks["content"]
-        html = "".join(html(app.jinja_env.from_string(_LIST).new_context(
-            {"projects": projects, "finished_projects": []})))
-    tints = [int(t) for t in re.findall(r'class="project-tile tint-(\d)"', html)]
+    assert [t["tint"] for t in _tiles(projects)] == [0, 1, 2, 3, 0, 1]
+    assert "box.classList.add('tint-' + p.tint);" in screen_js("projects")
     # On the icon only, since 22.11: the tile itself is white
-    assert "background: var(--tile-tint, var(--color-input));" in (
-        _ROOT / "frontend/static/css/style.css").read_text(encoding="utf-8")
-    assert tints == [0, 1, 2, 3, 0, 1]
     css = (_ROOT / "frontend/static/css/style.css").read_text(encoding="utf-8")
+    assert "background: var(--tile-tint, var(--color-input));" in css
     assert "--tint-4" not in css, "only four colours"
 
 
@@ -597,10 +603,13 @@ def test_the_new_project_screen_has_the_form_and_a_way_back(new_screen):
 
 
 def test_an_idea_arrives_filled_in(new_screen):
+    """The page is the same for everyone; `projects.js` fills the idea from the
+    address, the way the server did (`test_the_new_project_script_cuts_the_prefill_as_the_server_did`)."""
     html = new_screen.get("/projects/new?icon=✈️&name=טיול").get_data(as_text=True)
-
-    assert 'value="✈️" data-auto-icon="1"' in html
-    assert 'value="טיול"' in html
+    assert "data-prefill-from-url" in html and 'value="טיול"' not in html
+    js = (_JS / "projects.js").read_text(encoding="utf-8")
+    assert "const icon = cut(params.get('icon'), 16), name = cut(params.get('name'), 50);" in js
+    assert "if (icon) iconEl.dataset.autoIcon = '1';" in js
 
 
 def test_whatever_comes_in_the_address_is_text_and_short(new_screen):
@@ -619,16 +628,17 @@ def test_after_creating_it_goes_into_the_new_project():
 
 
 def test_finishing_a_project_moved_to_the_bottom_of_the_project_page():
-    assert "data-archive-project" not in _EDIT, "finishing the project is still on the edit page"
-    tail = _DETAIL[_DETAIL.rindex("כל העסקאות ("):]
+    assert "data-archive-project" not in screen_page("project_edit"), "finishing the project is still on the edit page"
+    page = screen_page("project_detail")
+    tail = page[page.index('id="projectTxTitle"'):]
     assert 'data-archived="true"' in tail, "no finish button at the bottom of the project page"
 
 
-def test_the_finish_button_is_not_offered_for_a_finished_project():
+def test_the_finish_button_is_not_offered_for_a_finished_project(project_client):
     """A finished project already has "reopen" in the top bar."""
-    tail = _DETAIL[_DETAIL.rindex("כל העסקאות ("):]
-    block = tail[tail.index("{% if not project.archived %}"):]
-    assert block.index('data-archived="true"') < block.index("{% endif %}")
+    assert "finish.hidden = view.archived;" in screen_js("project_detail")
+    project_client.state["project"] = _project(archived=True)
+    assert project_api(project_client)["archived"] is True
 
 
 def test_save_sits_in_a_bar_outside_the_details_form():

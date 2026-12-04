@@ -130,10 +130,10 @@ def test_the_settings_page_makes_no_other_trip(monkeypatch):
         with c.session_transaction() as sess:
             sess["user_id"] = _ME
             sess["family_id"] = _FAM
-        res = c.get("/settings")
+        res = c.get("/api/screens/settings")
 
     assert res.status_code == 200
-    assert "מתן שניאור" in res.get_data(as_text=True)
+    assert res.get_json()["hero"]["name"] == "מתן שניאור"
 
 
 def test_the_function_guards_the_family_like_its_sisters():

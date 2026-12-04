@@ -90,7 +90,7 @@ def client(monkeypatch):
 def test_the_settings_page_does_not_fetch_the_profile_twice(client):
     c, calls = client
 
-    c.get("/settings")
+    c.get("/api/screens/settings")
 
     assert calls == [], "the profile was fetched again although it is in the member list"
 
@@ -100,9 +100,9 @@ def test_the_details_shown_are_still_the_right_ones(client):
     request."""
     c, _ = client
 
-    body = c.get("/settings").get_data(as_text=True)
+    body = c.get("/api/screens/settings").get_json()
 
-    assert "מתן שניאור" in body
+    assert body["hero"]["name"] == "מתן שניאור" and body["account"]["full_name"] == "מתן שניאור"
 
 
 def test_it_falls_back_when_the_member_list_cannot_help(client, monkeypatch):
@@ -111,6 +111,6 @@ def test_it_falls_back_when_the_member_list_cannot_help(client, monkeypatch):
     c, calls = client
     monkeypatch.setattr(app_module.db, "get_family_members", lambda fid: [])
 
-    c.get("/settings")
+    c.get("/api/screens/settings")
 
     assert calls == [_ME], "no fallback: the user will see a screen without their details"

@@ -22,6 +22,7 @@ import re
 from pathlib import Path
 
 import pytest
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -204,11 +205,13 @@ def test_it_says_how_many_transactions_are_at_stake():
     """✕ in the list carried no number. Inside the project it is possible to say
     exactly what will be lost."""
     # Deletion in the project's settings, the edit page, since 23.11 (on the
-    # project page from 9.10 until then)
-    html = (_ROOT / "frontend/templates/project_edit.html").read_text(encoding="utf-8")
-    block = html[html.index("project-danger"):]
-
-    assert "tx_count" in block
+    # project page from 9.10 until then). The count is worded by the server
+    # (`_project_edit_payload`) into the danger card's hint and warning.
+    page = screen_source("project_edit")
+    block = page[page.index("project-danger"):]
+    assert 'id="deleteProjectHint"' in block and 'id="deleteProjectWarning"' in block
+    code = screen_source("project_edit")
+    assert "count_of(n, 'עסקה אחת', 'עסקאות')" in code and "n = len(project.get(\"transactions\") or [])" in code
 
 
 def test_backing_out_of_removing_a_family_member_cancels_too():

@@ -18,6 +18,7 @@ the month's sums, and appears under "עוד צפוי החודש", marked expecte
 """
 import json
 import datetime
+from pathlib import Path
 
 import pytest
 
@@ -79,10 +80,16 @@ def test_the_current_month_counts_nothing_before_its_date(month_page, monkeypatc
     early = dict(_row("projected-gym-2026-10-02", 255, "2026-10-02", "חדר כושר", "🏋️"),
                  recurring_parent_id="gym", projected=True)
     monkeypatch.setattr(db, "projected_recurring_rows", lambda *a, **k: [rent, early])
-    html = month_page([], "/month")
+    view = _api(month_page, [])
 
-    assert "empty-state" in html, "nothing has happened yet this month"
-    assert "₪5,500" not in html.split("empty-state")[0], "not counted in the hero"
+    assert view["empty"] is True, "nothing has happened yet this month"
+    assert "₪5,500" not in json.dumps(view["hero"], ensure_ascii=False), "not counted in the hero"
+
+
+def _rows(view):
+    """Every transaction row of the month's "all transactions"."""
+    a = view.get("all") or {}
+    return list(a.get("preview") or []) + list((a.get("screen") or {}).get("rows") or [])
 
 
 def test_a_future_month_shows_and_counts_what_is_expected(month_page, monkeypatch):
@@ -91,22 +98,28 @@ def test_a_future_month_shows_and_counts_what_is_expected(month_page, monkeypatc
     asked = []
     monkeypatch.setattr(db, "projected_recurring_rows",
                         lambda fid, viewer, y, m: asked.append((fid, viewer, y, m)) or [rent])
-    html = month_page([], "/month?year=2026&month=11")
+    view = json.loads(month_page([], "/api/screens/month?year=2026&month=11"))
 
     assert asked == [(_FAM, _ME, 2026, 11)]
-    assert "₪5,500" in html and "צפוי" in html
-    # not a transaction yet: nothing to open
-    assert 'data-id="projected-rent-2026-11-15"' not in html
+    chips = {c["kind"]: c["value"] for c in view["hero"]["chips"]}
+    assert chips["expense"] == "₪5,500"
+    row, = [r for r in _rows(view) if r["projected"]]
+    # not a transaction yet: nothing to open, and the row keeps its "צפוי" tag
+    assert ["id", "projected-rent-2026-11-15"] not in row["attrs"]
+    root = Path(__file__).resolve().parent.parent
+    assert '<span class="projected-tag" data-slot="projected">צפוי</span>' in \
+        (root / "frontend/templates/month_view.html").read_text(encoding="utf-8")
+    assert "if (!r.projected && !r.expected) slot(box, 'projected').remove();" in \
+        (root / "frontend/static/js/month-view.js").read_text(encoding="utf-8")
 
 
 def test_a_one_time_future_transaction_shows_in_its_month(month_page):
     trip = _row("trip", 1400, "2026-11-20", "טיסה", "✈️")
-    html = month_page([trip], "/month?year=2026&month=11")
+    view = json.loads(month_page([trip], "/api/screens/month?year=2026&month=11"))
 
-    assert "₪1,400" in html and "20.11" in html
+    row, = [r for r in _rows(view) if ["id", "trip"] in r["attrs"]]
     # a real transaction: opens for editing
-    assert 'data-id="trip"' in html
-
+    assert row["day"] == "20.11" and row["amount"].endswith("₪1,400") and not row["projected"]
 
 
 # ─── The calculation itself ─────────────────────────────────────────────────
@@ -177,10 +190,9 @@ def test_expected_rows_sit_in_date_order_among_real_ones(month_page, monkeypatch
     monkeypatch.setattr(db, "projected_recurring_rows", lambda *a, **k: [rent])
     trip = _row("trip", 1400, "2026-11-20", "טיסה", "✈️")
     early = _row("early", 90, "2026-11-02", "מונית", "🚕")
-    html = month_page([trip, early], "/month?year=2026&month=11")
+    view = json.loads(month_page([trip, early], "/api/screens/month?year=2026&month=11"))
 
-    tail = html[html.index('chart-title">כל העסקאות'):]
-    assert tail.index("20.11") < tail.index("10.11") < tail.index("02.11")
+    assert [r["day"] for r in _rows(view)][:3] == ["20.11", "10.11", "02.11"]
 
 
 # ─── The current month as of today (Matan, 1.12) ─────────────────────────────
@@ -269,3 +281,19 @@ def test_home_counts_the_month_as_of_today(monkeypatch):
     page = db._real_fetch_home_page(_FAM, _TODAY, 10, _ME)   # the real one (conftest replaces it)
     assert page["summary"]["expense"] == 5500 and page["summary"]["savings"] == 0
     assert len(page["rows"]) == 2, "the rows themselves stay whole (alerts split them too)"
+
+
+def test_home_without_its_batch_counts_the_month_as_of_today_too(monkeypatch):
+    """When `get_home_page` is unavailable, home sums the month in
+    `get_monthly_summary`: up to today, so the deposit on the 10th is not in
+    the balance on the 4th, as on the main path."""
+    from tests._fake_db import FakeSupabase
+    rows = [dict(_row("rent", 5500, "2026-10-01", "שכר דירה", "🏠"), project_id=None),
+            dict(_deposit(), project_id=None)]
+    monkeypatch.setattr(db, "get_client", lambda: FakeSupabase(transactions=rows))
+    summary = db.get_monthly_summary(_FAM, 2026, 10, until=_TODAY)
+    assert summary["expense"] == 5500 and summary["savings"] == 0
+    assert db.get_monthly_summary(_FAM, 2026, 10)["savings"] == 2000, "without `until`: the whole month"
+    import inspect
+    assert "db.get_monthly_summary(family_id, now.year, now.month, until=clock.today())" in \
+        inspect.getsource(app_module._home_page_separately)

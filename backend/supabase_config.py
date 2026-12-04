@@ -1489,8 +1489,10 @@ def scan_receipt(image_bytes: bytes, content_type: str, category_names: list):
 
 # ─── Transactions ─────────────────────────────────────────────────────────────
 
-def get_monthly_summary(family_id: str, year: int, month: int) -> dict:
-    """Returns totals for income, expense, savings for a given month."""
+def get_monthly_summary(family_id: str, year: int, month: int, until=None) -> dict:
+    """Returns totals for income, expense, savings for a given month. `until`
+    (a date): only what is dated up to it, the month as of today (as
+    `split_by_today`)."""
     client = get_client()
     if not client:
         return _empty_summary()
@@ -1503,8 +1505,10 @@ def get_monthly_summary(family_id: str, year: int, month: int) -> dict:
             .eq("family_id", family_id) \
             .is_("project_id", "null") \
             .gte("date", f"{year}-{month:02d}-01") \
-            .lt("date", _next_month(year, month)) \
-            .execute()
+            .lt("date", _next_month(year, month))
+        if until is not None:
+            result = result.lte("date", until.isoformat())
+        result = result.execute()
 
         # Exactly the same calculation as the month page. Here it was a copy
         # without rounding, and floating-point fractions turned zero into

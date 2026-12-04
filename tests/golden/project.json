@@ -1,0 +1,1308 @@
+{
+ "default": {
+  "charts": [
+   {
+    "items": [
+     {
+      "amount": "₪1,325.75",
+      "color": 0,
+      "icon": "🍽️",
+      "name": "אוכל",
+      "pct": 79,
+      "rows": [
+       {
+        "amount": "₪1,200.50",
+        "data": {
+         "amount": 1200.5,
+         "category_id": "",
+         "date": "2026-11-20",
+         "description": "מלון <b>באתונה</b>",
+         "id": "t1",
+         "installment_no": "",
+         "installments": "",
+         "is_recurring": "false",
+         "project_category_id": "pc-אוכל",
+         "project_id": "11111111-2222-3333-4444-555555555555",
+         "recurring_end_date": "",
+         "recurring_frequency": "",
+         "recurring_parent_id": "",
+         "type": "expense",
+         "user_id": "u0"
+        },
+        "day": "20.11",
+        "entered_by": null,
+        "installment": null,
+        "owner": {
+         "color": 0,
+         "name": "מתן"
+        },
+        "receipt": "/receipts/t1",
+        "recurring": null,
+        "text": "מלון <b>באתונה</b>"
+       },
+       {
+        "amount": "₪80",
+        "data": {
+         "amount": 80.0,
+         "category_id": "",
+         "date": "2026-11-10",
+         "description": "עסקה 3",
+         "id": "t3",
+         "installment_no": "",
+         "installments": "",
+         "is_recurring": "true",
+         "project_category_id": "pc-אוכל",
+         "project_id": "11111111-2222-3333-4444-555555555555",
+         "recurring_end_date": "",
+         "recurring_frequency": "weekly",
+         "recurring_parent_id": "",
+         "type": "expense",
+         "user_id": ""
+        },
+        "day": "10.11",
+        "entered_by": null,
+        "installment": null,
+        "owner": {
+         "color": "shared",
+         "name": "משותפת"
+        },
+        "receipt": null,
+        "recurring": "כל שבוע",
+        "text": "עסקה 3"
+       },
+       {
+        "amount": "₪45.25",
+        "data": {
+         "amount": 45.25,
+         "category_id": "",
+         "date": "2026-10-30",
+         "description": "",
+         "id": "t5",
+         "installment_no": "",
+         "installments": "",
+         "is_recurring": "false",
+         "project_category_id": "pc-אוכל",
+         "project_id": "11111111-2222-3333-4444-555555555555",
+         "recurring_end_date": "",
+         "recurring_frequency": "odd",
+         "recurring_parent_id": "t3",
+         "type": "expense",
+         "user_id": "u0"
+        },
+        "day": "30.10",
+        "entered_by": null,
+        "installment": null,
+        "owner": {
+         "color": 0,
+         "name": "מתן"
+        },
+        "receipt": null,
+        "recurring": "חודשי",
+        "text": "אוכל"
+       }
+      ]
+     },
+     {
+      "amount": "₪300",
+      "color": 1,
+      "icon": "✈️",
+      "name": "טיסות",
+      "pct": 18,
+      "rows": [
+       {
+        "amount": "₪300",
+        "data": {
+         "amount": 300.0,
+         "category_id": "",
+         "date": "2026-11-18",
+         "description": "עסקה 2",
+         "id": "t2",
+         "installment_no": 2,
+         "installments": 3,
+         "is_recurring": "false",
+         "project_category_id": "pc-טיסות",
+         "project_id": "11111111-2222-3333-4444-555555555555",
+         "recurring_end_date": "",
+         "recurring_frequency": "",
+         "recurring_parent_id": "",
+         "type": "expense",
+         "user_id": "u0"
+        },
+        "day": "18.11",
+        "entered_by": null,
+        "installment": "תשלום 2 מתוך 3",
+        "owner": {
+         "color": 0,
+         "name": "מתן"
+        },
+        "receipt": null,
+        "recurring": null,
+        "text": "עסקה 2"
+       }
+      ]
+     },
+     {
+      "amount": "₪60",
+      "color": 2,
+      "icon": "📦",
+      "name": "אחר",
+      "pct": 4,
+      "rows": [
+       {
+        "amount": "₪60",
+        "data": {
+         "amount": 60.0,
+         "category_id": "",
+         "date": "2026-10-01",
+         "description": "עסקה 6",
+         "id": "t6",
+         "installment_no": "",
+         "installments": "",
+         "is_recurring": "false",
+         "project_category_id": "pc-אחר",
+         "project_id": "11111111-2222-3333-4444-555555555555",
+         "recurring_end_date": "",
+         "recurring_frequency": "",
+         "recurring_parent_id": "",
+         "type": "expense",
+         "user_id": "u0"
+        },
+        "day": "01.10",
+        "entered_by": null,
+        "installment": null,
+        "owner": {
+         "color": 0,
+         "name": "מתן"
+        },
+        "receipt": null,
+        "recurring": null,
+        "text": "עסקה 6"
+       }
+      ]
+     }
+    ],
+    "label": "הוצאות",
+    "title": "הוצאות לפי קטגוריה",
+    "total": "₪1,686",
+    "type": "expense"
+   },
+   {
+    "items": [
+     {
+      "amount": "₪5,000",
+      "color": 0,
+      "icon": "💼",
+      "name": "משכורת",
+      "pct": 100,
+      "rows": [
+       {
+        "amount": "₪5,000",
+        "data": {
+         "amount": 5000.0,
+         "category_id": "",
+         "date": "2026-11-05",
+         "description": "עסקה 4",
+         "id": "t4",
+         "installment_no": "",
+         "installments": "",
+         "is_recurring": "false",
+         "project_category_id": "pc-משכורת",
+         "project_id": "11111111-2222-3333-4444-555555555555",
+         "recurring_end_date": "",
+         "recurring_frequency": "",
+         "recurring_parent_id": "",
+         "type": "income",
+         "user_id": "u1"
+        },
+        "day": "05.11",
+        "entered_by": null,
+        "installment": null,
+        "owner": {
+         "color": 1,
+         "name": "אור"
+        },
+        "receipt": null,
+        "recurring": null,
+        "text": "עסקה 4 · אינטל"
+       }
+      ]
+     }
+    ],
+    "label": "הכנסות",
+    "title": "הכנסות לפי קטגוריה",
+    "total": "₪5,000",
+    "type": "income"
+   },
+   {
+    "items": [
+     {
+      "amount": "₪700",
+      "color": 0,
+      "icon": "🐷",
+      "name": "קרן",
+      "pct": 100,
+      "rows": [
+       {
+        "amount": "₪700",
+        "data": {
+         "amount": 700.0,
+         "category_id": "",
+         "date": "2026-09-12",
+         "description": "עסקה 7",
+         "id": "t7",
+         "installment_no": "",
+         "installments": "",
+         "is_recurring": "false",
+         "project_category_id": "pc-קרן",
+         "project_id": "11111111-2222-3333-4444-555555555555",
+         "recurring_end_date": "",
+         "recurring_frequency": "",
+         "recurring_parent_id": "",
+         "type": "savings",
+         "user_id": "u1"
+        },
+        "day": "12.09",
+        "entered_by": null,
+        "installment": null,
+        "owner": null,
+        "receipt": null,
+        "recurring": null,
+        "text": "עסקה 7"
+       }
+      ]
+     }
+    ],
+    "label": "חיסכון",
+    "title": "חיסכון לפי קטגוריה",
+    "total": "₪700",
+    "type": "savings"
+   }
+  ],
+  "show_all": "הצגת כל העסקאות (7)",
+  "transactions": [
+   {
+    "amount": "-₪1,200.50",
+    "data": {
+     "amount": 1200.5,
+     "category_id": "",
+     "date": "2026-11-20",
+     "description": "מלון <b>באתונה</b>",
+     "id": "t1",
+     "installment_no": "",
+     "installments": "",
+     "is_recurring": "false",
+     "project_category_id": "pc-אוכל",
+     "project_id": "11111111-2222-3333-4444-555555555555",
+     "recurring_end_date": "",
+     "recurring_frequency": "",
+     "recurring_parent_id": "",
+     "type": "expense",
+     "user_id": "u0"
+    },
+    "day": "20.11",
+    "entered_by": null,
+    "installment": null,
+    "owner": {
+     "color": 0,
+     "name": "מתן"
+    },
+    "receipt": "/receipts/t1",
+    "recurring": null,
+    "text": "🍽️ מלון <b>באתונה</b>"
+   },
+   {
+    "amount": "-₪300",
+    "data": {
+     "amount": 300.0,
+     "category_id": "",
+     "date": "2026-11-18",
+     "description": "עסקה 2",
+     "id": "t2",
+     "installment_no": 2,
+     "installments": 3,
+     "is_recurring": "false",
+     "project_category_id": "pc-טיסות",
+     "project_id": "11111111-2222-3333-4444-555555555555",
+     "recurring_end_date": "",
+     "recurring_frequency": "",
+     "recurring_parent_id": "",
+     "type": "expense",
+     "user_id": "u0"
+    },
+    "day": "18.11",
+    "entered_by": null,
+    "installment": null,
+    "owner": {
+     "color": 0,
+     "name": "מתן"
+    },
+    "receipt": null,
+    "recurring": null,
+    "text": "✈️ עסקה 2"
+   },
+   {
+    "amount": "-₪80",
+    "data": {
+     "amount": 80.0,
+     "category_id": "",
+     "date": "2026-11-10",
+     "description": "עסקה 3",
+     "id": "t3",
+     "installment_no": "",
+     "installments": "",
+     "is_recurring": "true",
+     "project_category_id": "pc-אוכל",
+     "project_id": "11111111-2222-3333-4444-555555555555",
+     "recurring_end_date": "",
+     "recurring_frequency": "weekly",
+     "recurring_parent_id": "",
+     "type": "expense",
+     "user_id": ""
+    },
+    "day": "10.11",
+    "entered_by": null,
+    "installment": null,
+    "owner": {
+     "color": "shared",
+     "name": "משותפת"
+    },
+    "receipt": null,
+    "recurring": null,
+    "text": "🍽️ עסקה 3"
+   },
+   {
+    "amount": "+₪5,000",
+    "data": {
+     "amount": 5000.0,
+     "category_id": "",
+     "date": "2026-11-05",
+     "description": "עסקה 4",
+     "id": "t4",
+     "installment_no": "",
+     "installments": "",
+     "is_recurring": "false",
+     "project_category_id": "pc-משכורת",
+     "project_id": "11111111-2222-3333-4444-555555555555",
+     "recurring_end_date": "",
+     "recurring_frequency": "",
+     "recurring_parent_id": "",
+     "type": "income",
+     "user_id": "u1"
+    },
+    "day": "05.11",
+    "entered_by": null,
+    "installment": null,
+    "owner": {
+     "color": 1,
+     "name": "אור"
+    },
+    "receipt": null,
+    "recurring": null,
+    "text": "💼 עסקה 4"
+   },
+   {
+    "amount": "-₪45.25",
+    "data": {
+     "amount": 45.25,
+     "category_id": "",
+     "date": "2026-10-30",
+     "description": "",
+     "id": "t5",
+     "installment_no": "",
+     "installments": "",
+     "is_recurring": "false",
+     "project_category_id": "pc-אוכל",
+     "project_id": "11111111-2222-3333-4444-555555555555",
+     "recurring_end_date": "",
+     "recurring_frequency": "odd",
+     "recurring_parent_id": "t3",
+     "type": "expense",
+     "user_id": "u0"
+    },
+    "day": "30.10",
+    "entered_by": null,
+    "installment": null,
+    "owner": {
+     "color": 0,
+     "name": "מתן"
+    },
+    "receipt": null,
+    "recurring": null,
+    "text": "🍽️ אוכל"
+   },
+   {
+    "amount": "-₪60",
+    "data": {
+     "amount": 60.0,
+     "category_id": "",
+     "date": "2026-10-01",
+     "description": "עסקה 6",
+     "id": "t6",
+     "installment_no": "",
+     "installments": "",
+     "is_recurring": "false",
+     "project_category_id": "pc-אחר",
+     "project_id": "11111111-2222-3333-4444-555555555555",
+     "recurring_end_date": "",
+     "recurring_frequency": "",
+     "recurring_parent_id": "",
+     "type": "expense",
+     "user_id": "u0"
+    },
+    "day": "01.10",
+    "entered_by": null,
+    "installment": null,
+    "owner": {
+     "color": 0,
+     "name": "מתן"
+    },
+    "receipt": null,
+    "recurring": null,
+    "text": "📦 עסקה 6"
+   },
+   {
+    "amount": "₪700",
+    "data": {
+     "amount": 700.0,
+     "category_id": "",
+     "date": "2026-09-12",
+     "description": "עסקה 7",
+     "id": "t7",
+     "installment_no": "",
+     "installments": "",
+     "is_recurring": "false",
+     "project_category_id": "pc-קרן",
+     "project_id": "11111111-2222-3333-4444-555555555555",
+     "recurring_end_date": "",
+     "recurring_frequency": "",
+     "recurring_parent_id": "",
+     "type": "savings",
+     "user_id": "u1"
+    },
+    "day": "12.09",
+    "entered_by": null,
+    "installment": null,
+    "owner": null,
+    "receipt": null,
+    "recurring": null,
+    "text": "🐷 עסקה 7"
+   }
+  ]
+ },
+ "empty": {
+  "empty_sub": "בהוספת עסקה, בחרו \"שייך לפרויקט\" ← חופשה <i>ביוון</i>"
+ },
+ "everything-no-target": {
+  "hero": {
+   "bar": null,
+   "chips": [
+    {
+     "countup": 1686,
+     "kind": "expense",
+     "label": "סה״כ הוצאות",
+     "value": "₪1,686"
+    },
+    {
+     "countup": 5000,
+     "kind": "income",
+     "label": "סה״כ הכנסות",
+     "value": "₪5,000"
+    },
+    {
+     "countup": 700,
+     "kind": "savings",
+     "label": "סה״כ חיסכון",
+     "value": "₪700"
+    }
+   ],
+   "columns": 3,
+   "edit_href": "/projects/11111111-2222-3333-4444-555555555555/edit",
+   "heading": "✈️ חופשה <i>ביוון</i>",
+   "net": {
+    "kind": "surplus",
+    "text": "+₪3,314.25"
+   },
+   "personal": false,
+   "pin": {
+    "pinned": true
+   },
+   "subtitle": "שבוע באתונה"
+  }
+ },
+ "expense-only-no-target": {
+  "hero": {
+   "bar": null,
+   "chips": [
+    {
+     "countup": 1686,
+     "kind": "expense",
+     "label": "סה״כ הוצאות",
+     "value": "₪1,686"
+    }
+   ],
+   "columns": 1,
+   "edit_href": "/projects/11111111-2222-3333-4444-555555555555/edit",
+   "heading": "✈️ חופשה <i>ביוון</i>",
+   "net": null,
+   "personal": false,
+   "pin": {
+    "pinned": true
+   },
+   "subtitle": "שבוע באתונה"
+  }
+ },
+ "expense-over-budget": {
+  "hero": {
+   "bar": {
+    "kind": "",
+    "pct": 84,
+    "text": "84% מהתקציב נוצל",
+    "width": 84
+   },
+   "chips": [
+    {
+     "countup": 1686,
+     "kind": "expense",
+     "label": "סה״כ הוצאות",
+     "value": "₪1,686"
+    },
+    {
+     "countup": 5000,
+     "kind": "income",
+     "label": "סה״כ הכנסות",
+     "value": "₪5,000"
+    },
+    {
+     "countup": null,
+     "kind": "",
+     "label": "תקציב",
+     "value": "₪2,000"
+    },
+    {
+     "countup": null,
+     "kind": "surplus",
+     "label": "נשאר",
+     "value": "₪314"
+    }
+   ],
+   "columns": 2,
+   "edit_href": "/projects/11111111-2222-3333-4444-555555555555/edit",
+   "heading": "✈️ חופשה <i>ביוון</i>",
+   "net": {
+    "kind": "surplus",
+    "text": "+₪3,314.25"
+   },
+   "personal": false,
+   "pin": {
+    "pinned": true
+   },
+   "subtitle": "שבוע באתונה"
+  }
+ },
+ "expense-under-budget": {
+  "hero": {
+   "bar": {
+    "kind": "",
+    "pct": 19,
+    "text": "19% מהתקציב נוצל",
+    "width": 19
+   },
+   "chips": [
+    {
+     "countup": 1686,
+     "kind": "expense",
+     "label": "סה״כ הוצאות",
+     "value": "₪1,686"
+    },
+    {
+     "countup": 5000,
+     "kind": "income",
+     "label": "סה״כ הכנסות",
+     "value": "₪5,000"
+    },
+    {
+     "countup": null,
+     "kind": "",
+     "label": "תקציב",
+     "value": "₪9,000"
+    },
+    {
+     "countup": null,
+     "kind": "surplus",
+     "label": "נשאר",
+     "value": "₪7,314"
+    }
+   ],
+   "columns": 2,
+   "edit_href": "/projects/11111111-2222-3333-4444-555555555555/edit",
+   "heading": "✈️ חופשה <i>ביוון</i>",
+   "net": {
+    "kind": "surplus",
+    "text": "+₪3,314.25"
+   },
+   "personal": false,
+   "pin": {
+    "pinned": true
+   },
+   "subtitle": "שבוע באתונה"
+  }
+ },
+ "nothing-yet": {
+  "hero": {
+   "bar": null,
+   "chips": [
+    {
+     "countup": 0,
+     "kind": "expense",
+     "label": "סה״כ הוצאות",
+     "value": "₪0"
+    },
+    {
+     "countup": 0,
+     "kind": "income",
+     "label": "סה״כ הכנסות",
+     "value": "₪0"
+    },
+    {
+     "countup": 0,
+     "kind": "savings",
+     "label": "סה״כ חיסכון",
+     "value": "₪0"
+    }
+   ],
+   "columns": 3,
+   "edit_href": "/projects/11111111-2222-3333-4444-555555555555/edit",
+   "heading": "✈️ חופשה <i>ביוון</i>",
+   "net": {
+    "kind": "",
+    "text": "₪0"
+   },
+   "personal": false,
+   "pin": {
+    "pinned": true
+   },
+   "subtitle": "שבוע באתונה"
+  }
+ },
+ "personal": {
+  "hero": {
+   "bar": {
+    "kind": "",
+    "pct": 84,
+    "text": "84% מהתקציב נוצל",
+    "width": 84
+   },
+   "chips": [
+    {
+     "countup": 1686,
+     "kind": "expense",
+     "label": "סה״כ הוצאות",
+     "value": "₪1,686"
+    },
+    {
+     "countup": 5000,
+     "kind": "income",
+     "label": "סה״כ הכנסות",
+     "value": "₪5,000"
+    },
+    {
+     "countup": 700,
+     "kind": "savings",
+     "label": "סה״כ חיסכון",
+     "value": "₪700"
+    },
+    {
+     "countup": null,
+     "kind": "",
+     "label": "תקציב",
+     "value": "₪2,000"
+    },
+    {
+     "countup": null,
+     "kind": "surplus",
+     "label": "נשאר",
+     "value": "₪314"
+    }
+   ],
+   "columns": 3,
+   "edit_href": "/projects/11111111-2222-3333-4444-555555555555/edit",
+   "heading": "🔒 חופשה <i>ביוון</i>",
+   "net": {
+    "kind": "surplus",
+    "text": "+₪3,314.25"
+   },
+   "personal": true,
+   "pin": {
+    "pinned": true
+   },
+   "subtitle": "כל העסקאות של הפרויקט, מכל החודשים"
+  }
+ },
+ "personal-rows": {
+  "charts": [
+   {
+    "items": [
+     {
+      "amount": "₪1,325.75",
+      "color": 0,
+      "icon": "🍽️",
+      "name": "אוכל",
+      "pct": 79,
+      "rows": [
+       {
+        "amount": "₪1,200.50",
+        "data": {
+         "amount": 1200.5,
+         "category_id": "",
+         "date": "2026-11-20",
+         "description": "מלון <b>באתונה</b>",
+         "id": "t1",
+         "installment_no": "",
+         "installments": "",
+         "is_recurring": "false",
+         "project_category_id": "pc-אוכל",
+         "project_id": "11111111-2222-3333-4444-555555555555",
+         "recurring_end_date": "",
+         "recurring_frequency": "",
+         "recurring_parent_id": "",
+         "type": "expense",
+         "user_id": "u0"
+        },
+        "day": "20.11",
+        "entered_by": null,
+        "installment": null,
+        "owner": {
+         "color": 0,
+         "name": "מתן"
+        },
+        "receipt": "/receipts/t1",
+        "recurring": null,
+        "text": "מלון <b>באתונה</b>"
+       },
+       {
+        "amount": "₪80",
+        "data": {
+         "amount": 80.0,
+         "category_id": "",
+         "date": "2026-11-10",
+         "description": "עסקה 3",
+         "id": "t3",
+         "installment_no": "",
+         "installments": "",
+         "is_recurring": "true",
+         "project_category_id": "pc-אוכל",
+         "project_id": "11111111-2222-3333-4444-555555555555",
+         "recurring_end_date": "",
+         "recurring_frequency": "weekly",
+         "recurring_parent_id": "",
+         "type": "expense",
+         "user_id": ""
+        },
+        "day": "10.11",
+        "entered_by": null,
+        "installment": null,
+        "owner": {
+         "color": "shared",
+         "name": "משותפת"
+        },
+        "receipt": null,
+        "recurring": "כל שבוע",
+        "text": "עסקה 3"
+       },
+       {
+        "amount": "₪45.25",
+        "data": {
+         "amount": 45.25,
+         "category_id": "",
+         "date": "2026-10-30",
+         "description": "",
+         "id": "t5",
+         "installment_no": "",
+         "installments": "",
+         "is_recurring": "false",
+         "project_category_id": "pc-אוכל",
+         "project_id": "11111111-2222-3333-4444-555555555555",
+         "recurring_end_date": "",
+         "recurring_frequency": "odd",
+         "recurring_parent_id": "t3",
+         "type": "expense",
+         "user_id": "u0"
+        },
+        "day": "30.10",
+        "entered_by": "הוזנה ע״י בן משפחה לשעבר",
+        "installment": null,
+        "owner": {
+         "color": 0,
+         "name": "מתן"
+        },
+        "receipt": null,
+        "recurring": "חודשי",
+        "text": "אוכל"
+       }
+      ]
+     },
+     {
+      "amount": "₪300",
+      "color": 1,
+      "icon": "✈️",
+      "name": "טיסות",
+      "pct": 18,
+      "rows": [
+       {
+        "amount": "₪300",
+        "data": {
+         "amount": 300.0,
+         "category_id": "",
+         "date": "2026-11-18",
+         "description": "עסקה 2",
+         "id": "t2",
+         "installment_no": 2,
+         "installments": 3,
+         "is_recurring": "false",
+         "project_category_id": "pc-טיסות",
+         "project_id": "11111111-2222-3333-4444-555555555555",
+         "recurring_end_date": "",
+         "recurring_frequency": "",
+         "recurring_parent_id": "",
+         "type": "expense",
+         "user_id": "u0"
+        },
+        "day": "18.11",
+        "entered_by": null,
+        "installment": "תשלום 2 מתוך 3",
+        "owner": {
+         "color": 0,
+         "name": "מתן"
+        },
+        "receipt": null,
+        "recurring": null,
+        "text": "עסקה 2"
+       }
+      ]
+     },
+     {
+      "amount": "₪60",
+      "color": 2,
+      "icon": "📦",
+      "name": "אחר",
+      "pct": 4,
+      "rows": [
+       {
+        "amount": "₪60",
+        "data": {
+         "amount": 60.0,
+         "category_id": "",
+         "date": "2026-10-01",
+         "description": "עסקה 6",
+         "id": "t6",
+         "installment_no": "",
+         "installments": "",
+         "is_recurring": "false",
+         "project_category_id": "pc-אחר",
+         "project_id": "11111111-2222-3333-4444-555555555555",
+         "recurring_end_date": "",
+         "recurring_frequency": "",
+         "recurring_parent_id": "",
+         "type": "expense",
+         "user_id": "u0"
+        },
+        "day": "01.10",
+        "entered_by": "הוזנה ע״י אור",
+        "installment": null,
+        "owner": {
+         "color": 0,
+         "name": "מתן"
+        },
+        "receipt": null,
+        "recurring": null,
+        "text": "עסקה 6"
+       }
+      ]
+     }
+    ],
+    "label": "הוצאות",
+    "title": "הוצאות לפי קטגוריה",
+    "total": "₪1,686",
+    "type": "expense"
+   },
+   {
+    "items": [
+     {
+      "amount": "₪5,000",
+      "color": 0,
+      "icon": "💼",
+      "name": "משכורת",
+      "pct": 100,
+      "rows": [
+       {
+        "amount": "₪5,000",
+        "data": {
+         "amount": 5000.0,
+         "category_id": "",
+         "date": "2026-11-05",
+         "description": "עסקה 4",
+         "id": "t4",
+         "installment_no": "",
+         "installments": "",
+         "is_recurring": "false",
+         "project_category_id": "pc-משכורת",
+         "project_id": "11111111-2222-3333-4444-555555555555",
+         "recurring_end_date": "",
+         "recurring_frequency": "",
+         "recurring_parent_id": "",
+         "type": "income",
+         "user_id": "u1"
+        },
+        "day": "05.11",
+        "entered_by": "הוזנה ע״י אור",
+        "installment": null,
+        "owner": {
+         "color": 1,
+         "name": "אור"
+        },
+        "receipt": null,
+        "recurring": null,
+        "text": "עסקה 4 · אינטל"
+       }
+      ]
+     }
+    ],
+    "label": "הכנסות",
+    "title": "הכנסות לפי קטגוריה",
+    "total": "₪5,000",
+    "type": "income"
+   },
+   {
+    "items": [
+     {
+      "amount": "₪700",
+      "color": 0,
+      "icon": "🐷",
+      "name": "קרן",
+      "pct": 100,
+      "rows": [
+       {
+        "amount": "₪700",
+        "data": {
+         "amount": 700.0,
+         "category_id": "",
+         "date": "2026-09-12",
+         "description": "עסקה 7",
+         "id": "t7",
+         "installment_no": "",
+         "installments": "",
+         "is_recurring": "false",
+         "project_category_id": "pc-קרן",
+         "project_id": "11111111-2222-3333-4444-555555555555",
+         "recurring_end_date": "",
+         "recurring_frequency": "",
+         "recurring_parent_id": "",
+         "type": "savings",
+         "user_id": "u1"
+        },
+        "day": "12.09",
+        "entered_by": null,
+        "installment": null,
+        "owner": null,
+        "receipt": null,
+        "recurring": null,
+        "text": "עסקה 7"
+       }
+      ]
+     }
+    ],
+    "label": "חיסכון",
+    "title": "חיסכון לפי קטגוריה",
+    "total": "₪700",
+    "type": "savings"
+   }
+  ],
+  "transactions": [
+   {
+    "amount": "-₪1,200.50",
+    "data": {
+     "amount": 1200.5,
+     "category_id": "",
+     "date": "2026-11-20",
+     "description": "מלון <b>באתונה</b>",
+     "id": "t1",
+     "installment_no": "",
+     "installments": "",
+     "is_recurring": "false",
+     "project_category_id": "pc-אוכל",
+     "project_id": "11111111-2222-3333-4444-555555555555",
+     "recurring_end_date": "",
+     "recurring_frequency": "",
+     "recurring_parent_id": "",
+     "type": "expense",
+     "user_id": "u0"
+    },
+    "day": "20.11",
+    "entered_by": null,
+    "installment": null,
+    "owner": {
+     "color": 0,
+     "name": "מתן"
+    },
+    "receipt": "/receipts/t1",
+    "recurring": null,
+    "text": "🍽️ מלון <b>באתונה</b>"
+   },
+   {
+    "amount": "-₪300",
+    "data": {
+     "amount": 300.0,
+     "category_id": "",
+     "date": "2026-11-18",
+     "description": "עסקה 2",
+     "id": "t2",
+     "installment_no": 2,
+     "installments": 3,
+     "is_recurring": "false",
+     "project_category_id": "pc-טיסות",
+     "project_id": "11111111-2222-3333-4444-555555555555",
+     "recurring_end_date": "",
+     "recurring_frequency": "",
+     "recurring_parent_id": "",
+     "type": "expense",
+     "user_id": "u0"
+    },
+    "day": "18.11",
+    "entered_by": null,
+    "installment": null,
+    "owner": {
+     "color": 0,
+     "name": "מתן"
+    },
+    "receipt": null,
+    "recurring": null,
+    "text": "✈️ עסקה 2"
+   },
+   {
+    "amount": "-₪80",
+    "data": {
+     "amount": 80.0,
+     "category_id": "",
+     "date": "2026-11-10",
+     "description": "עסקה 3",
+     "id": "t3",
+     "installment_no": "",
+     "installments": "",
+     "is_recurring": "true",
+     "project_category_id": "pc-אוכל",
+     "project_id": "11111111-2222-3333-4444-555555555555",
+     "recurring_end_date": "",
+     "recurring_frequency": "weekly",
+     "recurring_parent_id": "",
+     "type": "expense",
+     "user_id": ""
+    },
+    "day": "10.11",
+    "entered_by": null,
+    "installment": null,
+    "owner": {
+     "color": "shared",
+     "name": "משותפת"
+    },
+    "receipt": null,
+    "recurring": null,
+    "text": "🍽️ עסקה 3"
+   },
+   {
+    "amount": "+₪5,000",
+    "data": {
+     "amount": 5000.0,
+     "category_id": "",
+     "date": "2026-11-05",
+     "description": "עסקה 4",
+     "id": "t4",
+     "installment_no": "",
+     "installments": "",
+     "is_recurring": "false",
+     "project_category_id": "pc-משכורת",
+     "project_id": "11111111-2222-3333-4444-555555555555",
+     "recurring_end_date": "",
+     "recurring_frequency": "",
+     "recurring_parent_id": "",
+     "type": "income",
+     "user_id": "u1"
+    },
+    "day": "05.11",
+    "entered_by": "הוזנה ע״י אור",
+    "installment": null,
+    "owner": {
+     "color": 1,
+     "name": "אור"
+    },
+    "receipt": null,
+    "recurring": null,
+    "text": "💼 עסקה 4"
+   },
+   {
+    "amount": "-₪45.25",
+    "data": {
+     "amount": 45.25,
+     "category_id": "",
+     "date": "2026-10-30",
+     "description": "",
+     "id": "t5",
+     "installment_no": "",
+     "installments": "",
+     "is_recurring": "false",
+     "project_category_id": "pc-אוכל",
+     "project_id": "11111111-2222-3333-4444-555555555555",
+     "recurring_end_date": "",
+     "recurring_frequency": "odd",
+     "recurring_parent_id": "t3",
+     "type": "expense",
+     "user_id": "u0"
+    },
+    "day": "30.10",
+    "entered_by": "הוזנה ע״י בן משפחה לשעבר",
+    "installment": null,
+    "owner": {
+     "color": 0,
+     "name": "מתן"
+    },
+    "receipt": null,
+    "recurring": null,
+    "text": "🍽️ אוכל"
+   },
+   {
+    "amount": "-₪60",
+    "data": {
+     "amount": 60.0,
+     "category_id": "",
+     "date": "2026-10-01",
+     "description": "עסקה 6",
+     "id": "t6",
+     "installment_no": "",
+     "installments": "",
+     "is_recurring": "false",
+     "project_category_id": "pc-אחר",
+     "project_id": "11111111-2222-3333-4444-555555555555",
+     "recurring_end_date": "",
+     "recurring_frequency": "",
+     "recurring_parent_id": "",
+     "type": "expense",
+     "user_id": "u0"
+    },
+    "day": "01.10",
+    "entered_by": "הוזנה ע״י אור",
+    "installment": null,
+    "owner": {
+     "color": 0,
+     "name": "מתן"
+    },
+    "receipt": null,
+    "recurring": null,
+    "text": "📦 עסקה 6"
+   },
+   {
+    "amount": "₪700",
+    "data": {
+     "amount": 700.0,
+     "category_id": "",
+     "date": "2026-09-12",
+     "description": "עסקה 7",
+     "id": "t7",
+     "installment_no": "",
+     "installments": "",
+     "is_recurring": "false",
+     "project_category_id": "pc-קרן",
+     "project_id": "11111111-2222-3333-4444-555555555555",
+     "recurring_end_date": "",
+     "recurring_frequency": "",
+     "recurring_parent_id": "",
+     "type": "savings",
+     "user_id": "u1"
+    },
+    "day": "12.09",
+    "entered_by": null,
+    "installment": null,
+    "owner": null,
+    "receipt": null,
+    "recurring": null,
+    "text": "🐷 עסקה 7"
+   }
+  ]
+ },
+ "savings-goal-missing": {
+  "hero": {
+   "bar": {
+    "kind": "saving",
+    "pct": 70,
+    "text": "70% מהיעד נחסך",
+    "width": 70
+   },
+   "chips": [
+    {
+     "countup": 700,
+     "kind": "savings",
+     "label": "סה״כ חיסכון",
+     "value": "₪700"
+    },
+    {
+     "countup": null,
+     "kind": "",
+     "label": "יעד חיסכון",
+     "value": "₪1,000"
+    },
+    {
+     "countup": null,
+     "kind": "",
+     "label": "חסר ליעד",
+     "value": "₪300"
+    }
+   ],
+   "columns": 3,
+   "edit_href": "/projects/11111111-2222-3333-4444-555555555555/edit",
+   "heading": "✈️ חופשה <i>ביוון</i>",
+   "net": null,
+   "personal": false,
+   "pin": {
+    "pinned": true
+   },
+   "subtitle": "שבוע באתונה"
+  }
+ },
+ "savings-goal-passed": {
+  "hero": {
+   "bar": {
+    "kind": "saving",
+    "pct": 140,
+    "text": "140% מהיעד נחסך",
+    "width": 100
+   },
+   "chips": [
+    {
+     "countup": 700,
+     "kind": "savings",
+     "label": "סה״כ חיסכון",
+     "value": "₪700"
+    },
+    {
+     "countup": null,
+     "kind": "",
+     "label": "יעד חיסכון",
+     "value": "₪500"
+    },
+    {
+     "countup": null,
+     "kind": "surplus",
+     "label": "מעבר ליעד",
+     "value": "₪200"
+    }
+   ],
+   "columns": 3,
+   "edit_href": "/projects/11111111-2222-3333-4444-555555555555/edit",
+   "heading": "✈️ חופשה <i>ביוון</i>",
+   "net": null,
+   "personal": false,
+   "pin": {
+    "pinned": true
+   },
+   "subtitle": "שבוע באתונה"
+  }
+ }
+}

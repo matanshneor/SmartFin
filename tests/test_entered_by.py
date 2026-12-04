@@ -86,25 +86,25 @@ def page(monkeypatch):
             with c.session_transaction() as sess:
                 sess["user_id"] = _ME
                 sess["family_id"] = _FAM
-            return c.get("/projects/p1").get_data(as_text=True)
+            return c.get("/api/screens/project/p1").get_json()
     return render
 
 
-def _row(html, description):
-    i = html.index(description)
-    # The rows are `<div class="cat-tx-row">` (not `<li>`: VoiceOver, 13.10)
-    return html[html.rindex('class="cat-tx-row', 0, i):html.index("</div>", i)]
+def _row(view, description):
+    """The project page's row for a transaction (`project-detail.js` writes
+    `entered_by` beside the description)."""
+    return next(r for r in view["transactions"] if description in r["text"])
 
 
 def test_a_personal_project_marks_what_someone_else_entered(page):
-    html = page(owner_id=_ME)
+    view = page(owner_id=_ME)
 
-    assert "הוזנה ע״י אור" in _row(html, "קבלן")
-    assert "הוזנה ע״י" not in _row(html, "צבע"), "what I recorded myself doesn't need a mark"
-    assert "הוזנה ע״י" not in _row(html, "ישנה"), "unknown isn't someone else"
+    assert _row(view, "קבלן")["entered_by"] == "הוזנה ע״י אור"
+    assert _row(view, "צבע")["entered_by"] is None, "what I recorded myself doesn't need a mark"
+    assert _row(view, "ישנה")["entered_by"] is None, "unknown isn't someone else"
 
 
 def test_a_shared_project_has_no_marks(page):
     """In a shared project everyone records: the mark is meant for a project that
     went back to being personal."""
-    assert "נרשם ע״י" not in page(owner_id=None)
+    assert all(r["entered_by"] is None for r in page(owner_id=None)["transactions"])

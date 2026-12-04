@@ -7,6 +7,7 @@ whoever it is recorded under, and one "other income" row for everything else.
 import pytest
 
 from backend import supabase_config as db
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -57,8 +58,9 @@ def test_no_income_no_rows():
 
 
 def _section(sec_id):
-    from pathlib import Path
-    html = (Path(__file__).resolve().parent.parent / "frontend/templates/month.html").read_text(encoding="utf-8")
+    """The card in the month page (`month_view.html`), as `month-view.js` copies it."""
+    from tests._screens import screen_page
+    html = screen_page("month")
     section = html[html.index(f'id="{sec_id}"'):]
     return section[:section.index("</section>")]
 
@@ -67,20 +69,25 @@ def test_the_income_card_is_a_doughnut_like_expenses():
     """Matan (30.9): the heading "income" only, a donut like expenses, and a colour
     for each source (the family member, or grey) and a percentage. In the
     browser: tests/browser/income_sources.py."""
+    from tests._screens import screen_js, screen_server
     section = _section("income-breakdown")
     assert '<h2 class="chart-title">הכנסות</h2>' in section
     assert 'id="incomeChart"' in section and "נכנס החודש" in section
-    assert "{{ src.pct }}%" in section and "background: {{ src.color }}" in section
+    # Each source: its colour and its percentage, from the server, written beside it
+    assert '"color": src["color"]' in screen_server("month") and '"pct": j(src["pct"])' in screen_server("month")
+    assert "legend({ dot: src.color, icon: src.icon, name: src.name, pct: src.pct + '%'" in screen_js("month")
 
 
 def test_the_savings_card_is_a_doughnut_with_its_share_of_income():
     """Matan (30.9): "savings" only, a donut, "X% of this month's income", and a
     percentage for each goal. In the browser: tests/browser/savings_section.py."""
+    from tests._screens import screen_js, screen_server
     section = _section("savings-breakdown")
     assert '<h2 class="chart-title">חיסכון</h2>' in section
     # No donut (Matan, 30.9): "there's no comparison involved here"
     assert "<canvas" not in section and "סה״כ חיסכון החודש" in section
-    assert "% מההכנסות החודש" in section and "{{ item.share }}%" in section
+    assert "% מההכנסות החודש" in screen_server("month") and '"pct": j(c["share"])' in screen_server("month")
+    assert "pct: c.pct + '%'" in screen_js("month")
 
 
 def test_the_label_names_the_person():

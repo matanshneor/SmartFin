@@ -4,6 +4,7 @@
 an X, but the day after it disappears by itself."
 """
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -91,13 +92,26 @@ def home(monkeypatch):
     monkeypatch.setattr(db, "fetch_home_page", lambda *a, **k: payload)
 
     def render(recap):
+        """The home page as `/api/screens/home` sends it."""
         monkeypatch.setattr(db, "month_recap", lambda *a, **k: recap)
         with app.test_client() as c:
             with c.session_transaction() as sess:
                 sess["user_id"] = _ME
                 sess["family_id"] = _FAM
-            return c.get("/").get_data(as_text=True)
+            r = c.get("/api/screens/home")
+            assert r.status_code == 200, r.get_data(as_text=True)
+            return r.get_json()
     return render
+
+
+_ROOT = Path(__file__).resolve().parent.parent
+_PAGE = (_ROOT / "frontend/templates/index_view.html").read_text(encoding="utf-8")
+_JS = (_ROOT / "frontend/static/js/home.js").read_text(encoding="utf-8")
+
+
+def _template(name):
+    part = _PAGE[_PAGE.index(f'<template id="{name}">'):]
+    return part[:part.index("</template>")]
 
 
 _RECAP = {"year": 2026, "month": 9, "income": 18400.0, "expense": 14950.0, "balance": 3450.0,
@@ -105,39 +119,45 @@ _RECAP = {"year": 2026, "month": 9, "income": 18400.0, "expense": 14950.0, "bala
 
 
 def test_the_card_on_the_home_page(home):
-    html = home(_RECAP)
-
     """Matan (1.11): income · expenses · savings, and the two rows: "that's it"."""
     import re
-    assert "ספטמבר נסגר" in html
-    card = html[html.index('class="recap-card"'):]
-    card = card[:card.index("</section>")]
+    r = home(_RECAP)["recap"]
+
+    assert r["title"] == "ספטמבר נסגר"
+    card = _template("tplRecap")
     labels = re.findall(r'recap-fig-label">([^<]+)<', card)
     assert labels == ["הכנסות", "הוצאות", "חיסכון"]
-    assert "₪18,400" in card and "₪14,950" in card and "₪1,500" in card
-    assert "₪3,450" not in card                                   # without "נשאר"
-    assert "₪1,240 פחות</span> מאוגוסט" in card
-    assert "<b>סופר</b> — ₪3,180" in card
-    assert "חסכתם" not in card                                   # already in the tiles
+    assert (r["income"], r["expense"], r["savings"]) == ("₪18,400", "₪14,950", "₪1,500")
+    assert "₪3,450" not in str(r)                                 # without "נשאר"
+    assert r["diff"] == {"amount": "₪1,240 פחות", "before": "מאוגוסט", "good": True}
+    assert 'הוצאתם <span data-slot="amount"></span>' in _template("tplRecapDiff")
+    assert r["top"] == {"icon": "🛒", "name": "סופר", "total": " — ₪3,180"}
+    assert 'הכי הרבה הלך על <b data-slot="name"></b>' in _template("tplRecapTop")
+    assert "חסכתם" not in card and "חסכתם" not in str(r)       # already in the tiles
     assert "recap-link" not in card and "/month?" not in card    # without a link
 
 
 def test_x_hides_it_on_this_phone(home):
     """The same mechanism as the notifications (core.js): a key by the month that closed."""
-    html = home(_RECAP)
-
-    assert 'class="alert-wrap recap-wrap" data-alert-key="recap|2026-9"' in html
-    assert 'class="alert-dismiss recap-close"' in html
+    assert home(_RECAP)["recap"]["key"] == "recap|2026-9"
+    assert "wrap.dataset.alertKey = r.key;" in _JS
+    card = _template("tplRecap")
+    assert '<div class="alert-wrap recap-wrap">' in card
+    assert 'class="alert-dismiss recap-close"' in card
 
 
 def test_a_month_that_ended_in_the_red(home):
     """Without "נשאר" there is no deficit to show: only the numbers, and "יותר" in red."""
-    html = home(dict(_RECAP, balance=-600.0, diff=800.0, savings=0.0))
+    r = home(dict(_RECAP, balance=-600.0, diff=800.0, savings=0.0))["recap"]
 
-    assert "-₪600" not in html and 'recap-fig bad' not in html
-    assert "₪800 יותר</span> מאוגוסט" in html
-    assert "חסכתם" not in html
+    assert "-₪600" not in str(r) and "recap-fig bad" not in _template("tplRecap")
+    assert r["diff"] == {"amount": "₪800 יותר", "before": "מאוגוסט", "good": False}
+    assert "cls = r.diff.good ? 'good' : 'bad';" in _JS
+    assert "חסכתם" not in str(r)
 
 
 def test_no_card_on_other_days(home):
-    assert "recap-card" not in home(None)
+    assert home(None)["recap"] is None
+    assert "if (view.recap) out.push(recapCard(view.recap));" in _JS
+
+

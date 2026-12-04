@@ -18,6 +18,7 @@ from backend import app as app_module
 from backend import card_import as ci
 from backend import supabase_config as db
 from backend.app import app, limiter
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -472,7 +473,7 @@ def test_the_import_page_renders_with_expense_categories_only(client):
 def test_settings_and_month_link_to_the_import():
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent / "frontend/templates"
-    for name in ("settings.html", "month.html"):
+    for name in ("settings_view.html", "month_view.html"):
         assert "url_for('import_page')" in (root / name).read_text(encoding="utf-8"), name
 
 
@@ -580,7 +581,7 @@ def test_the_settings_link_is_a_quiet_line_not_a_box():
     """Matan (31.10): a once-a-month action, "not a box of its own in settings". A
     text line above "sign out", with no frame and no arrow."""
     from pathlib import Path
-    html = (Path(__file__).resolve().parent.parent / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    html = screen_source("settings")
     footer = html[html.index('<div class="settings-footer">'):]
     link = footer[:footer.index('class="logout-form')]
     assert "url_for('import_page')" in link

@@ -44,9 +44,9 @@ def test_the_dashboard_opts_in():
 # The rule is now phrased on the property itself: whoever opts in must know how to
 # redraw.
 @pytest.mark.parametrize("page,script", [
-    ("month.html", "month.js"),
-    ("months.html", "months.js"),
-    ("project_detail.html", "project-detail.js"),
+    ("month_view.html", "month-view.js"),
+    ("months_view.html", "months.js"),
+    ("project_detail_view.html", "project-detail.js"),
 ])
 def test_a_page_with_charts_that_opts_in_repaints_them(page, script):
     if "data-soft-reload" not in _read(_TPL / page):
@@ -59,7 +59,7 @@ def test_a_page_with_charts_that_opts_in_repaints_them(page, script):
     )
 
 
-def test_a_page_that_opts_in_binds_nothing_directly_to_an_element(page="month.html",
+def test_a_page_that_opts_in_binds_nothing_directly_to_an_element(page="month_view.html",
                                                                   script="month.js"):
     """softReload replaces the whole main. Every getElementById(...).addEventListener
     run on load then points to a detached element, and the control looks alive and

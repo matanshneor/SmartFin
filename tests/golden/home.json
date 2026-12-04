@@ -1,0 +1,488 @@
+{
+ "balance-deficit": {
+  "balance": {
+   "amount": "-₪300",
+   "bar": {
+    "aria": "הוצאתם 130% מההכנסות, וחסכתם 0% מההכנסות",
+    "danger": true,
+    "saved": 0,
+    "saved_text": "חסכתם 0% מההכנסות",
+    "saved_width": 0,
+    "spent": 130,
+    "spent_text": "הוצאתם 130% מההכנסות",
+    "spent_width": 100
+   },
+   "countup": 300,
+   "deficit": true,
+   "label": "מאזן החודש",
+   "sub": "מתוך ₪1,000 הכנסות החודש",
+   "surplus": false
+  }
+ },
+ "balance-deficit-of-agorot-is-not-red": {
+  "balance": {
+   "amount": "₪0",
+   "bar": {
+    "aria": "הוצאתם 100% מההכנסות, וחסכתם 0% מההכנסות",
+    "danger": true,
+    "saved": 0,
+    "saved_text": "חסכתם 0% מההכנסות",
+    "saved_width": 0,
+    "spent": 100,
+    "spent_text": "הוצאתם 100% מההכנסות",
+    "spent_width": 100
+   },
+   "countup": 0,
+   "deficit": false,
+   "label": "מאזן החודש",
+   "sub": "מתוך ₪1,000 הכנסות החודש",
+   "surplus": true
+  }
+ },
+ "balance-no-income-yet": {
+  "balance": {
+   "amount": "₪170",
+   "bar": null,
+   "countup": 170,
+   "deficit": false,
+   "label": "יצא החודש",
+   "sub": "עדיין לא הוזנו הכנסות החודש",
+   "surplus": false
+  }
+ },
+ "balance-over-90-percent": {
+  "balance": {
+   "amount": "-₪50",
+   "bar": {
+    "aria": "הוצאתם 95% מההכנסות, וחסכתם 10% מההכנסות",
+    "danger": true,
+    "saved": 10,
+    "saved_text": "חסכתם 10% מההכנסות",
+    "saved_width": 5,
+    "spent": 95,
+    "spent_text": "הוצאתם 95% מההכנסות",
+    "spent_width": 95
+   },
+   "countup": 50,
+   "deficit": true,
+   "label": "מאזן החודש",
+   "sub": "מתוך ₪1,000 הכנסות החודש",
+   "surplus": false
+  }
+ },
+ "balance-saved-more-than-left": {
+  "balance": {
+   "amount": "-₪200",
+   "bar": {
+    "aria": "הוצאתם 70% מההכנסות, וחסכתם 50% מההכנסות",
+    "danger": false,
+    "saved": 50,
+    "saved_text": "חסכתם 50% מההכנסות",
+    "saved_width": 30,
+    "spent": 70,
+    "spent_text": "הוצאתם 70% מההכנסות",
+    "spent_width": 70
+   },
+   "countup": 200,
+   "deficit": true,
+   "label": "מאזן החודש",
+   "sub": "מתוך ₪1,000 הכנסות החודש",
+   "surplus": false
+  }
+ },
+ "balance-surplus": {
+  "balance": {
+   "amount": "₪8,614",
+   "bar": {
+    "aria": "הוצאתם 20% מההכנסות, וחסכתם 8% מההכנסות",
+    "danger": false,
+    "saved": 8,
+    "saved_text": "חסכתם 8% מההכנסות",
+    "saved_width": 8,
+    "spent": 20,
+    "spent_text": "הוצאתם 20% מההכנסות",
+    "spent_width": 20
+   },
+   "countup": 8614,
+   "deficit": false,
+   "label": "מאזן החודש",
+   "sub": "מתוך ₪12,000 הכנסות החודש",
+   "surplus": true
+  }
+ },
+ "default": {
+  "cards": {
+   "expense": "₪2,386",
+   "income": "₪12,000",
+   "savings": "₪1,000"
+  },
+  "info": {
+   "family": "fam-1",
+   "me": "u0",
+   "members": [
+    {
+     "color": 0,
+     "id": "u0",
+     "name": "מתן"
+    },
+    {
+     "color": 1,
+     "id": "u1",
+     "name": "אור"
+    }
+   ],
+   "new_family": false
+  },
+  "month_label": "נובמבר 2026",
+  "recent": [
+   {
+    "amount": "-₪86.50",
+    "aria": "עריכת סופר: הוצאה של 86.50 שקלים, היום, רמי <b>לוי</b>",
+    "data": {
+     "amount": 86.5,
+     "category_id": "c1",
+     "date": "2026-11-11",
+     "description": "רמי <b>לוי</b>",
+     "id": "t1",
+     "installment_no": "",
+     "installments": "",
+     "is_recurring": "false",
+     "project_category_id": "",
+     "project_id": "",
+     "recurring_end_date": "",
+     "recurring_frequency": "",
+     "recurring_parent_id": "",
+     "type": "expense",
+     "user_id": "u0"
+    },
+    "icon": "🛒",
+    "meta": "היום · רמי <b>לוי</b>",
+    "name": "סופר",
+    "owner": {
+     "color": 0,
+     "name": "מתן"
+    },
+    "receipt": "/receipts/t1"
+   },
+   {
+    "amount": "+₪12,000",
+    "aria": "עריכת משכורת: הכנסה של 12,000 שקלים, אתמול, אינטל",
+    "data": {
+     "amount": 12000.0,
+     "category_id": "c1",
+     "date": "2026-11-10",
+     "description": "עסקה 2",
+     "id": "t2",
+     "installment_no": "",
+     "installments": "",
+     "is_recurring": "false",
+     "project_category_id": "",
+     "project_id": "",
+     "recurring_end_date": "",
+     "recurring_frequency": "",
+     "recurring_parent_id": "",
+     "type": "income",
+     "user_id": "u1"
+    },
+    "icon": "💼",
+    "meta": "אתמול · אינטל",
+    "name": "משכורת",
+    "owner": {
+     "color": 1,
+     "name": "אור"
+    },
+    "receipt": null
+   },
+   {
+    "amount": "-₪300",
+    "aria": "עריכת סופר: הוצאה של 300 שקלים, רביעי, 4.11",
+    "data": {
+     "amount": 300.0,
+     "category_id": "c1",
+     "date": "2026-11-04",
+     "description": "",
+     "id": "t3",
+     "installment_no": 3,
+     "installments": 12,
+     "is_recurring": "false",
+     "project_category_id": "",
+     "project_id": "",
+     "recurring_end_date": "",
+     "recurring_frequency": "",
+     "recurring_parent_id": "",
+     "type": "expense",
+     "user_id": ""
+    },
+    "icon": "🛒",
+    "meta": "רביעי, 4.11 · תשלום 3 מתוך 12",
+    "name": "סופר",
+    "owner": {
+     "color": "shared",
+     "name": "משותפת"
+    },
+    "receipt": null
+   },
+   {
+    "amount": "₪1,000",
+    "aria": "עריכת סופר: חיסכון של 1,000 שקלים, שלישי, 20.10, עסקה 4",
+    "data": {
+     "amount": 1000.0,
+     "category_id": "c1",
+     "date": "2026-10-20",
+     "description": "עסקה 4",
+     "id": "t4",
+     "installment_no": "",
+     "installments": "",
+     "is_recurring": "true",
+     "project_category_id": "",
+     "project_id": "",
+     "recurring_end_date": "",
+     "recurring_frequency": "monthly_1",
+     "recurring_parent_id": "",
+     "type": "savings",
+     "user_id": "u0"
+    },
+    "icon": "🛒",
+    "meta": "שלישי, 20.10 · עסקה 4",
+    "name": "סופר",
+    "owner": null,
+    "receipt": null
+   }
+  ],
+  "week_html": "\n\n\n\n\n<section class=\"chart-card week-card\" aria-labelledby=\"weekTitle\" data-offset=\"0\">\n    <div class=\"week-head\">\n        <div class=\"week-title-wrap\">\n            <h2 class=\"chart-title\" id=\"weekTitle\">השבוע</h2>\n            <span class=\"week-range\">8.11 – 14.11</span>\n        </div>\n        <div class=\"week-nav\">\n            <button type=\"button\" class=\"week-nav-btn\" data-week-go=\"1\" aria-label=\"שבוע קודם\"\n                    >\n                <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"9 18 15 12 9 6\"/></svg>\n            </button>\n            <button type=\"button\" class=\"week-nav-btn\" data-week-go=\"-1\" aria-label=\"שבוע הבא\"\n                    disabled>\n                <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"15 18 9 12 15 6\"/></svg>\n            </button>\n        </div>\n    </div>\n    \n    \n    \n    <div class=\"week-total\">\n        <span class=\"week-sum\">₪120</span>\n        \n        \n        <span class=\"week-cmp same\">שבוע שעבר: ₪340</span>\n        \n        \n        \n    </div>\n    <div class=\"week-bars\" role=\"group\" aria-label=\"הוצאות לפי יום\">\n        \n        \n        \n        \n        \n        <button type=\"button\" class=\"week-day zero\"\n                data-day=\"0\" \n                aria-pressed=\"false\"\n                aria-label=\"יום א׳ 8.11: ₪0\">\n            <span class=\"week-amt\"></span>\n            <span class=\"week-bar\" style=\"height: 5px;\"></span>\n            <span class=\"week-lbl\">א׳</span>\n        </button>\n        \n        \n        \n        \n        \n        <button type=\"button\" class=\"week-day\"\n                data-day=\"1\" \n                aria-pressed=\"false\"\n                aria-label=\"יום ב׳ 9.11: ₪120\">\n            <span class=\"week-amt\">120</span>\n            <span class=\"week-bar\" style=\"height: 52px;\"></span>\n            <span class=\"week-lbl\">ב׳</span>\n        </button>\n        \n        \n        \n        \n        \n        <button type=\"button\" class=\"week-day zero\"\n                data-day=\"2\" \n                aria-pressed=\"false\"\n                aria-label=\"יום ג׳ 10.11: ₪0\">\n            <span class=\"week-amt\"></span>\n            <span class=\"week-bar\" style=\"height: 5px;\"></span>\n            <span class=\"week-lbl\">ג׳</span>\n        </button>\n        \n        \n        \n        \n        \n        <button type=\"button\" class=\"week-day today is-selected zero\"\n                data-day=\"3\" \n                aria-pressed=\"true\"\n                aria-label=\"יום ד׳ 11.11: ₪0\">\n            <span class=\"week-amt\"></span>\n            <span class=\"week-bar\" style=\"height: 5px;\"></span>\n            <span class=\"week-lbl\">ד׳</span>\n        </button>\n        \n        \n        \n        \n        \n        <button type=\"button\" class=\"week-day future\"\n                data-day=\"4\" disabled\n                aria-pressed=\"false\"\n                aria-label=\"יום ה׳ 12.11 — עוד לא הגיע\">\n            <span class=\"week-amt\"></span>\n            <span class=\"week-bar\" style=\"height: 8px;\"></span>\n            <span class=\"week-lbl\">ה׳</span>\n        </button>\n        \n        \n        \n        \n        \n        <button type=\"button\" class=\"week-day future\"\n                data-day=\"5\" disabled\n                aria-pressed=\"false\"\n                aria-label=\"יום ו׳ 13.11 — עוד לא הגיע\">\n            <span class=\"week-amt\"></span>\n            <span class=\"week-bar\" style=\"height: 8px;\"></span>\n            <span class=\"week-lbl\">ו׳</span>\n        </button>\n        \n        \n        \n        \n        \n        <button type=\"button\" class=\"week-day future\"\n                data-day=\"6\" disabled\n                aria-pressed=\"false\"\n                aria-label=\"יום ש׳ 14.11 — עוד לא הגיע\">\n            <span class=\"week-amt\"></span>\n            <span class=\"week-bar\" style=\"height: 8px;\"></span>\n            <span class=\"week-lbl\">ש׳</span>\n        </button>\n        \n    </div>\n    \n    \n    \n    <div class=\"week-detail\" data-day=\"0\" data-empty hidden>\n        <p class=\"week-detail-head\"><span>יום א׳ · 8.11</span></p>\n        \n        <p class=\"week-empty\">לא בוצעו עסקאות ביום זה</p>\n        \n    </div>\n    \n    \n    <div class=\"week-detail\" data-day=\"1\" hidden>\n        <p class=\"week-detail-head\"><span>יום ב׳ · 9.11</span><span>₪120</span></p>\n        \n        <ul class=\"week-detail-list\">\n            \n            \n            \n            <li class=\"week-tx\" role=\"button\" tabindex=\"0\" data-id=\"w1\" data-amount=\"120.0\" data-type=\"expense\"\n data-category-id=\"c1\" data-project-category-id=\"\" data-description=\"שוק\"\n data-date=\"2026-11-09\" data-user-id=\"u0\" data-is-recurring=\"false\"\n data-recurring-frequency=\"\" data-recurring-end-date=\"\"\n data-recurring-parent-id=\"\" data-project-id=\"\" data-installments=\"\" data-installment-no=\"\"\n aria-label=\"עריכת שוק: 120 שקלים\"><span>🛒 שוק</span><span class=\"week-detail-side\"><span class=\"owner-pill owner-pill-sm owner-0\">מתן</span><span class=\"week-detail-amount\">-₪120</span></span></li>\n            \n            \n        </ul>\n        \n    </div>\n    \n    \n    <div class=\"week-detail\" data-day=\"2\" data-empty hidden>\n        <p class=\"week-detail-head\"><span>יום ג׳ · 10.11</span></p>\n        \n        <p class=\"week-empty\">לא בוצעו עסקאות ביום זה</p>\n        \n    </div>\n    \n    \n    <div class=\"week-detail\" data-day=\"3\" data-empty >\n        <p class=\"week-detail-head\"><span>היום · 11.11</span></p>\n        \n        <p class=\"week-empty\">לא בוצעו עסקאות היום</p>\n        \n    </div>\n    \n    \n</section>"
+ },
+ "pinned-nothing-yet": {
+  "pinned": {
+   "add_label": "הוספת עסקה לחופשה <i>ביוון</i>",
+   "bar": null,
+   "href": "/projects/p1",
+   "icon": "✈️",
+   "id": "p1",
+   "line": null,
+   "name": "חופשה <i>ביוון</i>"
+  }
+ },
+ "pinned-over": {
+  "pinned": {
+   "add_label": "הוספת עסקה לחופשה <i>ביוון</i>",
+   "bar": {
+    "kind": "danger",
+    "width": 100
+   },
+   "href": "/projects/p1",
+   "icon": "✈️",
+   "id": "p1",
+   "line": {
+    "amount": "₪1,000",
+    "kind": "over",
+    "rest": " של ₪12,000"
+   },
+   "name": "חופשה <i>ביוון</i>"
+  }
+ },
+ "pinned-savings-goal": {
+  "pinned": {
+   "add_label": "הוספת עסקה לחופשה <i>ביוון</i>",
+   "bar": {
+    "kind": "saving",
+    "width": 42
+   },
+   "href": "/projects/p1",
+   "icon": "🎯",
+   "id": "p1",
+   "line": {
+    "amount": "₪5,000",
+    "kind": "savings",
+    "rest": " מתוך ₪12,000"
+   },
+   "name": "חופשה <i>ביוון</i>"
+  }
+ },
+ "pinned-savings-no-goal": {
+  "pinned": {
+   "add_label": "הוספת עסקה לחופשה <i>ביוון</i>",
+   "bar": null,
+   "href": "/projects/p1",
+   "icon": "✈️",
+   "id": "p1",
+   "line": {
+    "amount": "₪900",
+    "kind": "savings",
+    "rest": " עד עכשיו"
+   },
+   "name": "חופשה <i>ביוון</i>"
+  }
+ },
+ "pinned-spent-no-target": {
+  "pinned": {
+   "add_label": "הוספת עסקה לחופשה <i>ביוון</i>",
+   "bar": null,
+   "href": "/projects/p1",
+   "icon": "✈️",
+   "id": "p1",
+   "line": {
+    "amount": "₪4,200",
+    "kind": "spent",
+    "rest": " עד עכשיו"
+   },
+   "name": "חופשה <i>ביוון</i>"
+  }
+ },
+ "pinned-under": {
+  "pinned": {
+   "add_label": "הוספת עסקה לחופשה <i>ביוון</i>",
+   "bar": {
+    "kind": "",
+    "width": 35
+   },
+   "href": "/projects/p1",
+   "icon": "✈️",
+   "id": "p1",
+   "line": {
+    "amount": "₪4,200",
+    "kind": "spent",
+    "rest": " מתוך ₪12,000"
+   },
+   "name": "חופשה <i>ביוון</i>"
+  }
+ },
+ "recap-january": {
+  "recap": {
+   "aria": "סיכום ינואר",
+   "diff": {
+    "amount": "₪5 יותר",
+    "before": "מדצמבר",
+    "good": false
+   },
+   "expense": "₪9,000",
+   "income": "₪15,000",
+   "key": "recap|2026-1",
+   "month": "2026-1",
+   "savings": "₪2,000",
+   "title": "ינואר נסגר",
+   "top": {
+    "icon": "🛒",
+    "name": "סופר <i>שלי</i>",
+    "total": " — ₪2,300"
+   }
+  }
+ },
+ "recap-less": {
+  "recap": {
+   "aria": "סיכום אוקטובר",
+   "diff": {
+    "amount": "₪350.25 פחות",
+    "before": "מספטמבר",
+    "good": true
+   },
+   "expense": "₪9,000",
+   "income": "₪15,000",
+   "key": "recap|2026-10",
+   "month": "2026-10",
+   "savings": "₪2,000",
+   "title": "אוקטובר נסגר",
+   "top": {
+    "icon": "🛒",
+    "name": "סופר <i>שלי</i>",
+    "total": " — ₪2,300"
+   }
+  }
+ },
+ "recap-more-no-top": {
+  "recap": {
+   "aria": "סיכום אוקטובר",
+   "diff": {
+    "amount": "₪120 יותר",
+    "before": "מספטמבר",
+    "good": false
+   },
+   "expense": "₪9,000",
+   "income": "₪15,000",
+   "key": "recap|2026-10",
+   "month": "2026-10",
+   "savings": "₪2,000",
+   "title": "אוקטובר נסגר",
+   "top": null
+  }
+ },
+ "recap-no-diff": {
+  "recap": {
+   "aria": "סיכום אוקטובר",
+   "diff": null,
+   "expense": "₪9,000",
+   "income": "₪15,000",
+   "key": "recap|2026-10",
+   "month": "2026-10",
+   "savings": "₪2,000",
+   "title": "אוקטובר נסגר",
+   "top": {
+    "icon": "🛒",
+    "name": "סופר <i>שלי</i>",
+    "total": " — ₪2,300"
+   }
+  }
+ },
+ "upcoming": {
+  "upcoming": [
+   {
+    "items": [
+     {
+      "amount": "₪12,000.40",
+      "day": "מחר",
+      "href": "/settings?series=r1",
+      "icon": "💼",
+      "name": "משכורת <b>אור</b>",
+      "soon": true
+     }
+    ],
+    "kind": "income",
+    "title": "הכנסות",
+    "total": "+₪12,000"
+   },
+   {
+    "items": [
+     {
+      "amount": "₪49.90",
+      "day": "שישי",
+      "href": "/settings?series=r2",
+      "icon": "📺",
+      "name": "נטפליקס",
+      "soon": false
+     },
+     {
+      "amount": "₪40",
+      "day": "שבת",
+      "href": "/settings?series=r3",
+      "icon": "📱",
+      "name": "סלולר",
+      "soon": false
+     }
+    ],
+    "kind": "expense",
+    "title": "הוצאות",
+    "total": "₪90"
+   }
+  ]
+ },
+ "year-and-alerts": {
+  "alerts": [
+   {
+    "href": "/month#cat-c1",
+    "key": "נובמבר 2026|cat-c1|סופר: ₪350 מעל התקציב",
+    "severity": "danger",
+    "text": "סופר: ₪350 מעל התקציב"
+   },
+   {
+    "href": "/month",
+    "key": "נובמבר 2026||כמעט במסגרת",
+    "severity": "warning",
+    "text": "כמעט במסגרת"
+   }
+  ],
+  "year": {
+   "key": "year-recap|2026",
+   "title": "2026 שלכם",
+   "year": 2026
+  }
+ }
+}

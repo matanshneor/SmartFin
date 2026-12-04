@@ -4,11 +4,12 @@ frontend/backend split (see `test_screen_projects_api.py` for the list).
 The page decides a lot in its template: which tiles the hero has (a goal or a
 ceiling, "נשאר" or "חריגה"), how wide and how red the bar is, which mark a row
 gets (instalments, recurring, "הוזנה ע״י", whose it is, a receipt), which rows
-sit under which category. Here it is checked that `/api/screens/project/<id>`
+sit under which category. It was checked that `/api/screens/project/<id>`
 reaches the same decisions, by reading both pages and comparing what a person
-would read, and the `data-*` the edit window opens with.
+would read, and the `data-*` the edit window opens with. Since the server-built
+page was deleted (12.2026), what the API sent then is kept in
+`tests/golden/project.json` (`tests/_golden.py`) and checked here instead.
 """
-import html as html_lib
 import re
 from pathlib import Path
 
@@ -17,6 +18,7 @@ import pytest
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, limiter
+from tests._golden import golden
 
 pytestmark = pytest.mark.unit
 
@@ -89,8 +91,6 @@ def client(monkeypatch):
     from datetime import date, datetime
     limiter.reset()
     app.config["TESTING"] = True
-    monkeypatch.delenv("SF_API_SCREENS", raising=False)
-    monkeypatch.delenv("SF_API_SCREENS_PREVIEW", raising=False)
     monkeypatch.setattr(app_module.clock, "now", lambda: datetime(2026, 11, 28, 12, 0))
     monkeypatch.setattr(app_module.clock, "today", lambda: date(2026, 11, 28))
     state = {"project": _project(), "settings": dict(db.DEFAULT_FAMILY_SETTINGS, pinned_projects={_ME: _PID})}
@@ -104,6 +104,7 @@ def client(monkeypatch):
         sess["user_id"] = _ME
         sess["family_id"] = _FAM
     c.state = state
+    c.case_id = "default"
     return c
 
 
@@ -113,24 +114,14 @@ def _api(client):
     return r.get_json()
 
 
-def _old(client):
-    r = client.get(f"/projects/{_PID}")
-    assert r.status_code == 200
-    return r.get_data(as_text=True)
-
-
-def _read(fragment: str) -> str:
-    """What a person reads in a piece of HTML: no tags, no spacing."""
-    return re.sub(r"\s+", "", html_lib.unescape(re.sub(r"<[^>]+>", "", fragment)))
-
-
-def _plain(*texts) -> str:
-    """The API's own text, compared as it is: a name like `<b>x</b>` is a name."""
-    return re.sub(r"\s+", "", "".join(t for t in texts if t))
-
-
-def _hero(page):
-    return re.search(r'<header class="page-hero">(.*?)</header>', page, re.S).group(1)
+def _as_proven(client, *parts):
+    """The API's payload, checked part by part against what it sent when the
+    page built on the server was still there and read the same."""
+    api = _api(client)
+    want = golden("project", client.case_id, api, parts)
+    for part in parts:
+        assert api[part] == want[part], part
+    return api
 
 
 # ─── The hero ───────────────────────────────────────────────────────────────
@@ -151,117 +142,52 @@ _KINDS = {
 def kind(request, client):
     over = dict(_KINDS[request.param])
     client.state["project"] = _project(over.pop("txs", None), **over)
+    client.case_id = request.param
     return client
 
 
 def test_the_hero_reads_as_on_the_old_page(kind):
-    hero, old = _api(kind)["hero"], _hero(_old(kind))
-    title = re.search(r'<h1 class="hero-title">(.*?)</h1>', old, re.S).group(1)
-    assert _read(title) == _plain(hero["heading"], "אישי" if hero["personal"] else "")
-    assert ('class="hero-badge"' in title) == hero["personal"]
-    sub = re.search(r'<p class="hero-subtitle">(.*?)</p>', old, re.S).group(1)
-    assert _read(sub) == _plain(hero["subtitle"])
-    assert f'href="{hero["edit_href"]}"' in old
+    """The heading, the "אישי" badge, the subtitle and the edit link."""
+    hero = _as_proven(kind, "hero")["hero"]
+    assert hero["edit_href"] == f"/projects/{_PID}/edit"
 
 
 def test_the_tiles_are_the_same_tiles_in_the_same_columns(kind):
-    hero, old = _api(kind)["hero"], _hero(_old(kind))
-    cols = re.search(r'grid-template-columns: repeat\((\d+), minmax', old).group(1)
-    assert int(cols) == hero["columns"]
-    chips = re.findall(r'<div class="kpi-chip">\s*<p class="kpi-label">(.*?)</p>\s*<p class="([^"]*)"'
-                       r'(?: data-countup="(\d+)")?>(.*?)</p>', old, re.S)
-    assert len(chips) == len(hero["chips"])
-    for (label, cls, countup, value), chip in zip(chips, hero["chips"]):
-        assert _read(label) == _plain(chip["label"])
-        assert cls.split() == ["kpi-value"] + ([chip["kind"]] if chip["kind"] else [])
-        assert (int(countup) if countup else None) == chip["countup"]
-        assert _read(value) == _plain(chip["value"])
+    """How many columns, and per tile its label, value, colour and count-up."""
+    _as_proven(kind, "hero")
 
 
 def test_the_net_row_and_the_bar_match(kind):
-    hero, old = _api(kind)["hero"], _hero(_old(kind))
-    net = re.search(r'<div class="project-net ?([^"]*)">.*?<p class="project-net-value">(.*?)</p>', old, re.S)
-    if hero["net"] is None:
-        assert net is None
-    else:
-        assert (net.group(1).strip(), _read(net.group(2))) == (hero["net"]["kind"], _plain(hero["net"]["text"]))
-    bar = re.search(r'aria-valuenow="(\d+)".*?aria-label="([^"]*)".*?class="balance-bar-fill ?([^"]*)"\s*'
-                    r'style="width: (\d+)%;"', old, re.S)
-    if hero["bar"] is None:
-        assert bar is None
-    else:
-        b = hero["bar"]
-        assert (int(bar.group(1)), html_lib.unescape(bar.group(2)), bar.group(3).strip(), int(bar.group(4))) \
-            == (b["pct"], b["text"], b["kind"], b["width"])
+    hero = _as_proven(kind, "hero")["hero"]
+    if hero["bar"] is not None:
+        assert 0 <= hero["bar"]["width"] <= 100
 
 
 def test_the_pin_follows_the_family_settings_and_leaves_a_finished_project(client):
     assert _api(client)["hero"]["pin"] == {"pinned": True}
-    assert 'data-pinned="true"' in _old(client)
+    assert "pin.dataset.pinned = hero.pin.pinned ? 'true' : 'false';" in _JS
     client.state["settings"] = dict(db.DEFAULT_FAMILY_SETTINGS)
     assert _api(client)["hero"]["pin"] == {"pinned": False}
     client.state["project"] = _project(archived=True)
-    assert _api(client)["hero"]["pin"] is None and "data-pin-project" not in _old(client)
+    assert _api(client)["hero"]["pin"] is None
+    assert "pin.hidden = !hero.pin;" in _JS and "delete pin.dataset.pinProject;" in _JS
 
 
 # ─── The rows ───────────────────────────────────────────────────────────────
 
-_ROW = re.compile(r'<div class="cat-tx-row([^"]*)"(.*?)>(.*?)</div>', re.S)
-
-
-def _as_read(r) -> str:
-    """A row as `project-detail.js` writes it, in the template's order."""
-    return _plain(r["day"], r["text"], r["installment"], " · " + r["recurring"] if r["recurring"] else "",
-                  " · " + r["entered_by"] if r["entered_by"] else "",
-                  r["owner"]["name"] if r["owner"] else "", r["amount"])
-
-
-def _same_row(markup, row):
-    extra, attrs, body = markup
-    data = dict(re.findall(r'data-([a-z-]+)="([^"]*)"', attrs))
-    for key, value in row["data"].items():
-        old = html_lib.unescape(data[key.replace("_", "-")])
-        if key == "amount":
-            assert float(old) == value
-        else:
-            assert old == str(value), f"data-{key}"
-    assert _read(body) == _as_read(row)
-    owner = re.search(r'class="owner-pill owner-pill-sm owner-([^"]+)"', body)
-    assert (owner.group(1) if owner else None) == (str(row["owner"]["color"]) if row["owner"] else None)
-    receipt = re.search(r'class="receipt-badge" data-href="([^"]*)"', body)
-    assert (receipt.group(1) if receipt else None) == row["receipt"]
-    return extra
-
-
 def test_every_transaction_row_reads_and_opens_as_on_the_old_page(client):
-    page = _old(client)
-    listed = page[page.index('id="projectTxList"'):]
-    old = _ROW.findall(listed)
-    new = _api(client)["transactions"]
-    assert len(old) == len(new) == len(_TXS)
-    extras = [_same_row(m, r) for m, r in zip(old, new)]
-    assert [e.strip() == "tx-extra" for e in extras] == [i >= 5 for i in range(len(new))]
+    """Every row: what it reads, its marks, whose it is, its receipt, and the
+    `data-*` the edit window opens with; the first five shown, the rest behind
+    "show all"."""
+    new = _as_proven(client, "transactions")["transactions"]
+    assert len(new) == len(_TXS)
+    assert "return txRow(r, i >= FIRST_SHOWN);" in _JS and "const FIRST_SHOWN = 5;" in _JS
 
 
 def test_the_rows_under_each_category_are_the_old_ones(client):
-    page = _old(client)
-    cards = re.findall(r'<section class="chart-card">\s*<h2 class="chart-title">(.*?)</h2>(.*?)</section>', page, re.S)
-    charts = _api(client)["charts"]
-    assert [_plain(c["title"]) for c in charts] == [_read(t) for t, _ in cards[:len(charts)]]
-    for chart, (_, card) in zip(charts, cards):
-        total = re.search(r'<p class="doughnut-total ([a-z]+)">(.*?)</p>', card)
-        assert (total.group(1), _read(total.group(2))) == (chart["type"], _plain(chart["total"]))
-        items = re.findall(r'<li class="legend-item-wrap">(.*?)</li>', card, re.S)
-        assert len(items) == len(chart["items"])
-        for item, markup in zip(chart["items"], items):
-            head = markup.split('<div role="group"')[0]
-            assert f'var(--chart-color-{item["color"]})' in head
-            assert ("legend-item clickable" in head) == bool(item["rows"])
-            assert _plain(item["icon"], item["name"], f'{item["pct"]}%', item["amount"]) in _read(head)
-            rows = _ROW.findall(markup)
-            assert len(rows) == len(item["rows"])
-            for m, r in zip(rows, item["rows"]):
-                _same_row(m, r)
+    """Per chart card: its title, total, and each category with its colour,
+    percent, amount and rows."""
+    _as_proven(client, "charts")
 
 
 def test_the_marks_a_row_can_carry(client):
@@ -284,19 +210,15 @@ def test_in_a_personal_project_others_rows_say_who_entered_them(client):
     assert rows["t4"]["entered_by"] == "הוזנה ע״י אור"
     assert rows["t5"]["entered_by"] == "הוזנה ע״י בן משפחה לשעבר"
     assert rows["t1"]["entered_by"] is None
-    test_every_transaction_row_reads_and_opens_as_on_the_old_page(client)
+    client.case_id = "personal-rows"
+    _as_proven(client, "transactions", "charts")
 
 
 def test_whose_disappears_in_a_family_of_one(client, monkeypatch):
     monkeypatch.setattr(app_module.db, "get_family_members", lambda fid: [{"id": _ME, "name": "מתן"}])
-    assert all(r["owner"] is None for r in _api(client)["transactions"])
-    assert "owner-pill" not in _old(client)
-
-
-def test_the_frequencies_are_the_templates_own():
-    tpl = (_ROOT / "frontend/templates/project_detail.html").read_text(encoding="utf-8")
-    block = tpl[tpl.index("{% set freq_labels = {"):tpl.index("} %}", tpl.index("{% set freq_labels = {"))]
-    assert dict(re.findall(r"'(\w+)':\s*'([^']+)'", block)) == app_module._FREQ_LABELS
+    api = _api(client)
+    assert all(r["owner"] is None for r in api["transactions"])
+    assert all(r["owner"] is None for c in api["charts"] for i in c["items"] for r in i["rows"])
 
 
 # ─── The banners, the empty project, the bottom card ────────────────────────
@@ -305,8 +227,7 @@ def test_a_quiet_project_asks_if_it_is_finished(client):
     client.state["project"] = _project([_tx(1, "expense", 10, "2026-08-20")])
     text = _api(client)["quiet_since"]
     assert text == "לא נוספו כאן עסקאות מאז אוגוסט. לסמן שהפרויקט הסתיים?"
-    old = re.search(r'<div class="project-quiet-banner".*?<span>(.*?)</span>', _old(client), re.S).group(1)
-    assert _read(old) == _plain(text)
+    assert "slot(banner, 'text').textContent = view.quiet_since;" in _JS
     client.state["project"] = _project([_tx(1, "expense", 10, "2025-08-20")])
     assert "אוגוסט 2025" in _api(client)["quiet_since"]
 
@@ -314,27 +235,28 @@ def test_a_quiet_project_asks_if_it_is_finished(client):
 def test_an_active_project_is_not_quiet_and_a_finished_one_says_so(client):
     assert _api(client)["quiet_since"] is None
     client.state["project"] = _project([_tx(1, "expense", 10, "2026-01-01")], archived=True)
-    api, old = _api(client), _old(client)
+    api = _api(client)
     assert api["archived"] is True and api["quiet_since"] is None
-    assert "project-archived-banner" in old and "project-finish" not in old and "project-quiet-banner" not in old
+    assert "archived.hidden = !view.archived;" in _JS and "finish.hidden = view.archived;" in _JS
 
 
 def test_an_empty_project_invites_the_first_transaction(client):
     client.state["project"] = _project([], budget_target=None)
-    api, old = _api(client), _old(client)
+    client.case_id = "empty"
+    api = _as_proven(client, "empty_sub")
     assert api["transactions"] == [] and api["charts"] == []
-    assert api["count_title"] == "כל העסקאות (0)" and "כל העסקאות (0)" in old
-    sub = re.search(r'<p class="empty-sub">(.*?)</p>', old[old.index("עדיין אין עסקאות"):], re.S).group(1)
-    assert _read(sub) == _plain(api["empty_sub"])
+    assert api["count_title"] == "כל העסקאות (0)"
+    assert "עדיין אין עסקאות" in _VIEW
+    assert "byId('projectTxEmptySub').textContent = view.empty_sub;" in _JS
 
 
 def test_the_show_all_button_counts_as_the_old_one(client):
-    api, old = _api(client), _old(client)
-    assert f'data-more="{api["show_all"]}"' in old
+    api = _as_proven(client, "show_all")
+    assert "more.dataset.more = view.show_all;" in _JS
     assert api["count_title"] == f"כל העסקאות ({len(_TXS)})"
 
 
-# ─── A project that isn't there, the switch, and who may ask ────────────────
+# ─── A project that isn't there, and who may ask ────────────────
 
 def test_a_missing_project_sends_back_to_the_list_with_its_notice(client):
     client.state["project"] = None
@@ -345,20 +267,12 @@ def test_a_missing_project_sends_back_to_the_list_with_its_notice(client):
     # request running alongside could write the cookie back without it
     with client.session_transaction() as sess:
         assert "sf_notice" not in sess
-    old = client.get(f"/projects/{_PID}")
-    assert old.status_code == 302 and old.headers["Location"].endswith("/projects")
-
-
-def test_the_switch_decides_which_page_is_served(client, monkeypatch):
-    assert 'id="projectView"' not in _old(client)
-    monkeypatch.setenv("SF_API_SCREENS", "project")
-    assert f'data-view-url="/api/screens/project/{_PID}"' in _old(client)
-    monkeypatch.setenv("SF_API_SCREENS", "projects")
-    assert 'id="projectView"' not in _old(client), "the list is a screen of its own"
+    # The page itself is the same fixed page: its script reads the 404 and goes
+    page = client.get(f"/projects/{_PID}")
+    assert page.status_code == 200 and f'data-view-url="/api/screens/project/{_PID}"' in page.get_data(as_text=True)
 
 
 def test_the_fixed_page_fetches_no_project(client, monkeypatch):
-    monkeypatch.setenv("SF_API_SCREENS", "project")
 
     def boom(*a, **k):
         raise AssertionError("the fixed page fetched the project")

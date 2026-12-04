@@ -8,6 +8,7 @@ import pytest
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -122,8 +123,8 @@ def test_when_it_is_a_checkpoint(today, partial):
 
 
 def test_no_emoji_and_not_at_the_top():
-    html = (ROOT / "frontend/templates/months.html").read_text(encoding="utf-8")
-    assert "{{ recap_year }} עד עכשיו" in html and "🎉" not in html
+    html = screen_source("months")
+    assert '"title": f"{recap_year} עד עכשיו" if partial else f"סיכום {recap_year}"' in html and "🎉" not in html
     assert html.index("data-year-recap") > html.index("{% block content %}")   # not in the hero
     assert "🎉" not in (ROOT / "frontend/templates/index.html").read_text(encoding="utf-8")
     js = (ROOT / "frontend/static/js/year-recap.js").read_text(encoding="utf-8")

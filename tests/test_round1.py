@@ -14,6 +14,7 @@ import pytest
 
 from backend import supabase_config as db
 from backend.wording import greeting, next_charge_label
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -124,9 +125,15 @@ def test_an_installment_says_which_payment_it_is():
     tx = _read(_JS / "transactions.js")
     assert "'תשלום ' + instNo + ' מתוך ' + instTotal" in tx
     assert "installmentNo:       row.dataset.installmentNo || null," in tx
-    for name in ("index.html", "month.html", "project_detail.html", "settings.html"):
-        page = _read(_T / name)
-        assert page.count('data-recurring-parent-id=') == page.count('data-installment-no="{{ tx.installment_no'), name
+    # Every row the server sends with its series also carries its payment number
+    # (home, the month, the project, settings: the APIs word the rows now)
+    import inspect
+    from backend import app as app_module
+    src = inspect.getsource(app_module)
+    assert src.count('"recurring_parent_id": tx.get("recurring_parent_id") or ""') == \
+        src.count('"installment_no": tx.get("installment_no") or ""') == 3
+    assert src.count('["recurring-parent-id", j(tx.get("recurring_parent_id") or "")]') == \
+        src.count('["installment-no", j(tx.get("installment_no") or "")]') == 1
     search = _read(_JS / "search.js")
     assert "d.installmentNo = tx.installment_no" in search
 
@@ -141,7 +148,7 @@ def test_save_does_not_cover_the_last_row_on_iphone():
 # ─── Password and sign-out ──────────────────────────────────────────────
 
 def test_every_password_page_loads_the_eye():
-    for name in ("login.html", "reset_password.html", "settings.html"):
+    for name in ("login.html", "reset_password.html", "settings_view.html"):
         assert "js/password-eye.js" in _read(_T / name), name
     eye = _read(_JS / "password-eye.js")
     assert "input.type = show ? 'text' : 'password';" in eye
@@ -152,7 +159,7 @@ def test_logging_out_asks_first():
     settings = _read(_JS / "settings.js")
     block = settings[settings.index("// ── Confirmation before signing out"):]
     assert "window.appConfirm(" in block and "form.submit();" in block
-    assert 'method="POST" action="{{ url_for(\'logout\') }}"' in _read(_T / "settings.html")
+    assert 'method="POST" action="{{ url_for(\'logout\') }}"' in screen_source("settings")
 
 
 # ─── Invite, sort, next charge, one family member ──────────────────────
@@ -165,7 +172,7 @@ def test_the_invite_is_shared_where_possible():
 
 
 def test_all_transactions_can_be_sorted_by_amount():
-    month = _read(_T / "month.html")
+    month = screen_source("month")
     assert 'data-sort="amount"' in month and 'data-sort="date"' in month
     js = _read(_JS / "month.js")
     assert "Number(b.dataset.amount) - Number(a.dataset.amount)" in js
@@ -306,9 +313,9 @@ def test_audit_fixes_of_22_11():
     # month-by-month chart, that is the comparison page)
     assert ".yr-bar" not in _CSS.replace(".yr-rank-bar", "")
     # project budget "12000", not "12000.0"
-    assert "{{ b | int if b == b | int else b }}" in _read(_T / "project_edit.html")
+    assert "budget = str(int(budget)) if budget == int(budget) else str(budget)" in screen_source("project_edit")
     # an installment purchase is named in the recurring list
-    assert 'class="installment-tag">' in _read(_T / "settings.html")
+    assert "make('span', 'installment-tag', r.installment.tag)" in screen_source("settings")
     # the same row of checkboxes when creating a project as when editing one
     assert '<div class="track-row">' in _read(_T / "project_new.html")
     # a switch that is off is hollow
@@ -326,13 +333,14 @@ def test_installment_left_counts_what_is_still_to_pay():
 
 
 def test_installments_have_their_own_list_and_colours_a_swatch():
-    st = _read(_T / "settings.html")
+    st = screen_source("settings")
     # two parts since 22.11: "קבועות" by type, then "בתשלומים" under a line
-    assert "{% set installments = recurring | selectattr('installments') | list %}" in st
-    assert '<h3 class="recurring-part-title{% if fixed %} has-line{% endif %}">בתשלומים</h3>' in st
-    assert '<h3 class="recurring-part-title">קבועות</h3>' in st
-    assert "נשארו ₪{{ inst.left | money }}" in st
-    assert 'class="color-swatch owner-{{ idx }}"' in st
+    assert 'installments = [t for t in recurring if t.get("installments")]' in st
+    assert 'sections.append({"part": {"title": "בתשלומים", "line": bool(fixed)}' in st
+    assert "make('h3', 'recurring-part-title' + (s.part.line ? ' has-line' : ''), s.part.title)" in st
+    assert 'part = {"title": "קבועות", "line": False}' in st
+    assert 'out["left"] = f"נשארו ₪{format_money(inst[\'left\'])}"' in st
+    assert "swatch.classList.add('owner-' + o.idx);" in st
     tx = _read(_JS / "transactions.js")
     assert "' · נשארו ₪' + window.sfMoney(editingInstallment.left)" in tx
 
@@ -359,23 +367,23 @@ def test_second_audit_round_of_22_11():
     assert "--text-2xs:            0.75rem;" in _CSS
     core = _read(_JS / "core.js")
     assert "window.sfThousands = function (input) {" in core
-    for name in ("project_edit.html", "project_new.html"):
+    for name in ("project_edit_view.html", "project_new.html"):
         assert "data-thousands" in _read(_T / name), name
-    assert 'data-add-type="expense"' in _read(_T / "months.html")
+    assert 'data-add-type="expense"' in screen_source("months")
 
 
 def test_switch_hints_and_my_colour():
     base = _read(_T / "base.html")
     assert 'עסקה קבועה<small class="switch-hint">חוזרת כל חודש</small>' in base
     assert 'תשלומים<small class="switch-hint">פריסה לחודשים</small>' in base
-    st = _read(_T / "settings.html")
+    st = screen_source("settings")
     assert "הצבע שלך" not in st and 'id="memberColorTitle">הצבע שלי</p>' in st
 
 
 def test_third_round_of_22_11_shortcuts_one_budget_place_swipe_hint():
     month = _read(_JS / "month.js")
     assert "nav.className = 'month-sticky-nav';" in month and "chip.className = 'month-jump';" in month
-    assert 'id="month-projects"' in _read(_T / "month.html")
+    assert 'id="month-projects"' in screen_source("month")
     assert "#allTx, #month-projects { scroll-margin-top: calc(104px + env(safe-area-inset-top, 0px)); }" in _CSS
     tx = _read(_JS / "transactions.js")
     assert "const KEY = 'sf_swipe_hint';" in tx
@@ -391,4 +399,4 @@ def test_the_home_hero_is_shorter():
 
 def test_the_recurring_list_has_no_hint_line():
     # Matan, 22.11: the row's chevron already says it opens; the line went
-    assert "recurring-hint" not in _read(_T / "settings.html") and "recurring-hint" not in _CSS
+    assert "recurring-hint" not in screen_source("settings") and "recurring-hint" not in _CSS

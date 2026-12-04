@@ -14,6 +14,7 @@ import pytest
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, limiter, _DEFAULT_CATEGORIES
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -139,7 +140,7 @@ def test_bulk_add_continues_the_order_after_the_existing():
 
 
 def test_the_button_lives_in_the_categories_manage_mode():
-    html = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    html = screen_source("settings")
     area = html[html.index('id="categoriesArea"'):]
     area = area[:area.index("</section>")]
     assert 'id="restoreDefaultCatsBtn"' in area

@@ -1,0 +1,2073 @@
+{
+ "alone": {
+  "account": {
+   "email": "matan.s@mail.test",
+   "first_name": "מתן",
+   "full_name": "מתן <b>שניאור</b>",
+   "last_name": "<b>שניאור</b>",
+   "pending_email": null,
+   "phone": "054-9876543",
+   "workplace": ""
+  },
+  "attribution": {
+   "expense": true,
+   "income": true,
+   "savings": false
+  },
+  "categories": {
+   "expense": [
+    {
+     "avg": "בממוצע ₪1,840.50 בחודש",
+     "budget": {
+      "href": "/month?budgets=1&cat=c1",
+      "label": "תקציב חודשי לאוכל: 2,500 שקלים, שינוי",
+      "set": true,
+      "text": "תקציב ₪2,500"
+     },
+     "custom": false,
+     "icon": "🍽️",
+     "id": "c1",
+     "name": "אוכל"
+    },
+    {
+     "avg": null,
+     "budget": {
+      "href": "/month?budgets=1&cat=c2",
+      "label": "קביעת תקציב חודשי לחוגים <i>",
+      "set": false,
+      "text": "קביעת תקציב"
+     },
+     "custom": true,
+     "icon": "🎨",
+     "id": "c2",
+     "name": "חוגים <i>"
+    },
+    {
+     "avg": null,
+     "budget": {
+      "href": "/month?budgets=1&cat=c3",
+      "label": "קביעת תקציב חודשי לרכב",
+      "set": false,
+      "text": "קביעת תקציב"
+     },
+     "custom": true,
+     "icon": "🚗",
+     "id": "c3",
+     "name": "רכב"
+    }
+   ],
+   "income": [
+    {
+     "avg": null,
+     "budget": null,
+     "custom": false,
+     "icon": "💼",
+     "id": "c4",
+     "name": "משכורת"
+    }
+   ],
+   "savings": [
+    {
+     "avg": "בממוצע ₪300 בחודש",
+     "budget": null,
+     "custom": true,
+     "icon": "🐷",
+     "id": "c5",
+     "name": "קרן"
+    }
+   ]
+  },
+  "color": {
+   "member": "u0",
+   "options": [
+    {
+     "current": false,
+     "idx": 0,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 1,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": true,
+     "idx": 2,
+     "name": "מתן",
+     "note": "הצבע שלי",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 3,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 4,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 5,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 6,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 7,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    }
+   ],
+   "swatch": "#A0457C"
+  },
+  "family": {
+   "alone": true,
+   "invite": {
+    "code": "AB12CD34",
+    "expiry": {
+     "strong": "הקוד פג. הפיקו חדש כדי להזמין."
+    },
+    "rotate": true
+   },
+   "manager": true,
+   "members": [
+    {
+     "email": "matan.s@mail.test",
+     "initial": "מ",
+     "manager": true,
+     "me": true,
+     "name": "מתן <b>שניאור</b>"
+    }
+   ],
+   "name": "משפחת <שניאור>",
+   "removable": null,
+   "tx_count": 321
+  },
+  "hero": {
+   "email": "matan.s@mail.test",
+   "family": "משפחת <שניאור>",
+   "initial": "מ",
+   "name": "מתן <b>שניאור</b>"
+  },
+  "push": true,
+  "recurring": {
+   "sections": [
+    {
+     "part": {
+      "line": false,
+      "title": "קבועות"
+     },
+     "rows": [
+      {
+       "amount": "₪14,200",
+       "change": "₪13,800 ← ₪14,200 מאוקטובר",
+       "data": {
+        "amount": 14200.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "",
+        "id": "r1",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "monthly_same",
+        "recurring_parent_id": "",
+        "type": "income",
+        "user_id": "u1"
+       },
+       "icon": "💼",
+       "installment": null,
+       "left": null,
+       "name": "משכורת",
+       "next": "הבא: 1.12",
+       "owner": null
+      }
+     ],
+     "title": "הכנסות"
+    },
+    {
+     "part": null,
+     "rows": [
+      {
+       "amount": "₪120.50",
+       "change": null,
+       "data": {
+        "amount": 120.5,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r2",
+        "id": "r2",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "weekly",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": ""
+       },
+       "icon": "🍽️",
+       "installment": null,
+       "left": null,
+       "name": "קבוע r2",
+       "next": "הבא: 2.12 · כל שבוע",
+       "owner": null
+      },
+      {
+       "amount": "₪600",
+       "change": null,
+       "data": {
+        "amount": 600.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "ביטוח <רכב>",
+        "id": "r3",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "yearly",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": "u0"
+       },
+       "icon": "🍽️",
+       "installment": null,
+       "left": null,
+       "name": "ביטוח <רכב>",
+       "next": "הבא: 10.1 · כל שנה",
+       "owner": null
+      }
+     ],
+     "title": "הוצאות"
+    },
+    {
+     "part": null,
+     "rows": [
+      {
+       "amount": "₪500",
+       "change": null,
+       "data": {
+        "amount": 500.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r4",
+        "id": "r4",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "bimonthly",
+        "recurring_parent_id": "",
+        "type": "savings",
+        "user_id": "u0"
+       },
+       "icon": "🐷",
+       "installment": null,
+       "left": null,
+       "name": "קבוע r4",
+       "next": null,
+       "owner": null
+      }
+     ],
+     "title": "חיסכון"
+    },
+    {
+     "part": {
+      "line": true,
+      "title": "בתשלומים"
+     },
+     "rows": [
+      {
+       "amount": "₪450",
+       "change": null,
+       "data": {
+        "amount": 450.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r5",
+        "id": "r5",
+        "installment_no": "",
+        "installments": 12,
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "2026-12-10",
+        "recurring_frequency": "monthly_same",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": "u0"
+       },
+       "icon": "🍽️",
+       "installment": {
+        "tag": "שולמו 11 מתוך 12",
+        "until": " · עד דצמבר 2026"
+       },
+       "left": "נשארו ₪450",
+       "name": "קבוע r5",
+       "next": "הבא: 10.12",
+       "owner": null
+      },
+      {
+       "amount": "₪99.90",
+       "change": null,
+       "data": {
+        "amount": 99.9,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r6",
+        "id": "r6",
+        "installment_no": "",
+        "installments": 3,
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "monthly_same",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": "u0"
+       },
+       "icon": "🍽️",
+       "installment": {
+        "tag": "שולמו 3 מתוך 3",
+        "until": ""
+       },
+       "left": null,
+       "name": "קבוע r6",
+       "next": null,
+       "owner": null
+      }
+     ],
+     "title": null
+    }
+   ],
+   "summary": [
+    {
+     "label": "נכנס כל חודש",
+     "type": "income",
+     "value": "₪14,200"
+    },
+    {
+     "label": "יוצא כל חודש",
+     "type": "expense",
+     "value": "₪1,122"
+    },
+    {
+     "label": "נחסך כל חודש",
+     "type": "savings",
+     "value": "₪250"
+    }
+   ]
+  }
+ },
+ "manager": {
+  "account": {
+   "email": "matan.s@mail.test",
+   "first_name": "מתן",
+   "full_name": "מתן <b>שניאור</b>",
+   "last_name": "<b>שניאור</b>",
+   "pending_email": null,
+   "phone": "054-9876543",
+   "workplace": ""
+  },
+  "attribution": {
+   "expense": true,
+   "income": true,
+   "savings": false
+  },
+  "categories": {
+   "expense": [
+    {
+     "avg": "בממוצע ₪1,840.50 בחודש",
+     "budget": {
+      "href": "/month?budgets=1&cat=c1",
+      "label": "תקציב חודשי לאוכל: 2,500 שקלים, שינוי",
+      "set": true,
+      "text": "תקציב ₪2,500"
+     },
+     "custom": false,
+     "icon": "🍽️",
+     "id": "c1",
+     "name": "אוכל"
+    },
+    {
+     "avg": null,
+     "budget": {
+      "href": "/month?budgets=1&cat=c2",
+      "label": "קביעת תקציב חודשי לחוגים <i>",
+      "set": false,
+      "text": "קביעת תקציב"
+     },
+     "custom": true,
+     "icon": "🎨",
+     "id": "c2",
+     "name": "חוגים <i>"
+    },
+    {
+     "avg": null,
+     "budget": {
+      "href": "/month?budgets=1&cat=c3",
+      "label": "קביעת תקציב חודשי לרכב",
+      "set": false,
+      "text": "קביעת תקציב"
+     },
+     "custom": true,
+     "icon": "🚗",
+     "id": "c3",
+     "name": "רכב"
+    }
+   ],
+   "income": [
+    {
+     "avg": null,
+     "budget": null,
+     "custom": false,
+     "icon": "💼",
+     "id": "c4",
+     "name": "משכורת"
+    }
+   ],
+   "savings": [
+    {
+     "avg": "בממוצע ₪300 בחודש",
+     "budget": null,
+     "custom": true,
+     "icon": "🐷",
+     "id": "c5",
+     "name": "קרן"
+    }
+   ]
+  },
+  "color": {
+   "member": "u0",
+   "options": [
+    {
+     "current": true,
+     "idx": 0,
+     "name": "מתן",
+     "note": "הצבע שלי",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 1,
+     "name": "אור",
+     "note": "תפוס",
+     "taken": true
+    },
+    {
+     "current": false,
+     "idx": 2,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 3,
+     "name": "נועה",
+     "note": "תפוס",
+     "taken": true
+    },
+    {
+     "current": false,
+     "idx": 4,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 5,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 6,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 7,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    }
+   ],
+   "swatch": "#2E67A8"
+  },
+  "family": {
+   "alone": false,
+   "invite": {
+    "code": "AB12CD34",
+    "expiry": {
+     "text": "תקף עוד 5 ימים."
+    },
+    "rotate": true
+   },
+   "manager": true,
+   "members": [
+    {
+     "email": "matan.s@mail.test",
+     "initial": "מ",
+     "manager": true,
+     "me": true,
+     "name": "מתן <b>שניאור</b>"
+    },
+    {
+     "email": "or@example.com",
+     "initial": "א",
+     "manager": false,
+     "me": false,
+     "name": "אור לוי"
+    },
+    {
+     "email": "noa@example.com",
+     "initial": "נ",
+     "manager": false,
+     "me": false,
+     "name": "נועה כהן"
+    }
+   ],
+   "name": "משפחת <שניאור>",
+   "removable": [
+    {
+     "id": "u1",
+     "name": "אור לוי"
+    },
+    {
+     "id": "u2",
+     "name": "נועה כהן"
+    }
+   ],
+   "tx_count": 321
+  },
+  "hero": {
+   "email": "matan.s@mail.test",
+   "family": "משפחת <שניאור>",
+   "initial": "מ",
+   "name": "מתן <b>שניאור</b>"
+  },
+  "push": true,
+  "recurring": {
+   "sections": [
+    {
+     "part": {
+      "line": false,
+      "title": "קבועות"
+     },
+     "rows": [
+      {
+       "amount": "₪14,200",
+       "change": "₪13,800 ← ₪14,200 מאוקטובר",
+       "data": {
+        "amount": 14200.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "",
+        "id": "r1",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "monthly_same",
+        "recurring_parent_id": "",
+        "type": "income",
+        "user_id": "u1"
+       },
+       "icon": "💼",
+       "installment": null,
+       "left": null,
+       "name": "משכורת",
+       "next": "הבא: 1.12",
+       "owner": {
+        "color": 1,
+        "name": "אור"
+       }
+      }
+     ],
+     "title": "הכנסות"
+    },
+    {
+     "part": null,
+     "rows": [
+      {
+       "amount": "₪120.50",
+       "change": null,
+       "data": {
+        "amount": 120.5,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r2",
+        "id": "r2",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "weekly",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": ""
+       },
+       "icon": "🍽️",
+       "installment": null,
+       "left": null,
+       "name": "קבוע r2",
+       "next": "הבא: 2.12 · כל שבוע",
+       "owner": {
+        "color": "shared",
+        "name": "משותפת"
+       }
+      },
+      {
+       "amount": "₪600",
+       "change": null,
+       "data": {
+        "amount": 600.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "ביטוח <רכב>",
+        "id": "r3",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "yearly",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": "u0"
+       },
+       "icon": "🍽️",
+       "installment": null,
+       "left": null,
+       "name": "ביטוח <רכב>",
+       "next": "הבא: 10.1 · כל שנה",
+       "owner": {
+        "color": 0,
+        "name": "מתן"
+       }
+      }
+     ],
+     "title": "הוצאות"
+    },
+    {
+     "part": null,
+     "rows": [
+      {
+       "amount": "₪500",
+       "change": null,
+       "data": {
+        "amount": 500.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r4",
+        "id": "r4",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "bimonthly",
+        "recurring_parent_id": "",
+        "type": "savings",
+        "user_id": "u0"
+       },
+       "icon": "🐷",
+       "installment": null,
+       "left": null,
+       "name": "קבוע r4",
+       "next": null,
+       "owner": null
+      }
+     ],
+     "title": "חיסכון"
+    },
+    {
+     "part": {
+      "line": true,
+      "title": "בתשלומים"
+     },
+     "rows": [
+      {
+       "amount": "₪450",
+       "change": null,
+       "data": {
+        "amount": 450.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r5",
+        "id": "r5",
+        "installment_no": "",
+        "installments": 12,
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "2026-12-10",
+        "recurring_frequency": "monthly_same",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": "u0"
+       },
+       "icon": "🍽️",
+       "installment": {
+        "tag": "שולמו 11 מתוך 12",
+        "until": " · עד דצמבר 2026"
+       },
+       "left": "נשארו ₪450",
+       "name": "קבוע r5",
+       "next": "הבא: 10.12",
+       "owner": {
+        "color": 0,
+        "name": "מתן"
+       }
+      },
+      {
+       "amount": "₪99.90",
+       "change": null,
+       "data": {
+        "amount": 99.9,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r6",
+        "id": "r6",
+        "installment_no": "",
+        "installments": 3,
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "monthly_same",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": "u0"
+       },
+       "icon": "🍽️",
+       "installment": {
+        "tag": "שולמו 3 מתוך 3",
+        "until": ""
+       },
+       "left": null,
+       "name": "קבוע r6",
+       "next": null,
+       "owner": {
+        "color": 0,
+        "name": "מתן"
+       }
+      }
+     ],
+     "title": null
+    }
+   ],
+   "summary": [
+    {
+     "label": "נכנס כל חודש",
+     "type": "income",
+     "value": "₪14,200"
+    },
+    {
+     "label": "יוצא כל חודש",
+     "type": "expense",
+     "value": "₪1,122"
+    },
+    {
+     "label": "נחסך כל חודש",
+     "type": "savings",
+     "value": "₪250"
+    }
+   ]
+  }
+ },
+ "member": {
+  "account": {
+   "email": "matan.s@mail.test",
+   "first_name": "מתן",
+   "full_name": "מתן <b>שניאור</b>",
+   "last_name": "<b>שניאור</b>",
+   "pending_email": null,
+   "phone": "054-9876543",
+   "workplace": ""
+  },
+  "attribution": {
+   "expense": true,
+   "income": true,
+   "savings": false
+  },
+  "categories": {
+   "expense": [
+    {
+     "avg": "בממוצע ₪1,840.50 בחודש",
+     "budget": {
+      "href": "/month?budgets=1&cat=c1",
+      "label": "תקציב חודשי לאוכל: 2,500 שקלים, שינוי",
+      "set": true,
+      "text": "תקציב ₪2,500"
+     },
+     "custom": false,
+     "icon": "🍽️",
+     "id": "c1",
+     "name": "אוכל"
+    },
+    {
+     "avg": null,
+     "budget": {
+      "href": "/month?budgets=1&cat=c2",
+      "label": "קביעת תקציב חודשי לחוגים <i>",
+      "set": false,
+      "text": "קביעת תקציב"
+     },
+     "custom": true,
+     "icon": "🎨",
+     "id": "c2",
+     "name": "חוגים <i>"
+    },
+    {
+     "avg": null,
+     "budget": {
+      "href": "/month?budgets=1&cat=c3",
+      "label": "קביעת תקציב חודשי לרכב",
+      "set": false,
+      "text": "קביעת תקציב"
+     },
+     "custom": true,
+     "icon": "🚗",
+     "id": "c3",
+     "name": "רכב"
+    }
+   ],
+   "income": [
+    {
+     "avg": null,
+     "budget": null,
+     "custom": false,
+     "icon": "💼",
+     "id": "c4",
+     "name": "משכורת"
+    }
+   ],
+   "savings": [
+    {
+     "avg": "בממוצע ₪300 בחודש",
+     "budget": null,
+     "custom": true,
+     "icon": "🐷",
+     "id": "c5",
+     "name": "קרן"
+    }
+   ]
+  },
+  "color": {
+   "member": "u0",
+   "options": [
+    {
+     "current": true,
+     "idx": 0,
+     "name": "מתן",
+     "note": "הצבע שלי",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 1,
+     "name": "אור",
+     "note": "תפוס",
+     "taken": true
+    },
+    {
+     "current": false,
+     "idx": 2,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 3,
+     "name": "נועה",
+     "note": "תפוס",
+     "taken": true
+    },
+    {
+     "current": false,
+     "idx": 4,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 5,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 6,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 7,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    }
+   ],
+   "swatch": "#2E67A8"
+  },
+  "family": {
+   "alone": false,
+   "invite": {
+    "code": "XY",
+    "expiry": {
+     "text": "תקף עוד 5 ימים."
+    },
+    "rotate": false
+   },
+   "manager": false,
+   "members": [
+    {
+     "email": "matan.s@mail.test",
+     "initial": "מ",
+     "manager": false,
+     "me": true,
+     "name": "מתן <b>שניאור</b>"
+    },
+    {
+     "email": "or@example.com",
+     "initial": "א",
+     "manager": true,
+     "me": false,
+     "name": "אור לוי"
+    },
+    {
+     "email": "noa@example.com",
+     "initial": "נ",
+     "manager": false,
+     "me": false,
+     "name": "נועה כהן"
+    }
+   ],
+   "name": "משפחה",
+   "removable": null,
+   "tx_count": 321
+  },
+  "hero": {
+   "email": "matan.s@mail.test",
+   "family": "משפחה",
+   "initial": "מ",
+   "name": "מתן <b>שניאור</b>"
+  },
+  "push": true,
+  "recurring": {
+   "sections": [
+    {
+     "part": {
+      "line": false,
+      "title": "קבועות"
+     },
+     "rows": [
+      {
+       "amount": "₪14,200",
+       "change": "₪13,800 ← ₪14,200 מאוקטובר",
+       "data": {
+        "amount": 14200.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "",
+        "id": "r1",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "monthly_same",
+        "recurring_parent_id": "",
+        "type": "income",
+        "user_id": "u1"
+       },
+       "icon": "💼",
+       "installment": null,
+       "left": null,
+       "name": "משכורת",
+       "next": "הבא: 1.12",
+       "owner": {
+        "color": 1,
+        "name": "אור"
+       }
+      }
+     ],
+     "title": "הכנסות"
+    },
+    {
+     "part": null,
+     "rows": [
+      {
+       "amount": "₪120.50",
+       "change": null,
+       "data": {
+        "amount": 120.5,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r2",
+        "id": "r2",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "weekly",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": ""
+       },
+       "icon": "🍽️",
+       "installment": null,
+       "left": null,
+       "name": "קבוע r2",
+       "next": "הבא: 2.12 · כל שבוע",
+       "owner": {
+        "color": "shared",
+        "name": "משותפת"
+       }
+      },
+      {
+       "amount": "₪600",
+       "change": null,
+       "data": {
+        "amount": 600.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "ביטוח <רכב>",
+        "id": "r3",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "yearly",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": "u0"
+       },
+       "icon": "🍽️",
+       "installment": null,
+       "left": null,
+       "name": "ביטוח <רכב>",
+       "next": "הבא: 10.1 · כל שנה",
+       "owner": {
+        "color": 0,
+        "name": "מתן"
+       }
+      }
+     ],
+     "title": "הוצאות"
+    },
+    {
+     "part": null,
+     "rows": [
+      {
+       "amount": "₪500",
+       "change": null,
+       "data": {
+        "amount": 500.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r4",
+        "id": "r4",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "bimonthly",
+        "recurring_parent_id": "",
+        "type": "savings",
+        "user_id": "u0"
+       },
+       "icon": "🐷",
+       "installment": null,
+       "left": null,
+       "name": "קבוע r4",
+       "next": null,
+       "owner": null
+      }
+     ],
+     "title": "חיסכון"
+    },
+    {
+     "part": {
+      "line": true,
+      "title": "בתשלומים"
+     },
+     "rows": [
+      {
+       "amount": "₪450",
+       "change": null,
+       "data": {
+        "amount": 450.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r5",
+        "id": "r5",
+        "installment_no": "",
+        "installments": 12,
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "2026-12-10",
+        "recurring_frequency": "monthly_same",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": "u0"
+       },
+       "icon": "🍽️",
+       "installment": {
+        "tag": "שולמו 11 מתוך 12",
+        "until": " · עד דצמבר 2026"
+       },
+       "left": "נשארו ₪450",
+       "name": "קבוע r5",
+       "next": "הבא: 10.12",
+       "owner": {
+        "color": 0,
+        "name": "מתן"
+       }
+      },
+      {
+       "amount": "₪99.90",
+       "change": null,
+       "data": {
+        "amount": 99.9,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r6",
+        "id": "r6",
+        "installment_no": "",
+        "installments": 3,
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "monthly_same",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": "u0"
+       },
+       "icon": "🍽️",
+       "installment": {
+        "tag": "שולמו 3 מתוך 3",
+        "until": ""
+       },
+       "left": null,
+       "name": "קבוע r6",
+       "next": null,
+       "owner": {
+        "color": 0,
+        "name": "מתן"
+       }
+      }
+     ],
+     "title": null
+    }
+   ],
+   "summary": [
+    {
+     "label": "נכנס כל חודש",
+     "type": "income",
+     "value": "₪14,200"
+    },
+    {
+     "label": "יוצא כל חודש",
+     "type": "expense",
+     "value": "₪1,122"
+    },
+    {
+     "label": "נחסך כל חודש",
+     "type": "savings",
+     "value": "₪250"
+    }
+   ]
+  }
+ },
+ "no-code-no-recurring": {
+  "account": {
+   "email": "matan.s@mail.test",
+   "first_name": "מתן",
+   "full_name": "מתן <b>שניאור</b>",
+   "last_name": "<b>שניאור</b>",
+   "pending_email": null,
+   "phone": "054-9876543",
+   "workplace": ""
+  },
+  "attribution": {
+   "expense": true,
+   "income": true,
+   "savings": false
+  },
+  "categories": {
+   "expense": [
+    {
+     "avg": "בממוצע ₪1,840.50 בחודש",
+     "budget": {
+      "href": "/month?budgets=1&cat=c1",
+      "label": "תקציב חודשי לאוכל: 2,500 שקלים, שינוי",
+      "set": true,
+      "text": "תקציב ₪2,500"
+     },
+     "custom": false,
+     "icon": "🍽️",
+     "id": "c1",
+     "name": "אוכל"
+    },
+    {
+     "avg": null,
+     "budget": {
+      "href": "/month?budgets=1&cat=c2",
+      "label": "קביעת תקציב חודשי לחוגים <i>",
+      "set": false,
+      "text": "קביעת תקציב"
+     },
+     "custom": true,
+     "icon": "🎨",
+     "id": "c2",
+     "name": "חוגים <i>"
+    },
+    {
+     "avg": null,
+     "budget": {
+      "href": "/month?budgets=1&cat=c3",
+      "label": "קביעת תקציב חודשי לרכב",
+      "set": false,
+      "text": "קביעת תקציב"
+     },
+     "custom": true,
+     "icon": "🚗",
+     "id": "c3",
+     "name": "רכב"
+    }
+   ],
+   "income": [
+    {
+     "avg": null,
+     "budget": null,
+     "custom": false,
+     "icon": "💼",
+     "id": "c4",
+     "name": "משכורת"
+    }
+   ],
+   "savings": [
+    {
+     "avg": "בממוצע ₪300 בחודש",
+     "budget": null,
+     "custom": true,
+     "icon": "🐷",
+     "id": "c5",
+     "name": "קרן"
+    }
+   ]
+  },
+  "color": null,
+  "family": {
+   "alone": false,
+   "invite": null,
+   "manager": true,
+   "members": [
+    {
+     "email": "matan.s@mail.test",
+     "initial": "מ",
+     "manager": true,
+     "me": true,
+     "name": "מתן <b>שניאור</b>"
+    },
+    {
+     "email": "or@example.com",
+     "initial": "א",
+     "manager": false,
+     "me": false,
+     "name": "אור לוי"
+    },
+    {
+     "email": "noa@example.com",
+     "initial": "נ",
+     "manager": false,
+     "me": false,
+     "name": "נועה כהן"
+    }
+   ],
+   "name": "המשפחה שלי",
+   "removable": [
+    {
+     "id": "u1",
+     "name": "אור לוי"
+    },
+    {
+     "id": "u2",
+     "name": "נועה כהן"
+    }
+   ],
+   "tx_count": 321
+  },
+  "hero": {
+   "email": "matan.s@mail.test",
+   "family": "המשפחה שלי",
+   "initial": "מ",
+   "name": "מתן <b>שניאור</b>"
+  },
+  "push": true,
+  "recurring": null
+ },
+ "only-installments": {
+  "account": {
+   "email": "matan.s@mail.test",
+   "first_name": "מתן",
+   "full_name": "מתן <b>שניאור</b>",
+   "last_name": "<b>שניאור</b>",
+   "pending_email": null,
+   "phone": "054-9876543",
+   "workplace": ""
+  },
+  "attribution": {
+   "expense": true,
+   "income": true,
+   "savings": false
+  },
+  "categories": {
+   "expense": [
+    {
+     "avg": "בממוצע ₪1,840.50 בחודש",
+     "budget": {
+      "href": "/month?budgets=1&cat=c1",
+      "label": "תקציב חודשי לאוכל: 2,500 שקלים, שינוי",
+      "set": true,
+      "text": "תקציב ₪2,500"
+     },
+     "custom": false,
+     "icon": "🍽️",
+     "id": "c1",
+     "name": "אוכל"
+    },
+    {
+     "avg": null,
+     "budget": {
+      "href": "/month?budgets=1&cat=c2",
+      "label": "קביעת תקציב חודשי לחוגים <i>",
+      "set": false,
+      "text": "קביעת תקציב"
+     },
+     "custom": true,
+     "icon": "🎨",
+     "id": "c2",
+     "name": "חוגים <i>"
+    },
+    {
+     "avg": null,
+     "budget": {
+      "href": "/month?budgets=1&cat=c3",
+      "label": "קביעת תקציב חודשי לרכב",
+      "set": false,
+      "text": "קביעת תקציב"
+     },
+     "custom": true,
+     "icon": "🚗",
+     "id": "c3",
+     "name": "רכב"
+    }
+   ],
+   "income": [
+    {
+     "avg": null,
+     "budget": null,
+     "custom": false,
+     "icon": "💼",
+     "id": "c4",
+     "name": "משכורת"
+    }
+   ],
+   "savings": [
+    {
+     "avg": "בממוצע ₪300 בחודש",
+     "budget": null,
+     "custom": true,
+     "icon": "🐷",
+     "id": "c5",
+     "name": "קרן"
+    }
+   ]
+  },
+  "color": {
+   "member": "u0",
+   "options": [
+    {
+     "current": true,
+     "idx": 0,
+     "name": "מתן",
+     "note": "הצבע שלי",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 1,
+     "name": "אור",
+     "note": "תפוס",
+     "taken": true
+    },
+    {
+     "current": false,
+     "idx": 2,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 3,
+     "name": "נועה",
+     "note": "תפוס",
+     "taken": true
+    },
+    {
+     "current": false,
+     "idx": 4,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 5,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 6,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 7,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    }
+   ],
+   "swatch": "#2E67A8"
+  },
+  "family": {
+   "alone": false,
+   "invite": {
+    "code": "AB12CD34",
+    "expiry": null,
+    "rotate": true
+   },
+   "manager": true,
+   "members": [
+    {
+     "email": "matan.s@mail.test",
+     "initial": "מ",
+     "manager": true,
+     "me": true,
+     "name": "מתן <b>שניאור</b>"
+    },
+    {
+     "email": "or@example.com",
+     "initial": "א",
+     "manager": false,
+     "me": false,
+     "name": "אור לוי"
+    },
+    {
+     "email": "noa@example.com",
+     "initial": "נ",
+     "manager": false,
+     "me": false,
+     "name": "נועה כהן"
+    }
+   ],
+   "name": "משפחת <שניאור>",
+   "removable": [
+    {
+     "id": "u1",
+     "name": "אור לוי"
+    },
+    {
+     "id": "u2",
+     "name": "נועה כהן"
+    }
+   ],
+   "tx_count": 321
+  },
+  "hero": {
+   "email": "matan.s@mail.test",
+   "family": "משפחת <שניאור>",
+   "initial": "מ",
+   "name": "מתן <b>שניאור</b>"
+  },
+  "push": true,
+  "recurring": {
+   "sections": [
+    {
+     "part": {
+      "line": false,
+      "title": "בתשלומים"
+     },
+     "rows": [
+      {
+       "amount": "₪450",
+       "change": null,
+       "data": {
+        "amount": 450.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r5",
+        "id": "r5",
+        "installment_no": "",
+        "installments": 12,
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "2026-12-10",
+        "recurring_frequency": "monthly_same",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": "u0"
+       },
+       "icon": "🍽️",
+       "installment": {
+        "tag": "שולמו 11 מתוך 12",
+        "until": " · עד דצמבר 2026"
+       },
+       "left": "נשארו ₪450",
+       "name": "קבוע r5",
+       "next": "הבא: 10.12",
+       "owner": {
+        "color": 0,
+        "name": "מתן"
+       }
+      },
+      {
+       "amount": "₪99.90",
+       "change": null,
+       "data": {
+        "amount": 99.9,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r6",
+        "id": "r6",
+        "installment_no": "",
+        "installments": 3,
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "monthly_same",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": "u0"
+       },
+       "icon": "🍽️",
+       "installment": {
+        "tag": "שולמו 3 מתוך 3",
+        "until": ""
+       },
+       "left": null,
+       "name": "קבוע r6",
+       "next": null,
+       "owner": {
+        "color": 0,
+        "name": "מתן"
+       }
+      }
+     ],
+     "title": null
+    }
+   ],
+   "summary": [
+    {
+     "label": "יוצא כל חודש",
+     "type": "expense",
+     "value": "₪550"
+    }
+   ]
+  }
+ },
+ "pending-email": {
+  "account": {
+   "email": "matan.s@mail.test",
+   "first_name": "מתן",
+   "full_name": "מתן",
+   "last_name": "",
+   "pending_email": "new@example.com",
+   "phone": "",
+   "workplace": "אינטל"
+  },
+  "attribution": {
+   "expense": true,
+   "income": true,
+   "savings": false
+  },
+  "categories": {
+   "expense": [
+    {
+     "avg": "בממוצע ₪1,840.50 בחודש",
+     "budget": {
+      "href": "/month?budgets=1&cat=c1",
+      "label": "תקציב חודשי לאוכל: 2,500 שקלים, שינוי",
+      "set": true,
+      "text": "תקציב ₪2,500"
+     },
+     "custom": false,
+     "icon": "🍽️",
+     "id": "c1",
+     "name": "אוכל"
+    },
+    {
+     "avg": null,
+     "budget": {
+      "href": "/month?budgets=1&cat=c2",
+      "label": "קביעת תקציב חודשי לחוגים <i>",
+      "set": false,
+      "text": "קביעת תקציב"
+     },
+     "custom": true,
+     "icon": "🎨",
+     "id": "c2",
+     "name": "חוגים <i>"
+    },
+    {
+     "avg": null,
+     "budget": {
+      "href": "/month?budgets=1&cat=c3",
+      "label": "קביעת תקציב חודשי לרכב",
+      "set": false,
+      "text": "קביעת תקציב"
+     },
+     "custom": true,
+     "icon": "🚗",
+     "id": "c3",
+     "name": "רכב"
+    }
+   ],
+   "income": [
+    {
+     "avg": null,
+     "budget": null,
+     "custom": false,
+     "icon": "💼",
+     "id": "c4",
+     "name": "משכורת"
+    }
+   ],
+   "savings": [
+    {
+     "avg": "בממוצע ₪300 בחודש",
+     "budget": null,
+     "custom": true,
+     "icon": "🐷",
+     "id": "c5",
+     "name": "קרן"
+    }
+   ]
+  },
+  "color": {
+   "member": "u0",
+   "options": [
+    {
+     "current": true,
+     "idx": 0,
+     "name": "מתן",
+     "note": "הצבע שלי",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 1,
+     "name": "אור",
+     "note": "תפוס",
+     "taken": true
+    },
+    {
+     "current": false,
+     "idx": 2,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 3,
+     "name": "נועה",
+     "note": "תפוס",
+     "taken": true
+    },
+    {
+     "current": false,
+     "idx": 4,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 5,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 6,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    },
+    {
+     "current": false,
+     "idx": 7,
+     "name": "מתן",
+     "note": "",
+     "taken": false
+    }
+   ],
+   "swatch": "#2E67A8"
+  },
+  "family": {
+   "alone": false,
+   "invite": {
+    "code": "AB12CD34",
+    "expiry": {
+     "text": "תקף עוד 5 ימים."
+    },
+    "rotate": true
+   },
+   "manager": true,
+   "members": [
+    {
+     "email": "matan.s@mail.test",
+     "initial": "מ",
+     "manager": true,
+     "me": true,
+     "name": "מתן <b>שניאור</b>"
+    },
+    {
+     "email": "or@example.com",
+     "initial": "א",
+     "manager": false,
+     "me": false,
+     "name": "אור לוי"
+    },
+    {
+     "email": "noa@example.com",
+     "initial": "נ",
+     "manager": false,
+     "me": false,
+     "name": "נועה כהן"
+    }
+   ],
+   "name": "משפחת <שניאור>",
+   "removable": [
+    {
+     "id": "u1",
+     "name": "אור לוי"
+    },
+    {
+     "id": "u2",
+     "name": "נועה כהן"
+    }
+   ],
+   "tx_count": 321
+  },
+  "hero": {
+   "email": "matan.s@mail.test",
+   "family": "משפחת <שניאור>",
+   "initial": "מ",
+   "name": "מתן"
+  },
+  "push": true,
+  "recurring": {
+   "sections": [
+    {
+     "part": {
+      "line": false,
+      "title": "קבועות"
+     },
+     "rows": [
+      {
+       "amount": "₪14,200",
+       "change": "₪13,800 ← ₪14,200 מאוקטובר",
+       "data": {
+        "amount": 14200.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "",
+        "id": "r1",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "monthly_same",
+        "recurring_parent_id": "",
+        "type": "income",
+        "user_id": "u1"
+       },
+       "icon": "💼",
+       "installment": null,
+       "left": null,
+       "name": "משכורת",
+       "next": "הבא: 1.12",
+       "owner": {
+        "color": 1,
+        "name": "אור"
+       }
+      }
+     ],
+     "title": "הכנסות"
+    },
+    {
+     "part": null,
+     "rows": [
+      {
+       "amount": "₪120.50",
+       "change": null,
+       "data": {
+        "amount": 120.5,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r2",
+        "id": "r2",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "weekly",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": ""
+       },
+       "icon": "🍽️",
+       "installment": null,
+       "left": null,
+       "name": "קבוע r2",
+       "next": "הבא: 2.12 · כל שבוע",
+       "owner": {
+        "color": "shared",
+        "name": "משותפת"
+       }
+      },
+      {
+       "amount": "₪600",
+       "change": null,
+       "data": {
+        "amount": 600.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "ביטוח <רכב>",
+        "id": "r3",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "yearly",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": "u0"
+       },
+       "icon": "🍽️",
+       "installment": null,
+       "left": null,
+       "name": "ביטוח <רכב>",
+       "next": "הבא: 10.1 · כל שנה",
+       "owner": {
+        "color": 0,
+        "name": "מתן"
+       }
+      }
+     ],
+     "title": "הוצאות"
+    },
+    {
+     "part": null,
+     "rows": [
+      {
+       "amount": "₪500",
+       "change": null,
+       "data": {
+        "amount": 500.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r4",
+        "id": "r4",
+        "installment_no": "",
+        "installments": "",
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "bimonthly",
+        "recurring_parent_id": "",
+        "type": "savings",
+        "user_id": "u0"
+       },
+       "icon": "🐷",
+       "installment": null,
+       "left": null,
+       "name": "קבוע r4",
+       "next": null,
+       "owner": null
+      }
+     ],
+     "title": "חיסכון"
+    },
+    {
+     "part": {
+      "line": true,
+      "title": "בתשלומים"
+     },
+     "rows": [
+      {
+       "amount": "₪450",
+       "change": null,
+       "data": {
+        "amount": 450.0,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r5",
+        "id": "r5",
+        "installment_no": "",
+        "installments": 12,
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "2026-12-10",
+        "recurring_frequency": "monthly_same",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": "u0"
+       },
+       "icon": "🍽️",
+       "installment": {
+        "tag": "שולמו 11 מתוך 12",
+        "until": " · עד דצמבר 2026"
+       },
+       "left": "נשארו ₪450",
+       "name": "קבוע r5",
+       "next": "הבא: 10.12",
+       "owner": {
+        "color": 0,
+        "name": "מתן"
+       }
+      },
+      {
+       "amount": "₪99.90",
+       "change": null,
+       "data": {
+        "amount": 99.9,
+        "category_id": "c1",
+        "date": "2026-01-10",
+        "description": "קבוע r6",
+        "id": "r6",
+        "installment_no": "",
+        "installments": 3,
+        "is_recurring": "true",
+        "project_category_id": "",
+        "project_id": "",
+        "recurring_end_date": "",
+        "recurring_frequency": "monthly_same",
+        "recurring_parent_id": "",
+        "type": "expense",
+        "user_id": "u0"
+       },
+       "icon": "🍽️",
+       "installment": {
+        "tag": "שולמו 3 מתוך 3",
+        "until": ""
+       },
+       "left": null,
+       "name": "קבוע r6",
+       "next": null,
+       "owner": {
+        "color": 0,
+        "name": "מתן"
+       }
+      }
+     ],
+     "title": null
+    }
+   ],
+   "summary": [
+    {
+     "label": "נכנס כל חודש",
+     "type": "income",
+     "value": "₪14,200"
+    },
+    {
+     "label": "יוצא כל חודש",
+     "type": "expense",
+     "value": "₪1,122"
+    },
+    {
+     "label": "נחסך כל חודש",
+     "type": "savings",
+     "value": "₪250"
+    }
+   ]
+  }
+ }
+}

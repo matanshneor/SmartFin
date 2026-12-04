@@ -1,0 +1,460 @@
+{
+ "none-active": {
+  "finished": [
+   {
+    "href": "/projects/x",
+    "icon": "✈️",
+    "name": "טיול שהסתיים",
+    "sum": "עלות ₪45,363"
+   },
+   {
+    "href": "/projects/y",
+    "icon": "✈️",
+    "name": "מכירת רכב",
+    "sum": "+₪3,000"
+   },
+   {
+    "href": "/projects/z",
+    "icon": "✈️",
+    "name": "התאזן",
+    "sum": "₪0"
+   },
+   {
+    "href": "/projects/w",
+    "icon": "✈️",
+    "name": "ריק",
+    "sum": null
+   },
+   {
+    "href": "/projects/v",
+    "icon": "✈️",
+    "name": "חיסכון שהסתיים",
+    "sum": "נחסכו ₪7,000"
+   },
+   {
+    "href": "/projects/u",
+    "icon": "✈️",
+    "name": "חיסכון ריק",
+    "sum": null
+   }
+  ],
+  "hero": {
+   "count": null,
+   "new_button": false,
+   "summary": null
+  },
+  "tiles": []
+ },
+ "one-no-budget": {
+  "hero": {
+   "count": null,
+   "new_button": true,
+   "summary": {
+    "main": "יצאו ₪950",
+    "name": "אירוע",
+    "over": false,
+    "sub": null
+   }
+  },
+  "tiles": [
+   {
+    "add_label": "הוספת עסקה לאירוע",
+    "bar": null,
+    "description": null,
+    "href": "/projects/e",
+    "icon": "✈️",
+    "id": "e",
+    "last": null,
+    "name": "אירוע",
+    "numbers": {
+     "amount": "₪950",
+     "lead": "יצאו",
+     "tail": "עד עכשיו"
+    },
+    "over": false,
+    "over_tag": null,
+    "pct": null,
+    "personal": false,
+    "savings": false,
+    "tint": 0
+   }
+  ]
+ },
+ "one-nothing-yet": {
+  "hero": {
+   "count": null,
+   "new_button": true,
+   "summary": null
+  },
+  "tiles": [
+   {
+    "add_label": "הוספת עסקה לעוד לא התחיל",
+    "bar": null,
+    "description": null,
+    "href": "/projects/f",
+    "icon": "✈️",
+    "id": "f",
+    "last": null,
+    "name": "עוד לא התחיל",
+    "numbers": null,
+    "over": false,
+    "over_tag": null,
+    "pct": null,
+    "personal": false,
+    "savings": false,
+    "tint": 0
+   }
+  ]
+ },
+ "one-over-budget": {
+  "hero": {
+   "count": null,
+   "new_button": true,
+   "summary": {
+    "main": "חריגה של ₪300",
+    "name": "שיפוץ <b>מטבח</b>",
+    "over": true,
+    "sub": "מתוך תקציב של ₪5,000"
+   }
+  },
+  "tiles": [
+   {
+    "add_label": "הוספת עסקה לשיפוץ <b>מטבח</b>",
+    "bar": {
+     "kind": "danger",
+     "width": 100
+    },
+    "description": null,
+    "href": "/projects/b",
+    "icon": "✈️",
+    "id": "b",
+    "last": null,
+    "name": "שיפוץ <b>מטבח</b>",
+    "numbers": {
+     "amount": "₪5,300",
+     "lead": "יצאו",
+     "tail": "מתוך ₪5,000"
+    },
+    "over": true,
+    "over_tag": "חריגה של ₪300",
+    "pct": 106,
+    "personal": true,
+    "savings": false,
+    "tint": 0
+   }
+  ]
+ },
+ "one-savings-goal": {
+  "hero": {
+   "count": null,
+   "new_button": true,
+   "summary": {
+    "main": "נחסכו ₪10,000",
+    "name": "קרן לרכב",
+    "over": false,
+    "sub": "מתוך יעד של ₪40,000"
+   }
+  },
+  "tiles": [
+   {
+    "add_label": "הוספת עסקה לקרן לרכב",
+    "bar": {
+     "kind": "saving",
+     "width": 25
+    },
+    "description": null,
+    "href": "/projects/c",
+    "icon": "✈️",
+    "id": "c",
+    "last": null,
+    "name": "קרן לרכב",
+    "numbers": {
+     "amount": "₪10,000",
+     "lead": "נחסכו",
+     "tail": "מתוך ₪40,000"
+    },
+    "over": false,
+    "over_tag": null,
+    "pct": 25,
+    "personal": false,
+    "savings": true,
+    "tint": 0
+   }
+  ]
+ },
+ "one-savings-no-goal": {
+  "hero": {
+   "count": null,
+   "new_button": true,
+   "summary": {
+    "main": "נחסכו ₪4,000",
+    "name": "חיסכון לילדים",
+    "over": false,
+    "sub": null
+   }
+  },
+  "tiles": [
+   {
+    "add_label": "הוספת עסקה לחיסכון לילדים",
+    "bar": null,
+    "description": null,
+    "href": "/projects/d",
+    "icon": "🎯",
+    "id": "d",
+    "last": null,
+    "name": "חיסכון לילדים",
+    "numbers": {
+     "amount": "₪4,000",
+     "lead": "נחסכו",
+     "tail": "עד עכשיו"
+    },
+    "over": false,
+    "over_tag": null,
+    "pct": null,
+    "personal": false,
+    "savings": true,
+    "tint": 0
+   }
+  ]
+ },
+ "one-under-budget": {
+  "hero": {
+   "count": null,
+   "new_button": true,
+   "summary": {
+    "main": "נשארו ₪3,800",
+    "name": "חופשה ביוון",
+    "over": false,
+    "sub": "מתוך תקציב של ₪12,000"
+   }
+  },
+  "tiles": [
+   {
+    "add_label": "הוספת עסקה לחופשה ביוון",
+    "bar": {
+     "kind": "",
+     "width": 68
+    },
+    "description": "שבוע באתונה",
+    "href": "/projects/a",
+    "icon": "✈️",
+    "id": "a",
+    "last": null,
+    "name": "חופשה ביוון",
+    "numbers": {
+     "amount": "₪8,200",
+     "lead": "יצאו",
+     "tail": "מתוך ₪12,000"
+    },
+    "over": false,
+    "over_tag": null,
+    "pct": 68,
+    "personal": false,
+    "savings": false,
+    "tint": 0
+   }
+  ]
+ },
+ "several": {
+  "finished": [
+   {
+    "href": "/projects/x",
+    "icon": "✈️",
+    "name": "טיול שהסתיים",
+    "sum": "עלות ₪45,363"
+   },
+   {
+    "href": "/projects/y",
+    "icon": "✈️",
+    "name": "מכירת רכב",
+    "sum": "+₪3,000"
+   },
+   {
+    "href": "/projects/z",
+    "icon": "✈️",
+    "name": "התאזן",
+    "sum": "₪0"
+   },
+   {
+    "href": "/projects/w",
+    "icon": "✈️",
+    "name": "ריק",
+    "sum": null
+   },
+   {
+    "href": "/projects/v",
+    "icon": "✈️",
+    "name": "חיסכון שהסתיים",
+    "sum": "נחסכו ₪7,000"
+   },
+   {
+    "href": "/projects/u",
+    "icon": "✈️",
+    "name": "חיסכון ריק",
+    "sum": null
+   }
+  ],
+  "hero": {
+   "count": "7 פרויקטים פעילים",
+   "new_button": true,
+   "summary": null
+  },
+  "tiles": [
+   {
+    "add_label": "הוספת עסקה לקרן לרכב",
+    "bar": {
+     "kind": "saving",
+     "width": 25
+    },
+    "description": null,
+    "href": "/projects/c",
+    "icon": "✈️",
+    "id": "c",
+    "last": "הפקדה אחרונה: היום",
+    "name": "קרן לרכב",
+    "numbers": {
+     "amount": "₪10,000",
+     "lead": "נחסכו",
+     "tail": "מתוך ₪40,000"
+    },
+    "over": false,
+    "over_tag": null,
+    "pct": 25,
+    "personal": false,
+    "savings": true,
+    "tint": 0
+   },
+   {
+    "add_label": "הוספת עסקה לחופשה ביוון",
+    "bar": {
+     "kind": "",
+     "width": 68
+    },
+    "description": "שבוע באתונה",
+    "href": "/projects/a",
+    "icon": "✈️",
+    "id": "a",
+    "last": "עסקה אחרונה: לפני 7 ימים",
+    "name": "חופשה ביוון",
+    "numbers": {
+     "amount": "₪8,200",
+     "lead": "יצאו",
+     "tail": "מתוך ₪12,000"
+    },
+    "over": false,
+    "over_tag": null,
+    "pct": 68,
+    "personal": false,
+    "savings": false,
+    "tint": 1
+   },
+   {
+    "add_label": "הוספת עסקה לאירוע",
+    "bar": null,
+    "description": null,
+    "href": "/projects/e",
+    "icon": "✈️",
+    "id": "e",
+    "last": "עסקה אחרונה: לפני 3 חודשים",
+    "name": "אירוע",
+    "numbers": {
+     "amount": "₪950",
+     "lead": "יצאו",
+     "tail": "עד עכשיו"
+    },
+    "over": false,
+    "over_tag": null,
+    "pct": null,
+    "personal": false,
+    "savings": false,
+    "tint": 2
+   },
+   {
+    "add_label": "הוספת עסקה לשיפוץ <b>מטבח</b>",
+    "bar": {
+     "kind": "danger",
+     "width": 100
+    },
+    "description": null,
+    "href": "/projects/b",
+    "icon": "✈️",
+    "id": "b",
+    "last": null,
+    "name": "שיפוץ <b>מטבח</b>",
+    "numbers": {
+     "amount": "₪5,300",
+     "lead": "יצאו",
+     "tail": "מתוך ₪5,000"
+    },
+    "over": true,
+    "over_tag": "חריגה של ₪300",
+    "pct": 106,
+    "personal": true,
+    "savings": false,
+    "tint": 3
+   },
+   {
+    "add_label": "הוספת עסקה לחיסכון לילדים",
+    "bar": null,
+    "description": null,
+    "href": "/projects/d",
+    "icon": "🎯",
+    "id": "d",
+    "last": null,
+    "name": "חיסכון לילדים",
+    "numbers": {
+     "amount": "₪4,000",
+     "lead": "נחסכו",
+     "tail": "עד עכשיו"
+    },
+    "over": false,
+    "over_tag": null,
+    "pct": null,
+    "personal": false,
+    "savings": true,
+    "tint": 0
+   },
+   {
+    "add_label": "הוספת עסקה לעוד לא התחיל",
+    "bar": null,
+    "description": null,
+    "href": "/projects/f",
+    "icon": "✈️",
+    "id": "f",
+    "last": null,
+    "name": "עוד לא התחיל",
+    "numbers": null,
+    "over": false,
+    "over_tag": null,
+    "pct": null,
+    "personal": false,
+    "savings": false,
+    "tint": 1
+   },
+   {
+    "add_label": "הוספת עסקה לחצי אחוז",
+    "bar": {
+     "kind": "",
+     "width": 0
+    },
+    "description": null,
+    "href": "/projects/g",
+    "icon": "✈️",
+    "id": "g",
+    "last": null,
+    "name": "חצי אחוז",
+    "numbers": {
+     "amount": "₪1",
+     "lead": "יצאו",
+     "tail": "מתוך ₪200"
+    },
+    "over": false,
+    "over_tag": null,
+    "pct": 0,
+    "personal": false,
+    "savings": false,
+    "tint": 2
+   }
+  ]
+ }
+}

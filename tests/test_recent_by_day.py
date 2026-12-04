@@ -62,13 +62,15 @@ def home(monkeypatch):
         monkeypatch.setattr(db, fn, lambda *a, _v=val, **k: _v)
 
     def render(transactions):
+        """The recent rows `/api/screens/home` sends, as a person reads them."""
         monkeypatch.setattr(db, "get_recent_transactions", lambda *a, **k: transactions)
         with app.test_client() as c:
             with c.session_transaction() as sess:
                 sess["user_id"] = _ME
                 sess["family_id"] = _FAM
-            html = c.get("/").get_data(as_text=True)
-        return html[html.index('class="transactions-list'):html.index("</ul>", html.index('class="transactions-list'))]
+            recent = c.get("/api/screens/home").get_json()["recent"]
+        # Each row as it reads: the category's name, then "day · description"
+        return "\n".join(f'{r["name"]} {r["meta"]}' for r in recent)
     return render
 
 
@@ -77,7 +79,9 @@ def test_entry_order_is_kept_and_the_day_is_in_the_row(home):
     dates aren't in order."""
     lst = home([_tx(1, "2026-09-27", "מסעדה"), _tx(2, "2026-09-30", "רמי לוי"), _tx(3, "2026-09-29")])
 
-    assert 'class="tx-day' not in lst
+    from pathlib import Path
+    page = (Path(__file__).resolve().parent.parent / "frontend/templates/index_view.html").read_text(encoding="utf-8")
+    assert 'class="tx-day' not in page
     assert lst.index("קט1") < lst.index("קט2") < lst.index("קט3")
     assert "ראשון, 27.9 · מסעדה" in lst
     assert "היום · רמי לוי" in lst

@@ -6,6 +6,9 @@ list. A month that was all renovation showed "לא נרשמו עסקאות", and
 "פרויקטים החודש" area, which sits inside the else, wasn't shown at all. All the
 month's money exists, and there is no way to see it from the month page.
 """
+import json
+from pathlib import Path
+
 import pytest
 
 from backend import app as app_module
@@ -42,6 +45,7 @@ def month_page(monkeypatch):
                         lambda: dict(db.DEFAULT_FAMILY_SETTINGS))
 
     def render(rows):
+        """The month as `/api/screens/month` sends it, for these rows."""
         monkeypatch.setattr(db, "fetch_month_page", lambda fid, y, m: {
             "family": {"id": _FAM}, "settings": dict(db.DEFAULT_FAMILY_SETTINGS),
             "members": [{"id": _ME, "name": "מתן"}],
@@ -51,23 +55,34 @@ def month_page(monkeypatch):
             with c.session_transaction() as sess:
                 sess["user_id"] = _ME
                 sess["family_id"] = _FAM
-            res = c.get("/month?year=2026&month=3")
+            res = c.get("/api/screens/month?year=2026&month=3")
             assert res.status_code == 200
-            return res.get_data(as_text=True)
+            return res.get_json()
     return render
 
 
-def test_a_month_of_only_project_spending_shows_it(month_page):
-    html = month_page([_row("קבלן")])
+def _texts(view):
+    """Every row's text the month sends, in every section."""
+    return json.dumps(view, ensure_ascii=False)
 
-    assert "לא נרשמו עסקאות" not in html
-    assert "פרויקטים החודש" in html
-    assert "קבלן" in html
+
+_PAGE = (Path(__file__).resolve().parent.parent / "frontend/templates/month_view.html").read_text(encoding="utf-8")
+
+
+def test_a_month_of_only_project_spending_shows_it(month_page):
+    view = month_page([_row("קבלן")])
+
+    assert view["empty"] is False, "not \"לא נרשמו עסקאות\""
+    assert [p["name"] for p in view["projects"]] == ["שיפוץ"]     # "פרויקטים החודש"
+    assert "פרויקטים החודש" in _PAGE[_PAGE.index('<template id="tplProjectsCard">'):]
+    assert "קבלן" in _texts(view)
 
 
 def test_a_truly_empty_month_still_says_so(month_page):
     """Control."""
-    html = month_page([])
+    view = month_page([])
 
-    assert "לא נרשמו עסקאות" in html
-    assert "פרויקטים החודש" not in html
+    assert view["empty"] is True and "projects" not in view
+    assert "'לא נרשמו עסקאות ב' ~ month_label" in _PAGE
+
+

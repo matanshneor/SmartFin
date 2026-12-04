@@ -21,6 +21,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -60,20 +61,20 @@ def test_the_drawing_sits_after_the_guard_and_not_before(page):
 
 # ─── The pages load the file ────────────────────────────────────────────────
 
-@pytest.mark.parametrize("page", ["month.html", "months.html", "project_detail.html"])
+@pytest.mark.parametrize("page", ["month_view.html", "months_view.html", "project_detail_view.html"])
 def test_every_page_with_charts_loads_the_setup(page):
     assert "js/chart-setup.js" in _read(_TPL / page)
 
 
 def test_the_month_page_loads_the_setup_even_when_it_skips_the_library():
-    """This is the heart: the library loads only `{% if month_transactions %}`, and
-    an empty month is exactly the case where someone needs to tell the rest of
-    the code "no charts"."""
-    html = _read(_TPL / "month.html")
+    """This is the heart: an empty month is exactly the case where someone needs
+    to tell the rest of the code "no charts". The month page that loads its own
+    data can't know in advance whether there is anything to draw, so it loads
+    the setup (and the library) unconditionally, before the month's scripts."""
+    html = _read(_TPL / "month_view.html")
     block = html[html.index("{% block scripts %}"):]
-    setup_at = block.index("js/chart-setup.js")
-    endif_at = block.index("{% endif %}")
-    assert setup_at > endif_at, "chart-setup.js is loaded inside the condition: in an empty month it won't run"
+    assert "{% if" not in block[:block.index("js/chart-setup.js")], "chart-setup.js loaded behind a condition"
+    assert block.index("js/chart-setup.js") < block.index("js/month-view.js")
 
 
 # ─── What actually happens without the library ──────────────────────────────

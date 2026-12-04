@@ -14,8 +14,8 @@
  *
  * A function and not a block that runs as the file loads: everything below
  * reads the form as it is when it starts ("nothing changed" is measured from
- * that moment). The server-built page starts it at once; the page that loads
- * its own data (below) starts it once its form is filled. */
+ * that moment). The page loads its own data (below) and starts it once its
+ * form is filled. */
 function sfStartProjectEdit(detailUrl) {
 const projectId = document.getElementById('projectCategoriesArea').dataset.projectId;
 const editForm  = document.getElementById('editProjectForm');
@@ -497,7 +497,6 @@ document.addEventListener('click', function (e) {
 });
 syncSave();
 }
-if (!document.getElementById('projectEditView')) sfStartProjectEdit(window.sfData('sf-view-data').detailUrl);
 
 
 /* ═══ Deleting the project ═══ (on the project page from 9.10 to 23.11; back
