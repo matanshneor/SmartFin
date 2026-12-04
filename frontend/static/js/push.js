@@ -17,14 +17,22 @@
  * `window.sfPush`: the switch in settings works through here too. */
 (function () {
     'use strict';
-    const key = (window.SF_PAGE_DATA || {}).pushKey;
+    // The public key comes with the frame's data (`/api/frame`): the page is
+    // the same file whether notifications are on on the server or not. No key
+    // there: none here, as when the page carried it empty.
+    let key = null;
     const OFF = 'sf_push_off';
     const ASKED = 'sf_push_asked';
 
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
                 (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-    const supported = !!key && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    const capable = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    const ready = (window.sfFrame || Promise.resolve(null)).then(function (frame) {
+        key = (frame && frame.push_key) || null;
+        api.supported = !!key && capable;
+        return api.supported;
+    });
 
     function store(name, value) {
         try { if (value === null) localStorage.removeItem(name); else localStorage.setItem(name, value); }
@@ -53,10 +61,12 @@
      * settings; `'unsupported'`: no notifications here (on iPhone: not from the
      * installed app). */
     function state() {
-        if (!supported) return Promise.resolve('unsupported');
-        if (Notification.permission === 'denied') return Promise.resolve('blocked');
-        return registration().then(function (reg) { return reg.pushManager.getSubscription(); })
-            .then(function (sub) { return sub && read(OFF) !== '1' ? 'on' : 'off'; });
+        return ready.then(function (supported) {
+            if (!supported) return 'unsupported';
+            if (Notification.permission === 'denied') return 'blocked';
+            return registration().then(function (reg) { return reg.pushManager.getSubscription(); })
+                .then(function (sub) { return sub && read(OFF) !== '1' ? 'on' : 'off'; });
+        });
     }
 
     function subscribe(reg) {
@@ -84,10 +94,15 @@
             });
     }
 
-    window.sfPush = { supported: supported, iOS: iOS, standalone: standalone,
-                      state: state, enable: enable, disable: disable };
+    // `supported` is known once the frame's data is here (`state()` waits for it)
+    const api = { supported: false, iOS: iOS, standalone: standalone,
+                  state: state, enable: enable, disable: disable };
+    window.sfPush = api;
 
-    if (!supported || read(OFF) === '1') return;
+    ready.then(function (supported) { if (supported) offer(); });
+
+    function offer() {
+    if (read(OFF) === '1') return;
 
     // Already allowed in the past: subscribe silently (and make sure the server
     // knows, once per visit)
@@ -126,4 +141,5 @@
             if (window.showToast && err && err.message) window.showToast(err.message, 'error');
         });
     });
+    }
 })();

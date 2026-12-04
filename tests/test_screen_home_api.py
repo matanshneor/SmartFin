@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from _address import view_url
+
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, limiter
@@ -248,9 +250,10 @@ def test_the_welcome_invite_travels_with_the_page(client, monkeypatch):
     assert _api(client)["welcome"] == {"code": "K7M2QX", "family_name": "שניאור"}
     assert "sheet.dataset.code = view.welcome.code;" in _JS
     assert "sheet.dataset.family = view.welcome.family_name;" in _JS
-    page = client.get("/?welcome=1").get_data(as_text=True)
-    assert 'data-view-url="/api/screens/home?welcome=1"' in page
-    assert 'data-view-url="/api/screens/home"' in client.get("/").get_data(as_text=True)
+    # The page is one file; it asks with its address's `?welcome=1` (`js/address.js`)
+    assert client.get("/?welcome=1").get_data(as_text=True) == client.get("/").get_data(as_text=True)
+    assert view_url("/?welcome=1") == "/api/screens/home?welcome=1"
+    assert view_url("/") == "/api/screens/home"
 
 
 # ─── Who gets which page, and who may ask ───────────────────────────────────

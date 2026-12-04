@@ -15,6 +15,8 @@ that renders the empty page and doesn't call the database.
 """
 import pytest
 
+from _address import month_page
+
 from backend.app import _month_label, app
 
 pytestmark = pytest.mark.unit
@@ -56,7 +58,8 @@ def test_a_valid_month_is_respected(client):
     response = client.get("/month?year=2026&month=3")
 
     assert response.status_code == 200
-    assert "מרץ 2026" in response.get_data(as_text=True)
+    # The name is written from the address (`js/address.js`)
+    assert month_page("year=2026&month=3")["label"] == "מרץ 2026"
 
 
 @pytest.mark.parametrize("month", [13, 0, -5, 99999999])

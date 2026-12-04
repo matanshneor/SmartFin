@@ -1,0 +1,174 @@
+# The frontend service (the frontend/backend split, step 4; docs/two-services.md).
+#
+# One public address. The pages are files, rendered once by frontend/build.py
+# into {$SITE_ROOT} (pages/, static/, headers.caddy, routes.json), and served
+# from here; everything else (/api/*, the forms' POSTs, /join/<code>,
+# /receipts/<id>, /onboarding, /internal/*, /health, error pages) is passed
+# to the backend over Railway's private network ({$BACKEND_URL}). The browser
+# only ever talks to this address: no CORS, and the session cookie is the
+# backend's, as it always was.
+#
+# Environment:
+#   PORT          where to listen (Railway sets it)
+#   BACKEND_URL   the backend, e.g. http://smartfin.railway.internal:8080
+#   SITE_ROOT     the built site (default /srv)
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+# To the backend, with what Railway's edge said about the request passed on
+# unchanged. Caddy would otherwise replace X-Forwarded-For with the address it
+# was reached from (the edge's), and the backend reads the visitor's address
+# from it (ProxyFix x_for=2 in app.py: "<client>, <edge>"; rate limits are per
+# visitor). Passed on as it came, the backend sees exactly what it sees when
+# the edge reaches it directly, through either door, so nothing there changes.
+# The Host header is passed on as it came (Caddy's default): redirects and the
+# password-reset link are built from it.
+(forwarded) {
+	header_up X-Forwarded-For {http.request.header.X-Forwarded-For}
+	header_up X-Forwarded-Proto {http.request.header.X-Forwarded-Proto}
+	header_up X-Forwarded-Host {http.request.header.X-Forwarded-Host}
+}
+
+(to_backend) {
+	reverse_proxy {$BACKEND_URL} {
+		import forwarded
+	}
+}
+
+# A page served from a file: the headers the backend's page had. No validators
+# (the server never sent any for a page, and a page must not be kept by a
+# browser across a deploy), and `Vary: Cookie`: where an address goes depends
+# on the session.
+(page) {
+	root * {$SITE_ROOT:/srv}
+	header -ETag
+	header -Last-Modified
+	header +Vary Cookie
+	file_server
+}
+
+:{$PORT:8080} {
+	# The security headers (generated from the backend's `security_headers()`):
+	# on everything served here, and on the backend's responses where it set none
+	import {$SITE_ROOT:/srv}/headers.caddy
+
+	# As the backend's `_gzip`: what is worth compressing, from 1KB
+	encode {
+		gzip 6
+		minimum_length 1024
+		match {
+			status 200
+			header Content-Type text/html*
+			header Content-Type text/css*
+			header Content-Type text/plain*
+			header Content-Type text/javascript*
+			header Content-Type application/javascript*
+			header Content-Type application/json*
+			header Content-Type application/manifest+json*
+			header Content-Type image/svg+xml*
+		}
+	}
+
+	# Only the backend's gate says which page an address is
+	request_header -X-SF-Page
+	request_header -X-SF-Gate
+
+	# ── Static files: as `/static` on the backend ──
+	@static path /static/*
+	handle @static {
+		root * {$SITE_ROOT:/srv}
+		@exists file
+		handle @exists {
+			# A year for a fingerprinted URL (`?v=`), otherwise ask every time
+			# (`_cache_static_forever` and Flask's default)
+			@versioned expression `{http.request.uri.query.v} != ""`
+			@plain expression `{http.request.uri.query.v} == ""`
+			header @versioned Cache-Control "public, max-age=31536000, immutable"
+			header @plain Cache-Control "no-cache"
+			file_server
+		}
+		# Not here: the backend's 404 page
+		handle {
+			import to_backend
+		}
+	}
+
+	@sw path /sw.js
+	handle @sw {
+		root * {$SITE_ROOT:/srv}
+		rewrite * /static/sw.js
+		header Cache-Control "no-cache"
+		file_server
+	}
+
+	@icons path /favicon.ico /apple-touch-icon.png /apple-touch-icon-precomposed.png
+	handle @icons {
+		root * {$SITE_ROOT:/srv}
+		rewrite * /static/icons/icon-180.png
+		header Cache-Control "public, max-age=604800"
+		file_server
+	}
+
+	# This service's own health check (Railway's, on this service): alive
+	# without the backend, so a backend restart doesn't fail a frontend deploy
+	@alive path /frontend-health
+	handle @alive {
+		respond "ok" 200
+	}
+
+	@robots path /robots.txt
+	handle @robots {
+		header Content-Type "text/plain; charset=utf-8"
+		respond "User-agent: *
+Disallow: /api/
+Disallow: /receipts/
+" 200
+	}
+
+	# ── Pages that are the same whoever asks ──
+	@open {
+		method GET HEAD
+		path /reset-password /privacy /terms
+	}
+	handle @open {
+		rewrite * /pages{path}.html
+		import page
+	}
+
+	# ── Pages whose address depends on the session: the backend's gate first ──
+	# (the route map: frontend/build.py ROUTES)
+	@gated {
+		method GET HEAD
+		path_regexp ^/(login|signup|month|months|projects|projects/new|projects/[^/]+|projects/[^/]+/edit|settings|import)?$
+	}
+	handle @gated {
+		# The same address and cookie, `X-SF-Gate: 1`: the route answers as for
+		# the page. A redirect (signed out, already signed in, no family) goes
+		# back to the browser as it is; otherwise `X-SF-Page` names the file.
+		forward_auth {$BACKEND_URL} {
+			uri {http.request.uri}
+			header_up X-SF-Gate 1
+			import forwarded
+			copy_headers X-SF-Page
+		}
+
+		@file header_regexp page X-SF-Page ^(home|month|months|projects|project|project-edit|project-new|settings|import|landing|login|signup)$
+		handle @file {
+			@nostore header_regexp X-SF-Page ^(landing|login)$
+			header @nostore Cache-Control "no-store"
+			rewrite * /pages/{http.regexp.page.1}.html
+			import page
+		}
+		# `backend`: a page still written per visitor (the home with no family)
+		handle {
+			import to_backend
+		}
+	}
+
+	handle {
+		import to_backend
+	}
+}

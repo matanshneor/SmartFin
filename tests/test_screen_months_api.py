@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from _address import view_url
+
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, limiter
@@ -84,7 +86,8 @@ def _as_proven(client, case, *parts):
 
 def test_the_page_is_the_fixed_one_for_everyone(client):
     html = client.get("/months").get_data(as_text=True)
-    assert 'id="monthsView"' in html and 'data-view-url="/api/screens/months"' in html
+    assert 'id="monthsView"' in html and 'data-view-url=""' in html
+    assert view_url("/months") == "/api/screens/months"     # written by `js/address.js`
     assert 'id="sf-view-data"' not in html
 
 

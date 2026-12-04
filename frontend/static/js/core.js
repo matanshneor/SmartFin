@@ -23,6 +23,11 @@
     });
 })();
 
+/* What the page reads from its address (`js/address.js`, in `<head>`): the
+ * page is the same file for every address (the frontend/backend split, step
+ * 4). Written in here, before any page script reads it. */
+if (window.sfAddress) window.sfAddress.fill(document, location.href);
+
 // Reading a "data island": a <script type="application/json"> block the server
 // renders. Read on demand and not once upfront, because each page adds its own
 // island after core.js and an early read wouldn't see it.
@@ -571,8 +576,12 @@ const SF_RELOAD_REGIONS = ['header.page-hero', 'main.main-content'];
 let sfServerBodyClasses = document.body && document.body.classList
     ? Array.prototype.slice.call(document.body.classList) : [];
 
-function sfApplyHtml(html, regions, tab) {
+function sfApplyHtml(html, regions, tab, url) {
     const doc = new DOMParser().parseFromString(html, 'text/html');
+    // The page fetched is the same file for every address: what it shows for
+    // `url` (a month's name and arrows, its screen's data) is written in before
+    // anything is read from it or swapped (`js/address.js`)
+    if (window.sfAddress) window.sfAddress.fill(doc, url || location.href);
 
     // Switching tabs (`sfSwitchTab`): the page arriving has scripts and blocks
     // of its own, in `#sfPageExtras`. Those this document hasn't run yet are
@@ -851,7 +860,7 @@ window.softReload = function (selector, pendingToast) {
     if (again) return Promise.resolve().then(again).then(function () {}, fullReload);
     return sfFetchPage(window.location.href)
         .then(function (html) {
-            if (sfApplyHtml(html, regions) === 'full') return fullReload();
+            if (sfApplyHtml(html, regions, false, window.location.href) === 'full') return fullReload();
         })
         .catch(fullReload);
 };
@@ -870,7 +879,7 @@ window.softNavigate = function (url, html) {
     }
     return Promise.resolve(html || sfFetchPage(url))
         .then(function (text) {
-            if (sfApplyHtml(text, SF_RELOAD_REGIONS) === 'full') return fullLoad();
+            if (sfApplyHtml(text, SF_RELOAD_REGIONS, false, url) === 'full') return fullLoad();
             try { history.replaceState(null, '', url); } catch (e) { /* not critical */ }
             return 'swapped';
         })
@@ -938,7 +947,7 @@ window.sfFetchPage = sfFetchPage;
                 // Until the next save here: numbers shown as they are, not
                 // counted from what they were (the count-up in motion.js)
                 window.sfTabArrival = true;
-                const done = sfApplyHtml(html, SF_RELOAD_REGIONS, true);
+                const done = sfApplyHtml(html, SF_RELOAD_REGIONS, true, url);
                 if (done === 'full') return full();
                 try { history.replaceState(null, '', url); } catch (e) { /* not critical */ }
                 window.scrollTo(0, 0);

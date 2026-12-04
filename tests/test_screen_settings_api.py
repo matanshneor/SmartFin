@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pytest
 
+from _address import view_url
+
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, limiter
@@ -251,7 +253,7 @@ def test_the_fixed_page_fetches_nothing_of_the_family(client, monkeypatch):
         raise AssertionError("the fixed page fetched the settings")
     monkeypatch.setattr(app_module, "_settings_view", boom)
     page = client.get("/settings").get_data(as_text=True)
-    assert 'data-view-url="/api/screens/settings"' in page
+    assert 'data-view-url=""' in page and view_url("/settings") == "/api/screens/settings"
     region = re.search(r'<header class="page-hero">.*?</main>', page, re.S).group(0)
     for private in ("שניאור", "matan.s@mail.test", "AB12CD34", "14,200", "חוגים", "054-9876543"):
         assert private not in region, private

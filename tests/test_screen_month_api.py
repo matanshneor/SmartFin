@@ -17,6 +17,10 @@ from pathlib import Path
 
 import pytest
 
+from datetime import date
+
+from _address import month_page, view_url
+
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, limiter
@@ -263,7 +267,7 @@ def test_an_empty_type_is_one_row_and_an_empty_month_is_said(client):
     client.state["view"] = _month(empty=True)
     api = _api(client)
     assert api["empty"] is True and api["charts"] is None
-    assert "'אין עדיין עסקאות החודש' if is_current" in _VIEW
+    assert 'data-sf-cal="empty"' in _VIEW and month_page()["empty"] == "אין עדיין עסקאות החודש"
     assert all(c["href"] is None for c in api["hero"]["chips"]), "nowhere to lead"
 
 
@@ -274,10 +278,10 @@ def test_the_charts_get_what_the_old_page_gave_them(client):
 # ─── The calendar, and who may ask ──────────────────────────────
 
 def test_the_page_asks_for_the_month_in_its_address(client):
-    assert 'data-view-url="/api/screens/month"' in client.get("/month").get_data(as_text=True)
-    page = client.get("/month?year=2026&month=9").get_data(as_text=True)
-    view_url = html_lib.unescape(re.search(r'data-view-url="([^"]*)"', page).group(1))
-    assert view_url in ("/api/screens/month?year=2026&month=9", "/api/screens/month?month=9&year=2026")
+    # One file for every month: `js/address.js` writes the address it asks
+    assert client.get("/month").get_data(as_text=True) == client.get("/month?year=2026&month=9").get_data(as_text=True)
+    assert view_url("/month") == "/api/screens/month"
+    assert view_url("/month?year=2026&month=9") == "/api/screens/month?year=2026&month=9"
 
 
 def test_the_fixed_page_says_only_what_the_calendar_says(client, monkeypatch):
@@ -291,11 +295,18 @@ def test_the_fixed_page_says_only_what_the_calendar_says(client, monkeypatch):
     region = re.search(r'<header class="page-hero">.*?</main>', new, re.S).group(0)
     # The `<template>`s hold fixed words ("₪0" on a category with nothing in it)
     region = re.sub(r"<template.*?</template>", "", region, flags=re.S)
+    # The empty month's second sentence ("…את העסקה הראשונה") is fixed words
+    region = re.sub(r'<p class="empty-sub" data-sf-cal="current">.*?</p>', "", region, flags=re.S)
     assert "₪" not in region and "עסקה" not in region
     top = re.search(r'<div class="hero-top">.*?</div>\s*</div>', new, re.S).group(0)
-    assert "ספטמבר 2026" in top and 'aria-label="חודש קודם"' in top and 'aria-label="חודש הבא"' in top
-    assert "/month?" in top and "year=2026" in top and "month=8" in top and "month=10" in top
-    assert 'data-default-month="2026-09"' in new and "<title>SmartFin – ספטמבר 2026</title>" in new
+    assert 'aria-label="חודש קודם"' in top and 'aria-label="חודש הבא"' in top
+    assert 'data-sf-cal="prev"' in top and 'data-sf-cal="next"' in top and 'data-sf-cal="label"' in top
+    # What the address writes into it (`js/address.js`; in a browser:
+    # tests/test_two_services.py)
+    m = month_page("year=2026&month=9", date(2026, 12, 4))
+    assert m["label"] == "ספטמבר 2026" and m["title"] == "SmartFin – ספטמבר 2026"
+    assert m["prev"] == "/month?year=2026&month=8" and m["next"] == "/month?year=2026&month=10"
+    assert m["default_month"] == "2026-09"
 
 
 def test_the_api_refuses_whoever_is_not_signed_in():
@@ -318,12 +329,12 @@ def test_a_failed_query_is_a_failure_and_not_an_empty_month(client, monkeypatch)
 _VIEW = (_ROOT / "frontend/templates/month_view.html").read_text(encoding="utf-8")
 _JS = (_ROOT / "frontend/static/js/month-view.js").read_text(encoding="utf-8")
 _MONTH_JS = (_ROOT / "frontend/static/js/month.js").read_text(encoding="utf-8")
+_ADDRESS_JS = (_ROOT / "frontend/static/js/address.js").read_text(encoding="utf-8")
 
 
 def test_nothing_in_the_fixed_page_belongs_to_a_family():
     text = re.sub(r"\{#.*?#\}", "", _VIEW, flags=re.S)
-    calendar = ("month_label", "view_url", "'%04d-%02d' % (year, month)",
-                "'אין עדיין עסקאות החודש' if is_current else 'לא נרשמו עסקאות ב' ~ month_label")
+    calendar = ()       # the calendar is the address's (`js/address.js`)
     for expr in re.findall(r"\{\{(.*?)\}\}", text, re.S):
         assert re.match(r"\s*(url_for|ui_icon|empty_illus)\(", expr) or expr.strip() in calendar, \
             f"data inside the fixed page: {expr.strip()}"
@@ -338,9 +349,11 @@ def test_what_month_js_and_the_styles_hold_on_to_is_in_the_fixed_page():
                  'id="txScreenClose"', 'id="txSearch"', 'id="txSearchEmpty"', 'class="all-tx-count"',
                  'id="expenseChart"', 'id="incomeChart"', 'class="month-net"', "kpi-chips kpi-chips-three",
                  'class="tx-sort-chips"', 'class="zero-toggle"', 'class="member-bars"', "data-add-type=",
-                 "data-soft-reload", 'aria-label="חודש קודם"', 'aria-label="חודש הבא"', "back-to-current",
-                 'id="searchOpen"', "_search_screen.html", "projected.js", "month.js"):
+                 "data-soft-reload", 'aria-label="חודש קודם"', 'aria-label="חודש הבא"',
+                 'data-sf-cal="subtitle"', 'id="searchOpen"', "_search_screen.html", "projected.js", "month.js"):
         assert hook in _VIEW, hook
+    # "back to the current month" is written by the address
+    assert "back.className = 'back-to-current';" in _ADDRESS_JS
 
 
 def test_the_script_writes_text_and_never_html_from_the_api():

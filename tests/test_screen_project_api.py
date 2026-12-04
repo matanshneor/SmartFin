@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from _address import view_url
+
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, limiter
@@ -269,7 +271,8 @@ def test_a_missing_project_sends_back_to_the_list_with_its_notice(client):
         assert "sf_notice" not in sess
     # The page itself is the same fixed page: its script reads the 404 and goes
     page = client.get(f"/projects/{_PID}")
-    assert page.status_code == 200 and f'data-view-url="/api/screens/project/{_PID}"' in page.get_data(as_text=True)
+    assert page.status_code == 200 and 'data-view-url=""' in page.get_data(as_text=True)
+    assert view_url(f"/projects/{_PID}") == f"/api/screens/project/{_PID}"     # `js/address.js`
 
 
 def test_the_fixed_page_fetches_no_project(client, monkeypatch):

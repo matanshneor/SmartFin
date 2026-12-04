@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from _address import address
+
 from backend import clock, supabase_config as db
 from backend.app import app, _month_label
 
@@ -22,6 +24,7 @@ pytestmark = pytest.mark.unit
 
 _ROOT = Path(__file__).resolve().parent.parent
 _HTML = (_ROOT / "frontend/templates/landing.html").read_text(encoding="utf-8")
+_JS = (_ROOT / "frontend/static/js/address.js").read_text(encoding="utf-8")
 
 
 @pytest.fixture
@@ -35,7 +38,8 @@ def anon():
 
 def test_the_month_is_not_hard_coded():
     assert "ספטמבר 2026" not in _HTML
-    assert "{{ demo_month }}" in _HTML
+    # Written from the address's day (`js/address.js`): the page is one file
+    assert "data-sf-now-month" in _HTML and "js/address.js" in _HTML
 
 
 def test_the_landing_page_shows_the_current_month(anon):
@@ -43,7 +47,11 @@ def test_the_landing_page_shows_the_current_month(anon):
     html = anon.get("/?intro=1").get_data(as_text=True)
     now = clock.now()
 
-    assert _month_label(now.year, now.month) in html
+    assert "data-sf-now-month" in html and "js/address.js" in html
+    t = {"year": now.year, "month": now.month, "day": now.day}
+    assert address("monthLabel", now.year, now.month, t) == _month_label(now.year, now.month)
+    # Israel's day, as `clock`: not the phone's own time zone
+    assert "timeZone: 'Asia/Jerusalem'" in _JS
 
 
 # ─── The alert ──────────────────────────────────────────────────────────────

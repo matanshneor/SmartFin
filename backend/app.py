@@ -279,6 +279,9 @@ app.jinja_env.globals["ui_icon"] = ui_icon
 app.jinja_env.globals["empty_illus"] = empty_illus
 app.jinja_env.globals["greeting"] = lambda: greeting(clock.now().hour)
 app.jinja_env.filters["count_of"] = count_of
+# The site's public address, for `og:url` on the pages shared as links: a page
+# is a file now (`_page`), the same whatever address it was opened at
+app.jinja_env.globals["public_url"] = (os.environ.get("SF_PUBLIC_URL") or "https://smartfin.up.railway.app").rstrip("/")
 # "היום" / "אתמול" / "ראשון, 27.9", against the injected clock's today (tests)
 app.jinja_env.filters["day_label"] = lambda d: day_label(d, clock.today())
 
@@ -554,6 +557,13 @@ def _end_session(reason: str):
 def inject_auth():
     if request.endpoint == "static":
         return                   # no database there; see `test_audit_speed.py`
+    if _gate_request():
+        # The frontend asking where an address goes (`_page`): decided from the
+        # session alone, with no query. And no token refresh: the gate's own
+        # answer never reaches the browser when it is a 200, so a cookie
+        # written here would be lost; the page's first API call refreshes.
+        db.set_auth_token("")
+        return
     token = session.get("access_token")
     if not token:
         # Reset explicitly, don't return silently. The client is a
@@ -784,11 +794,11 @@ def inject_family_settings():
     call family_settings() directly and keep failing visibly, because there a
     wrong value is written to the database."""
     if "user_id" not in session:
-        return {"family_settings": None, "push_key": None}
+        return {"family_settings": None}
     try:
         settings = family_settings()
     except db.DataUnavailable:
-        return {"family_settings": None, "push_key": push.public_key()}
+        return {"family_settings": None}
     # When the next recurring charge is: a copy in the session, so the check at
     # the start of the next page doesn't have to query (`_sync_recurring`).
     # Shared by the family: every engine run updates it.
@@ -801,10 +811,9 @@ def inject_family_settings():
     # when someone joins everything comes back. Lazy: fetched only on a page
     # that really shows "whose", not on an error page, for example.
     single = _LazySingleMember()
-    # The public key for notifications, on every page, because auto-subscribe
-    # runs from every page (`js/push.js`)
-    return {"family_settings": settings, "single_member": single, "show_owner": _ShowOwner(settings, single),
-            "push_key": push.public_key()}
+    # (The public key for notifications comes with the frame's data now,
+    # `/api/frame`: the page is a file, the same with notifications on or off)
+    return {"family_settings": settings, "single_member": single, "show_owner": _ShowOwner(settings, single)}
 
 
 class _LazySingleMember:
@@ -1156,9 +1165,14 @@ def login():
     # A signed-in visitor is sent home, and a failed attempt carries what was
     # typed: the response depends on the cookie and the request, so it must
     # not be cached by a browser or proxy.
-    response = make_response(render_template("login.html", error=error,
-                                             active_tab="login",
-                                             remembered_identifier=identifier))
+    if request.method == "POST":
+        page = render_template("login.html", error=error, active_tab="login",
+                               remembered_identifier=identifier)
+    else:
+        # The form as it is for everyone (`?reset=1`'s "the password was
+        # changed" is put in by `login.js`)
+        page = _page("login")
+    response = make_response(page)
     response.headers["Cache-Control"] = "no-store"
     response.headers["Vary"] = "Cookie"
     return response
@@ -1326,6 +1340,10 @@ def signup():
     #
     # Passwords don't come back, on purpose: there is no reason for a password
     # to sit in a response's HTML.
+    if request.method == "GET":
+        # The form as it is for everyone: the invite code from `/join/<code>`
+        # (`?invite=`) is put in by `login.js`, cleaned as `_clean_invite` does
+        return _page("signup")
     return render_template("login.html", error=error, active_tab="signup",
                            signup=_signup_form()), 422 if error else 200
 
@@ -1404,7 +1422,7 @@ def forgot_password():
 def reset_password():
     """The set-a-new-password page; the token arrives in the fragment of the
     email link."""
-    return render_template("reset_password.html")
+    return _page("reset-password")
 
 
 @app.route("/api/auth/reset", methods=["POST"])
@@ -1619,15 +1637,107 @@ def _sync_recurring(family_id):
     today_str = today.isoformat()
     if session.get("recurring_synced") == today_str:
         return
-    # No recurring charge today: don't check (Matan 1.11). From the copy in the
-    # session, which is refreshed from the family's settings on every page
-    # (`inject_family_settings`), with no query here.
+    # No recurring charge today: don't check (Matan 1.11). From the family's
+    # settings: once a day, since a day already checked returned above. (It
+    # used to be the copy in the session, refreshed by every page the server
+    # wrote; pages are files now (`_page`), and a copy refreshed by nothing
+    # would miss a charge another member set for today.)
+    try:
+        nxt = (family_settings() or {}).get("recurring_next")
+        if nxt and session.get("recurring_next") != nxt:
+            session["recurring_next"] = nxt
+    except db.DataUnavailable:
+        pass                     # the copy, as before
     if db.recurring_can_wait(session.get("recurring_next"), today):
         session["recurring_synced"] = today_str
         return
     _, ok = db.materialize_recurring(family_id)
     if ok:
         session["recurring_synced"] = today_str
+
+
+# ─── The pages that are files (the frontend/backend split, step 4) ──────────
+#
+# Every page here is the same HTML for every visitor and for every address it
+# is opened at: what varies (the month in `?year=&month=`, a project's id,
+# `?invite=`) is read by its script from the address (`js/address.js`). So it is
+# rendered once, by `frontend/build.py`, into a file the frontend service serves
+# with no request here for the page itself (`deploy/frontend/Caddyfile`).
+#
+# What still needs the session is *where an address goes*: signed out → the
+# sign-in form, signed in → not the sign-in form, no family → onboarding. The
+# frontend asks that here, with the same address and cookie and the header
+# `X-SF-Gate: 1` (Caddy's `forward_auth`), and the route answers as it does for
+# the page: a redirect goes back to the browser as it is, and instead of the
+# page it names the file (`X-SF-Page`), or `backend` for a page still written
+# here (`_backend_page`). The same code decides for both, so a page served from
+# a file can't go anywhere the page served from here wouldn't.
+#
+# Until the frontend service takes the public address (docs/two-services.md)
+# this server keeps serving every page itself, from the same templates with the
+# same context: byte for byte the file (`tests/test_two_services.py`).
+
+# name → (template, context). The name is the file: `dist/pages/<name>.html`
+STATIC_PAGES = {
+    "home":           ("index_view.html",          {"active_page": "dashboard", "view_page": True}),
+    "month":          ("month_view.html",          {"active_page": "month", "view_page": True}),
+    "months":         ("months_view.html",         {"active_page": "months", "view_page": True}),
+    "projects":       ("projects_view.html",       {"active_page": "projects", "view_page": True}),
+    "project":        ("project_detail_view.html", {"active_page": "projects", "view_page": True}),
+    "project-edit":   ("project_edit_view.html",   {"active_page": "projects", "view_page": True}),
+    "project-new":    ("project_new.html",         {"active_page": "projects"}),
+    "settings":       ("settings_view.html",       {"active_page": "settings", "view_page": True}),
+    "import":         ("import.html",              {"active_page": "settings"}),
+    "landing":        ("landing.html",             {}),
+    "login":          ("login.html",               {"active_tab": "login"}),
+    "signup":         ("login.html",               {"active_tab": "signup"}),
+    "reset-password": ("reset_password.html",      {}),
+    "privacy":        ("privacy.html",             {}),
+    "terms":          ("terms.html",               {}),
+}
+
+
+# The page routes the gate may be asked about: the ones in the frontend's route
+# map (`frontend/build.py` ROUTES; `tests/test_two_services.py` keeps the two
+# together). Anywhere else the header means nothing: an API call or a form's
+# POST carrying it is an ordinary request, token and all.
+_GATED_ENDPOINTS = frozenset({
+    "dashboard", "login", "signup", "month_view", "months", "projects", "project_new",
+    "project_detail", "project_edit", "settings", "import_page"})
+
+
+def _gate_request() -> bool:
+    """The frontend asking where this address goes, not for the page itself."""
+    return (request.headers.get("X-SF-Gate") == "1" and request.method in ("GET", "HEAD")
+            and request.endpoint in _GATED_ENDPOINTS)
+
+
+def _gate_answer(page: str):
+    response = make_response("", 200)
+    response.headers["X-SF-Page"] = page
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def render_static_page(name: str) -> str:
+    """The page, as the build writes it to its file (`frontend/build.py`)."""
+    template, context = STATIC_PAGES[name]
+    return render_template(template, **context)
+
+
+def _page(name: str):
+    """A page that is a file. Here: the page, or (to the frontend's gate) its name."""
+    if _gate_request():
+        return _gate_answer(name)
+    return render_static_page(name)
+
+
+def _backend_page(render):
+    """A page still written here per visitor (the home of someone with no
+    family): the frontend passes the request on to this server."""
+    if _gate_request():
+        return _gate_answer("backend")
+    return render()
 
 
 # ─── Main pages (5 pages: home · month · comparison · projects · settings) ──
@@ -1693,13 +1803,11 @@ def dashboard():
         if (_device_is_known() or opened_as_app) and not request.args.get("intro"):
             response = redirect(url_for("login"))
         else:
-            # The month is derived from the clock, not hard-coded in the
-            # template. A fixed "September 2026" was right on the day it was
-            # written and wrong from October 1st, and an old date on a
+            # The demo's month is the current one, from the phone's clock
+            # (`js/address.js`): a fixed "September 2026" was right on the day
+            # it was written and wrong from October 1st, and an old date on a
             # marketing page reads like an abandoned project.
-            now = clock.now()
-            response = make_response(render_template(
-                "landing.html", demo_month=_month_label(now.year, now.month)))
+            response = make_response(_page("landing"))
         # The content here depends on sign-in state and the device cookie, so it
         # must not be stored in any cache, and Vary tells that to any proxy on
         # the way too.
@@ -1712,18 +1820,18 @@ def dashboard():
     family_id = user["family_id"]
 
     if not family_id:
-        return render_template(
+        return _backend_page(lambda: render_template(
             "index.html", active_page="dashboard", user=user,
             summary=db._empty_summary(), transactions=[],
             member_colors={}, month_label=_month_label(now.year, now.month),
             month=now.month, is_new_family=True,
-        )
+        ))
 
     # The page carries no numbers: `home.js` asks for them. `?welcome=1` (the
-    # first visit after the onboarding wizard) travels with the request. A
-    # family that hasn't finished onboarding is sent on by the API (409).
-    return render_template("index_view.html", active_page="dashboard", user=user,
-                           view_url=url_for("api_screen_home", **({"welcome": "1"} if request.args.get("welcome") == "1" else {})))
+    # first visit after the onboarding wizard) travels with the request
+    # (`js/address.js`). A family that hasn't finished onboarding is sent on
+    # by the API (409).
+    return _page("home")
 
 
 def _home_view(user) -> dict:
@@ -2606,13 +2714,12 @@ def _month_payload(view: dict) -> dict:
 def month_view():
     """The month page: all the data and charts for a given month (default: the
     current one)."""
-    user = get_current_user()
-    year, month = _month_args()
-    # The page carries only what the calendar says (the month's name, the
-    # arrows): `month-view.js` asks for the rest
-    args = {k: request.args[k] for k in ("year", "month") if k in request.args}
-    return render_template("month_view.html", active_page="month", user=user,
-                           view_url=url_for("api_screen_month", **args), **_month_calendar(year, month))
+    # The same page for every month: what the calendar says (the month's name,
+    # the arrows, "back to the current month") is written in by
+    # `js/address.js` from the address, by the same rules as `_month_args`
+    # and `_month_calendar` (`tests/test_two_services.py`); `month-view.js`
+    # asks for the rest
+    return _page("month")
 
 
 @app.route("/api/screens/month")
@@ -2873,10 +2980,8 @@ def _months_payload(view: dict) -> dict:
 def months():
     """The comparison page: the current month against previous months + entry to
     each month."""
-    user = get_current_user()
     # The page itself carries no numbers: `months.js` asks for them
-    return render_template("months_view.html", active_page="months", user=user,
-                           view_url=url_for("api_screen_months"))
+    return _page("months")
 
 
 @app.route("/api/screens/months")
@@ -3003,9 +3108,7 @@ def _projects_payload(view: dict) -> dict:
 @login_required
 def projects():
     """The projects page: a budget per project (trip, renovation, event and more)."""
-    user = get_current_user()
-    return render_template("projects_view.html", active_page="projects", user=user,
-                           view_url=url_for("api_screen_projects"))
+    return _page("projects")
 
 
 @app.route("/api/screens/projects")
@@ -3235,11 +3338,10 @@ def _project_detail_payload(view: dict) -> dict:
 @app.route("/projects/<project_id>")
 @login_required
 def project_detail(project_id):
-    user = get_current_user()
-    # The page carries no project: `project-detail.js` asks for it, and a
-    # project that isn't there is answered by the API (`_project_missing`)
-    return render_template("project_detail_view.html", active_page="projects", user=user,
-                           view_url=url_for("api_screen_project", project_id=project_id))
+    # The page carries no project, not even its id: `project-detail.js` asks
+    # for the one in the address (`js/address.js`), and a project that isn't
+    # there is answered by the API (`_project_missing`)
+    return _page("project")
 
 
 @app.route("/api/screens/project/<project_id>")
@@ -3260,11 +3362,10 @@ def project_new():
     """Creating a project: a screen of its own, not a form that opens inside the
     list (Matan, 5.10). `?icon=…&name=…`: from the starter ideas ("✈️ טיול"),
     which prefill the form."""
-    user = get_current_user()
     # Nothing on this screen belongs to a family: the one thing that varies is
     # the prefill, and it is in the address. The page arrives the same for
     # everyone, and `projects.js` reads `?icon=…&name=…` itself.
-    return render_template("project_new.html", active_page="projects", user=user)
+    return _page("project-new")
 
 
 def _project_edit_view(user, project_id):
@@ -3343,11 +3444,9 @@ def project_edit(project_id):
     """The screen for editing the project's settings
     (name/description/target/tracking/sharing) + managing categories, separate
     from the project's clean view page."""
-    user = get_current_user()
     # The form arrives empty: `project-edit.js` asks for the project, fills it
     # in, and only then starts tracking what changed
-    return render_template("project_edit_view.html", active_page="projects", user=user,
-                           view_url=url_for("api_screen_project_edit", project_id=project_id))
+    return _page("project-edit")
 
 
 @app.route("/api/screens/project/<project_id>/edit")
@@ -4151,11 +4250,9 @@ def _settings_payload(view: dict, user) -> dict:
 @app.route("/settings")
 @login_required
 def settings():
-    user = get_current_user()
     # The page carries nothing of the family: `settings.js` asks for it, fills
     # the page in, and only then wires its forms
-    return render_template("settings_view.html", active_page="settings", user=user,
-                           view_url=url_for("api_screen_settings"))
+    return _page("settings")
 
 
 @app.route("/api/screens/settings")
@@ -4597,7 +4694,9 @@ def api_frame():
     - `installed`: the app was opened once from the home screen icon: no "add
       to home screen" bar
     - `notice`: a one-time message ("your family changed"), taken from the
-      session here, so it is shown once (`core.js`)"""
+      session here, so it is shown once (`core.js`)
+    - `push_key`: the public key for notifications (`js/push.js`); `None`
+      when they are off on this server"""
     user = get_current_user()
     family_id = user["family_id"]
     settings = family_settings()
@@ -4612,6 +4711,7 @@ def api_frame():
         },
         "installed": bool(((settings or {}).get("app_installed") or {}).get(user["id"])),
         "notice": session.pop("sf_notice", None),
+        "push_key": push.public_key(),
     })
 
 
@@ -5581,8 +5681,7 @@ def import_page():
         return redirect(url_for("onboarding"))
     # The same page for everyone (the frontend/backend split, step 3): the
     # categories and "whose card?" come from `/api/screens/import`
-    return render_template("import.html", active_page="settings", user=user,
-                           view_url=url_for("api_screen_import"))
+    return _page("import")
 
 
 @app.route("/api/screens/import")
@@ -6397,12 +6496,12 @@ def join_family():
 def privacy():
     """The privacy policy, public on purpose: someone considering signing up
     needs to read it before handing over data, not after."""
-    return render_template("privacy.html")
+    return _page("privacy")
 
 
 @app.route("/terms")
 def terms():
-    return render_template("terms.html")
+    return _page("terms")
 
 
 # WhatsApp, the iPhone and search engines request these at a fixed URL without
@@ -6535,17 +6634,26 @@ _CSP = "; ".join([
 _CSP_REPORT_ONLY = os.environ.get("CSP_REPORT_ONLY") == "1"
 
 
+def security_headers() -> dict:
+    """The headers every response carries, in the order they are set. Also
+    what the frontend service (`deploy/frontend`) puts on the pages it serves
+    itself: `frontend/build.py` writes them out from here, so the two can't
+    drift apart (`tests/test_two_services.py`)."""
+    headers = {
+        "X-Frame-Options": "DENY",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        ("Content-Security-Policy-Report-Only" if _CSP_REPORT_ONLY else "Content-Security-Policy"): _CSP,
+    }
+    if not _IS_DEV:
+        headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return headers
+
+
 @app.after_request
 def add_security_headers(response):
-    response.headers.setdefault("X-Frame-Options", "DENY")
-    response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
-    header = ("Content-Security-Policy-Report-Only" if _CSP_REPORT_ONLY
-              else "Content-Security-Policy")
-    response.headers.setdefault(header, _CSP)
-    if not _IS_DEV:
-        response.headers.setdefault(
-            "Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    for name, value in security_headers().items():
+        response.headers.setdefault(name, value)
     return response
 
 
