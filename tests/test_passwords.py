@@ -148,7 +148,7 @@ def test_the_forms_use_the_shared_rule():
     before its own script."""
     for page, script in (("login.html", "login.js"),
                          ("reset_password.html", "reset-password.js"),
-                         ("settings.html", "settings.js")):
+                         ("settings_view.html", "settings.js")):
         html = (_ROOT / "frontend/templates" / page).read_text(encoding="utf-8")
         assert html.index("js/password-rules.js") < html.index(f"js/{script}'"), page
         assert "אותיות וספרות" in html, f"{page} doesn't tell the user the rule"
@@ -156,5 +156,5 @@ def test_the_forms_use_the_shared_rule():
         assert "sfPasswordProblem(" in js, script
     text = "".join((_ROOT / f).read_text(encoding="utf-8") for f in (
         "frontend/templates/login.html", "frontend/templates/reset_password.html",
-        "frontend/templates/settings.html"))
+        "frontend/templates/settings_view.html"))
     assert 'minlength="6"' not in text and "לפחות 6 תווים" not in text

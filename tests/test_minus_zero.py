@@ -41,67 +41,73 @@ def test_the_dashboard_summary_is_rounded_like_the_month_page(monkeypatch):
 
 @pytest.fixture
 def hero(monkeypatch):
+    """The home page's balance, as `/api/screens/home` sends it, for a month
+    with this income and these expenses. Through the path without
+    `get_home_page` (conftest makes it unavailable): the month summed in
+    `get_monthly_summary`, as of today."""
+    import datetime
     app.config["TESTING"] = True
     monkeypatch.setattr(db, "set_auth_token", lambda t: None)
     monkeypatch.setattr(db, "materialize_recurring", lambda fid: (0, True))
     monkeypatch.setattr(db, "get_family", lambda *a, **k: {"id": _FAM})
     monkeypatch.setattr(app_module, "family_settings", lambda: dict(db.DEFAULT_FAMILY_SETTINGS))
+    monkeypatch.setattr(app_module.clock, "now", lambda: datetime.datetime(2026, 9, 15, 12, 0))
+    monkeypatch.setattr(app_module.clock, "today", lambda: datetime.date(2026, 9, 15))
     for fn, val in (("get_family_settings", dict(db.DEFAULT_FAMILY_SETTINGS)),
                     ("get_categories", [{"id": "c", "name": "x", "type": "expense"}]),
                     ("get_family_members", []), ("family_has_no_transactions", False),
-                    ("get_recent_transactions", []), ("week_spending", None), ("fetch_month_rows", [])):
+                    ("get_recent_transactions", []), ("week_spending", None)):
         monkeypatch.setattr(db, fn, lambda *a, _v=val, **k: _v)
 
     def render(income, expense):
-        remaining = income - expense
-        monkeypatch.setattr(db, "get_monthly_summary", lambda *a: {
-            "income": income, "expense": expense, "savings": 0.0, "balance": remaining,
-            "remaining": remaining, "expense_pct": 50})
+        monkeypatch.setattr(db, "get_client", lambda: FakeSupabase(transactions=_rows(income, expense)))
         with app.test_client() as c:
             with c.session_transaction() as sess:
                 sess["user_id"] = _ME
                 sess["family_id"] = _FAM
-            html = c.get("/").get_data(as_text=True)
-        return html[html.index('class="hero-amount'):][:400]
+            r = c.get("/api/screens/home")
+            assert r.status_code == 200, r.get_data(as_text=True)
+        return r.get_json()["balance"]
     return render
 
 
 def test_a_deficit_under_half_a_shekel_is_not_shown_as_minus_zero(hero):
-    block = hero(1000.00, 1000.40)
+    b = hero(1000.00, 1000.40)
 
-    assert "deficit" not in block.split(">")[0], "a deficit colour on ₪0"
-    assert "-₪0" not in block
+    assert not b["deficit"], "a deficit colour on ₪0"
+    assert b["amount"] == "₪0"
 
 
 def test_a_real_deficit_is_still_red(hero):
     """Control."""
-    block = hero(1000.00, 1001.20)
+    b = hero(1000.00, 1001.20)
 
-    assert "deficit" in block.split(">")[0]
-    assert "-₪1" in block
+    assert b["deficit"]
+    assert b["amount"] == "-₪1"
 
 
 def test_a_month_with_no_income_is_not_shown_as_a_deficit(hero):
     """Almost every new user enters an expense before a salary, and their first
     screen was `-₪120` in red. (Moved here from test_ux_polish, which checked the
     source.)"""
-    block = hero(0.0, 120.0)
+    b = hero(0.0, 120.0)
 
-    assert "deficit" not in block.split(">")[0]
-    assert "-₪" not in block and "₪120" in block
+    assert not b["deficit"]
+    assert "-₪" not in b["amount"] and b["amount"] == "₪120"
 
 
 # ─── The big number in whole shekels (Matan, 30.9) ─────────────────────────
 
 @pytest.mark.parametrize("income,expense,shown,countup", [
-    (34567.89, 33086.52, "₪1,481", 'data-countup="1481"'),    # 1,481.37
-    (1000.00, 498.50, "₪502", 'data-countup="502"'),          # 501.50 → 502
-    (1000.00, 1001.60, "-₪2", 'data-countup="2"'),            # a deficit of 1.60
+    (34567.89, 33086.52, "₪1,481", 1481),    # 1,481.37
+    (1000.00, 498.50, "₪502", 502),          # 501.50 → 502
+    (1000.00, 1001.60, "-₪2", 2),            # a deficit of 1.60
 ], ids=["rounds-down", "half-rounds-up", "deficit"])
 def test_the_big_balance_has_no_agorot(hero, income, expense, shown, countup):
-    block = hero(income, expense)
-    number = block[block.index(">") + 1:block.index("</p>")]
+    b = hero(income, expense)
 
-    assert shown in number.replace(" ", "").replace("\n", ""), number
-    assert "." not in number, "agorot in the big number"
-    assert countup in block
+    assert b["amount"] == shown
+    assert "." not in b["amount"], "agorot in the big number"
+    assert b["countup"] == countup
+
+

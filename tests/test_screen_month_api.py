@@ -5,9 +5,11 @@ The month page decides the most of any page in its template: which sections
 appear, which legend rows open, a budget's sentence, a type with nothing in it,
 and on every transaction row its marks (instalments, recurring, a project,
 whose it is, a receipt, "צפוי") and its `data-*`, which the edit window, the
-filters and the projected-occurrence sheet read. Here `_month_view` is given
-one rich month, and the page built on the server and `/api/screens/month` are
-read side by side: every row, in the order a person scrolls past them.
+filters and the projected-occurrence sheet read. `_month_view` is given one
+rich month, and the page built on the server and `/api/screens/month` were read
+side by side: every row, in the order a person scrolls past them. Since the
+server-built page was deleted (12.2026), what the API sent then is kept in
+`tests/golden/month.json` (`tests/_golden.py`) and checked here instead.
 """
 import html as html_lib
 import re
@@ -18,6 +20,7 @@ import pytest
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, limiter
+from tests._golden import golden
 
 pytestmark = pytest.mark.unit
 
@@ -110,8 +113,6 @@ def client(monkeypatch):
     from datetime import date, datetime
     limiter.reset()
     app.config["TESTING"] = True
-    monkeypatch.delenv("SF_API_SCREENS", raising=False)
-    monkeypatch.delenv("SF_API_SCREENS_PREVIEW", raising=False)
     monkeypatch.setattr(app_module.clock, "now", lambda: datetime(2026, 11, 28, 12, 0))
     monkeypatch.setattr(app_module.clock, "today", lambda: date(2026, 11, 28))
     monkeypatch.setattr(app_module, "family_settings", lambda: dict(db.DEFAULT_FAMILY_SETTINGS))
@@ -133,22 +134,14 @@ def _api(client, query=""):
     return r.get_json()
 
 
-def _old(client, query=""):
-    r = client.get("/month" + query)
-    assert r.status_code == 200
-    return r.get_data(as_text=True)
-
-
-def _main(page):
-    return page[page.index('<main class="main-content"'):page.index("</main>")]
-
-
-def _read(fragment: str) -> str:
-    return re.sub(r"\s+", "", html_lib.unescape(re.sub(r"<[^>]+>", "", fragment)))
-
-
-def _plain(*texts) -> str:
-    return re.sub(r"\s+", "", "".join(str(t) for t in texts if t))
+def _as_proven(client, case, *parts, query=""):
+    """The API's payload, checked part by part against what it sent when the
+    page built on the server was still there and read the same."""
+    api = _api(client, query)
+    want = golden("month", case, api, parts)
+    for part in parts:
+        assert api[part] == want[part], part
+    return api
 
 
 # ─── The hero ───────────────────────────────────────────────────────────────
@@ -161,28 +154,16 @@ def _plain(*texts) -> str:
 ], ids=["surplus", "deficit", "no-income-yet", "rounds-to-zero"])
 def test_the_balance_reads_as_on_the_old_page(client, summary, kind, text):
     client.state["view"] = dict(_month(), summary=summary, summary_data=summary)
-    net, old = _api(client)["hero"]["net"], _old(client)
+    net = _as_proven(client, "balance-" + (kind or "none") + "-" + text, "hero")["hero"]["net"]
     assert (net["kind"], net["text"]) == (kind, text)
-    block = re.search(r'<div class="month-net ?([^"]*)">.*?<p class="month-net-value"([^>]*)>(.*?)</p>', old, re.S)
-    assert block.group(1).strip() == net["kind"]
-    assert _read(block.group(3)) == _plain(net["text"])
-    countup = re.search(r'data-countup="(\d+)"', block.group(2))
-    assert (int(countup.group(1)) if countup else None) == net["countup"]
-    assert ('data-prefix="-"' in block.group(2)) == (net["prefix"] == "-")
 
 
 def test_the_tiles_and_where_they_lead(client):
-    chips, old = _api(client)["hero"]["chips"], _old(client)
-    found = re.findall(r'<(a|div) class="kpi-chip[^"]*"(?: href="([^"]*)")?>\s*<p class="kpi-label">(.*?)</p>\s*'
-                       r'<p class="kpi-value (\w+)" data-countup="(\d+)">(.*?)</p>', old, re.S)
-    assert [(h or None, label, kind, int(n), _read(v)) for _, h, label, kind, n, v in found] == \
-           [(c["href"], c["label"], c["kind"], c["countup"], _plain(c["value"])) for c in chips]
+    """Each tile's label, colour, count-up, value, and the link it is."""
+    _as_proven(client, "default", "hero")
 
 
 # ─── Every row, in the order a person scrolls past them ─────────────────────
-
-_ROW = re.compile(r'<div class="cat-tx-row( is-projected)?" role="button" tabindex="0"(.*?)>(.*?)</div>', re.S)
-
 
 def _rows_in_order(api):
     """The rows as `month-view.js` builds them, section by section."""
@@ -205,29 +186,18 @@ def _rows_in_order(api):
     return out
 
 
-def _as_read(r) -> str:
-    return _plain(r["day"], r["text"], r["installment"], " · " + r["recurring"] if r["recurring"] else "",
-                  r["project_tag"], "צפוי" if r["projected"] else "", r["owner"]["name"] if r["owner"] else "",
-                  r["amount"])
-
-
 @pytest.mark.parametrize("current", [True, False], ids=["current-month", "past-month"])
 def test_every_row_reads_and_opens_as_on_the_old_page(client, current):
+    """Every row, in the order a person scrolls past them: what it reads, its
+    marks, its colour, whose it is, its receipt, and the `data-*` the edit
+    window reads."""
     client.state["view"] = _month(is_current=current)
-    api, old = _api(client), _main(_old(client))
-    rows, markup = _rows_in_order(api), _ROW.findall(old)
-    assert len(markup) == len(rows) > 20
-    for (projected, attrs, body), row in zip(markup, rows):
-        assert bool(projected) == row["projected"]
-        assert dict(re.findall(r'data-([a-z-]+)="([^"]*)"', attrs)) == \
-               {k: html_lib.escape(v) for k, v in row["attrs"]}, "the data-* the edit window reads"
-        assert _read(body) == _as_read(row)
-        amount = re.search(r'class="cat-tx-amount (\w+)"', body).group(1)
-        assert amount == row["kind"]
-        owner = re.search(r'owner-pill owner-pill-sm owner-([^"]+)"', body)
-        assert (owner.group(1) if owner else None) == (row["owner"]["color"] if row["owner"] else None)
-        receipt = re.search(r'class="receipt-badge" data-href="([^"]*)"', body)
-        assert (receipt.group(1) if receipt else None) == row["receipt"]
+    api = _api(client)
+    rows = _rows_in_order(api)
+    assert len(rows) > 20
+    want = golden("month", "current" if current else "past", api,
+                  ("expense", "income", "savings", "members", "all", "projects"))
+    assert rows == _rows_in_order(want)
 
 
 def test_the_marks_a_row_can_carry(client):
@@ -244,43 +214,19 @@ def test_the_marks_a_row_can_carry(client):
 
 # ─── The legend rows ────────────────────────────────────────────────────────
 
-def _legend_read(api):
-    """Each legend row as a person reads it, in order."""
-    out = []
-    for item in api["expense"]["items"]:
-        out.append(_plain(item["icon"], item["name"], f'{item["pct"]}%', item["amount"],
-                          (item.get("budget") or {}).get("text")))
-    out += [_plain(z["icon"], z["name"], "0%", "₪0") for z in (api["expense"]["zero"] or {}).get("items", [])]
-    for src in api["income"]["sources"]:
-        out.append(_plain(src["icon"], src["name"], f'{src["pct"]}%', src["amount"]))
-    out += [_plain(p["icon"], p["name"], "פרויקט", p["amount"]) for p in api["income"]["projects"]]
-    for c in api["savings"]["items"]:
-        out.append(_plain(c["icon"], c["name"], f'{c["pct"]}%', c["amount"]))
-    out += [_plain(p["icon"], p["name"], "פרויקט", p["amount"]) for p in api["savings"]["projects"]]
-    for p in api["projects"]:
-        out.append(_plain(p["icon"], p["name"], " ".join(a["word"] + " " + a["value"] for a in p["amounts"])))
-    return out
-
-
 def test_every_legend_row_reads_as_on_the_old_page(client):
-    api, old = _api(client), _main(_old(client))
-    heads = re.findall(r'<(?:div|a) class="legend-item[^"]*"[^>]*>(.*?)</(?:div|a)>\s*'
-                       r'(?:<div class="cat-budget[^"]*">(.*?)</div>)?', old, re.S)
-    assert [_read(h + (b or "")) for h, b in heads] == _legend_read(api)
+    """Each legend row as a person reads it, in order: categories with their
+    budget's sentence, the ones with nothing, income sources, savings, projects."""
+    _as_proven(client, "default", "expense", "income", "savings", "projects")
 
 
 def test_which_legend_rows_open_and_which_lead_to_a_project(client):
-    api, old = _api(client), _main(_old(client))
+    api = _as_proven(client, "default", "expense")
     items = api["expense"]["items"]
     assert [i.get("href") for i in items if i["kind"] == "project"] == ["/projects/p1", None]
-    assert 'href="/projects/p1"' in old and "rotate(90 12 12)" in old
     cats = [i for i in items if i["kind"] == "category"]
     assert [i["anchor"] for i in cats] == ["cat-c-food", "cat-c-car"]
-    assert all(f'id="{i["anchor"]}"' in old for i in cats)
-    assert cats[0]["more_href"] == "/months?cat=c-food#cat-trend" and cats[0]["more_href"] in old
-    assert old.count('class="legend-item clickable" role="button"') == \
-        sum(1 for i in cats if i["rows"]) + len(api["income"]["sources"]) + \
-        sum(1 for c in api["savings"]["items"] if c["rows"]) + len(api["projects"])
+    assert cats[0]["more_href"] == "/months?cat=c-food#cat-trend"
 
 
 def test_budgets_say_over_left_or_out_of(client):
@@ -296,24 +242,14 @@ def test_budgets_say_over_left_or_out_of(client):
 
 
 def test_the_sections_the_old_page_shows(client):
-    api, old = _api(client), _main(_old(client))
+    api = _as_proven(client, "default", "expense", "savings", "members", "all", "projects")
     assert api["expense"]["chart"] == {"total": "₪2,126", "split": {"fixed": "₪625", "variable": "₪1,500"}}
-    assert "has-split" in old and "₪625" in old
     assert api["savings"]["total"] == {"value": "₪700", "of_income": "6% מההכנסות החודש"}
-    assert api["expense"]["zero"]["label"] == "עוד 2 קטגוריות ללא פעילות" and "עוד 2 קטגוריות ללא פעילות" in old
+    assert api["expense"]["zero"]["label"] == "עוד 2 קטגוריות ללא פעילות"
     assert api["members"][0]["title"] == "הוצאות לפי בן משפחה"
-    widths = re.findall(r'<span class="member-bar-track" aria-hidden="true"><span style="width: ([\d.]+)%;', old)
-    assert [float(w) for w in widths] == [r["width"] for r in api["members"][0]["rows"]]
     screen = api["all"]["screen"]
-    assert screen["count"] == 8 and f'data-total="{screen["count"]}"' in old
+    assert screen["count"] == 8
     assert [t[0] for t in screen["types"]] == ["expense", "income", "savings"]
-    chips_old = re.findall(r'data-for-type="(\w+)" role="group" aria-label="([^"]*)"\s*(hidden)?', old)
-    assert [(c["type"], c["label"], c["hidden"]) for c in screen["cat_rows"]] == \
-           [(t, label, bool(h)) for t, label, h in chips_old]
-    cat_chips = re.findall(r'class="date-chip tx-cat-chip" data-cat="([^"]*)" aria-pressed="false">(.*?)</button>', old, re.S)
-    assert [(k, _read(t)) for k, t in cat_chips] == \
-           [(c["key"], _plain(c["text"], c["amount"])) for row in screen["cat_rows"] for c in row["chips"]]
-    assert api["all"]["csv_href"] in old.replace("&amp;", "&")
     assert api["projects"][0]["amounts"] == [{"kind": "expense", "word": "יצאו", "value": "₪950"},
                                              {"kind": "income", "word": "נכנסו", "value": "₪100"}]
 
@@ -322,38 +258,31 @@ def test_an_empty_type_is_one_row_and_an_empty_month_is_said(client):
     view = _month()
     view.update(income_sources=[], income_breakdown=[])
     client.state["view"] = view
-    assert _api(client)["income"] is None and 'class="empty-row" id="income-breakdown"' in _old(client)
+    assert _api(client)["income"] is None
+    assert "if (!inc) return first('tplEmptyIncome');" in _JS
     client.state["view"] = _month(empty=True)
     api = _api(client)
     assert api["empty"] is True and api["charts"] is None
-    assert "אין עדיין עסקאות החודש" in _old(client)
+    assert "'אין עדיין עסקאות החודש' if is_current" in _VIEW
     assert all(c["href"] is None for c in api["hero"]["chips"]), "nowhere to lead"
 
 
 def test_the_charts_get_what_the_old_page_gave_them(client):
-    old = _old(client)
-    data = re.search(r'<script type="application/json" id="sf-view-data">(.*?)</script>', old, re.S).group(1)
-    import json
-    assert json.loads(data) == _api(client)["charts"]
+    _as_proven(client, "default", "charts")
 
 
-# ─── The switch, the calendar, and who may ask ──────────────────────────────
+# ─── The calendar, and who may ask ──────────────────────────────
 
-def test_the_switch_decides_which_page_is_served(client, monkeypatch):
-    assert 'id="monthView"' not in _old(client)
-    monkeypatch.setenv("SF_API_SCREENS", "month")
-    assert 'data-view-url="/api/screens/month"' in _old(client)
-    page = _old(client, "?year=2026&month=9")
+def test_the_page_asks_for_the_month_in_its_address(client):
+    assert 'data-view-url="/api/screens/month"' in client.get("/month").get_data(as_text=True)
+    page = client.get("/month?year=2026&month=9").get_data(as_text=True)
     view_url = html_lib.unescape(re.search(r'data-view-url="([^"]*)"', page).group(1))
     assert view_url in ("/api/screens/month?year=2026&month=9", "/api/screens/month?month=9&year=2026")
-    monkeypatch.setenv("SF_API_SCREENS", "months")
-    assert 'id="monthView"' not in _old(client), "the comparison page is a screen of its own"
 
 
 def test_the_fixed_page_says_only_what_the_calendar_says(client, monkeypatch):
     """The month's name, the arrows, "back to the current month" and the date +
-    starts from: the same as the old page's, and no family data."""
-    monkeypatch.setenv("SF_API_SCREENS", "month")
+    starts from, and no family data."""
 
     def boom(*a, **k):
         raise AssertionError("the fixed page fetched the month")
@@ -363,13 +292,10 @@ def test_the_fixed_page_says_only_what_the_calendar_says(client, monkeypatch):
     # The `<template>`s hold fixed words ("₪0" on a category with nothing in it)
     region = re.sub(r"<template.*?</template>", "", region, flags=re.S)
     assert "₪" not in region and "עסקה" not in region
-    monkeypatch.delenv("SF_API_SCREENS")
-    monkeypatch.setattr(app_module, "_month_view", lambda user, y, m: _month(is_current=False))
-    old = client.get("/month?year=2026&month=9").get_data(as_text=True)
-    top = lambda page: re.sub(r"\s+", " ", re.search(r'<div class="hero-top">.*?</div>\s*</div>', page, re.S).group(0))
-    assert top(new) == top(old)
-    for page in (new, old):
-        assert 'data-default-month="2026-09"' in page and "<title>SmartFin – ספטמבר 2026</title>" in page
+    top = re.search(r'<div class="hero-top">.*?</div>\s*</div>', new, re.S).group(0)
+    assert "ספטמבר 2026" in top and 'aria-label="חודש קודם"' in top and 'aria-label="חודש הבא"' in top
+    assert "/month?" in top and "year=2026" in top and "month=8" in top and "month=10" in top
+    assert 'data-default-month="2026-09"' in new and "<title>SmartFin – ספטמבר 2026</title>" in new
 
 
 def test_the_api_refuses_whoever_is_not_signed_in():

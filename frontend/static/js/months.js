@@ -1,7 +1,3 @@
-// Its own name: `month.js` has a top-level `SF_VIEW` too, and since the tabs
-// switch without a full load both files can run in one document (22.11)
-const SF_MONTHS_VIEW = window.sfData('sf-view-data');
-
 /* ═══ The chart ═══  (see chart-setup.js)
  * A block separate from "show more" below: when the library doesn't load, the
  * button still works.
@@ -465,18 +461,15 @@ document.addEventListener('click', function (e) {
 
 /* ═══ Where the data comes from ═══
  *
- * Two pages load this file while the screens move over one at a time:
- *   · `months.html`: the server built the page and put the data in it
- *     (`sf-view-data`). Draw, as always.
- *   · `months_view.html`: the page arrived with no numbers in it. Ask
- *     `/api/screens/months`, fill the page in, and only then draw.
+ * The page (`months_view.html`) arrives with no numbers in it. Ask
+ * `/api/screens/months`, fill the page in, and only then draw.
  *
  * Everything is written with `textContent`: a category's name is the user's
  * own text. A failed request says so and offers another try; it never leaves a
  * page that looks like "no data" (see `DataUnavailable` on the server). */
 (function () {
 const holder = document.getElementById('monthsView');
-if (!holder) { sfMonthsCharts(SF_MONTHS_VIEW); return; }
+if (!holder) return;
 
 // Opening the page, or arriving from another tab without a full load? The
 // first is an entrance (`motion.js` brings the cards in); the second is what

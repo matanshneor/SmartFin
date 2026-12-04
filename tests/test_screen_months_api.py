@@ -1,13 +1,13 @@
 """The comparison page that loads its own data: the first screen of the
 frontend/backend split.
 
-Until now `/months` was built on the server. Behind a switch it becomes a fixed
-page (`months_view.html`) that asks `/api/screens/months` for its data. Three
-things have to hold for that to be safe:
+`/months` was built on the server. It became a fixed page (`months_view.html`)
+that asks `/api/screens/months` for its data, first behind a switch and, since
+12.2026, for everyone (the old page is gone). What has to hold:
 
-  · With the switch off nothing changes, for anyone.
   · The numbers the API sends are the numbers the old page showed, digit for
-    digit: both read `_months_view`, and the formatting follows the template.
+    digit: what it sent while the old page was there to compare with is kept
+    in `tests/golden/months.json` (`tests/_golden.py`).
   · The fixed page really is fixed: nothing in it belongs to a family.
 """
 import re
@@ -18,6 +18,7 @@ import pytest
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, limiter
+from tests._golden import golden
 
 pytestmark = pytest.mark.unit
 
@@ -38,10 +39,12 @@ _ARCHIVE = [
 
 @pytest.fixture
 def client(monkeypatch):
+    from datetime import date, datetime
     limiter.reset()
+    # A fixed today: which month is "this month" and which year is open
+    monkeypatch.setattr(app_module.clock, "now", lambda: datetime(2026, 11, 28, 12, 0))
+    monkeypatch.setattr(app_module.clock, "today", lambda: date(2026, 11, 28))
     app.config["TESTING"] = True
-    monkeypatch.delenv("SF_API_SCREENS", raising=False)
-    monkeypatch.delenv("SF_API_SCREENS_PREVIEW", raising=False)
     monkeypatch.setattr(app_module, "family_settings", lambda: dict(db.DEFAULT_FAMILY_SETTINGS))
     monkeypatch.setattr(app_module, "_sync_recurring", lambda *a: None)
 
@@ -67,44 +70,26 @@ def _api(client):
     return r.get_json()
 
 
-# ─── The switch ─────────────────────────────────────────────────────────────
+def _as_proven(client, case, *parts):
+    """The API's payload, checked part by part against what it sent when the
+    page built on the server was still there and read the same."""
+    api = _api(client)
+    want = golden("months", case, api, parts)
+    for part in parts:
+        assert api[part] == want[part], part
+    return api
 
-def test_with_no_switch_the_page_is_built_on_the_server_as_always(client):
+
+# ─── The page ───────────────────────────────────────────────────────────────
+
+def test_the_page_is_the_fixed_one_for_everyone(client):
     html = client.get("/months").get_data(as_text=True)
-    assert 'id="sf-view-data"' in html
-    assert 'id="monthsView"' not in html
-
-
-@pytest.mark.parametrize("value", ["months", "projects, months", "*"])
-def test_the_switch_opens_the_screen_to_everyone(client, monkeypatch, value):
-    monkeypatch.setenv("SF_API_SCREENS", value)
-    html = client.get("/months").get_data(as_text=True)
-    assert 'id="monthsView"' in html
+    assert 'id="monthsView"' in html and 'data-view-url="/api/screens/months"' in html
     assert 'id="sf-view-data"' not in html
-
-
-def test_a_preview_family_gets_it_and_the_family_next_door_does_not(client, monkeypatch):
-    monkeypatch.setenv("SF_API_SCREENS_PREVIEW", f"other-family, {_FAM}")
-    assert 'id="monthsView"' in client.get("/months").get_data(as_text=True)
-
-    with client.session_transaction() as sess:
-        sess["family_id"] = "fam-2"
-    assert 'id="monthsView"' not in client.get("/months").get_data(as_text=True)
-
-
-def test_a_screen_that_was_not_converted_cannot_be_switched_on(monkeypatch):
-    """`*` in the environment opens what was converted, not what wasn't: a typo
-    there must not send a family to a page that doesn't exist."""
-    # Every screen is converted now: a made-up name stands for one that isn't
-    monkeypatch.setenv("SF_API_SCREENS", "*,reports")
-    with app.test_request_context("/"):
-        assert app_module._api_screen("reports") is False
-        assert app_module._api_screen("months") is True
 
 
 def test_the_fixed_page_asks_the_database_nothing_about_the_months(client, monkeypatch):
     """The whole point: the page arrives without the data, and doesn't pay for it."""
-    monkeypatch.setenv("SF_API_SCREENS", "months")
 
     def boom(*a, **k):
         raise AssertionError("the fixed page fetched the months")
@@ -138,27 +123,11 @@ def test_a_failed_query_is_a_failure_and_not_an_empty_page(client, monkeypatch):
 
 # ─── The same numbers as the page built on the server ───────────────────────
 
-def _old_rows(html):
-    """The archive table of the old page: per row, the month's link, the four
-    amounts, and the balance's class."""
-    rows = []
-    for tr in re.findall(r'<tr class="month-row[^"]*"\s+data-href="[^"]*">.*?</tr>', html, re.S):
-        href = re.search(r'data-href="([^"]*)"', tr).group(1).replace("&amp;", "&")
-        cells = [re.sub(r"\s+", "", c) for c in re.findall(r'<td class="n [^"]*">(.*?)</td>', tr, re.S)]
-        rows.append({"href": href, "name": re.search(r"<a [^>]*>(.*?)</a>", tr, re.S).group(1).strip(),
-                     "current": "is-current" in tr, "cells": cells,
-                     "deficit": 'class="n bal deficit"' in tr})
-    return rows
-
-
 def test_every_row_of_the_archive_matches_the_old_page(client):
-    old = _old_rows(client.get("/months").get_data(as_text=True))
-    assert len(old) == len(_ARCHIVE)
-
-    new = [m for y in _api(client)["years"] for m in y["months"]]
-    assert [{"href": m["href"], "name": m["name"], "current": m["current"],
-             "cells": [m["income"], m["expense"], m["savings"], m["balance"]],
-             "deficit": m["deficit"]} for m in new] == old
+    """Per row: the month's link and name, the four amounts, the balance's
+    sign and class, as the old page's table had them."""
+    new = [m for y in _as_proven(client, "default", "years")["years"] for m in y["months"]]
+    assert len(new) == len(_ARCHIVE)
 
 
 def test_half_a_shekel_rounds_the_way_the_template_rounds(client):
@@ -177,9 +146,6 @@ def test_the_years_are_newest_first_and_only_the_current_one_is_open(client, mon
     assert [(y["year"], y["open"]) for y in years] == [(2026, True), (2025, False)]
     assert [m["month"] for m in years[0]["months"]] == [11, 10, 9, 8], "the archive's own order"
 
-    html = client.get("/months").get_data(as_text=True)
-    assert len(re.findall(r'<details class="year-block chart-card" open>', html)) == 1
-
 
 def test_the_verdict_line_says_what_the_old_page_said(client, monkeypatch):
     verdict = {"month_name": "אוקטובר", "expense": 21340, "avg": 10500, "count": 2,
@@ -189,9 +155,11 @@ def test_the_verdict_line_says_what_the_old_page_said(client, monkeypatch):
     assert got == {"month_name": "אוקטובר", "expense": "21,340", "avg": "10,500",
                    "of": "ממוצע חודשיים", "pct": 103, "direction": "up"}
 
-    line = re.search(r'<p class="trend-verdict">(.*?)</p>', client.get("/months").get_data(as_text=True), re.S)
-    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", line.group(1))).strip()
-    assert text == f'{got["month_name"]}: ₪{got["expense"]} · {got["of"]}: ₪{got["avg"]} · {got["pct"]}% יותר'
+    # "אוקטובר: ₪21,340 · ממוצע חודשיים: ₪10,500 · 103% יותר", as the old page wrote it
+    js = (_ROOT / "frontend/static/js/months.js").read_text(encoding="utf-8")
+    assert "line.textContent = verdict.month_name + ': ';" in js
+    assert "line.append(make('b', '', '₪' + verdict.expense), ' · ' + verdict.of + ': ₪' + verdict.avg);" in js
+    assert "verdict.pct + '% ' + (up ? 'יותר' : 'פחות')" in js
 
 
 def test_no_verdict_is_no_line(client, monkeypatch):
@@ -204,24 +172,12 @@ def test_the_year_card_reads_as_on_the_old_page(client, monkeypatch, month, titl
     from datetime import date, datetime
     monkeypatch.setattr(app_module.clock, "now", lambda: datetime(2026, month, 15, 12, 0))
     monkeypatch.setattr(app_module.clock, "today", lambda: date(2026, month, 15))
-    recap = _api(client)["recap"]
+    recap = _as_proven(client, f"recap-{month}", "recap")["recap"]
     assert recap["title"] == title
-
-    html = client.get("/months").get_data(as_text=True)
-    assert f'data-year-recap="{recap["year"]}"' in html
-    assert f'<span class="year-card-title">{recap["title"]}</span>' in html
-    assert f'<span class="year-card-sub">{recap["sub"]}</span>' in html
 
 
 def test_the_charts_get_exactly_what_the_page_put_in_its_data_island(client):
-    import json
-    html = client.get("/months").get_data(as_text=True)
-    island = json.loads(re.search(r'<script type="application/json" id="sf-view-data">(.*?)</script>',
-                                  html, re.S).group(1))
-    api = _api(client)
-    assert api["trend"] == island["trend"]
-    assert api["cat_trend"] == island["cat_trend"]
-    assert api["members"] == island["members"]
+    _as_proven(client, "default", "trend", "cat_trend", "members")
 
 
 def test_a_family_with_no_history_is_told_so(client, monkeypatch):
@@ -245,23 +201,19 @@ def test_nothing_in_the_fixed_page_belongs_to_a_family():
         assert tag in ("extends", "block", "endblock", "include"), f"logic inside the fixed page: {tag}"
 
 
-def test_the_fixed_page_carries_no_amount_and_no_month(client, monkeypatch):
-    monkeypatch.setenv("SF_API_SCREENS", "months")
+def test_the_fixed_page_carries_no_amount_and_no_month(client):
     main = re.search(r"<main.*?</main>", client.get("/months").get_data(as_text=True), re.S).group(0)
     assert "₪" not in main
     assert "נובמבר" not in main and "סופר" not in main
 
 
-def test_what_the_script_and_the_styles_hold_on_to_is_in_both_pages():
-    """The two pages are drawn by one script and one stylesheet while both exist."""
-    old = (_ROOT / "frontend/templates/months.html").read_text(encoding="utf-8")
+def test_what_the_script_and_the_styles_hold_on_to_is_in_the_page():
     for hook in ('id="compareChart"', 'id="categoryChart"', 'id="memberTrendChart"', 'id="cat-trend"',
                  'id="catTrendStats"', 'id="memberTrendAvgs"', 'id="monthsArchive"',
                  'class="range-chips"', 'class="tx-cat-chips cat-trend-chips"',
                  'class="months-table"', 'class="year-block chart-card"',
                  'class="year-card months-year-card"', 'data-add-type="expense"',
                  '{% include "_year_recap.html" %}', "js/chart-setup.js", "js/months.js"):
-        assert hook in old, f"control: {hook} left the old page"
         assert hook in _VIEW, f"{hook} is missing from the page that loads its own data"
 
 

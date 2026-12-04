@@ -22,6 +22,7 @@ import pytest
 
 from backend import app as app_module
 from backend.app import _parse_amount
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -144,7 +145,7 @@ def test_normal_amounts_still_pass(raw):
 def test_logging_out_is_not_something_another_site_can_trigger():
     """GET /logout can be triggered with <img src="...">. SameSite=Lax allows exactly
     this form of navigation."""
-    html = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    html = screen_source("settings")
 
     assert 'method="POST" action="{{ url_for(\'logout\') }}"' in html, \
         "the sign-out button is still a GET link"

@@ -14,10 +14,12 @@ import pytest
 
 from backend.app import app
 from backend import supabase_config as db
+from tests.test_screen_month_api import client  # noqa: F401 (fixture)
 
 pytestmark = pytest.mark.unit
 
 _TPL = Path(__file__).resolve().parent.parent / "frontend/templates"
+_MONTH_JS = (_TPL.parent / "static/js/month-view.js").read_text(encoding="utf-8")
 
 _TX = {
     "id": "1", "type": "expense", "amount": 50, "date": "2026-09-01",
@@ -31,69 +33,65 @@ _TX = {
 
 
 def _render_month(transactions, is_current=True):
-    ctx = dict(
-        active_page="month", user={"id": "x", "name": "מתן", "avatar_initial": "מ"},
-        summary={"income": 0, "expense": 0, "savings": 0, "balance": 0,
-                 "remaining": 0, "expense_pct": 0},
-        expense_breakdown=[], income_breakdown=[], savings_breakdown=[],
-        member_breakdowns=[], member_colors={},
-        month_label="ספטמבר 2026", year=2026, month=9, is_current=is_current,
-        strip_months=[], hebrew_months=["", "ינואר"],
-        project_month={"transactions": [], "expense": 0, "income": 0},
-        summary_data={}, expense_data={}, members_data={},
-        family_settings=dict(db.DEFAULT_FAMILY_SETTINGS),
-    )
+    """The month as `/api/screens/month` sends it (`_month_payload`) for a view
+    with these transactions, and the fixed page as the server sends it."""
+    from backend import app as app_module
+    from tests.test_screen_month_api import _month
+    view = _month(is_current=is_current, empty=not transactions)
+    if transactions:
+        view.update(month_transactions=transactions, income_sources=[], income_breakdown=[],
+                    savings_breakdown=[], savings_home=[])
     with app.test_request_context("/month"):
-        return app.jinja_env.get_template("month.html").render(
-            month_transactions=transactions, **ctx)
+        return app_module._month_payload(view)
 
 
-def test_a_month_with_nothing_in_it_explains_itself():
-    html = _render_month([])
+def _page(client, query=""):
+    return client.get("/month" + query).get_data(as_text=True)
 
-    assert "empty-state" in html
+
+def test_a_month_with_nothing_in_it_explains_itself(client):
+    assert _render_month([])["empty"] is True
+    html = _page(client)
+    assert 'id="monthEmpty"' in html and "empty-state" in html
     assert "אין עדיין עסקאות החודש" in html
+    assert "byId('monthEmpty').hidden = !view.empty;" in _MONTH_JS
 
 
 def test_it_does_not_render_five_blank_charts():
-    """This is what the user actually saw: five empty cards one after another."""
-    html = _render_month([])
-
-    assert html.count('"chart-card"') == 1
-
-
-def test_an_empty_month_does_not_download_chart_js():
-    """70KB compressed with nothing to draw."""
-    assert "chart.umd" not in _render_month([])
+    """This is what the user actually saw: five empty cards one after another. An
+    empty month sends no cards, and the script builds none."""
+    view = _render_month([])
+    assert view["empty"] is True and view["charts"] is None and "expense" not in view
+    assert "if (view.empty) { body.replaceChildren(); return; }" in _MONTH_JS
 
 
-def test_a_past_month_offers_the_way_back():
+def test_a_past_month_offers_the_way_back(client):
     """'No transactions recorded in August' with no way back is a dead end."""
-    html = _render_month([], is_current=False)
-
-    assert "לחזור לחודש הנוכחי" in html
+    html = _page(client, "?year=2026&month=8")
+    assert "לא נרשמו עסקאות באוגוסט 2026" in html and "לחזור לחודש הנוכחי" in html
 
 
 def test_a_month_with_data_is_untouched():
-    """Control: the charts and the library must come back as soon as there is
-    something to show."""
-    html = _render_month([_TX])
+    """Control: the charts must come back as soon as there is something to show."""
+    view = _render_month([_TX])
 
-    assert "empty-state" not in html
+    assert view["empty"] is False and view["expense"]["chart"] is not None
     # "Expenses vs savings" was removed (30.9). A type with no transactions: one
     # row and not a card (Matan, 11.10): here there is only an expense, so income
     # and savings are rows.
-    assert html.count('"chart-card"') == 2
-    assert html.count('class="empty-row"') == 2
-    assert "chart.umd" in html
+    assert view["income"] is None and view["savings"] is None
+    assert "if (!inc) return first('tplEmptyIncome');" in _MONTH_JS
+    assert "if (!sav) return first('tplEmptySavings');" in _MONTH_JS
 
 
 def test_every_page_that_can_be_empty_says_so():
     """This is the test that will catch the next page forgotten."""
-    for page in ("index.html", "month.html", "months.html",
-                 "projects.html", "project_detail.html", "settings.html"):
+    for page in ("index.html", "index_view.html", "month_view.html", "months_view.html",
+                 "projects_view.html", "project_detail_view.html", "settings_view.html"):
         html = (_TPL / page).read_text(encoding="utf-8")
         # On projects the empty state is an invitation to start, with ideas
         # (Matan, 5.10)
-        marker = "project-ideas-title" if page == "projects.html" else "empty-state"
+        marker = "project-ideas-title" if page == "projects_view.html" else "empty-state"
         assert marker in html, f"{page} has no empty state"
+
+

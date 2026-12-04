@@ -20,6 +20,7 @@ import re
 from pathlib import Path
 
 import pytest
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -72,7 +73,7 @@ def test_the_month_page_offers_to_set_a_budget():
     """Until now there was **no** pointer at all from the month page to settings.
     Since then (Matan, 30.9) it is one button opening a window for all categories:
     not a link after each row."""
-    html = _read("frontend/templates/month.html")
+    html = screen_source("month")
 
     assert 'id="budgetsOpen"' in html
     assert "cat-budget-cta" not in html
@@ -82,11 +83,12 @@ def test_the_month_page_offers_to_set_a_budget():
 def test_the_budget_button_only_appears_in_the_current_month():
     """The budget is saved per category and not per month: from March it would apply
     from today on."""
-    html = _read("frontend/templates/month.html")
-    before = html[:html.index('id="budgetsOpen"')]
-
-    assert before.rstrip().endswith('<button type="button" class="title-link"')
-    assert before[before.rindex("{%"):].startswith("{% if is_current %}")
+    html = screen_source("month")
+    assert '<button type="button" class="title-link" id="budgetsOpen"' in html
+    # Budgets are sent for the current month only; without them the script takes
+    # the button out
+    assert '"budgets": [c for c in breakdown if c.get("category_id")] if is_current else None,' in html
+    assert "if (e.budgets) title.after(json('sf-budgets', e.budgets));\n    else card.querySelector('#budgetsOpen').remove();" in html
 
 
 def test_the_window_only_sends_what_changed():

@@ -46,7 +46,9 @@ def home(monkeypatch):
             with c.session_transaction() as sess:
                 sess["user_id"] = _ME
                 sess["family_id"] = _FAM
-            return c.get("/").get_data(as_text=True)
+            html = c.get("/").get_data(as_text=True)
+            # The rows come from the page's API
+            return html, c.get("/api/screens/home").get_json()["recent"]
     return render
 
 
@@ -56,20 +58,18 @@ def _page_data(html):
 
 
 def test_alone_there_is_no_whose_tag_and_the_window_hides_the_question(home):
-    html = home([_ME_ROW])
-    rows = html[html.index('class="transactions-list'):]
+    html, recent = home([_ME_ROW])
 
-    assert "owner-pill" not in rows[:rows.index("</ul>")]
+    assert recent and all(r["owner"] is None for r in recent)
     data = _page_data(html)
     assert data["singleMember"] is True
     assert data["attribution"]["expense"] is True, "the preference itself didn't change"
 
 
 def test_with_someone_else_everything_comes_back(home):
-    html = home([_ME_ROW, _OR_ROW])
-    rows = html[html.index('class="transactions-list'):]
+    html, recent = home([_ME_ROW, _OR_ROW])
 
-    assert "owner-pill" in rows[:rows.index("</ul>")]
+    assert any(r["owner"] is not None for r in recent)
     assert _page_data(html)["singleMember"] is False
 
 

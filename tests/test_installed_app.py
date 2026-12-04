@@ -54,7 +54,7 @@ def test_the_app_keeps_its_identity_when_the_start_url_changes():
 
 def test_budget_fields_open_the_number_keyboard():
     places = [(_ROOT / "frontend/templates" / f).read_text(encoding="utf-8")
-              for f in ("projects.html", "project_edit.html", "settings.html")]
+              for f in ("projects_view.html", "project_edit_view.html", "project_new.html", "settings_view.html")]
     places.append((_ROOT / "frontend/static/js/settings.js").read_text(encoding="utf-8"))
     for text in places:
         for tag in re.findall(r"<input[^>]*type=\"number\"[^>]*>", text, re.S):

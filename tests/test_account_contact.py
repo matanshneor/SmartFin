@@ -15,6 +15,7 @@ import pytest
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, limiter
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -161,7 +162,7 @@ def test_supabase_answers_become_hebrew(monkeypatch, status, body, expected):
 # ─── The screen ───────────────────────────────────────────────────────────
 
 def test_the_account_box_has_email_and_phone_and_the_family_box_has_no_phone():
-    html = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    html = screen_source("settings")
     account = html[html.index('<p class="recurring-group-title">התחברות</p>'):html.index('<span class="acct-label">סיסמה</span>')]
     assert 'id="toggleEmailBtn"' in account and 'id="emailCurrentPassword"' in account
     assert 'id="togglePhoneBtn"' in account and 'id="newPhone"' in account

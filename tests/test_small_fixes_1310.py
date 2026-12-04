@@ -38,26 +38,23 @@ def _page_data(html):
 
 
 def test_the_add_window_lists_come_with_the_page(monkeypatch):
-    """Without two extra requests on every page: what the page already fetched."""
-    app.config["TESTING"] = True
-    monkeypatch.setattr(db, "set_auth_token", lambda t: None)
-    monkeypatch.setattr(db, "materialize_recurring", lambda fid: (0, True))
-    monkeypatch.setattr(app_module, "family_settings", lambda: dict(db.DEFAULT_FAMILY_SETTINGS))
+    """Without two extra requests on every page: what the page already fetched.
+    (Every signed-in screen is a fixed page now and fetches nothing itself; a
+    page the server still builds carries what it fetched.)"""
+    from flask import g, session
     cats = [{"id": "c1", "name": "סופר", "type": "expense", "icon": "🛒"}]
-    monkeypatch.setattr(db, "fetch_home_page", lambda *a, **k: {
-        "family": {"id": _FAM}, "settings": dict(db.DEFAULT_FAMILY_SETTINGS),
-        "members": [{"id": _ME, "name": "מתן", "full_name": "מתן שניאור", "email": "secret@x.com"}],
-        "categories": cats, "rows": [], "summary": db.summary_from_rows([]), "recent": [],
-        "week": None, "is_new": False})
-    with app.test_client() as c:
-        with c.session_transaction() as sess:
-            sess["user_id"] = _ME
-            sess["family_id"] = _FAM
-        data = _page_data(c.get("/").get_data(as_text=True))
+    members = [{"id": _ME, "name": "מתן", "full_name": "מתן שניאור", "email": "secret@x.com"}]
+    with app.test_request_context("/"):
+        session["family_id"] = _FAM
+        g._sf_cache = {f"categories:{_FAM}": cats, f"members:{_FAM}": members}
+        lists = app_module._client_lists()["client_lists"]()
 
-    assert data["lists"]["categories"] == cats
+    assert lists["categories"] == cats
     # like /api/family/members: id and name only, not email
-    assert data["lists"]["members"] == [{"id": _ME, "name": "מתן"}]
+    assert lists["members"] == [{"id": _ME, "name": "מתן"}]
+    from pathlib import Path
+    base = (Path(__file__).resolve().parent.parent / "frontend/templates/base.html").read_text(encoding="utf-8")
+    assert "'lists': (client_lists() if client_lists is defined else {})" in base
 
 
 def test_nothing_is_fetched_just_for_the_lists(monkeypatch):

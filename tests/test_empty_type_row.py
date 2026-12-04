@@ -10,8 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from backend import supabase_config as db
-from backend.app import app
+from tests._screens import month_payload
 
 pytestmark = pytest.mark.unit
 
@@ -28,65 +27,70 @@ def _tx(type_):
 
 
 def _render(transactions, income_sources=(), savings_home=(), income_breakdown=(), savings_breakdown=()):
-    ctx = dict(
-        active_page="month", user={"id": "x", "name": "מתן", "avatar_initial": "מ"},
+    """The month as `/api/screens/month` sends it, with these transactions."""
+    return month_payload(
         summary={"income": 0, "expense": 0, "savings": 0, "balance": 0, "remaining": 0, "expense_pct": 0},
         expense_breakdown=[], income_breakdown=list(income_breakdown),
         savings_breakdown=list(savings_breakdown), income_sources=list(income_sources),
-        savings_home=list(savings_home), member_breakdowns=[], member_colors={},
-        month_label="ספטמבר 2026", year=2026, month=9, is_current=True,
-        strip_months=[], hebrew_months=["", "ינואר"],
-        project_month={"transactions": [], "expense": 0, "income": 0},
-        summary_data={}, expense_data={}, members_data={},
-        family_settings=dict(db.DEFAULT_FAMILY_SETTINGS),
-    )
-    with app.test_request_context("/month"):
-        return app.jinja_env.get_template("month.html").render(month_transactions=transactions, **ctx)
+        savings_home=list(savings_home), member_breakdowns=[], fixed_split=None,
+        project_month={"transactions": [], "expense": 0, "income": 0, "savings": 0, "projects": []},
+        month_transactions=transactions)
 
 
-def _row(html, anchor):
-    start = html.index(f'<div class="empty-row" id="{anchor}">')
-    return html[start:html.index("</div>", start)]
+_PAGE = (_ROOT / "frontend/templates/month_view.html").read_text(encoding="utf-8")
+_JS = (_ROOT / "frontend/static/js/month-view.js").read_text(encoding="utf-8")
+
+
+def _row(name):
+    """The row the page puts in place of an empty card (`<template id="tpl…">`)."""
+    start = _PAGE.index(f'<template id="{name}">')
+    return _PAGE[start:_PAGE.index("</template>", start)]
 
 
 def test_no_savings_is_one_row_with_add():
-    html = _render([_tx("expense")])
-    row = _row(html, "savings-breakdown")
+    assert _render([_tx("expense")])["savings"] is None
+    assert "if (!sav) return first('tplEmptySavings');" in _JS
+    row = _row("tplEmptySavings")
     # A line icon, not 💰 (design pass, 11.11)
-    assert 'class="ui-icon"' in row and "אין חיסכון החודש" in row
+    assert '<div class="empty-row" id="savings-breakdown">' in row
+    assert "ui_icon('coins')" in row and "אין חיסכון החודש" in row
     assert 'data-add-type="savings"' in row and "+ הוספה" in row
-    assert "אין הפרשות לחיסכון החודש" not in html     # the old empty card
+    assert "אין הפרשות לחיסכון החודש" not in row     # not the old empty card
 
 
 def test_no_income_is_one_row_with_add():
-    html = _render([_tx("expense")])
-    row = _row(html, "income-breakdown")
-    assert 'class="ui-icon"' in row and "אין הכנסות החודש" in row and 'data-add-type="income"' in row
+    assert _render([_tx("expense")])["income"] is None
+    assert "if (!inc) return first('tplEmptyIncome');" in _JS
+    row = _row("tplEmptyIncome")
+    assert '<div class="empty-row" id="income-breakdown">' in row
+    assert "ui_icon('wallet')" in row and "אין הכנסות החודש" in row and 'data-add-type="income"' in row
 
 
 def test_a_type_with_data_keeps_its_card():
     src = {"label": "משכורת", "icon": "💼", "color": "#000", "pct": 100, "total": 9000, "transactions": []}
     sav = {"name": "קרן", "icon": "🏦", "color": "#000", "share": 100, "total": 500}
-    html = _render([_tx("income"), _tx("savings")], income_sources=[src], savings_home=[sav])
-    assert 'class="empty-row"' not in html
-    assert '<section class="chart-card" id="income-breakdown">' in html
-    assert '<section class="chart-card" id="savings-breakdown">' in html
+    view = _render([_tx("income"), _tx("savings")], income_sources=[src], savings_home=[sav])
+    assert view["income"] is not None and view["savings"] is not None
+    assert '<section class="chart-card" id="income-breakdown">' in _PAGE
+    assert '<section class="chart-card" id="savings-breakdown">' in _PAGE
 
 
 def test_project_only_savings_still_get_the_card():
     """Savings that are all in a project: the card shows the project row, so it stays."""
     proj = {"name": "טיול", "icon": "✈️", "total": 800, "is_project": True, "project_id": "p"}
-    html = _render([_tx("expense")], savings_breakdown=[proj])
-    assert '<section class="chart-card" id="savings-breakdown">' in html
-    assert '<div class="empty-row" id="savings-breakdown">' not in html
+    view = _render([_tx("expense")], savings_breakdown=[proj])
+    assert view["savings"] is not None and [p["name"] for p in view["savings"]["projects"]] == ["טיול"]
 
 
 def test_expenses_keep_their_card_even_when_empty():
     """The expense card holds "set budgets" and the category list: it isn't
     replaced with a row."""
-    html = _render([_tx("income")])
-    assert '<section class="chart-card" id="expense-breakdown">' in html
-    assert 'data-add-type="expense"' not in html
+    view = _render([_tx("income")])
+    assert view["expense"] is not None
+    assert "function expenseCard(e) {\n    const card = first('tplExpenseCard');" in _JS
+    card = _row("tplExpenseCard")
+    assert '<section class="chart-card" id="expense-breakdown">' in card
+    assert 'data-add-type="expense"' not in card
 
 
 def test_add_opens_the_window_on_that_type():

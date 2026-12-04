@@ -1,0 +1,158 @@
+{
+ "default": {
+  "cat_trend": {
+   "categories": [
+    {
+     "icon": "🛒",
+     "items": [
+      []
+     ],
+     "key": "c1",
+     "name": "סופר <b>ומזון</b>",
+     "values": [
+      1200
+     ]
+    }
+   ],
+   "months": [
+    {
+     "label": "נוב׳",
+     "month": 11,
+     "name": "נובמבר",
+     "year": 2026
+    }
+   ]
+  },
+  "members": null,
+  "trend": [
+   {
+    "expense": 11000.75,
+    "income": 15000.0,
+    "key": "2025-12",
+    "month": 12,
+    "month_name": "דצמבר",
+    "savings": 0.0,
+    "year": 2025
+   },
+   {
+    "expense": 12000.0,
+    "income": 16000.0,
+    "key": "2026-08",
+    "month": 8,
+    "month_name": "אוגוסט",
+    "savings": 4000.0,
+    "year": 2026
+   },
+   {
+    "expense": 0.0,
+    "income": 2.5,
+    "key": "2026-09",
+    "month": 9,
+    "month_name": "ספטמבר",
+    "savings": 0.0,
+    "year": 2026
+   },
+   {
+    "expense": 21340.2,
+    "income": 17000.0,
+    "key": "2026-10",
+    "month": 10,
+    "month_name": "אוקטובר",
+    "savings": 0.0,
+    "year": 2026
+   },
+   {
+    "expense": 9400.49,
+    "income": 18250.5,
+    "key": "2026-11",
+    "month": 11,
+    "month_name": "נובמבר",
+    "savings": 1500.0,
+    "year": 2026
+   }
+  ],
+  "years": [
+   {
+    "months": [
+     {
+      "balance": "+7,350",
+      "current": true,
+      "deficit": false,
+      "expense": "9,400",
+      "href": "/month?year=2026&month=11",
+      "income": "18,250",
+      "month": 11,
+      "name": "נובמבר",
+      "savings": "1,500"
+     },
+     {
+      "balance": "-4,340",
+      "current": false,
+      "deficit": true,
+      "expense": "21,340",
+      "href": "/month?year=2026&month=10",
+      "income": "17,000",
+      "month": 10,
+      "name": "אוקטובר",
+      "savings": "0"
+     },
+     {
+      "balance": "+2",
+      "current": false,
+      "deficit": false,
+      "expense": "0",
+      "href": "/month?year=2026&month=9",
+      "income": "2",
+      "month": 9,
+      "name": "ספטמבר",
+      "savings": "0"
+     },
+     {
+      "balance": "0",
+      "current": false,
+      "deficit": false,
+      "expense": "12,000",
+      "href": "/month?year=2026&month=8",
+      "income": "16,000",
+      "month": 8,
+      "name": "אוגוסט",
+      "savings": "4,000"
+     }
+    ],
+    "open": true,
+    "year": 2026
+   },
+   {
+    "months": [
+     {
+      "balance": "+3,999",
+      "current": false,
+      "deficit": false,
+      "expense": "11,001",
+      "href": "/month?year=2025&month=12",
+      "income": "15,000",
+      "month": 12,
+      "name": "דצמבר",
+      "savings": "0"
+     }
+    ],
+    "open": false,
+    "year": 2025
+   }
+  ]
+ },
+ "recap-1": {
+  "recap": {
+   "sub": "הסיכום השנתי מוכן — לצפייה",
+   "title": "סיכום 2025",
+   "year": 2025
+  }
+ },
+ "recap-11": {
+  "recap": {
+   "sub": "איפה אתם עומדים השנה — לצפייה",
+   "title": "2026 עד עכשיו",
+   "year": 2026
+  }
+ }
+}

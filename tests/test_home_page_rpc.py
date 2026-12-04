@@ -113,7 +113,8 @@ def home(monkeypatch):
             with c.session_transaction() as sess:
                 sess["user_id"] = _ME
                 sess["family_id"] = _FAM
-            return c.get("/")
+            # The page's data: the page itself fetches nothing
+            return c.get("/api/screens/home")
     return render
 
 
@@ -163,7 +164,7 @@ def test_budget_alerts_use_the_rows_already_fetched(home, monkeypatch):
 def test_no_categories_still_goes_to_the_wizard(home):
     res = home(_home_payload(categories=[]))
 
-    assert res.status_code == 302 and "/onboarding" in res.headers["Location"]
+    assert res.status_code == 409 and res.get_json()["redirect"].endswith("/onboarding")
 
 
 def test_the_function_guards_the_family_like_its_sister():

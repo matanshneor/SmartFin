@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from backend.app import app
+from tests._screens import screen_source
 
 
 def _noop():
@@ -23,7 +24,7 @@ _ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_my_account_rows_look_like_the_recurring_list():
-    html = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    html = screen_source("settings")
     mine = html[html.index('id="my-details"'):]
     mine = mine[:mine.index("</section>")]
     for el in ("editProfileBtn", "memberColorOpen", "toggleEmailBtn", "togglePhoneBtn", "togglePasswordBtn"):
@@ -38,7 +39,7 @@ def test_face_id_is_gone_everywhere():
     for rel in ("frontend/static/js/passkey.js", "frontend/static/js/face-lock.js",
                 "frontend/templates/unlock.html"):
         assert not (_ROOT / rel).exists(), rel
-    for rel in ("frontend/templates/login.html", "frontend/templates/settings.html",
+    for rel in ("frontend/templates/login.html", "frontend/templates/settings_view.html",
                 "frontend/templates/base.html", "frontend/static/js/auth-guard.js",
                 "frontend/static/js/whats-new.js", "frontend/templates/landing.html",
                 "backend/app.py", "backend/supabase_config.py"):
@@ -67,7 +68,7 @@ def test_an_old_session_that_was_locked_just_goes_in(monkeypatch):
 def test_fixed_and_variable_sit_small_beside_the_donut():
     """Matan (13.10): "without the bar and without the caption; let it be written
     small at the side of the chart"."""
-    tpl = (_ROOT / "frontend/templates/month.html").read_text(encoding="utf-8")
+    tpl = screen_source("month")
     assert "fixed-split" not in tpl
     corner = tpl[tpl.index('<div class="split-corner">'):]
     corner = corner[:corner.index("</div>")]
@@ -88,7 +89,7 @@ def test_the_split_is_separated_from_the_list_and_budgets_have_no_bar():
     list"; "even when there is an overrun: no line, just the note"."""
     css = (_ROOT / "frontend/static/css/style.css").read_text(encoding="utf-8")
     assert ".donut-row.has-split { padding-bottom: 30px; margin-bottom: 6px; border-bottom: 1px solid var(--divider-subtle); }" in css
-    tpl = (_ROOT / "frontend/templates/month.html").read_text(encoding="utf-8")
+    tpl = screen_source("month")
     assert "cat-budget-track" not in tpl and "cat-budget-fill" not in tpl
     assert "cat-budget-track" not in css
 
@@ -96,7 +97,7 @@ def test_the_split_is_separated_from_the_list_and_budgets_have_no_bar():
 def test_logout_and_contact_sit_at_the_bottom_of_the_settings_page():
     """Matan (13.10): "let the sign-out and the write-to-us sentence be at the
     bottom of the page"."""
-    tpl = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    tpl = screen_source("settings")
     footer = tpl[tpl.index('<div class="settings-footer">'):]
     assert footer.index("logout-form") < footer.index("settings-contact") < footer.index("</div>\n\n</div>")
     css = (_ROOT / "frontend/static/css/style.css").read_text(encoding="utf-8")

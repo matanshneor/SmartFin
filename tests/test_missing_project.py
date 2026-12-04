@@ -60,11 +60,18 @@ def client(monkeypatch):
         yield c
 
 
-@pytest.mark.parametrize("path", [f"/projects/{_GONE}", f"/projects/{_GONE}/edit"],
+@pytest.mark.parametrize("path,script", [(f"/projects/{_GONE}", "project-detail.js"),
+                                         (f"/projects/{_GONE}/edit", "project-edit.js")],
                          ids=["view", "edit"])
-def test_the_page_goes_to_the_list_and_says_why(client, path):
-    r = client.get(path)
+def test_the_page_goes_to_the_list_and_says_why(client, path, script):
+    """The page is a fixed page that asks its API: the API says where to go and
+    why, and the script goes there and says it on the list."""
+    r = client.get("/api/screens/project/" + path[len("/projects/"):])
 
-    assert r.status_code == 302 and r.headers["Location"].endswith("/projects")
-    with client.session_transaction() as sess:
-        assert sess["sf_notice"] == "הפרויקט הזה כבר לא קיים"
+    assert r.status_code == 404 and r.get_json()["redirect"].endswith("/projects")
+    assert r.get_json()["error"] == "הפרויקט הזה כבר לא קיים"
+    from pathlib import Path
+    js = (Path(__file__).resolve().parent.parent / "frontend/static/js" / script).read_text(encoding="utf-8")
+    assert js.index("window.sfToastAfterReload(d.error)") < js.index("window.location.replace(d.redirect")
+
+

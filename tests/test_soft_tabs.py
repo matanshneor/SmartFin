@@ -7,6 +7,7 @@ the full load there was before.
 from pathlib import Path
 
 import pytest
+from tests._screens import screen_source, screen_js
 
 pytestmark = pytest.mark.unit
 
@@ -71,11 +72,16 @@ def test_a_page_script_left_in_the_document_ignores_another_pages_data():
     assert paint.index("if (!SF_VIEW || !Array.isArray(SF_VIEW.expense)) return;") < paint.index("const expenseData = SF_VIEW.expense;")
     # And the two files don't declare the same top-level name
     months = (_ROOT / "frontend/static/js/months.js").read_text(encoding="utf-8")
-    assert "const SF_MONTHS_VIEW = window.sfData('sf-view-data');" in months
+    # (it no longer reads a data block at all: its data comes from its API)
+    assert "window.sfData('sf-view-data')" not in months
     assert "const SF_VIEW" not in months
 
 
 def test_the_projects_list_marks_itself_safe_to_swap():
-    tpl = (_ROOT / "frontend/templates/projects.html").read_text(encoding="utf-8")
+    tpl = screen_source("projects")
     assert "{% block soft_reload %} data-soft-reload{% endblock %}" in tpl
-    assert "{% block scripts %}" not in tpl, "a script of its own would have to redraw on sf:refreshed"
+    # Its script of its own redraws after a swap: the rule for a page that opts in
+    js = screen_js("projects")
+    assert "window.addEventListener('sf:refreshed', function () { load(false); });" in js
+
+

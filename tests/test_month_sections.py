@@ -19,11 +19,12 @@ from pathlib import Path
 import pytest
 
 from backend.supabase_config import project_breakdown_from_rows
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
 _ROOT = Path(__file__).resolve().parent.parent
-_HTML = (_ROOT / "frontend/templates/month.html").read_text(encoding="utf-8")
+_HTML = screen_source("month")
 _JS = _ROOT / "frontend/static/js"
 
 
@@ -152,15 +153,24 @@ def _section(title):
 
 
 def test_the_projects_section_is_one_row_per_project():
-    block = _section("פרויקטים החודש")
+    from tests._screens import month_payload
+    projects = month_payload()["projects"]
 
-    assert "for proj in project_month.projects" in block, "still a flat list"
-    assert 'aria-expanded="false"' in block, "the row doesn't open"
-    assert "for tx in proj.transactions" in block, "there is nothing to open into"
+    assert [p["name"] for p in projects] == ["חופשה"], "still a flat list"
+    assert len(projects[0]["rows"]) == 2, "there is nothing to open into"
+    card = _section("פרויקטים החודש")
+    js = (_JS / "month-view.js").read_text(encoding="utf-8")
+    block = js[js.index("function projectsCard(projects) {"):js.index("// ── The hero ──")]
+    assert "projects.forEach(function (p) {" in block
+    assert "rows: [true], chevron: 'tplChevron'" in block, "the row doesn't open"
+    assert "li.appendChild(rowList(p.rows, { href: p.href, text: 'לעמוד הפרויקט ←' }));" in block
+    assert "פרויקטים החודש" in card
 
 
 def test_the_expanded_project_links_to_its_own_page():
-    assert "project_detail" in _section("פרויקטים החודש")
+    from tests._screens import month_payload
+    assert month_payload()["projects"][0]["href"] == "/projects/p1"
+    assert 'url_for("project_detail", project_id=' in _HTML
 
 
 # ═══ No second copy of the delete code ═══════════════════════════════════════
@@ -208,14 +218,22 @@ def test_the_sections_come_in_matans_order():
     """Matan (30.9): monthly balance in a wide box, three equal boxes, then expenses,
     income, savings, by family member, all transactions, projects this month.
     (Recurring transactions removed, 2.10; expenses before income, 12.10.)"""
-    order = ['id="expense-breakdown"', 'id="income-breakdown"', 'id="savings-breakdown"',
-             "{{ mb.label }} לפי בן משפחה",
-             '<h2 class="chart-title">כל העסקאות</h2>', '<h2 class="chart-title">פרויקטים החודש</h2>']
-    where = [_HTML.index(m) for m in order]
+    js = (_JS / "month-view.js").read_text(encoding="utf-8")
+    fill = js[js.index("function fill(view) {"):]
+    order = ["expenseCard(view.expense)", "incomeCard(view.income)", "savingsCard(view.savings)",
+             "parts.push(memberCard(mb))", "parts.push(allCard(view.all))",
+             "parts.push(projectsCard(view.projects))"]
+    where = [fill.index(m) for m in order]
     assert where == sorted(where), [m for _, m in sorted(zip(where, order))]
+    from tests._screens import month_payload
+    assert month_payload()["members"][0]["title"].endswith("לפי בן משפחה")
+    assert '<h2 class="chart-title">כל העסקאות</h2>' in _HTML
+    assert '<h2 class="chart-title">פרויקטים החודש</h2>' in _HTML
     top = _HTML[:_HTML.index("{% endblock %}", _HTML.index("{% block hero %}"))]
     assert top.index('class="month-net') < top.index('kpi-chips kpi-chips-three')
     assert "הכנסות פחות הוצאות וחיסכון" not in re.sub(r"\{#.*?#\}", "", top, flags=re.S), \
         "Matan: no explanation line under the balance"
-    import re as _re
-    assert len(_re.findall(r'class="kpi-chip[ "]', top)) == 6   # three, in each of the a/div branches
+    # three equal boxes, a link or a box each
+    assert [c["label"] for c in month_payload()["hero"]["chips"]] == ["הכנסות", "הוצאות", "חיסכון"]
+
+

@@ -1625,7 +1625,9 @@ def _home_page_separately(family_id, user, now):
     # The batch of independent queries (run one after another; see _run_queries)
     batch = _run_queries({
         "settings":   lambda: db.get_family_settings(family_id),
-        "summary":    lambda: db.get_monthly_summary(family_id, now.year, now.month),
+        # The month as of today, as on the main path (`split_by_today`, Matan
+        # 1.12): what is dated after today is counted in none of the sums
+        "summary":    lambda: db.get_monthly_summary(family_id, now.year, now.month, until=clock.today()),
         "categories": lambda: db.get_categories(family_id),
         "members":    lambda: db.get_family_members(family_id),
         "is_new":     lambda: db.family_has_no_transactions(family_id),
@@ -1704,15 +1706,11 @@ def dashboard():
             month=now.month, is_new_family=True,
         )
 
-    if _api_screen("home"):
-        # The page carries no numbers: `home.js` asks for them. `?welcome=1`
-        # (the first visit after the onboarding wizard) travels with the request.
-        return render_template("index_view.html", active_page="dashboard", user=user,
-                               view_url=url_for("api_screen_home", **({"welcome": "1"} if request.args.get("welcome") == "1" else {})))
-    view = _home_view(user)
-    if "redirect" in view:
-        return redirect(view["redirect"])
-    return render_template("index.html", active_page="dashboard", user=user, **view)
+    # The page carries no numbers: `home.js` asks for them. `?welcome=1` (the
+    # first visit after the onboarding wizard) travels with the request. A
+    # family that hasn't finished onboarding is sent on by the API (409).
+    return render_template("index_view.html", active_page="dashboard", user=user,
+                           view_url=url_for("api_screen_home", **({"welcome": "1"} if request.args.get("welcome") == "1" else {})))
 
 
 def _home_view(user) -> dict:
@@ -2597,13 +2595,11 @@ def month_view():
     current one)."""
     user = get_current_user()
     year, month = _month_args()
-    if _api_screen("month"):
-        # The page carries only what the calendar says (the month's name, the
-        # arrows): `month-view.js` asks for the rest
-        args = {k: request.args[k] for k in ("year", "month") if k in request.args}
-        return render_template("month_view.html", active_page="month", user=user,
-                               view_url=url_for("api_screen_month", **args), **_month_calendar(year, month))
-    return render_template("month.html", active_page="month", user=user, **_month_view(user, year, month))
+    # The page carries only what the calendar says (the month's name, the
+    # arrows): `month-view.js` asks for the rest
+    args = {k: request.args[k] for k in ("year", "month") if k in request.args}
+    return render_template("month_view.html", active_page="month", user=user,
+                           view_url=url_for("api_screen_month", **args), **_month_calendar(year, month))
 
 
 @app.route("/api/screens/month")
@@ -2720,51 +2716,29 @@ def month_csv():
 
 # ─── Screens that load their own data (the frontend/backend split) ──────────
 #
-# Until now every page was built on the server: the route fetched the data and
-# `render_template` poured it into the HTML. The split turns each screen into a
-# fixed HTML file that asks for its data itself, from `/api/screens/<name>`, so
-# the same files can later be served from anywhere (a separate service, an app).
-#
-# One screen at a time, and each behind a switch, so a converted screen can be
-# tried by one family and taken back without a code change:
-#   · `SF_API_SCREENS`          the screens open to everyone: `months,projects,project`, or `*`
-#   · `SF_API_SCREENS_PREVIEW`  family ids that get every converted screen
-# With neither set nothing changes: every page is rendered as it always was.
-_API_SCREENS = frozenset({"months", "projects", "project", "project_edit", "project_new", "home",
-                          "settings", "month"})
+# Every signed-in screen is a fixed HTML file that asks for its data itself,
+# from `/api/screens/<name>`, so the same files can be served from anywhere (a
+# separate service, an app). The route serves the file; `_<screen>_view`
+# gathers the data once and `_<screen>_payload` sends it ready to show. Each
+# screen was tried behind a switch first (`SF_API_SCREENS`, from 28.11), opened
+# to every family on 30.11, and its server-built page deleted on 4.12.
 
 
-def _env_list(name: str) -> set:
-    return {v.strip() for v in os.environ.get(name, "").split(",") if v.strip()}
-
-
-def _api_screen(name: str) -> bool:
-    """Whether this request gets the self-loading version of a screen."""
-    if name not in _API_SCREENS:
-        return False
-    open_to_all = _env_list("SF_API_SCREENS")
-    if "*" in open_to_all or name in open_to_all:
-        return True
-    family_id = session.get("family_id")
-    return bool(family_id) and str(family_id) in _env_list("SF_API_SCREENS_PREVIEW")
-
-
-# The five tabs and the screen each one is. A tab whose screen is converted for
-# this family can have its data asked for the moment the tab is tapped, in
-# parallel with its page (`sfViewData` in core.js), instead of after the page
-# arrives: two requests one after the other were the second of blank screen
-# Matan saw between tabs.
-_TAB_SCREENS = (("/", "home", "api_screen_home"), ("/month", "month", "api_screen_month"),
-                ("/months", "months", "api_screen_months"), ("/projects", "projects", "api_screen_projects"),
-                ("/settings", "settings", "api_screen_settings"))
+# The five tabs and their screens' APIs. A tab's data is asked for the moment
+# the tab is touched, in parallel with its page (`sfViewData` in core.js),
+# instead of after the page arrives: two requests one after the other were the
+# second of blank screen Matan saw between tabs.
+_TAB_SCREENS = (("/", "api_screen_home"), ("/month", "api_screen_month"),
+                ("/months", "api_screen_months"), ("/projects", "api_screen_projects"),
+                ("/settings", "api_screen_settings"))
 
 
 @app.context_processor
 def _tab_views():
-    """`tab_views()` in `base.html`: tab path → its screen's API, for the tabs
-    converted for this request. Lazy: computed only where the page asks."""
+    """`tab_views()` in `base.html`: tab path → its screen's API. Lazy:
+    computed only where the page asks."""
     def tab_views() -> dict:
-        return {path: url_for(endpoint) for path, name, endpoint in _TAB_SCREENS if _api_screen(name)}
+        return {path: url_for(endpoint) for path, endpoint in _TAB_SCREENS}
     return {"tab_views": tab_views}
 
 
@@ -2831,7 +2805,8 @@ def _months_payload(view: dict) -> dict:
     Amounts are sent ready to show, formatted here and not in the browser: the
     rule for showing money lives in `money.py`, and rounding a balance in two
     languages is how a table and the page it came from drift a shekel apart.
-    The same expressions as `months.html`, in the same order."""
+    The same expressions the server-built `months.html` had, in the same
+    order (what they sent then is kept in `tests/golden/months.json`)."""
     def num(value) -> float:                 # Jinja's `float` filter: what isn't a number is 0
         try:
             return float(value)
@@ -2886,12 +2861,9 @@ def months():
     """The comparison page: the current month against previous months + entry to
     each month."""
     user = get_current_user()
-    if _api_screen("months"):
-        # The page itself carries no numbers: `months.js` asks for them
-        return render_template("months_view.html", active_page="months", user=user,
-                               view_url=url_for("api_screen_months"))
-    return render_template("months.html", active_page="months", user=user,
-                           _HEBREW_MONTHS=_HEBREW_MONTHS, **_months_view(user))
+    # The page itself carries no numbers: `months.js` asks for them
+    return render_template("months_view.html", active_page="months", user=user,
+                           view_url=url_for("api_screen_months"))
 
 
 @app.route("/api/screens/months")
@@ -2935,8 +2907,8 @@ def _projects_payload(view: dict) -> dict:
 
     Every sentence is sent ready to show. What a project's amount means follows
     its kind (a goal to reach, or a ceiling), and that decision, with its
-    rounding, stays in one language: the same expressions as `projects.html`,
-    in the same order."""
+    rounding, stays in one language: the same expressions the server-built
+    `projects.html` had, in the same order (kept in `tests/golden/`)."""
     def shekels(value) -> str:               # `| round | int | money`
         return "₪" + format_money(int(round(value)))
 
@@ -3019,10 +2991,8 @@ def _projects_payload(view: dict) -> dict:
 def projects():
     """The projects page: a budget per project (trip, renovation, event and more)."""
     user = get_current_user()
-    if _api_screen("projects"):
-        return render_template("projects_view.html", active_page="projects", user=user,
-                               view_url=url_for("api_screen_projects"))
-    return render_template("projects.html", active_page="projects", user=user, **_projects_view(user))
+    return render_template("projects_view.html", active_page="projects", user=user,
+                           view_url=url_for("api_screen_projects"))
 
 
 @app.route("/api/screens/projects")
@@ -3057,22 +3027,17 @@ def _others_contributions(project: dict, viewer_id: str, names: dict) -> str:
     return " · ".join(parts)
 
 
-def _project_gone():
-    """A deleted project, or a truncated link: to the list, with an explanation.
-
-    The same message for another family member's personal project too: "not
-    found" and not "no permission", so the answer doesn't confirm it exists
-    (see `project_access_required`)."""
-    session["sf_notice"] = "הפרויקט הזה כבר לא קיים"
-    return redirect(url_for("projects"))
-
-
 def _project_missing():
-    """`_project_gone` for a page that loads its own data: 404, where to go, and
-    the sentence to show there. The page carries the sentence to the list itself
-    (`sfToastAfterReload`) rather than leaving it in the session: the session is
-    a cookie, and a request running alongside this one (the "app opened" ping)
-    could write the cookie back without it, and the notice was lost."""
+    """A deleted project, or a truncated link: 404, where to go (the list), and
+    the sentence to show there.
+
+    The same answer for another family member's personal project too: "not
+    found" and not "no permission", so the answer doesn't confirm it exists
+    (see `project_access_required`). The page carries the sentence to the list
+    itself (`sfToastAfterReload`) rather than leaving it in the session: the
+    session is a cookie, and a request running alongside this one (the "app
+    opened" ping) could write the cookie back without it, and the notice was
+    lost."""
     return jsonify({"error": "הפרויקט הזה כבר לא קיים", "redirect": url_for("projects")}), 404
 
 
@@ -3258,15 +3223,10 @@ def _project_detail_payload(view: dict) -> dict:
 @login_required
 def project_detail(project_id):
     user = get_current_user()
-    if _api_screen("project"):
-        # The page carries no project: `project-detail.js` asks for it, and a
-        # project that isn't there is answered by the API (`_project_gone`)
-        return render_template("project_detail_view.html", active_page="projects", user=user,
-                               view_url=url_for("api_screen_project", project_id=project_id))
-    view = _project_detail_view(user, project_id)
-    if view is None:
-        return _project_gone()
-    return render_template("project_detail.html", active_page="projects", user=user, **view)
+    # The page carries no project: `project-detail.js` asks for it, and a
+    # project that isn't there is answered by the API (`_project_missing`)
+    return render_template("project_detail_view.html", active_page="projects", user=user,
+                           view_url=url_for("api_screen_project", project_id=project_id))
 
 
 @app.route("/api/screens/project/<project_id>")
@@ -3288,15 +3248,10 @@ def project_new():
     list (Matan, 5.10). `?icon=…&name=…`: from the starter ideas ("✈️ טיול"),
     which prefill the form."""
     user = get_current_user()
-    if _api_screen("project_new"):
-        # Nothing on this screen belongs to a family: the one thing that varies
-        # is the prefill, and it is in the address. The page arrives the same
-        # for everyone, and `projects.js` reads `?icon=…&name=…` itself.
-        return render_template("project_new.html", active_page="projects", user=user,
-                               icon="", name="", prefill_from_url=True)
-    return render_template("project_new.html", active_page="projects", user=user,
-                           icon=_text(request.args.get("icon"))[:16],
-                           name=_text(request.args.get("name"))[:50])
+    # Nothing on this screen belongs to a family: the one thing that varies is
+    # the prefill, and it is in the address. The page arrives the same for
+    # everyone, and `projects.js` reads `?icon=…&name=…` itself.
+    return render_template("project_new.html", active_page="projects", user=user)
 
 
 def _project_edit_view(user, project_id):
@@ -3376,15 +3331,10 @@ def project_edit(project_id):
     (name/description/target/tracking/sharing) + managing categories, separate
     from the project's clean view page."""
     user = get_current_user()
-    if _api_screen("project_edit"):
-        # The form arrives empty: `project-edit.js` asks for the project, fills
-        # it in, and only then starts tracking what changed
-        return render_template("project_edit_view.html", active_page="projects", user=user,
-                               view_url=url_for("api_screen_project_edit", project_id=project_id))
-    view = _project_edit_view(user, project_id)
-    if view is None:
-        return _project_gone()
-    return render_template("project_edit.html", active_page="projects", user=user, **view)
+    # The form arrives empty: `project-edit.js` asks for the project, fills it
+    # in, and only then starts tracking what changed
+    return render_template("project_edit_view.html", active_page="projects", user=user,
+                           view_url=url_for("api_screen_project_edit", project_id=project_id))
 
 
 @app.route("/api/screens/project/<project_id>/edit")
@@ -4012,8 +3962,7 @@ def _settings_view(user) -> dict:
 
 
 # What a recurring transaction is worth in a month, by how often it repeats:
-# weekly ×52/12, biweekly ×26/12, bimonthly ÷2, yearly ÷12. `settings.html`
-# keeps its own copies; they are compared in `test_screen_settings_api.py`.
+# weekly ×52/12, biweekly ×26/12, bimonthly ÷2, yearly ÷12.
 _PER_MONTH = {"weekly": 52 / 12, "biweekly": 26 / 12, "bimonthly": 1 / 2, "yearly": 1 / 12}
 _FREQ_WORDS = {"weekly": "כל שבוע", "biweekly": "כל שבועיים", "bimonthly": "כל חודשיים", "yearly": "כל שנה"}
 
@@ -4190,12 +4139,10 @@ def _settings_payload(view: dict, user) -> dict:
 @login_required
 def settings():
     user = get_current_user()
-    if _api_screen("settings"):
-        # The page carries nothing of the family: `settings.js` asks for it,
-        # fills the page in, and only then wires its forms
-        return render_template("settings_view.html", active_page="settings", user=user,
-                               view_url=url_for("api_screen_settings"))
-    return render_template("settings.html", active_page="settings", user=user, **_settings_view(user))
+    # The page carries nothing of the family: `settings.js` asks for it, fills
+    # the page in, and only then wires its forms
+    return render_template("settings_view.html", active_page="settings", user=user,
+                           view_url=url_for("api_screen_settings"))
 
 
 @app.route("/api/screens/settings")
@@ -6627,10 +6574,14 @@ def data_unavailable(e):
     # (see `_family_changed`)
     new_name = _family_changed()
     if new_name:
+        notice = f'המשפחה שלך השתנתה — "{new_name}"'
         if _is_api_request():
+            # `notice`: a screen that loads its own data asked, and the page
+            # around it goes home and says it (`sfViewData`, core.js), as a
+            # page built here did with the redirect below
             return jsonify({"error": "המשפחה שלך השתנתה — רעננו את הדף",
-                            "family_changed": True}), 409
-        session["sf_notice"] = f'המשפחה שלך השתנתה — "{new_name}"'
+                            "family_changed": True, "notice": notice}), 409
+        session["sf_notice"] = notice
         return redirect(url_for("dashboard"))
     msg = "לא הצלחנו לטעון את הנתונים כרגע. נסו לרענן בעוד רגע."
     if _is_api_request():

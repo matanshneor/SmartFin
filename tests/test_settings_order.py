@@ -10,10 +10,11 @@ family first, then by how often each group is visited, and "החשבון שלי"
 from pathlib import Path
 
 import pytest
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
-_HTML = (Path(__file__).resolve().parent.parent / "frontend/templates/settings.html").read_text(encoding="utf-8")
+_HTML = screen_source("settings")
 
 
 def _group(anchor):

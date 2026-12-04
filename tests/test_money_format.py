@@ -59,10 +59,10 @@ def test_the_month_page_keeps_agorot_on_purchases_and_rounds_the_category(month_
     the rounded sum, ₪31, never the sum of rounded purchases."""
     rows = [{**_row(f"קנייה{n}", project=False), "id": f"k{n}", "amount": 10.40} for n in range(3)]
 
-    html = month_page(rows)
+    view = month_page(rows)
 
-    assert html.count("₪10.40") >= 3
-    assert '<span class="legend-amount">₪31</span>' in html
-    assert '<span class="legend-amount">₪31.20</span>' not in html
+    grocery, = [i for i in view["expense"]["items"] if i["name"] == "מכולת"]
+    assert [r["amount"] for r in grocery["rows"]] == ["₪10.40"] * 3
+    assert grocery["amount"] == "₪31"
     # A single purchase never rounds
-    assert "₪10<" not in html
+    assert all(r["amount"].endswith("₪10.40") for r in view["all"]["preview"])

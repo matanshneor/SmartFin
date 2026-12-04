@@ -32,21 +32,22 @@ SmartFin/
 │   ├── supabase_config.py      # data layer: queries, auth, analytics, recurring engine
 │   └── supabase/migrations/    # source of truth for the database schema (85 migrations)
 ├── frontend/
-│   ├── templates/              # base, index, month, months, settings, projects,
-│   │                           # project_detail, project_edit, login, onboarding,
-│   │                           # reset_password, landing, privacy, terms, error,
-│   │                           # and the partials _week_card, _notice;
-│   │                           # index_view, month_view, months_view, projects_view,
-│   │                           # project_detail_view, project_edit_view and
-│   │                           # settings_view are the same screens as fixed pages
-│   │                           # that load their own data (see "Splitting frontend
-│   │                           # and backend")
+│   ├── templates/              # base, login, onboarding, reset_password, landing,
+│   │                           # privacy, terms, error, import, project_new, index
+│   │                           # (a user with no family yet), and the partials
+│   │                           # _week_card, _notice, _year_recap, _search_screen;
+│   │                           # every signed-in screen is a fixed page that loads
+│   │                           # its own data: index_view, month_view, months_view,
+│   │                           # projects_view, project_detail_view,
+│   │                           # project_edit_view, settings_view (see "Splitting
+│   │                           # frontend and backend")
 │   └── static/
 │       ├── css/style.css       # the entire stylesheet
 │       ├── js/                 # one script per page/feature; vendor/ holds Chart.js
 │       ├── fonts/              # Rubik, self-hosted
 │       ├── sw.js, manifest.json, icons/
-├── tests/                      # 2557 tests: 2493 unit (no network) + 64 against the real DB
+├── tests/                      # 2907 tests: 2843 unit (no network) + 64 against the real DB
+│   ├── golden/                 # what each screen's API sent while its server-built page existed
 │   └── browser/                # manual Playwright checks (screenshots, not run in CI)
 ├── docs/SPEC.md                # product specification
 ├── Procfile / runtime.txt      # Railway configuration (gunicorn, Python 3.11.9)
@@ -195,15 +196,13 @@ flask --app backend.app run --port 8080
 | `LOGIN_LOOKUP_SECRET` | must match the `login_lookup_secret` Vault secret. Signing in with a phone number needs it: the `email_for_phone` RPC returns nothing without it, so the anon key alone can't be used to collect users' emails. Without it, phone sign-in fails (email sign-in still works) |
 | `LOG_LEVEL` | `INFO` by default |
 | `CSP_REPORT_ONLY` | set while tightening the Content-Security-Policy, so violations are reported instead of blocking |
-| `SF_API_SCREENS` | the screens served as fixed pages that load their own data, for everyone: a comma-separated list (`months`), or `*` for every converted screen. Unset: every page is built on the server, as always |
-| `SF_API_SCREENS_PREVIEW` | family ids (comma-separated) that get every converted screen before it is opened to everyone |
 
 ## Tests
 
 ```bash
 pip install -r requirements-dev.txt
-python3 -m pytest tests/ -m unit -q      # 1723 tests, no network, ~15s
-python3 -m pytest tests/ -q              # + 41 against the real Supabase project
+python3 -m pytest tests/ -m unit -q      # 2843 tests, no network, ~25s
+python3 -m pytest tests/ -q              # + 64 against the real Supabase project
 ```
 
 CI runs the unit suite on every push, and Railway is configured to wait for it
@@ -212,7 +211,7 @@ that already shipped. Coverage is measured with a floor (55%; measured coverage 
 a floor, not a target, and exists so that coverage cannot disappear quietly the
 way it once did over the transaction routes.
 
-The 41 integration tests have no `unit` marker and are excluded from CI on purpose:
+The 64 integration tests have no `unit` marker and are excluded from CI on purpose:
 running them needs production keys, and they would also write to the real
 database. Each run creates two throwaway accounts (each with its own family) and
 deletes them at the end together with everything they left behind, archive rows
@@ -265,25 +264,25 @@ defaults to 8080).
 
 ## Splitting frontend and backend
 
-In progress, one screen at a time. Today the server builds every page: the route
-fetches the data and the template pours it into the HTML. The goal is a frontend
-of fixed files that talk to the backend only through the API, so the two can be
-deployed separately.
+Every signed-in screen is a fixed page that talks to the backend only through
+the API, so the frontend can be served separately from the backend. Each screen
+has three parts:
 
-A converted screen has three parts:
-
-- a view function (`_months_view`) that gathers the data, used by both versions;
-- `GET /api/screens/<name>`, which sends that data, with amounts already
-  formatted by `money.py`;
+- a view function (`_months_view`) that gathers the data;
+- `GET /api/screens/<name>`, which sends it ready to show (`_months_payload`),
+  with amounts already formatted by `money.py`;
 - a fixed template (`months_view.html`) with no family data in it, filled in by
   the page's script.
 
-Both versions live side by side behind `SF_API_SCREENS` and
-`SF_API_SCREENS_PREVIEW` (see the table above), so a screen is tried by one
-family first and can be taken back by changing a variable. When a screen is open
-to everyone and stable, its old template is deleted.
+The screens were converted one at a time, each tried behind a switch by one
+family first, opened to every family on 30.11, and their server-built
+templates deleted on 4.12. What each API sent while the old page was still
+there to compare with is kept in `tests/golden/` (`tests/_golden.py`): a change
+of wording or rounding fails a test exactly as it did then. The pages a
+signed-out user sees, onboarding, and the page of a user with no family yet are
+still built on the server.
 
-Two things every converted page relies on:
+What every screen relies on:
 
 - **Refreshing in place.** `softReload` used to fetch the page's HTML again and
   swap it in. A fixed page's HTML never changes, so its script registers a
@@ -298,25 +297,28 @@ Two things every converted page relies on:
   last answer and corrected if the new one differs (never after a save, and a
   failed check says so); a first visit shows a skeleton. Measured at 300ms per
   request: a returning user switches tabs as fast as with the server-built pages.
+- **A family that changed.** When the session's family is gone (the user was
+  removed, or left on another device), the API answers 409 with
+  `family_changed`, and the page goes home and says so.
 
-Converted so far: `months`, `projects` (the list), `project` (one project's page,
+The screens: `months`, `projects` (the list), `project` (one project's page,
 `/api/screens/project/<id>`; a project that isn't there answers 404 and the
-page goes back to the list). `project_edit` (the project's settings,
+page goes back to the list), `project_edit` (the project's settings,
 `/api/screens/project/<id>/edit`: the form is filled before the editing script
 starts, so "save" wakes only for a real change; it does not refresh in place,
-since it holds unsaved edits). `project_new` (no data of its own and no API: the
-same page, sent empty, fills the starter idea's `?icon=…&name=…` from the address). `home` (`/api/screens/home`, for a user with a
-family; the "this week" card arrives as HTML from `_week_card.html`, as it
-already did when paging to an earlier week, so the card has one template).
-`settings` (`/api/screens/settings`: what
-only some families have, the manager's buttons, the invite code, the colour
-picker, sits in the page with `data-part` and is removed when it doesn't apply;
-`settings.js` is started once the page is filled, and does not refresh in
-place either).
-`month` (the month page, `/api/screens/month?year=&month=`:
-the month's name and the arrows come from the calendar alone, so the page
-renders them itself; paging to another month swaps in that month's page, and
-its data is asked for as the swipe starts, `sfMonthPrefetch`).
+since it holds unsaved edits), `project_new` (no data of its own and no API: the
+same page, sent empty, fills the starter idea's `?icon=…&name=…` from the
+address), `home` (`/api/screens/home`, for a user with a family; the "this week"
+card arrives as HTML from `_week_card.html`, as it already did when paging to an
+earlier week, so the card has one template), `settings`
+(`/api/screens/settings`: what only some families have, the manager's buttons,
+the invite code, the colour picker, sits in the page with `data-part` and is
+removed when it doesn't apply; `settings.js` is started once the page is
+filled, and does not refresh in place either), and `month` (the month page,
+`/api/screens/month?year=&month=`: the month's name and the arrows come from
+the calendar alone, so the page renders them itself; paging to another month
+swaps in that month's page, and its data is asked for as the swipe starts,
+`sfMonthPrefetch`).
 
 ## Before you change anything
 

@@ -67,18 +67,24 @@ def test_no_line_without_something_to_compare():
 
 
 def test_the_months_page_says_it_in_words():
+    """The verdict line as the comparison page writes it: the server words the
+    amounts (`_months_payload`), `months.js` puts them in the sentence."""
+    from backend import app as app_module
     from backend.app import app
     v = {"month_name": "ספטמבר", "expense": 11700.0, "avg": 11500.0, "count": 3, "pct": 8, "direction": "up"}
+    view = dict(archive=[{"year": 2026, "month": 9, "income": 1.0, "expense": 1.0, "savings": 0.0}],
+                trend_data=[], cat_trend=None, member_series=None, verdict=v,
+                today_year=2026, today_month=10, recap_year=2026, recap_partial=True)
     with app.test_request_context("/months"):
-        html = app.jinja_env.get_template("months.html").render(
-            active_page="months", user={"id": "x", "name": "מתן", "avatar_initial": "מ"},
-            archive=[{"year": 2026, "month": 9, "income": 1.0, "expense": 1.0, "savings": 0.0, "balance": 0.0}], trend_data=[], cat_trend=None, member_series=None,
-            today_year=2026, today_month=10, _HEBREW_MONTHS=[""] * 13, verdict=v)
-    line = re.sub(r"\s+", " ", html[html.index('<p class="trend-verdict">'):])
-    line = line[:line.index("</p>")]
+        got = app_module._months_payload(view)["verdict"]
+    assert got == {"month_name": "ספטמבר", "expense": "11,700", "avg": "11,500", "of": "ממוצע 3 חודשים",
+                   "direction": "up", "pct": 8}
+    js = (_ROOT / "frontend/static/js/months.js").read_text(encoding="utf-8")
     # Short and without brackets since 24.11 (Matan): the sentence broke into three lines
-    assert "ספטמבר: <b>₪11,700</b> · ממוצע 3 חודשים: ₪11,500" in line
-    assert '<b class="deficit">8% יותר</b>' in line and "(" not in line
+    # "ספטמבר: <b>₪11,700</b> · ממוצע 3 חודשים: ₪11,500 · <b class="deficit">8% יותר</b>"
+    assert "line.textContent = verdict.month_name + ': ';" in js
+    assert "line.append(make('b', '', '₪' + verdict.expense), ' · ' + verdict.of + ': ₪' + verdict.avg);" in js
+    assert "line.append(' · ', make('b', up ? 'deficit' : 'surplus', verdict.pct + '% ' + (up ? 'יותר' : 'פחות')));" in js
 
 
 # ─── 12 · No keyboard on open on a phone ────────────────────────────────
@@ -98,10 +104,15 @@ def test_the_phone_opens_the_window_without_the_keyboard():
 # ─── 13 · Line icons ─────────────────────────────────────────────────────
 
 def test_controls_are_line_icons_not_emoji():
-    for name in ("base.html", "index.html", "month.html", "project_detail.html"):
+    for name in ("base.html", "index.html", "index_view.html", "month_view.html", "project_detail_view.html"):
         code = re.sub(r"\{#.*?#\}", "", _read(name), flags=re.S)
         for emoji in ("📷", "📎", "🔁"):
             assert emoji not in code, (name, emoji)
+    # The rows of the pages that load their own data are built by their scripts
+    for script in ("home.js", "month-view.js", "project-detail.js"):
+        code = (_ROOT / "frontend/static/js" / script).read_text(encoding="utf-8")
+        for emoji in ("📷", "📎", "🔁"):
+            assert emoji not in code, (script, emoji)
     assert '{{ ui_icon("camera") }}' in _read("base.html")
     assert '{{ ui_icon("calendar") }}' in _read("base.html")
 

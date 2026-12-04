@@ -18,37 +18,51 @@ def _txs(n):
     return [dict(_TX, id=f"t{i}", description=f"עסקה {i}", date=f"2026-09-{28 - i:02d}") for i in range(n)]
 
 
-def _section(html):
-    part = html[html.index('id="allTx"'):]
-    return part[:part.index("<!-- פרויקטים החודש")] if "<!-- פרויקטים החודש" in part else part
+_PAGE = (_ROOT / "frontend/templates/month_view.html").read_text(encoding="utf-8")
+_JS = (_ROOT / "frontend/static/js/month-view.js").read_text(encoding="utf-8")
+
+
+def _all(transactions):
+    """The month's "all transactions", as `/api/screens/month` sends it."""
+    return _render_month(transactions)["all"]
+
+
+def _template(name):
+    part = _PAGE[_PAGE.index(f'<template id="{name}">'):]
+    return part[:part.index("</template>")]
+
+
+def _texts(rows):
+    return [r["text"].split(" ", 1)[1] for r in rows]     # after the icon
 
 
 def test_the_latest_five_show_right_away():
-    section = _section(_render_month(_txs(12)))
-    preview = section[section.index('class="cat-tx-list cat-tx-list-standalone tx-preview"'):]
-    preview = preview[:preview.index('id="txScreenOpen"')] if 'id="txScreenOpen"' in preview else preview
+    preview = _all(_txs(12))["preview"]
 
-    assert preview.count('class="cat-tx-row"') == 5
-    assert "עסקה 0" in preview and "עסקה 4" in preview and "עסקה 5" not in preview
+    assert len(preview) == 5
+    assert "עסקה 0" in _texts(preview) and "עסקה 4" in _texts(preview) and "עסקה 5" not in _texts(preview)
+    assert 'class="cat-tx-list cat-tx-list-standalone tx-preview"' in _template("tplAllCard")
 
 
 def test_the_rest_with_search_and_filters_is_on_its_own_screen():
-    section = _section(_render_month(_txs(12)))
-    screen = section[section.index('id="txScreen"'):]
+    screen = _all(_txs(12))["screen"]
+    page = _template("tplTxScreen")
 
-    assert 'id="txScreenOpen"' in section and "לכל עסקאות החודש" in section
-    assert 'role="dialog"' in section[section.index('id="txScreen"') - 60:section.index('id="txScreen"') + 120]
-    assert screen.count('class="cat-tx-row"') == 12
-    assert 'id="txSearch"' in screen and 'id="txScreenClose"' in screen
+    assert 'id="txScreenOpen"' in page and "לכל עסקאות החודש" in page
+    assert 'id="txScreen" role="dialog"' in page
+    assert len(screen["rows"]) == 12 and screen["count"] == 12
+    assert 'id="txSearch"' in page and 'id="txScreenClose"' in page
     # search only on the screen, not in the preview
-    assert section.index('id="txSearch"') > section.index('id="txScreen"')
+    assert page.index('id="txSearch"') > page.index('id="txScreen"')
+    assert 'id="txSearch"' not in _template("tplAllCard")
 
 
 def test_five_or_fewer_need_no_second_screen():
-    section = _section(_render_month(_txs(5)))
+    a = _all(_txs(5))
 
-    assert section.count('class="cat-tx-row"') == 5
-    assert 'id="txScreen"' not in section and 'id="txScreenOpen"' not in section
+    assert len(a["preview"]) == 5
+    assert a["screen"] is None
+    assert "if (!s) return card;\n    card.appendChild(clone('tplTxScreen'));" in _JS
 
 
 def test_the_search_filters_the_screen_and_survives_an_edit():
@@ -64,8 +78,7 @@ def test_the_search_filters_the_screen_and_survives_an_edit():
 def test_the_search_also_knows_the_category_name():
     """"סופר" finds "רמי לוי" in the "סופר ומזון" category (Matan, 5.10)."""
     tx = dict(_TX, description="רמי לוי", category_name="סופר ומזון", project_name="שיפוץ")
-    html = _render_month([tx] * 6)
-    screen = html[html.index('id="txScreen"'):]
-    assert 'data-search="סופר ומזון שיפוץ"' in screen
+    screen = _all([tx] * 6)["screen"]
+    assert all(["search", "סופר ומזון שיפוץ"] in r["attrs"] for r in screen["rows"])
     js = (_ROOT / "frontend/static/js/month.js").read_text(encoding="utf-8")
     assert "+ ' ' + (row.dataset.search || '');" in js

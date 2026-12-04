@@ -51,18 +51,28 @@ def test_a_failed_query_raises_instead_of_inventing_an_answer(
 # ─── What the user sees ──────────────────────────────────────────────────────
 
 def test_the_dashboard_does_not_show_a_zeroed_budget(broken):
-    """The August incident. Better an error page, which can be refreshed, than a zeroed
-    budget that looks real."""
+    """The August incident. Better an error, which can be retried, than a zeroed
+    budget that looks real. The home page asks its API for the numbers: a fault
+    is a 503 with no figures, and the page says it couldn't load them."""
+    from pathlib import Path
     app.config["TESTING"] = False
     try:
         with app.test_client() as c:
             with c.session_transaction() as sess:
                 sess["user_id"]   = "11111111-1111-1111-1111-111111111111"
                 sess["family_id"] = "22222222-2222-2222-2222-222222222222"
-            body = c.get("/").get_data(as_text=True)
+            r = c.get("/api/screens/home")
 
-        assert "₪0" not in body, "the dashboard still shows a zeroed budget on a fault"
-        assert "שגיאה" in body or "נסו שוב" in body
+        # 503 when the failure surfaces as DataUnavailable, 500 when it is a raw
+        # exception (see below): an error either way, never figures
+        assert r.status_code in (500, 503), "the dashboard still shows a zeroed budget on a fault"
+        body = r.get_data(as_text=True)
+        assert "₪0" not in body and '"balance"' not in body
+        root = Path(__file__).resolve().parent.parent
+        page = (root / "frontend/templates/index_view.html").read_text(encoding="utf-8")
+        assert "לא הצלחנו לטעון את הנתונים" in page and 'id="homeRetry"' in page
+        assert "if (!r.ok) throw new Error('HTTP ' + r.status);" in \
+            (root / "frontend/static/js/home.js").read_text(encoding="utf-8")
     finally:
         app.config["TESTING"] = True
 
@@ -122,7 +132,9 @@ def test_the_error_page_itself_survives_a_dead_database(broken):
             with c.session_transaction() as sess:
                 sess["user_id"]   = "11111111-1111-1111-1111-111111111111"
                 sess["family_id"] = "22222222-2222-2222-2222-222222222222"
-            response = c.get("/")
+            # A page the server still builds from the family's data (every
+            # signed-in screen is a fixed page that fetches nothing)
+            response = c.get("/import")
 
         # 503 when the failure surfaces as DataUnavailable, 500 when it is a raw
         # exception; both render error.html, which is what this test guards. It

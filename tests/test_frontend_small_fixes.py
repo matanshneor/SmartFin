@@ -22,6 +22,10 @@ import re
 from pathlib import Path
 
 import pytest
+from tests._screens import screen_source
+from tests._screens import screen_page, screen_js, screen_server
+from tests.test_screen_project_api import client as project_client, _api as project_api, _project  # noqa: F401 (fixture)
+from tests.test_screen_settings_api import client as settings_client  # noqa: F401 (fixture)
 
 pytestmark = pytest.mark.unit
 
@@ -94,11 +98,10 @@ def test_zero_toggle_responds_to_the_keyboard():
 
 def test_zero_toggle_still_marked_as_a_button_in_the_template():
     """Control: if the markup is removed, the test above checks something that doesn't exist."""
-    for tpl in ("month.html",):
-        html = _read(f"frontend/templates/{tpl}")
-        assert 'class="zero-toggle"' in html
-        block = html[html.index('class="zero-toggle"') - 40:][:120]
-        assert 'role="button"' in block and 'tabindex="0"' in block
+    html = screen_page("month")
+    assert 'class="zero-toggle"' in html
+    block = html[html.index('class="zero-toggle"') - 40:][:120]
+    assert 'role="button"' in block and 'tabindex="0"' in block
 
 
 # ─── C5: the sound can be turned off ────────────────────────────────────────
@@ -186,7 +189,7 @@ def test_the_family_switch_still_asks_before_it_moves_you():
 
 # ─── C10: small details, each of which looks like a bug ─────────────────────
 
-@pytest.mark.parametrize("tpl", ["project_detail.html", "project_edit.html"])
+@pytest.mark.parametrize("tpl", ["project_detail_view.html", "project_edit_view.html"])
 def test_the_back_chevron_points_the_right_way_in_rtl(tpl):
     """A vertex at x=9 means an arrow pointing left, and in Hebrew left is
     "forward": these two pages used the "next" glyph for "back"."""
@@ -321,7 +324,7 @@ def test_the_onboarding_points_to_a_settings_group_that_exists():
     """The welcome screen says "הגדרות ← המשפחה שלי", and the group was called
     "המשפחה". Matan chose to rename the group (30.9), so the pointer is right."""
     onboarding = _read("frontend/templates/onboarding.html")
-    titles = re.findall(r'class="group-title">([^<]+)<', _read("frontend/templates/settings.html"))
+    titles = re.findall(r'class="group-title">([^<]+)<', screen_source("settings"))
 
     for target in re.findall(r"הגדרות ← ([^.<,\n]+)", onboarding):
         assert target.strip() in titles, target
@@ -330,7 +333,7 @@ def test_the_onboarding_points_to_a_settings_group_that_exists():
 def test_the_compare_page_compares_and_does_not_sum_everything():
     """Matan (30.9): "this is a page for comparing months only, without summing". The
     grand total also didn't say which period it was for."""
-    html = re.sub(r"\{#.*?#\}", "", _read("frontend/templates/months.html"), flags=re.S)
+    html = re.sub(r"\{#.*?#\}", "", screen_source("months"), flags=re.S)
 
     assert 'סה"כ' not in html and "סה״כ" not in html
     assert "archive | sum(" not in html
@@ -363,18 +366,18 @@ def test_a_successful_save_releases_the_save_button():
 def test_each_summary_leads_to_its_breakdown(kind):
     """Matan (30.9): tapping "income" on home or the month page → its breakdown.
     In the browser: tests/browser/cards_to_breakdown.py."""
-    month = _read("frontend/templates/month.html")
-    home = _read("frontend/templates/index.html")
+    home = _read("frontend/templates/index_view.html")
 
-    assert f'id="{kind}-breakdown"' in month
-    assert f'href="#{kind}-breakdown"' in month
+    assert f'id="{kind}-breakdown"' in screen_page("month")
+    # The month's chips link to the cards when there are cards (`_month_payload`)
+    assert '"href": f"#{key}-breakdown" if has_breakdown else None' in screen_server("month")
     assert f"url_for('month_view') }}}}#{kind}-breakdown" in home
 
 
 def test_what_is_left_is_not_a_link():
     """The monthly balance doesn't belong to one category: Matan chose to leave it
     not tappable."""
-    month = _read("frontend/templates/month.html")
+    month = screen_source("month")
     label = month.index("מאזן החודש</p>")
     opening = month[month.rindex("month-net", 0, label) - 20:label]
     assert "<a " not in opening and "kpi-link" not in opening
@@ -416,13 +419,16 @@ def test_choosing_a_project_takes_you_to_its_categories():
     assert "scrollIntoView" in handler and "refreshCategoryGrid()" in handler
 
 
-def test_a_project_shows_its_latest_five_and_the_rest_behind_a_button():
+def test_a_project_shows_its_latest_five_and_the_rest_behind_a_button(project_client):
     """Matan (30.9): not a huge list on the project page. In the browser:
     tests/browser/project_tx_collapsed.py."""
-    html = _read("frontend/templates/project_detail.html")
-    assert "{% set first_shown = 5 %}" in html
-    assert "loop.index > first_shown %} tx-extra" in html
+    js = screen_js("project_detail")
+    assert "const FIRST_SHOWN = 5;" in js
+    assert "return txRow(r, i >= FIRST_SHOWN);" in js and "if (extra) box.classList.add('tx-extra');" in js
+    assert "more.hidden = view.transactions.length <= FIRST_SHOWN;" in js
+    html = screen_page("project_detail")
     assert 'id="showAllProjectTx"' in html and 'aria-controls="projectTxList"' in html
+    assert project_api(project_client)["show_all"] == "הצגת כל העסקאות (7)"
     css = _read("frontend/static/css/style.css")
     assert "#projectTxList:not(.show-all) .tx-extra { display: none; }" in css
 
@@ -446,27 +452,23 @@ def test_the_show_all_button_works_without_the_chart_library():
     (True, 100, 100, "₪0"),
     (False, 0, 50, None),
 ], ids=["surplus", "deficit", "even", "expense-only-project"])
-def test_the_project_shows_income_minus_expenses(track_income, income, spent, expected):
+def test_the_project_shows_income_minus_expenses(project_client, track_income, income, spent, expected):
     """Matan (30.9): the project's balance separately, income minus expenses. In the
     browser: tests/browser/project_net.py."""
-    from backend.app import app
-    html = _read("frontend/templates/project_detail.html")
-    start = html.index("{% if project.track_income and project.track_expense %}")
-    end = html.index("</div>\n{% endif %}", start) + len("</div>\n{% endif %}")   # the block's closing tag, not the sign's
-    project = {"track_income": track_income, "track_expense": True, "income": income, "spent": spent}
-    out = app.jinja_env.from_string(html[start:end]).render(project=project)
-
+    p = _project([], track_income=track_income, track_savings=False, budget_target=None)
+    p.update(income=income, spent=spent)
+    project_client.state["project"] = p
+    net = project_api(project_client)["hero"]["net"]
     if expected is None:
-        assert "project-net" not in out
+        assert net is None
     else:
-        value = out[out.index('class="project-net-value">') + 26:out.index("</p>", out.index("project-net-value"))]
-        assert value.strip() == expected, value
+        assert net["text"] == expected
 
 
 def test_the_project_value_sits_above_the_squares_with_its_short_name():
     """Matan (30.9): only "the project's cost / value", at the top, and below it
     expenses and income, equal."""
-    html = _read("frontend/templates/project_detail.html")
+    html = screen_source("project_detail")
     assert "<p class=\"kpi-label\">עלות / שווי הפרויקט</p>" in html
     assert html.index('class="project-net') < html.index('<div class="hero-totals"')
 
@@ -476,50 +478,54 @@ def test_the_project_value_sits_above_the_squares_with_its_short_name():
     (1000, 1500, 150, True),
     (None, 3100, None, False),
 ], ids=["under", "over", "no-target"])
-def test_the_target_bar_sits_under_the_squares(target, spent, pct, danger):
+def test_the_target_bar_sits_under_the_squares(project_client, target, spent, pct, danger):
     """Matan (1.10, option B): the target budget bar at the top, under the tiles,
     and not a separate "progress against target" card that repeated the same
     numbers. No target: no bar."""
-    from backend.app import app
-    html = _read("frontend/templates/project_detail.html")
+    html = screen_page("project_detail")
     assert "התקדמות מול היעד</h2>" not in html
-    start = html.index("{% if project.budget_target %}\n{% set is_saving")
-    end = html.index("{% endif %}", html.index('class="balance-bar-legend"', start)) + len("{% endif %}")
-    assert html.index('<div class="hero-totals"') < start < html.index("{% endblock %}", start)
-    out = app.jinja_env.from_string(html[start:end]).render(
-        project={"budget_target": target, "spent": spent, "track_expense": True})
+    hero = html.index("{% block hero %}")
+    assert hero < html.index('class="hero-totals"') < html.index('class="hero-bar"') < html.index("{% endblock %}", hero)
+    p = _project([], track_income=False, track_savings=False, budget_target=target)
+    p.update(spent=spent, remaining=(target - spent) if target else None)
+    project_client.state["project"] = p
+    bar = project_api(project_client)["hero"]["bar"]
     if pct is None:
-        assert "hero-bar" not in out
+        assert bar is None
         return
-    assert f"{pct}% מהתקציב נוצל</span>" in out
-    assert f"width: {min(pct, 100)}%;" in out
-    assert ("danger" in out) == danger
+    assert bar["text"] == f"{pct}% מהתקציב נוצל"
+    assert bar["width"] == min(pct, 100)
+    assert (bar["kind"] == "danger") == danger
 
 
-@pytest.mark.parametrize("chips,columns", [(2, 2), (3, 3), (4, 2), (5, 3), (1, 1)])
-def test_the_squares_share_the_row_evenly(chips, columns):
-    from backend.app import app
-    html = _read("frontend/templates/project_detail.html")
-    rule = html[html.index("{% set chip_count"):html.index("{% set columns")]
-    rule = html[html.index("{% set columns"):html.index("%}", html.index("{% set columns")) + 2]
-    out = app.jinja_env.from_string(rule + "{{ [columns, 1] | max }}").render(chip_count=chips)
-    assert out.strip() == str(columns)
+@pytest.mark.parametrize("over,columns", [
+    (dict(track_savings=False, budget_target=None), 2),                    # 2 tiles
+    (dict(budget_target=None), 3),                                         # 3
+    (dict(track_savings=False), 2),                                        # 4: two by two
+    ({}, 3),                                                               # 5
+    (dict(track_income=False, track_savings=False, budget_target=None), 1),  # 1
+], ids=["2-2", "3-3", "4-2", "5-3", "1-1"])
+def test_the_squares_share_the_row_evenly(project_client, over, columns):
+    project_client.state["project"] = _project(**over)
+    hero = project_api(project_client)["hero"]
+    assert hero["columns"] == columns, len(hero["chips"])
 
 
 def test_the_compare_page_is_one_table():
     """Matan (30.9) chose a table: a row per month, a column per type. With a card
     per month the balance overwrote "savings" at phone width. In the browser:
     tests/browser/months_table.py."""
-    html = re.sub(r"\{#.*?#\}", "", _read("frontend/templates/months.html"), flags=re.S)
-    # A table per year (inside the loop over the years), with the year above it
+    html = re.sub(r"\{#.*?#\}", "", screen_page("months"), flags=re.S)
+    # A table per year (`tplYearBlock`, one per year), with the year above it
     # and not inside it
-    loop = html[html.index("groupby('year')"):]
-    assert loop.index('class="year-title"') < loop.index('<table class="months-table">')
+    block = html[html.index('<template id="tplYearBlock">'):]
+    assert block.index('class="year-title"') < block.index('<table class="months-table">')
     assert "year-row" not in html
     # The current year open, previous years only as a heading that opens
-    # (Matan, 30.9)
-    assert '<details class="year-block chart-card" {% if year_group.grouper >= today_year %}open{% endif %}>' in html
-    assert '<summary class="year-title">' in html
+    # (Matan, 30.9): decided by the server, applied by the script
+    assert '<details class="year-block chart-card">' in html and '<summary class="year-title">' in html
+    assert '"open": y >= view["today_year"]' in screen_server("months")
+    assert "block.querySelector('details').open = y.open;" in screen_js("months")
     assert "showMoreMonths" not in html
     heads = re.findall(r'<th scope="col"[^>]*>([^<]+)</th>', html)
     assert heads == ["חודש", "הכנסות", "הוצאות", "חיסכון", "מאזן"]
@@ -587,10 +593,10 @@ def test_all_transactions_can_be_filtered_by_type():
     """Matan (30.9, idea 5): all / expenses / income / savings above the search:
     only the types present this month, and together with the search (not
     instead of it)."""
-    tpl = _read("frontend/templates/month.html")
-    assert 'class="date-chip tx-type-chip active" data-type=""' in tpl
-    assert "selectattr(0, 'in', present)" in tpl
-    assert "tx_types | length > 1" in tpl
+    assert 'class="date-chip tx-type-chip active" data-type=""' in screen_page("month")
+    server = screen_server("month")
+    # Only the types present, and no row of chips for a single type
+    assert "if k in present]" in server and '"types": types if len(types) > 1 else [],' in server
     js = _strip_comments(_read("frontend/static/js/month.js"))
     assert "(!type || row.dataset.type === type)" in js
     assert "(!q || desc.toLowerCase().indexOf(q) !== -1)" in js
@@ -599,9 +605,8 @@ def test_all_transactions_can_be_filtered_by_type():
 
 def test_the_category_row_filters_several_categories_together():
     """Matan (30.9, option A): "all expenses" or several categories together."""
-    tpl = _read("frontend/templates/month.html")
-    assert 'data-cat-key="{{ tx.get(\'cat_key\', \'\') }}"' in tpl
-    assert 'class="date-chip tx-cat-chip active" data-cat=""' in tpl
+    assert '["cat-key", j(tx.get("cat_key", ""))]' in screen_server("month")
+    assert "group.appendChild(chip('tx-cat-chip', row.all, { 'data-cat': '' }, true));" in screen_js("month")
     js = _strip_comments(_read("frontend/static/js/month.js"))
     assert "(!cats.size || cats.has(row.dataset.catKey))" in js
     assert "pressChip(catChip, !catChip.classList.contains('active'))" in js
@@ -619,8 +624,8 @@ def test_the_form_date_chips_ignore_other_chips_on_the_page():
 def test_the_plus_on_a_project_page_starts_in_that_project():
     """Matan (30.9, idea 8): the project is already selected, and the type is one
     it tracks."""
-    tpl = _read("frontend/templates/project_detail.html")
-    assert '<span id="sfPageProject" data-project-id="{{ project.id }}" hidden></span>' in tpl
+    assert '<span id="sfPageProject" data-project-id="" hidden></span>' in screen_page("project_detail")
+    assert "byId('sfPageProject').dataset.projectId = view.id;" in screen_js("project_detail")
     js = _strip_comments(_read("frontend/static/js/transactions.js"))
     assert "document.getElementById('sfPageProject')" in js
     assert "setType(type, undefined, undefined, project ? project.id : undefined)" in js
@@ -639,7 +644,7 @@ def test_tapping_a_month_in_the_compare_chart_opens_it():
 def test_settings_has_no_projects_box():
     """Matan (1.10): the "projects" box in settings duplicated the projects page: a
     list, a create link, a short edit and "full management". Removed, with its code."""
-    settings = _read("frontend/templates/settings.html")
+    settings = screen_source("settings")
     assert '<span class="group-title">פרויקטים</span>' not in settings
     assert "edit-project-settings-btn" not in settings
     sjs = _read("frontend/static/js/settings.js")
@@ -664,8 +669,8 @@ def test_the_category_card_draws_the_average_and_this_month_lighter():
     js = _strip_comments(_read("frontend/static/js/months.js"))
     assert "c.avg == null ? [] : c.values.map(() => c.avg)" in js
     assert "(isNow && i === months.length - 1) ? BAR_NOW : BAR" in js
-    tpl = _read("frontend/templates/months.html")
-    assert "'cat_trend': cat_trend" in tpl and 'id="categoryChart"' in tpl
+    assert '"cat_trend":  view["cat_trend"],' in screen_server("months")
+    assert 'id="categoryChart"' in screen_page("months")
 
 
 def test_the_search_screen_sits_outside_main_and_rows_open_for_editing():
@@ -674,7 +679,7 @@ def test_the_search_screen_sits_outside_main_and_rows_open_for_editing():
     # The screen moved to `_search_screen.html` (Matan, 12.10: also on the month
     # page); on both pages it is included in the scripts block, outside `main`
     assert 'id="searchScreen"' in _read("frontend/templates/_search_screen.html")
-    for page in ("index.html", "month.html"):
+    for page in ("index_view.html", "month_view.html"):
         tpl = _read("frontend/templates/" + page)
         assert tpl.index('{% include "_search_screen.html" %}') > tpl.index("{% block scripts %}"), page
         assert 'id="searchOpen"' in tpl, page
@@ -697,10 +702,10 @@ def test_a_finished_project_is_not_offered_but_an_old_transaction_keeps_it():
 
 def test_a_finished_project_is_reopened_not_returned_to_the_active():
     """Matan (30.9): "back to active" wasn't liked: "reopen"."""
-    for f in ("frontend/templates/project_edit.html", "frontend/templates/project_detail.html",
+    for f in ("frontend/templates/project_edit_view.html", "frontend/templates/project_detail_view.html",
               "frontend/static/js/core.js"):
         assert "לפעילים" not in _read(f), f
-    assert "פתיחה מחדש" in _read("frontend/templates/project_detail.html")
+    assert "פתיחה מחדש" in screen_page("project_detail")
     assert "'הפרויקט נפתח מחדש'" in _read("frontend/static/js/core.js")
 
 
@@ -708,7 +713,7 @@ def test_categories_can_be_dragged_into_order():
     """Matan (30.9, round 6 item 5). Listening on document: moving the row in the
     DOM released `setPointerCapture` and the drag stopped after one step,
     without saving."""
-    tpl = _read("frontend/templates/settings.html")
+    tpl = screen_source("settings")
     assert 'class="cat-drag-handle" aria-hidden="true"' in tpl
     assert 'class="cat-move-btn cat-move-up"' in tpl        # the arrows stay
     js = _strip_comments(_read("frontend/static/js/settings.js"))
@@ -800,7 +805,7 @@ def test_the_category_chart_title_label_and_month_link():
     """Matan (1.10): the heading "expenses by category", no black floating label on
     the chart, and "to the month page" opens the page from the top and not cut
     off at the breakdown."""
-    tpl = _read("frontend/templates/months.html")
+    tpl = screen_source("months")
     assert '<h2 class="chart-title">הוצאות לפי קטגוריה</h2>' in tpl
     js = _strip_comments(_read("frontend/static/js/months.js"))
     cat = js[js.index("const chart = new Chart(catCanvas"):js.index("plugins: [valuesOnTop]")]
@@ -890,21 +895,18 @@ def test_the_home_page_has_no_budgets_card():
     html = re.sub(r"\{#.*?#\}", "", _read("frontend/templates/index.html"), flags=re.S)
     assert "home-budgets" not in html and "תקציבים החודש" not in html
     assert "get_home_budgets" not in _read("backend/app.py")
-    assert 'id="budgetsOpen"' in _read("frontend/templates/month.html"), "setting budgets on the month page stays"
+    assert 'id="budgetsOpen"' in screen_source("month"), "setting budgets on the month page stays"
 
 
 def test_a_month_category_links_to_its_history():
     """Matan (3.10, idea 23): from a category on the month page to its chart on the
     comparison page, already selected. Expenses only: the chart there is of
     expenses. In the browser: checked."""
-    html = _read("frontend/templates/month.html")
-    exp = html[html.index('id="expense-breakdown"'):]
-    exp = exp[:exp.index("</section>")]
-    assert "url_for('months', cat=item.category_id) }}#cat-trend" in exp
-    assert "{% if item.category_id and not item.is_project %}" in exp
-    rest = html.replace(exp, "")
-    assert "#cat-trend" not in rest, "income and savings have no such chart"
-    assert 'id="cat-trend"' in _read("frontend/templates/months.html")
+    server = screen_server("month")
+    assert '"more_href": (url_for("months", cat=item["category_id"]) + "#cat-trend")' in server
+    assert server.count("#cat-trend") == 1, "income and savings have no such chart"
+    assert "item.more_href ? { href: item.more_href, text: 'השוואה לחודשים קודמים ←' } : null" in screen_js("month")
+    assert 'id="cat-trend"' in screen_page("months")
     js = _strip_comments(_read("frontend/static/js/months.js"))
     assert "new URLSearchParams(location.search).get('cat')" in js
     assert "catTrend.categories.some(x => x.key === wanted) ? wanted : null" in js, "a category with no history: the first one"
@@ -920,29 +922,28 @@ def test_the_chosen_category_in_the_compare_chart_stands_out():
     assert "font-weight: 700;" in rule
 
 
-def test_the_price_change_line_in_settings():
+def test_the_price_change_line_in_settings(settings_client):
     """Matan (3.10, idea 40): "₪5,000 ← ₪5,500 מאוקטובר"."""
-    from backend.app import app
-    html = _read("frontend/templates/settings.html")
-    start = html.index("{% set change = (price_changes or {}).get(tx.id) %}")
-    snippet = html[start:html.index("{% endif %}", start) + len("{% endif %}")]
-    months = ["", "ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט",
-              "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"]
-    with app.test_request_context():
-        out = app.jinja_env.from_string(snippet).render(
-            tx={"id": "t", "amount": 5500}, hebrew_months=months,
-            price_changes={"t": {"old": 5000.0, "since": "2026-10-01"}})
-        none = app.jinja_env.from_string(snippet).render(
-            tx={"id": "x", "amount": 5500}, hebrew_months=months, price_changes={})
-    assert "₪5,000 ← ₪5,500 מאוקטובר" in out
-    assert "recurring-price-change" not in none
+    from tests import test_screen_settings_api as s
+
+    def rows(node):
+        if isinstance(node, dict):
+            if "change" in node or "id" in node and "amount" in node:
+                yield node
+            for v in node.values():
+                yield from rows(v)
+        elif isinstance(node, list):
+            for v in node:
+                yield from rows(v)
+    found = [r for r in rows(s._api(settings_client)["recurring"]) if r.get("change")]
+    assert [r["change"] for r in found] == ["₪13,800 ← ₪14,200 מאוקטובר"], "only the one whose price changed"
 
 
 def test_the_projects_page_says_projects_are_outside_the_month_balance():
     """Matan (3.10): "an explanation line that the project's transactions don't
     affect the monthly balance". At the top of the page, visible even when there
     are no projects. In the app's term: "מאזן החודש"."""
-    html = _read("frontend/templates/projects.html")
+    html = screen_source("projects")
     hero = html[html.index("{% block hero %}"):html.index("{% endblock %}", html.index("{% block hero %}"))]
     assert '<p class="hero-note">העסקאות של הפרויקטים לא נכללות במאזן החודש' in hero
 
@@ -952,7 +953,7 @@ def test_the_compare_page_has_a_range_for_both_charts():
     for both charts together, and the average and the most expensive month
     recomputed. In the browser: checked with 8 months: an average from finished
     months only, in every range."""
-    html = _read("frontend/templates/months.html")
+    html = screen_source("months")
     assert 'data-range="3"' in html and 'data-range="12"' in html
     assert 'class="date-chip range-chip active" data-range="6"' in html, "the default: half a year"
     js = _strip_comments(_read("frontend/static/js/months.js"))

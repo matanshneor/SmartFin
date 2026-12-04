@@ -120,7 +120,7 @@
 
     // The start date of a new transaction: today, or, on another month's page,
     // the same day within that month (February 31st is clamped to the month's
-    // end). See month.html.
+    // end). See month_view.html (`data-default-month`).
 
     function defaultTxDate() {
         const main = document.querySelector('main[data-default-month]');
@@ -3079,7 +3079,7 @@
 
     // ── The same edit opening by keyboard (Enter/Space): the rows are marked
     // role="button" tabindex="0" in the templates, exactly like the existing
-    // .legend-item[role=button] in month.html ──
+    // .legend-item[role=button] on the month page ──
 
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Enter' && e.key !== ' ') return;

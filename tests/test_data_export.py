@@ -16,6 +16,7 @@ import pytest
 from backend import supabase_config as db
 from backend.app import app, limiter
 from tests._fake_db import FakeSupabase
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -148,7 +149,7 @@ def test_the_reader_itself_raises_instead_of_returning_an_empty_dict():
 def test_settings_no_longer_offers_the_export():
     """Matan (1.10): no "export my data" in settings. The route itself stays:
     data access requests arrive by email (privacy policy) and are answered from it."""
-    html = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    html = screen_source("settings")
 
     assert "url_for('export_account')" not in html
     assert "ייצוא הנתונים שלי</p>" not in html

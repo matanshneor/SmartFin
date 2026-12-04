@@ -62,8 +62,13 @@ def test_the_chart_appears_only_when_it_means_something(monkeypatch, attribution
     with c.session_transaction() as sess:
         sess["user_id"] = "u0"
         sess["family_id"] = _FAM
-    html = c.get("/months").get_data(as_text=True)
-    assert ('id="memberTrendChart"' in html) == shown
+    view = c.get("/api/screens/months").get_json()
+    assert (view["members"] is not None) == shown
+    # The card is in the page, hidden until there are members to show
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    assert "if (view.members) byId('memberTrendCard').hidden = false;" in \
+        (root / "frontend/static/js/months.js").read_text(encoding="utf-8")
 
 
 def test_the_chart_follows_the_range_and_its_legend_reads_like_its_bars():

@@ -18,6 +18,7 @@ import re
 from pathlib import Path
 
 import pytest
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -68,7 +69,7 @@ def test_the_arrows_themselves_did_not_grow():
     ("joinCodeInput",   "קוד הזמנה"),
 ])
 def test_settings_fields_have_a_label_a_screen_reader_can_read(field, label):
-    html = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    html = screen_source("settings")
 
     assert f'for="{field}"' in html, f"{field} without a linked label"
     assert label in html

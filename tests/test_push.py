@@ -15,6 +15,7 @@ from backend import app as app_module
 from backend import push
 from backend import supabase_config as db
 from backend.app import app, limiter
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -252,9 +253,12 @@ def test_a_salary_notifies_the_family_once_a_month(client, monkeypatch):
 def test_the_settings_switch_is_just_on_or_off():
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent
-    html = (root / "frontend/templates/settings.html").read_text(encoding="utf-8")
-    block = html[html.index("{% if push_key %}"):]
-    block = block[:block.index("{% endif %}")]
+    html = screen_source("settings")
+    # The group shows only with a push key: the server sends `push`, and the
+    # script takes the group out without it
+    assert "if (!view.push) drop('push');" in html
+    block = html[html.index('<div class="group-row" id="pushSettings">'):]
+    block = block[:block.index("</section>")]
     assert 'id="pushToggle"' in block and 'class="pref-switch"' in block
     assert "<ul" not in block and "<li" not in block            # without an explanation list
     group = html[html.index('id="notification-settings"'):]

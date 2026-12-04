@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 import pytest
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -65,7 +66,7 @@ def test_the_browser_knows_sideways_belongs_to_the_page():
 
 # ─── Settings fit in one screen; the add window stretches up (Matan, 11.10) ─
 
-_SETTINGS = (Path(__file__).resolve().parent.parent / "frontend/templates/settings.html").read_text(encoding="utf-8")
+_SETTINGS = screen_source("settings")
 
 
 def test_settings_does_not_keep_room_for_a_plus_button_it_does_not_have():

@@ -14,6 +14,7 @@ settings, behind sign-in, it is visible as usual.
 from pathlib import Path
 
 import pytest
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -48,7 +49,7 @@ def test_both_legal_pages_have_a_way_to_make_contact(page):
 
 def test_a_signed_in_user_finds_it_where_things_break():
     """Whoever has something not working is in the app, not on the legal page."""
-    settings = _read("settings.html")
+    settings = screen_source("settings")
 
     assert f"mailto:{_ADDRESS}" in settings
 
@@ -58,7 +59,7 @@ def test_contact_is_not_buried_inside_a_collapsed_group():
     deleting the account: a closed accordion nobody opens to ask for help. The
     test measures this on the structure: the link must sit outside every
     `settings-group-body`."""
-    settings = _read("settings.html")
+    settings = screen_source("settings")
     link_at = settings.index(f"mailto:{_ADDRESS}")
 
     before = settings[:link_at]

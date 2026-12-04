@@ -6,12 +6,13 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
 _ROOT = Path(__file__).resolve().parent.parent
 _JS = (_ROOT / "frontend/static/js/settings.js").read_text(encoding="utf-8")
-_HTML = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+_HTML = screen_source("settings")
 
 
 def _accordion(clicks):

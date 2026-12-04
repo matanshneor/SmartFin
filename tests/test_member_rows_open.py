@@ -5,8 +5,6 @@
 - Tapping a row of "expenses by family member" opens that person's (or the
   shared) expenses of the month, like a category row.
 """
-import re
-
 import pytest
 
 from backend import app as app_module
@@ -45,6 +43,7 @@ def month_page(monkeypatch):
     monkeypatch.setattr(db, "get_family_members", lambda fid: members)
 
     def render(rows):
+        """The month as `/api/screens/month` sends it."""
         monkeypatch.setattr(db, "fetch_month_page", lambda fid, y, m: {
             "family": {"id": _FAM}, "settings": dict(_SETTINGS), "members": members,
             "categories": [{"id": "c1", "name": "מכולת", "icon": "🛒", "type": "expense"}],
@@ -53,45 +52,48 @@ def month_page(monkeypatch):
             with c.session_transaction() as sess:
                 sess["user_id"] = _ME
                 sess["family_id"] = _FAM
-            res = c.get("/month?year=2026&month=3")
+            res = c.get("/api/screens/month?year=2026&month=3")
             assert res.status_code == 200
-            return res.get_data(as_text=True)
+            return res.get_json()
     return render
 
 
-def _member_card(html):
-    start = html.index("הוצאות לפי בן משפחה")
-    return html[start:html.index("</section>", start)]
+def _member_card(view):
+    """The "by family member" cards: title → its rows."""
+    return {mb["title"]: mb["rows"] for mb in view["members"]}
 
 
-def _opened_list(card, name):
-    """The transaction list under the row of `name`."""
-    row = card.index(f'<span class="member-bar-name">{name}</span>')
-    end = card.find('<li class="legend-item-wrap">', row)
-    return card[row:end if end != -1 else len(card)]
+def _opened_list(rows, name):
+    """The transactions under the row of `name`, as their texts."""
+    row, = [r for r in rows if r["name"] == name]
+    return [t["text"] for t in row["rows"]]
 
 
 def test_no_income_by_family_member_card(month_page):
-    html = month_page([_row("משכורת", 7000, _OR, type_="income"),
-                       _row("בונוס", 1200, _ME, type_="income"),
-                       _row("סופר", 100, _ME), _row("דלק", 50, _OR)])
-    assert "הכנסות לפי בן משפחה" not in html
-    assert "הוצאות לפי בן משפחה" in html, "control: the expense card stays"
+    cards = _member_card(month_page([_row("משכורת", 7000, _OR, type_="income"),
+                                     _row("בונוס", 1200, _ME, type_="income"),
+                                     _row("סופר", 100, _ME), _row("דלק", 50, _OR)]))
+    assert "הכנסות לפי בן משפחה" not in cards
+    assert "הוצאות לפי בן משפחה" in cards, "control: the expense card stays"
 
 
 def test_each_member_row_opens_exactly_their_household_expenses(month_page):
-    card = _member_card(month_page([
+    rows = _member_card(month_page([
         _row("סופר", 100, _ME), _row("דלק", 50, _OR), _row("חתונה", 900),
         _row("משכורת", 7000, _OR, type_="income"),
-        _row("קבלן", 4000, _ME, project="p1")]))
+        _row("קבלן", 4000, _ME, project="p1")]))["הוצאות לפי בן משפחה"]
 
-    assert card.count('class="member-bar clickable" role="button" tabindex="0" aria-expanded="false"') == 3
-    mine, ors, shared = (_opened_list(card, n) for n in ("מתן", "אור", "משותפת"))
+    # A row with transactions opens (`expandable` in month-view.js)
+    assert sum(1 for r in rows if r["rows"]) == 3
+    mine, ors, shared = (" ".join(_opened_list(rows, n)) for n in ("מתן", "אור", "משותפת"))
     assert "סופר" in mine and "דלק" not in mine and "חתונה" not in mine
     assert "קבלן" not in mine, "project spending isn't in the member totals"
     assert "דלק" in ors and "משכורת" not in ors, "income doesn't open under expenses"
     assert "חתונה" in shared and "סופר" not in shared
-    assert all(len(re.findall(r'class="cat-tx-row"', part)) == 1 for part in (mine, ors, shared))
+    assert all(len(_opened_list(rows, n)) == 1 for n in ("מתן", "אור", "משותפת"))
+    from pathlib import Path
+    js = (Path(__file__).resolve().parent.parent / "frontend/static/js/month-view.js").read_text(encoding="utf-8")
+    assert "if (r.rows.length) {\n            expandable(bar);" in js
 
 
 def test_the_month_script_opens_member_rows():

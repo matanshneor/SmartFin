@@ -9,6 +9,7 @@ import pytest
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -91,8 +92,9 @@ def test_the_db_function_checks_the_caller_and_the_date():
 
 
 def test_the_projected_row_carries_what_the_question_needs():
-    html = (ROOT / "frontend/templates/month.html").read_text(encoding="utf-8")
-    assert 'data-template-id="{{ tx.recurring_parent_id }}" data-date="{{ tx.date }}"' in html
+    html = screen_source("month")
+    # The server words the projected row's `data-*` (`_month_payload`)
+    assert '["template-id", j(tx.get("recurring_parent_id"))], ["date", j(tx["date"])],' in html
     assert "js/projected.js" in html
     js = (ROOT / "frontend/static/js/projected.js").read_text(encoding="utf-8")
     assert "'/settings?series='" in js and "label: 'ביטול'" in js

@@ -10,6 +10,9 @@ import pytest
 
 from backend import supabase_config as db
 from tests._fake_db import FakeSupabase
+from tests._screens import screen_source
+from tests.test_screen_settings_api import client, _api  # noqa: F401 (fixture)
+from pathlib import Path
 
 pytestmark = pytest.mark.unit
 
@@ -54,20 +57,16 @@ def test_every_department(monkeypatch):
     assert _avg(rows, monkeypatch) == {"salary": 10000, "fund": 500}
 
 
-def test_settings_shows_it_under_the_name_and_a_rename_keeps_it():
-    from pathlib import Path
-    from backend.app import app
-    root = Path(__file__).resolve().parent.parent
-    tpl = (root / "frontend/templates/settings.html").read_text(encoding="utf-8")
-    start = tpl.index('<span class="cat-row-text">')
-    snippet = tpl[start:tpl.index("</span>\n", tpl.index("cat-row-avg", start)) + len("</span>")]
-    snippet = snippet[:snippet.rindex("</span>") + 7]
-    with app.test_request_context():
-        html = app.jinja_env.from_string("{% set cat_averages = avgs %}" + snippet).render(
-            cat={"id": "food", "name": "סופר"}, avgs={"food": 1850})
-        none = app.jinja_env.from_string("{% set cat_averages = avgs %}" + snippet).render(
-            cat={"id": "gift", "name": "מתנות"}, avgs={"food": 1850})
-    assert "בממוצע ₪1,850 בחודש" in html
-    assert "cat-row-avg" not in none, "no history: no line"
-    # Renaming writes only into `.cat-row-name`; the average isn't in it
-    assert '<span class="cat-row-name">{{ cat.name }}</span>' in tpl
+def test_settings_shows_it_under_the_name_and_a_rename_keeps_it(client):
+    """The average is worded by the server (`_settings_payload`) and written by
+    `settings.js` beside the name, not into it."""
+    client.state["view"]["cat_averages"] = {"c1": 1850}
+    rows = {c["id"]: c for c in _api(client)["categories"]["expense"]}
+    assert rows["c1"]["avg"] == "בממוצע ₪1,850 בחודש"
+    assert rows["c2"]["avg"] is None, "no history: no line"
+    js = (Path(__file__).resolve().parent.parent / "frontend/static/js/settings.js").read_text(encoding="utf-8")
+    assert "if (c.avg) name.after(make('span', 'cat-row-avg', c.avg));" in js
+    # Renaming writes only into `.cat-row-name`; the average is beside it
+    assert '<span class="cat-row-name"></span>' in screen_source("settings")
+
+

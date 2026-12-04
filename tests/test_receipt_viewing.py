@@ -48,11 +48,15 @@ def test_the_badge_opens_the_in_app_viewer_and_voiceover_gets_a_real_link(monkey
     no longer relevant. The icon on the row sits inside the edit button, so it
     isn't a link: a link inside a button is a place VoiceOver doesn't reach (Matan,
     13.10). The screen reader has a real "צפייה בקבלה" in the edit window."""
-    for page in ("index.html", "month.html", "project_detail.html"):
+    for page, script in (("index_view.html", "home.js"), ("month_view.html", "month-view.js"),
+                         ("project_detail_view.html", "project-detail.js")):
         html = (_ROOT / "frontend/templates" / page).read_text(encoding="utf-8")
-        assert '<span class="receipt-badge" data-href=' in html, f"{page}: the icon is still a link"
+        assert '<span class="receipt-badge" title="צפייה בקבלה" aria-hidden="true"' in html, \
+            f"{page}: the icon is still a link"
+        js = (_ROOT / "frontend/static/js" / script).read_text(encoding="utf-8")
+        assert "if (r.receipt) receipt.dataset.href = r.receipt; else receipt.remove();" in js, script
         assert '<a class="receipt-badge"' not in html
-        assert 'data-receipt-id' not in html, f"{page}: the old button remained"
+        assert 'data-receipt-id' not in html + js, f"{page}: the old button remained"
     base = (_ROOT / "frontend/templates/base.html").read_text(encoding="utf-8")
     assert 'id="txReceiptLink"' in base
     viewer = (_ROOT / "frontend/static/js/receipt-viewer.js").read_text(encoding="utf-8")

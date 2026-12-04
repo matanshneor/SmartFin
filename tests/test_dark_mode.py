@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 import pytest
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -30,7 +31,7 @@ def test_the_theme_follows_the_phone_only_when_asked():
     assert "if (theme === 'dark' || theme === 'auto') apply();" in js, "untouched storage stays light"
     assert "phone.addEventListener('change'" in js, "the evening switch while the app is open"
     assert "prefers-color-scheme: dark" not in _CSS
-    tpl = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    tpl = screen_source("settings")
     assert 'data-theme-choice="auto" aria-pressed="false">לפי הטלפון</button>' in tpl
 
 
@@ -62,7 +63,7 @@ def test_charts_follow_the_theme():
 
 
 def test_the_settings_switch():
-    tpl = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    tpl = screen_source("settings")
     assert 'data-theme-choice="light"' in tpl and 'data-theme-choice="dark"' in tpl
     js = (_ROOT / "frontend/static/js/settings.js").read_text(encoding="utf-8")
     assert "localStorage.setItem('sf_theme', theme)" in js
@@ -81,7 +82,7 @@ def test_text_size_is_set_before_paint_and_scales_everything():
 
 
 def test_the_text_size_switch():
-    tpl = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    tpl = screen_source("settings")
     for size in ("normal", "large", "xlarge"):
         assert f'data-size="{size}"' in tpl
     js = (_ROOT / "frontend/static/js/settings.js").read_text(encoding="utf-8")
@@ -92,7 +93,7 @@ def test_the_settings_titles_say_what_is_inside():
     """Matan (11.10): no line under the headings: the heading itself says what is
     inside. "Family settings" didn't, so it is now called "transaction
     attribution"."""
-    tpl = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    tpl = screen_source("settings")
     assert 'class="group-sub"' not in tpl
     assert "בטלפון הזה בלבד" not in tpl
     assert '<span class="group-title">שיוך עסקאות</span>' in tpl
@@ -103,7 +104,7 @@ def test_there_is_no_sound_and_so_no_sound_toggle():
     """Matan (11.10): the sound on save was removed, and only a silent vibration
     remains, so the "sound and vibration" switch was removed from "appearance"
     too. No sound is left that can't be turned off."""
-    tpl = (_ROOT / "frontend/templates/settings.html").read_text(encoding="utf-8")
+    tpl = screen_source("settings")
     assert 'id="feedbackToggle"' not in tpl
     core = (_ROOT / "frontend/static/js/core.js").read_text(encoding="utf-8")
     assert "AudioContext" not in core and "createOscillator" not in core

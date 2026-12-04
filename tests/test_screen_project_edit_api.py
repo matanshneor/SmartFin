@@ -2,12 +2,12 @@
 frontend/backend split (see `test_screen_project_api.py` for the project's page).
 
 A form more than a page: what matters is that every field starts with the value
-the server-built form had, that the sentences around it say the same (what
+the server-built form had (kept in `tests/golden/project_edit.json` since that
+form was deleted, see `tests/_golden.py`), that the sentences around it say the same (what
 the amount is called, who sees the project, what deleting it takes with it),
 and that the editing script starts only once the form is filled, so "save" is
 not woken by the filling itself.
 """
-import html as html_lib
 import re
 from pathlib import Path
 
@@ -16,6 +16,7 @@ import pytest
 from backend import app as app_module
 from backend import supabase_config as db
 from backend.app import app, limiter
+from tests._golden import golden
 
 pytestmark = pytest.mark.unit
 
@@ -54,8 +55,6 @@ _KINDS = {
 def client(monkeypatch):
     limiter.reset()
     app.config["TESTING"] = True
-    monkeypatch.delenv("SF_API_SCREENS", raising=False)
-    monkeypatch.delenv("SF_API_SCREENS_PREVIEW", raising=False)
     state = {"project": _project()}
     monkeypatch.setattr(app_module, "family_settings", lambda: dict(db.DEFAULT_FAMILY_SETTINGS))
     monkeypatch.setattr(app_module.db, "get_project_detail",
@@ -67,12 +66,14 @@ def client(monkeypatch):
         sess["user_id"] = _ME
         sess["family_id"] = _FAM
     c.state = state
+    c.case_id = "shared-mine"
     return c
 
 
 @pytest.fixture(params=list(_KINDS), ids=list(_KINDS))
 def kind(request, client):
     client.state["project"] = _project(**_KINDS[request.param])
+    client.case_id = request.param
     return client
 
 
@@ -82,66 +83,41 @@ def _api(client):
     return r.get_json()
 
 
-def _old(client):
-    r = client.get(f"/projects/{_PID}/edit")
-    assert r.status_code == 200
-    return r.get_data(as_text=True)
-
-
-def _read(fragment: str) -> str:
-    return re.sub(r"\s+", "", html_lib.unescape(re.sub(r"<[^>]+>", "", fragment)))
-
-
-def _plain(*texts) -> str:
-    return re.sub(r"\s+", "", "".join(t for t in texts if t))
-
-
-def _attr(page, element_id, attr="value"):
-    tag = re.search(rf'<[^>]*id="{element_id}"[^>]*>', page, re.S).group(0)
-    m = re.search(rf'\s{attr}="([^"]*)"', tag)
-    return html_lib.unescape(m.group(1)) if m else None
+def _as_proven(client, *parts):
+    """The API's payload, checked part by part against what it sent when the
+    form built on the server was still there and read the same."""
+    api = _api(client)
+    want = golden("project_edit", client.case_id, api, parts)
+    for part in parts:
+        assert api[part] == want[part], part
+    return api
 
 
 # ─── The form ───────────────────────────────────────────────────────────────
 
 def test_every_field_starts_with_the_old_forms_value(kind):
-    f, old = _api(kind)["fields"], _old(kind)
-    assert _attr(old, "editProjectIcon") == f["icon"]
-    assert _attr(old, "editProjectName") == f["name"]
-    assert _attr(old, "editProjectBudget") == f["budget"]
-    desc = re.search(r'id="editProjectDescription"[^>]*>(.*?)</textarea>', old, re.S).group(1)
-    assert html_lib.unescape(desc) == f["description"]
+    f = _as_proven(kind, "fields")["fields"]
+    for field, name in (("icon", "Icon"), ("name", "Name"), ("description", "Description")):
+        assert f"setValue(byId('editProject{name}'), f.{field});" in _JS
+    assert "budget.value = f.budget;" in _JS
+    assert f["budget"] == ("" if _KINDS[kind.case_id].get("budget_target", 1) is None else f["budget"])
     for name in ("Expense", "Income", "Savings"):
-        tag = re.search(rf'<input[^>]*id="editProjectTrack{name}"[^>]*>', old).group(0)
-        assert ("checked" in tag) == f[f"track_{name.lower()}"]
+        assert f"setChecked(byId('editProjectTrack{name}'), f.track_{name.lower()});" in _JS
 
 
 def test_the_kind_its_lock_and_what_the_amount_is_called(kind):
-    api, old = _api(kind), _old(kind)
-    for k in ("expense", "savings"):
-        card = re.search(rf'<button[^>]*data-kind="{k}"[^>]*>', old).group(0)
-        assert f'aria-checked="{"true" if api["kind"] == k else "false"}"' in card
-        assert (" disabled" in card) == api["kind_locked"]
-    assert ("אי אפשר להחליף בין הוצאות לחיסכון" in old) == api["kind_locked"]
-    label = re.search(r'id="editProjectBudgetLabel">(.*?)</label>', old).group(1)
-    assert label == ("יעד חיסכון" if api["kind"] == "savings" else "תקציב") + " (אופציונלי)"
-    hint = re.search(r'id="budgetTargetHint"[^>]*?data-expense="([^"]*)" data-savings="([^"]*)">(.*?)</p>',
-                     old, re.S)
-    assert hint.group(3).strip() == hint.group(2 if api["kind"] == "savings" else 1), \
-        "the hint the script writes is the data-* of its kind"
+    _as_proven(kind, "kind", "kind_locked")
+    assert "אי אפשר להחליף בין הוצאות לחיסכון" in _VIEW
+    assert "byId('editProjectKindLocked').hidden = !view.kind_locked;" in _JS
+    assert "(view.kind === 'savings' ? 'יעד חיסכון' : 'תקציב') + ' (אופציונלי)'" in _JS
+    # The hint the script writes is the data-* of its kind
+    assert "hint.textContent = hint.dataset[view.kind];" in _JS
+    assert 'id="budgetTargetHint" data-expense="' in _VIEW and '" data-savings="' in _VIEW
 
 
 def test_who_sees_the_project_reads_as_on_the_old_page(kind):
-    own, old = _api(kind)["ownership"], _old(kind)
-    block = old[old.index("<h2 class=\"chart-title\">בעלות</h2>"):old.index('id="ownershipPending"')]
-    label = re.search(r'<p class="group-row-label">(.*?)</p>', block, re.S).group(1)
-    assert _read(label) == _plain(own["label"]) and ("ui-icon" in label) == own["personal"]
-    hint = re.search(r'<p class="group-row-hint">(.*?)</p>', block, re.S).group(1)
-    assert _read(hint) == _plain(own["hint"])
-    assert ('id="shareProjectBtn"' in block) == (own["button"] == "share")
-    assert ('id="unshareProjectBtn"' in block) == (own["button"] == "unshare")
-    if own["button"] == "unshare":
-        assert _attr(block, "unshareProjectBtn", "data-others-note") == own["others_note"]
+    own = _as_proven(kind, "ownership")["ownership"]
+    assert own["button"] in ("share", "unshare", None)
 
 
 def test_the_others_note_names_who_recorded_what(client):
@@ -149,22 +125,14 @@ def test_the_others_note_names_who_recorded_what(client):
 
 
 def test_the_category_tabs_are_the_tracked_types(kind):
-    tabs, old = _api(kind)["tabs"], _old(kind)
-    buttons = re.findall(r'<button type="button" class="toggle-btn ?(active)?" data-cat-tab="(\w+)"\s*'
-                         r'role="tab" aria-selected="(\w+)">(.*?)</button>', old)
-    assert [(b[1], b[3]) for b in buttons] == [(t["type"], t["label"]) for t in tabs]
-    assert [b[0] == "active" for b in buttons] == [i == 0 for i in range(len(tabs))]
-    assert f"grid-template-columns: repeat({len(tabs)}, 1fr)" in old
+    tabs = _as_proven(kind, "tabs")["tabs"]
+    f = _api(kind)["fields"]
+    assert [t["type"] for t in tabs] == [t for t in ("expense", "income", "savings") if f[f"track_{t}"]]
+    assert "tabs.style.gridTemplateColumns = 'repeat(' + view.tabs.length + ', 1fr)';" in _JS
 
 
 def test_deleting_says_what_goes_with_it(kind):
-    d, old = _api(kind)["delete"], _old(kind)
-    danger = old[old.index('class="project-danger"'):]
-    hint = re.search(r'<p class="group-row-hint">(.*?)</p>', danger, re.S).group(1)
-    assert _read(hint) == _plain(d["hint"])
-    warning = re.search(r'<p class="delete-account-warning">(.*?)</p>', danger, re.S).group(1)
-    assert _read(warning) == _plain(d["warning"])
-    assert _attr(old, "confirmDeleteProjectBtn", "data-name") == _api(kind)["name"]
+    _as_proven(kind, "delete", "name")
 
 
 def test_the_delete_sentences(client):
@@ -175,13 +143,13 @@ def test_the_delete_sentences(client):
 
 
 def test_the_links_back_and_the_title(client):
-    api, old = _api(client), _old(client)
+    api = _as_proven(client, "title", "detail_href")
     assert api["detail_href"] == f"/projects/{_PID}"
-    assert old.count(f'href="{api["detail_href"]}"') == 2
-    assert f"<title>{html_lib.escape(api['title'], quote=False)}</title>" in old
+    assert "byId('projectBackLink').href = view.detail_href;" in _JS
+    assert "byId('projectCancelLink').href = view.detail_href;" in _JS
 
 
-# ─── A project that isn't there, the switch, and who may ask ────────────────
+# ─── A project that isn't there, and who may ask ────────────────
 
 def test_a_missing_project_sends_back_to_the_list(client):
     client.state["project"] = None
@@ -192,24 +160,18 @@ def test_a_missing_project_sends_back_to_the_list(client):
     # request running alongside could write the cookie back without it
     with client.session_transaction() as sess:
         assert "sf_notice" not in sess
-    assert client.get(f"/projects/{_PID}/edit").status_code == 302
-
-
-def test_the_switch_decides_which_page_is_served(client, monkeypatch):
-    assert 'id="projectEditView"' not in _old(client)
-    monkeypatch.setenv("SF_API_SCREENS", "project_edit")
-    assert f'data-view-url="/api/screens/project/{_PID}/edit"' in _old(client)
-    monkeypatch.setenv("SF_API_SCREENS", "project")
-    assert 'id="projectEditView"' not in _old(client), "the project's page is a screen of its own"
+    # The page itself is the same fixed page: its script reads the 404 and goes
+    page = client.get(f"/projects/{_PID}/edit")
+    assert page.status_code == 200 and f'data-view-url="/api/screens/project/{_PID}/edit"' in page.get_data(as_text=True)
 
 
 def test_the_fixed_page_fetches_no_project(client, monkeypatch):
-    monkeypatch.setenv("SF_API_SCREENS", "project_edit")
 
     def boom(*a, **k):
         raise AssertionError("the fixed page fetched the project")
     monkeypatch.setattr(app_module, "_project_edit_view", boom)
-    page = _old(client)
+    page = client.get(f"/projects/{_PID}/edit").get_data(as_text=True)
+    assert f'data-view-url="/api/screens/project/{_PID}/edit"' in page
     region = re.search(r'<header class="page-hero">.*?</main>', page, re.S).group(0)
     assert "יוון" not in region and "1,200" not in region and "על ידי" not in region
 
@@ -222,7 +184,6 @@ def test_the_api_refuses_whoever_is_not_signed_in():
 # ─── The fixed page and its script ──────────────────────────────────────────
 
 _VIEW = (_ROOT / "frontend/templates/project_edit_view.html").read_text(encoding="utf-8")
-_OLD = (_ROOT / "frontend/templates/project_edit.html").read_text(encoding="utf-8")
 _JS = (_ROOT / "frontend/static/js/project-edit.js").read_text(encoding="utf-8")
 
 
@@ -234,7 +195,7 @@ def test_nothing_in_the_fixed_page_belongs_to_a_project():
         assert tag in ("extends", "block", "endblock"), f"logic inside the fixed page: {tag}{rest}"
 
 
-def test_every_id_the_editing_script_holds_on_to_is_in_both_pages():
+def test_every_id_the_editing_script_holds_on_to_is_in_the_page():
     ids = set(re.findall(r"getElementById\('([A-Za-z]+)'\)", _JS))
     for i in ids:
         if i.startswith("projectEdit") or i in ("projectBackLink", "projectCancelLink", "tplLock", "tplCatTab",
@@ -242,7 +203,6 @@ def test_every_id_the_editing_script_holds_on_to_is_in_both_pages():
                                                "deleteProjectWarning", "editProjectKindLocked"):
             continue
         assert f'id="{i}"' in _VIEW, f"#{i} is missing from the page that loads its own data"
-        assert f'id="{i}"' in _OLD or i in ("shareProjectBtn", "unshareProjectBtn"), f"control: #{i}"
     for hook in ('class="kind-card"', 'data-expense=', 'data-savings=', 'class="project-save-bar"',
                  'form="editProjectForm"', "data-thousands", "no-fab no-nav", 'class="project-danger"'):
         assert hook in _VIEW, hook
@@ -253,8 +213,8 @@ def test_the_editing_starts_only_once_the_form_is_filled():
     empty form, filling it would count as a change and wake "save"."""
     loader = _JS[_JS.index("const holder = document.getElementById('projectEditView');"):]
     assert loader.index("fill(view);") < loader.index("sfStartProjectEdit(view.detail_href);")
-    head = _JS[:_JS.index("/* ═══ Deleting the project")]
-    assert "if (!document.getElementById('projectEditView')) sfStartProjectEdit(" in head
+    # Started in one place only: by the loader, after it filled the form
+    assert _JS.count("sfStartProjectEdit(") == 2, "its definition, and the loader's call"
     assert "budget.defaultValue = budget.value" in loader and "el.defaultChecked = on" in loader
 
 
@@ -276,10 +236,7 @@ def test_the_script_writes_text_and_never_html_from_the_api():
 
 # ─── The new-project screen: no data, only the address ──────────────────────
 
-def test_the_new_project_screen_is_the_same_page_for_everyone(client, monkeypatch):
-    old = client.get("/projects/new?icon=✈️&name=טיול").get_data(as_text=True)
-    assert 'value="✈️" data-auto-icon="1"' in old and 'value="טיול"' in old
-    monkeypatch.setenv("SF_API_SCREENS", "project_new")
+def test_the_new_project_screen_is_the_same_page_for_everyone(client):
     a = client.get("/projects/new?icon=✈️&name=טיול").get_data(as_text=True)
     b = client.get("/projects/new").get_data(as_text=True)
     strip = lambda page: re.sub(r'nonce="[^"]*"', "", page)

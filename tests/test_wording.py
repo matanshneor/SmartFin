@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from backend.wording import count_of
+from tests._screens import screen_source
 
 pytestmark = pytest.mark.unit
 
@@ -64,15 +65,18 @@ def test_messages_address_the_family_not_one_man(masculine):
     assert not hits, hits
 
 
-@pytest.mark.parametrize("template,phrase", [
-    ("settings.html", "}} חברים"), ("settings.html", "}} פרויקטים"),
-    ("settings.html", "}} עסקאות חוזרות"), ("month.html", "}} קטגוריות ללא"),
-    ("project_edit.html", "}} עסקאות"), ("settings.html", "}} ימים"),
+@pytest.mark.parametrize("screen,word", [
+    ("settings", "חברים"), ("settings", "פרויקטים"),
+    ("settings", "עסקאות חוזרות"), ("month", "קטגוריות ללא"),
+    ("project_edit", "עסקאות"), ("settings", "ימים"),
 ])
-def test_no_bare_number_before_a_plural(template, phrase):
-    """"{{ n }} חברים" is "1 חברים" when n=1."""
-    html = (_ROOT / "frontend/templates" / template).read_text(encoding="utf-8")
-    assert phrase not in re.sub(r"\{#.*?#\}", "", html, flags=re.S)
+def test_no_bare_number_before_a_plural(screen, word):
+    """"{{ n }} חברים" is "1 חברים" when n=1. The words are written by the page,
+    its script or the server's payload: none of them puts a bare number before
+    the plural (`count_of` / `sfCount` do it)."""
+    src = re.sub(r"\{#.*?#\}", "", screen_source(screen), flags=re.S)
+    for bare in ("}} " + word, "} " + word, "' + n + ' " + word):
+        assert bare not in src, bare
 
 
 def test_one_name_for_savings_and_for_shared():
@@ -90,7 +94,7 @@ def test_back_points_right(page):
 
 
 def test_a_sequence_of_steps_reads_right_to_left():
-    html = (_ROOT / "frontend/templates/project_detail.html").read_text(encoding="utf-8")
+    html = screen_source("project_detail")
     assert '"שייך לפרויקט" ←' in html
 
 
@@ -101,7 +105,7 @@ def test_back_to_this_month_points_the_right_way(is_future, arrow):
     """From November, when September is the current month, returning is backwards in
     time."""
     from jinja2 import Environment
-    src = (_ROOT / "frontend/templates/month.html").read_text(encoding="utf-8")
+    src = screen_source("month")
     line = src[src.index("{% if is_current %}"):]
     line = line[:line.index("</p>")]
     html = Environment().from_string(line).render(is_current=False, is_future=is_future,
@@ -140,7 +144,7 @@ def test_the_app_says_monthly_balance_and_never_checking_account():
     forms = re.compile(r'עו״ש|עו\\?"ש|עו&quot;ש|(?<![א-ת])עוש(?![א-ת])')
     hits = [name for name, line in _visible_strings() if forms.search(line)]
     assert not hits, hits
-    for page in ("index.html", "month.html", "landing.html"):
+    for page in ("index.html", "index_view.html", "month_view.html", "landing.html"):
         html = re.sub(r"\{#.*?#\}", "", (_ROOT / "frontend/templates" / page).read_text(encoding="utf-8"), flags=re.S)
         # "מאזן החודש" (Matan, 1.10), and no longer "מאזן חודשי", except one sentence
         # in the "איך מצרפים בן משפחה" window, which Matan wrote that way explicitly (5.10)
@@ -159,7 +163,7 @@ def test_recurring_transactions_have_one_name():
 def test_the_project_edit_page_says_what_it_edits():
     """Matan (1.10): "עריכת פרויקט" and not "עריכת הגדרות", which doesn't say of what,
     and gets confused with the app's settings page."""
-    html = (_ROOT / "frontend/templates/project_edit.html").read_text(encoding="utf-8")
+    html = screen_source("project_edit")
     assert '<h1 class="hero-title">עריכת פרויקט</h1>' in html
     assert "עריכת הגדרות" not in html
 

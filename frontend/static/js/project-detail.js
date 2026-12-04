@@ -54,8 +54,8 @@ document.addEventListener('keydown', function (e) {
 
 
 /* ═══ The charts ═══  (see chart-setup.js)
- * Drawn from the server-built page's data block, or by the view below once its
- * data arrives. A chart drawn before is destroyed first: a redraw after a save
+ * Drawn by the view below once its data arrives. A chart drawn before is
+ * destroyed first: a redraw after a save
  * builds new cards, and Chart.js would keep the old ones alive. */
 function sfProjectCharts(breakdown) {
     if (!window.sfCharts.ready) return;
@@ -94,7 +94,6 @@ function sfProjectCharts(breakdown) {
         });
     });
 }
-if (!document.getElementById('projectView')) sfProjectCharts(window.sfData('sf-view-data').breakdown);
 
 /* "Show all transactions": in its own block and not inside the charts: their
  * block returns early when there is no Chart.js, and the button died with it.

@@ -2,9 +2,8 @@
  *
  * Everything here binds to the page's elements as it starts, and the "save"
  * buttons measure change from the values they find. So it is a function: the
- * server-built page (`settings.html`) starts it at once; the page that loads
- * its own data (`settings_view.html`, at the bottom of this file) starts it
- * once the page is filled. */
+ * page loads its own data (`settings_view.html`, at the bottom of this file)
+ * and starts it once the page is filled. */
 function sfStartSettings() {
 (function () {
 
@@ -1525,7 +1524,6 @@ attrSwitches.forEach(function (sw) {
         });
 })();
 }
-if (!document.getElementById('settingsView')) sfStartSettings();
 
 
 /* ═══ The page that loads its own data (`settings_view.html`) ═══

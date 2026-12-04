@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from backend.app import CHART_COLORS, _distinct_colors
+from tests._screens import screen_server
 
 pytestmark = pytest.mark.unit
 
@@ -44,6 +45,10 @@ def test_more_categories_than_colors_still_get_a_color():
 
 
 def test_legends_wrap_at_the_full_palette():
-    for tpl in ("month.html", "project_detail.html"):
-        text = (_ROOT / "frontend/templates" / tpl).read_text(encoding="utf-8")
-        assert "% 8 }}" not in text and "% 12 }}" in text, tpl
+    """The legend colour is chosen where the rows are built: the month's and the
+    project's payloads."""
+    for screen in ("month", "project_detail"):
+        code = screen_server(screen)
+        assert "% 8" not in code and "% 12" in code, screen
+
+
