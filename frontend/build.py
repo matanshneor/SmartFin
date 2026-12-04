@@ -72,6 +72,33 @@ def caddy_headers(headers: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+# What is worth compressing (as `_GZIP_TYPES` in app.py), from 1KB
+PACKED = (".html", ".css", ".js", ".json", ".svg", ".txt")
+
+
+def precompress(out: Path) -> int:
+    """A compressed copy next to every text file, made once here at the strongest
+    level, so the server compresses nothing per request (`precompressed` in the
+    Caddyfile). Brotli where the build has it (`pip install brotli`, the
+    Dockerfile does): about a fifth smaller than gzip on the stylesheet."""
+    import gzip
+    try:
+        import brotli
+    except ImportError:
+        brotli = None
+    count = 0
+    for path in sorted(out.rglob("*")):
+        if not path.is_file() or path.suffix not in PACKED or path.stat().st_size < 1024:
+            continue
+        data = path.read_bytes()
+        # mtime=0: the same bytes on every build
+        path.with_name(path.name + ".gz").write_bytes(gzip.compress(data, compresslevel=9, mtime=0))
+        if brotli is not None:
+            path.with_name(path.name + ".br").write_bytes(brotli.compress(data, quality=11))
+        count += 1
+    return count
+
+
 def build(out: Path) -> dict:
     from backend.app import app, STATIC_PAGES, render_static_page, security_headers
 
@@ -86,6 +113,7 @@ def build(out: Path) -> dict:
         (out / "pages" / f"{name}.html").write_text(html, encoding="utf-8")
         written[name] = len(html.encode("utf-8"))
     shutil.copytree(ROOT / "frontend" / "static", out / "static")
+    precompress(out)
     with app.test_request_context("/"):
         headers = security_headers()
     (out / "headers.caddy").write_text(caddy_headers(headers), encoding="utf-8")

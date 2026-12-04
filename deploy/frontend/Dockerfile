@@ -8,7 +8,8 @@
 FROM python:3.14-slim AS build
 WORKDIR /app
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+# brotli: only for the build (frontend/build.py compresses every file once)
+RUN pip install --no-cache-dir -r requirements.txt brotli
 COPY backend ./backend
 COPY frontend ./frontend
 # The same values the backend has, where they shape a header or a page:

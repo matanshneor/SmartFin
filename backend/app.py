@@ -6651,6 +6651,17 @@ def security_headers() -> dict:
 
 
 @app.after_request
+def _api_answers_are_never_kept(response):
+    """An API answer is a family's money as of this moment: no browser or proxy
+    may hand it out again (Matan, 5.12: "the data on the page must change" after
+    an edit). The screens already ask anew after every save; this says the same
+    to everything between the server and the screen."""
+    if request.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
+@app.after_request
 def add_security_headers(response):
     for name, value in security_headers().items():
         response.headers.setdefault(name, value)
