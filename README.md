@@ -24,7 +24,7 @@ restrained charts and motion.
 ```
 SmartFin/
 ├── backend/
-│   ├── app.py                  # all 97 routes: pages, API, auth, hardening
+│   ├── app.py                  # all 98 routes: pages, API, auth, hardening
 │   ├── clock.py                # Asia/Jerusalem — every "today" in the app comes from here
 │   ├── money.py                # the one rule for showing an amount (agorot only when present)
 │   ├── wording.py              # Hebrew counts, percentages that sum to 100, day labels, month names
@@ -35,7 +35,7 @@ SmartFin/
 │   ├── templates/              # base, login, onboarding, reset_password, landing,
 │   │                           # privacy, terms, error, import, project_new, index
 │   │                           # (a user with no family yet), and the partials
-│   │                           # _week_card, _notice, _year_recap, _search_screen;
+│   │                           # _week_card, _year_recap, _search_screen;
 │   │                           # every signed-in screen is a fixed page that loads
 │   │                           # its own data: index_view, month_view, months_view,
 │   │                           # projects_view, project_detail_view,
@@ -273,6 +273,15 @@ has three parts:
   with amounts already formatted by `money.py`;
 - a fixed template (`months_view.html`) with no family data in it, filled in by
   the page's script.
+
+The frame around every screen (`base.html`: the add window, the bottom menu,
+the install bar) is fixed too, since 4.12: what it knew about the user and the
+family comes from `GET /api/frame` (whether the add window asks "whose?", its
+categories, members and projects, whether the app was installed, a one-time
+notice), preloaded in `<head>` alongside the screen's data and kept in memory
+across tab switches (`sfFrame` in `core.js`). Every signed-in page is the same
+HTML for every user: `tests/test_frame_is_the_same_for_everyone.py` renders
+each one for two families and compares them byte for byte.
 
 The screens were converted one at a time, each tried behind a switch by one
 family first, opened to every family on 30.11, and their server-built

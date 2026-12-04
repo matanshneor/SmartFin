@@ -32,47 +32,57 @@ def test_robots_closes_only_the_api_and_the_receipts():
     assert "Disallow: /\n" not in body
 
 
-def _page_data(html):
-    raw = re.search(r'<script type="application/json" id="sf-page-data">(.*?)</script>', html, re.S)
-    return json.loads(raw.group(1))
+def _frame(monkeypatch, cats, members, projects):
+    monkeypatch.setattr(db, "get_categories", lambda fid: cats)
+    monkeypatch.setattr(db, "get_family_members", lambda fid: members)
+    monkeypatch.setattr(db, "get_projects", lambda fid, uid, archived=False: projects)
+    monkeypatch.setattr(app_module, "family_settings", lambda: dict(db.DEFAULT_FAMILY_SETTINGS))
+    c = app.test_client()
+    with c.session_transaction() as sess:
+        sess["user_id"] = _ME
+        sess["family_id"] = _FAM
+    return c.get("/api/frame").get_json()
 
 
 def test_the_add_window_lists_come_with_the_page(monkeypatch):
-    """Without two extra requests on every page: what the page already fetched.
-    (Every signed-in screen is a fixed page now and fetches nothing itself; a
-    page the server still builds carries what it fetched.)"""
-    from flask import g, session
+    """Without two extra requests on every page: the lists come with the frame's
+    data (`/api/frame`), asked for once with the page, in parallel with the
+    screen's, and kept across tab switches (the split's step 2)."""
     cats = [{"id": "c1", "name": "סופר", "type": "expense", "icon": "🛒"}]
     members = [{"id": _ME, "name": "מתן", "full_name": "מתן שניאור", "email": "secret@x.com"}]
-    with app.test_request_context("/"):
-        session["family_id"] = _FAM
-        g._sf_cache = {f"categories:{_FAM}": cats, f"members:{_FAM}": members}
-        lists = app_module._client_lists()["client_lists"]()
+    projects = [{"id": "p1", "name": "חופשה", "archived": True}]
+    lists = _frame(monkeypatch, cats, members, projects)["lists"]
 
     assert lists["categories"] == cats
     # like /api/family/members: id and name only, not email
     assert lists["members"] == [{"id": _ME, "name": "מתן"}]
+    # like /api/projects?include_archived=1: finished ones too, marked
+    assert lists["projects"] == projects
     from pathlib import Path
     base = (Path(__file__).resolve().parent.parent / "frontend/templates/base.html").read_text(encoding="utf-8")
-    assert "'lists': (client_lists() if client_lists is defined else {})" in base
+    assert '<link rel="preload" href="{{ url_for(\'api_frame\') }}" as="fetch" crossorigin="anonymous">' in base
 
 
 def test_nothing_is_fetched_just_for_the_lists(monkeypatch):
-    """A page that didn't fetch categories: don't fetch for it; the window will ask as
-    usual."""
-    with app.test_request_context("/"):
-        from flask import session
-        session["family_id"] = _FAM
-        monkeypatch.setattr(db, "_fetch_categories", lambda *a: pytest.fail("fetch"))
-        lists = app_module._client_lists()["client_lists"]()
-    assert lists == {}
+    """The page itself fetches no list: it is the same HTML for everyone, and the
+    window's lists come with the frame's data, one request with the page."""
+    monkeypatch.setattr(app_module, "family_settings", lambda: dict(db.DEFAULT_FAMILY_SETTINGS))
+    for fn in ("get_categories", "get_family_members", "get_projects", "_fetch_categories"):
+        monkeypatch.setattr(db, fn, lambda *a, _n=fn, **k: pytest.fail(_n + " fetched for the page"))
+    c = app.test_client()
+    with c.session_transaction() as sess:
+        sess["user_id"] = _ME
+        sess["family_id"] = _FAM
+    assert c.get("/projects/new").status_code == 200
 
 
 def test_the_js_takes_them_from_the_page():
+    """From the frame's data, unless a list was asked for meanwhile."""
     from pathlib import Path
     js = (Path(__file__).resolve().parent.parent / "frontend/static/js/transactions.js").read_text(encoding="utf-8")
-    assert "if (Array.isArray(pageLists.categories)) categoriesCache = pageLists.categories;" in js
-    assert "if (Array.isArray(pageLists.members)) membersCache = pageLists.members;" in js
+    assert "if (!categoriesCache && Array.isArray(lists.categories)) categoriesCache = lists.categories;" in js
+    assert "if (!membersCache && Array.isArray(lists.members)) membersCache = lists.members;" in js
+    assert "if (!projectsCache && !projectsLoading && Array.isArray(lists.projects)) projectsCache = lists.projects;" in js
 
 
 # ─── A warm connection after a break ─────────────────────────────────────────

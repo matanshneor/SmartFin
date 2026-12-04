@@ -31,15 +31,17 @@ if ('serviceWorker' in navigator) {
 
         let told = false;
         try { told = sessionStorage.getItem('sf_app_marked') === '1'; } catch (e) { /* no storage */ }
-        if (!told && !bar.hasAttribute('data-installed')) {
+        // Whether the server already knows comes with the frame's data
+        // (`sfFrame` in core.js), not inside the page
+        if (!told) (window.sfFrame || Promise.resolve(null)).then(function (frame) {
+            if (frame && frame.installed) return;
             fetch('/api/app-installed', { method: 'POST', credentials: 'same-origin',
                                           headers: { 'Accept': 'application/json' } })
                 .then(function (r) { if (r.ok) try { sessionStorage.setItem('sf_app_marked', '1'); } catch (e) { /* */ } })
                 .catch(function () { /* next time */ });
-        }
+        });
         return;
     }
-    if (bar.hasAttribute('data-installed')) return;
     try { if (sessionStorage.getItem('sf_install_hidden') === '1') return; } catch (e) { /* show it */ }
 
     const ua = window.navigator.userAgent;
@@ -126,7 +128,13 @@ if ('serviceWorker' in navigator) {
         }
         guide();
     });
-    show();
+    // Opened once from the icon already (the frame's data, `sfFrame`): no bar,
+    // even when coming in from the browser. The listeners above are in place
+    // from the start, so `beforeinstallprompt` is not missed meanwhile.
+    (window.sfFrame || Promise.resolve(null)).then(function (frame) {
+        if (frame && frame.installed) { bar.setAttribute('data-installed', ''); return; }
+        show();
+    });
 })();
 
 

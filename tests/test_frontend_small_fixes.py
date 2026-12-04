@@ -1020,13 +1020,17 @@ def test_add_to_home_screen_stays_until_opened_from_the_icon():
     js = _strip_comments(_read("frontend/static/js/pwa.js"))
     part = js[js.index("getElementById('installBar')"):js.index("const START = 8;")]
     assert "fetch('/api/app-installed'" in part
-    assert "if (bar.hasAttribute('data-installed')) return;" in part
+    # Installed already: no bar. Known from the frame's data (`/api/frame`), the
+    # page being the same HTML for everyone (the split's step 2)
+    assert "if (frame && frame.installed) { bar.setAttribute('data-installed', ''); return; }" in part
+    assert part.index("if (frame && frame.installed) { bar.setAttribute") < part.rindex("show();")
     assert "sessionStorage.setItem('sf_install_hidden', '1')" in part
     assert "localStorage" not in part                     # not "forever"
     assert "ספארי" not in part and "Safari" not in part
     assert "deferredPrompt.prompt()" in part             # Android: direct install
     base = _read("frontend/templates/base.html")
-    assert 'id="installBar"' in base and "app_installed" in base
+    assert 'id="installBar"' in base and "get('app_installed')" not in base, "not inside the page"
+    assert '"installed": bool(((settings or {}).get("app_installed") or {}).get(user["id"]))' in _read("backend/app.py")
     assert base.index('id="installBar"') > base.index("</main>")   # the soft refresh doesn't delete it
     import backend.app as app_module
     src = _read("backend/app.py")

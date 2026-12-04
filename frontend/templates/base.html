@@ -21,11 +21,15 @@
        it is still reading this page, instead of after its script runs. The
        script's own request (`sfViewData` in core.js) is answered by this one. #}
     {% if view_url is defined and view_url %}<link rel="preload" href="{{ view_url }}" as="fetch" crossorigin="anonymous">{% endif %}
+    {# The frame's own data (`/api/frame`): who is signed in, the add window's
+       lists, a one-time notice. Asked for alongside the screen's, so this page
+       is the same HTML for every user (the frontend/backend split, step 2). #}
+    {% if session.get('user_id') %}<link rel="preload" href="{{ url_for('api_frame') }}" as="fetch" crossorigin="anonymous">{% endif %}
 </head>
 {# `data-tab-views`: the tabs whose data can be asked for as they are tapped
    (`sfViewData` in core.js); only on a converted screen's family #}
 {% set sf_tab_views = tab_views() if session.get('user_id') else {} %}
-<body class="{% block body_class %}{% endblock %}"{% if sf_tab_views %} data-tab-views='{{ sf_tab_views | tojson }}'{% endif %}>
+<body class="{% block body_class %}{% endblock %}"{% if sf_tab_views %} data-tab-views='{{ sf_tab_views | tojson }}' data-frame-url="{{ url_for('api_frame') }}"{% endif %}>
 
     <header class="page-hero">
         <div class="hero-inner">
@@ -45,8 +49,8 @@
        the app is opened once from the icon (then the server remembers:
        `app_installed`). ✕ hides it until the next visit.
        Outside `main`: the soft refresh replaces `main`. See `js/pwa.js`. #}
-    {% set _installed = ((family_settings or {}).get('app_installed') or {}).get(session.get('user_id')) %}
-    <div class="install-bar" id="installBar" role="region" aria-label="הוספה למסך הבית" hidden{% if _installed %} data-installed{% endif %}>
+    {# `data-installed` arrives with the frame's data (`/api/frame`, pwa.js) #}
+    <div class="install-bar" id="installBar" role="region" aria-label="הוספה למסך הבית" hidden>
         <img class="install-bar-icon" src="{{ url_for('static', filename='icons/icon-180.png') }}" alt="" width="40" height="40">
         <span class="install-bar-text">
             <span class="install-bar-title" id="installBarTitle">הוסיפו למסך הבית</span>
@@ -421,14 +425,12 @@
         </div>
     </div>
 
-    {% include "_notice.html" %}
-
     <!-- Server data for the client side. type="application/json" isn't run by
          the browser, so a strict CSP doesn't block it, and that is what allows
          moving all the JS into external files without losing access to Jinja
          variables. -->
     <script type="application/json" id="sf-page-data">
-        {{ {'attribution': (family_settings.owner_attribution if family_settings else {}), 'singleMember': (single_member() if single_member is defined else false), 'lists': (client_lists() if client_lists is defined else {}), 'pushKey': push_key or None} | tojson }}
+        {{ {'pushKey': push_key or None} | tojson }}
     </script>
 
     <script src="{{ url_for('static', filename='js/net.js') }}"></script>

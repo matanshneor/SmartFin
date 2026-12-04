@@ -37,7 +37,8 @@ def home(monkeypatch):
     summary = {"income": 0.0, "expense": 50.0, "savings": 0.0, "balance": -50.0, "remaining": 0.0, "expense_pct": 0}
     for fn, val in (("get_family_settings", on), ("get_categories", [{"id": "c", "name": "x", "type": "expense"}]),
                     ("family_has_no_transactions", False), ("get_monthly_summary", summary),
-                    ("week_spending", None), ("fetch_month_rows", []), ("get_recent_transactions", [_TX])):
+                    ("week_spending", None), ("fetch_month_rows", []), ("get_recent_transactions", [_TX]),
+                    ("get_projects", [])):
         monkeypatch.setattr(db, fn, lambda *a, _v=val, **k: _v)
 
     def render(members):
@@ -46,31 +47,25 @@ def home(monkeypatch):
             with c.session_transaction() as sess:
                 sess["user_id"] = _ME
                 sess["family_id"] = _FAM
-            html = c.get("/").get_data(as_text=True)
-            # The rows come from the page's API
-            return html, c.get("/api/screens/home").get_json()["recent"]
+            # The rows come from the page's API, and what the add window asks
+            # from the frame's (`/api/frame`, the split's step 2)
+            return c.get("/api/frame").get_json(), c.get("/api/screens/home").get_json()["recent"]
     return render
 
 
-def _page_data(html):
-    block = html[html.index('id="sf-page-data">') + len('id="sf-page-data">'):]
-    return json.loads(block[:block.index("</script>")])
-
-
 def test_alone_there_is_no_whose_tag_and_the_window_hides_the_question(home):
-    html, recent = home([_ME_ROW])
+    frame, recent = home([_ME_ROW])
 
     assert recent and all(r["owner"] is None for r in recent)
-    data = _page_data(html)
-    assert data["singleMember"] is True
-    assert data["attribution"]["expense"] is True, "the preference itself didn't change"
+    assert frame["single_member"] is True
+    assert frame["attribution"]["expense"] is True, "the preference itself didn't change"
 
 
 def test_with_someone_else_everything_comes_back(home):
-    html, recent = home([_ME_ROW, _OR_ROW])
+    frame, recent = home([_ME_ROW, _OR_ROW])
 
     assert any(r["owner"] is not None for r in recent)
-    assert _page_data(html)["singleMember"] is False
+    assert frame["single_member"] is False
 
 
 def test_the_window_still_sends_the_choice_when_the_question_is_hidden():
@@ -79,6 +74,7 @@ def test_the_window_still_sends_the_choice_when_the_question_is_hidden():
     js = (_ROOT / "frontend/static/js/transactions.js").read_text(encoding="utf-8")
     assert "owner:               window.SF_ATTRIBUTION[currentType] ? (txOwner.value || null) : null," in js
     assert "(hasOwner && !window.SF_PAGE_DATA.singleMember)" in js
+    assert "window.SF_PAGE_DATA.singleMember = !!frame.single_member;" in js, "from the frame's data"
 
 
 def test_the_month_has_no_member_chart_for_one_person():
