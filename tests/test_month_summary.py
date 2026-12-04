@@ -305,3 +305,12 @@ def test_the_link_to_the_month_page_closes_the_summary_and_finds_its_part():
     fallback = month[month.index("function breakdownOf(id)"):][:400]
     assert "m[1] + '-breakdown'" in fallback, "missing per-person part: the type's own breakdown"
     assert month.index("function breakdownOf(id)") < month.index("function flashBreakdown(id)")
+
+
+def test_the_sign_in_page_is_centered_in_a_height_that_does_not_move():
+    """Matan, 4.12: the sign-in page jumped while iPhone's password autofill was
+    open. `100dvh` moves with the screen; the card was centered in it."""
+    css = (ROOT / "frontend/static/css/style.css").read_text(encoding="utf-8")
+    rule = css[css.index(".auth-body {"):]
+    rule = rule[:rule.index("\n}")]
+    assert "min-height: 100svh;" in rule and "100dvh" not in rule.split("*/")[-1]

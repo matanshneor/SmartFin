@@ -3501,8 +3501,14 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
        long form hides there */
     padding: calc(24px + env(safe-area-inset-top, 0px)) 16px
              calc(24px + env(safe-area-inset-bottom, 0px));
+    /* A height that doesn't move (Matan, 4.12: the sign-in page jumped up and
+       down while iPhone's password autofill was open). `100dvh` follows the
+       screen's changing height, and this page centers its card in it: every
+       change moved the card, and the move changed the height again. `100svh` is
+       the screen's smallest height, fixed; the same lesson as `body` above
+       (`100lvh`, 30.9). */
     min-height: 100vh;
-    min-height: 100dvh;
+    min-height: 100svh;
     background:
         radial-gradient(ellipse 90% 50% at 80% -10%, rgba(212, 175, 55, 0.14), transparent 55%),
         linear-gradient(160deg, var(--hero-bg-2) 0%, var(--hero-bg) 70%);
