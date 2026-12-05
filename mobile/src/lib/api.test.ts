@@ -1,0 +1,180 @@
+/// <reference types="node" />
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { ApiError, createApi, MESSAGES, type SessionStore } from './api.ts';
+
+function memoryStore(initial: string | null = null) {
+  let value = initial;
+  const store: SessionStore & { value: () => string | null } = {
+    get: async () => value,
+    set: async (next) => {
+      value = next;
+    },
+    clear: async () => {
+      value = null;
+    },
+    value: () => value,
+  };
+  return store;
+}
+
+type Call = { url: string; init: RequestInit };
+
+function server(answer: (call: Call) => Response | Promise<Response>) {
+  const calls: Call[] = [];
+  const fake = (async (url: any, init: any) => {
+    const call = { url: String(url), init: init ?? {} };
+    calls.push(call);
+    return answer(call);
+  }) as typeof fetch;
+  return { fake, calls };
+}
+
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } });
+
+function api(store: SessionStore, fake: typeof fetch, extra = {}) {
+  return createApi({ baseUrl: 'https://example.test', client: 'ios/1.2.0', store, fetch: fake, ...extra });
+}
+
+const header = (call: Call, name: string) => (call.init.headers as Record<string, string>)[name];
+
+test('every request says who it is and carries the session', async () => {
+  const { fake, calls } = server(() => json({ ok: true }));
+  await api(memoryStore('abc'), fake).get('/api/frame');
+
+  assert.equal(calls[0].url, 'https://example.test/api/frame');
+  assert.equal(header(calls[0], 'X-SF-Client'), 'ios/1.2.0');
+  assert.equal(header(calls[0], 'Authorization'), 'Bearer abc');
+  assert.equal(calls[0].init.credentials, 'omit', 'the session must never ride on a cookie jar');
+});
+
+test('a guest sends no Authorization at all', async () => {
+  const { fake, calls } = server(() => json({}));
+  await api(memoryStore(), fake).get('/api/app/config');
+  assert.equal(header(calls[0], 'Authorization'), undefined);
+});
+
+test('signing in keeps the session the server handed back', async () => {
+  const store = memoryStore();
+  const { fake, calls } = server(() =>
+    json({ status: 'ok', user: { name: 'דנה', avatar_initial: 'ד' } }, 200, { 'X-SF-Session': 'fresh' }),
+  );
+
+  const answer = await api(store, fake).signIn('dana@example.com', 'right');
+
+  assert.equal(answer.user.name, 'דנה');
+  assert.equal(store.value(), 'fresh');
+  assert.deepEqual(JSON.parse(String(calls[0].init.body)), { identifier: 'dana@example.com', password: 'right' });
+});
+
+test('a renewed session replaces the old one', async () => {
+  const store = memoryStore('old');
+  const { fake } = server(() => json({}, 200, { 'X-SF-Session': 'new' }));
+  await api(store, fake).get('/api/screens/home');
+  assert.equal(store.value(), 'new');
+});
+
+test('an answer without the header leaves the session alone', async () => {
+  const store = memoryStore('kept');
+  const { fake } = server(() => json({}));
+  await api(store, fake).get('/api/screens/home');
+  assert.equal(store.value(), 'kept');
+});
+
+test('an empty session header signs the phone out', async () => {
+  const store = memoryStore('abc');
+  const { fake } = server(() => json({ status: 'ok' }, 200, { 'X-SF-Session': '' }));
+  await api(store, fake).post('/api/auth/logout');
+  assert.equal(store.value(), null);
+});
+
+test('a wrong password is shown as the server worded it, and is not a sign-out', async () => {
+  let signedOut = 0;
+  const { fake } = server(() => json({ error: 'מייל/טלפון או סיסמה שגויים' }, 401));
+
+  await assert.rejects(
+    api(memoryStore(), fake, { onSignedOut: () => signedOut++ }).signIn('a@b.co', 'no'),
+    (error: ApiError) => error.kind === 'refused' && error.message === 'מייל/טלפון או סיסמה שגויים',
+  );
+  assert.equal(signedOut, 0);
+});
+
+test('a 401 with a session ends it and says so', async () => {
+  const store = memoryStore('dead');
+  let signedOut = 0;
+  const { fake } = server(() => json({ error: MESSAGES.signedOut }, 401));
+
+  await assert.rejects(
+    api(store, fake, { onSignedOut: () => signedOut++ }).get('/api/screens/home'),
+    (error: ApiError) => error.kind === 'signed-out',
+  );
+  assert.equal(store.value(), null);
+  assert.equal(signedOut, 1);
+});
+
+test('a 426 reports that an update is needed, with the store link', async () => {
+  let told: unknown = null;
+  const { fake } = server(() =>
+    json({ error: 'צריך לעדכן את האפליקציה כדי להמשיך', update_required: true, store_url: 'https://apps.example/1' }, 426),
+  );
+
+  await assert.rejects(
+    api(memoryStore('abc'), fake, { onUpdateRequired: (info: unknown) => (told = info) }).get('/api/frame'),
+    (error: ApiError) => error.kind === 'update-required',
+  );
+  assert.deepEqual(told, { message: 'צריך לעדכן את האפליקציה כדי להמשיך', storeUrl: 'https://apps.example/1' });
+});
+
+test('no network is a sentence a person can read, not an exception', async () => {
+  const fake = (async () => {
+    throw new TypeError('Network request failed');
+  }) as unknown as typeof fetch;
+
+  await assert.rejects(
+    api(memoryStore('abc'), fake).get('/api/frame'),
+    (error: ApiError) => error.kind === 'network' && error.message === MESSAGES.network,
+  );
+});
+
+test('an error page that is not JSON still gives a readable message', async () => {
+  const { fake } = server(() => new Response('<html>Bad gateway</html>', { status: 502 }));
+  await assert.rejects(
+    api(memoryStore('abc'), fake).get('/api/frame'),
+    (error: ApiError) => error.kind === 'server' && error.message === MESSAGES.server && error.status === 502,
+  );
+});
+
+test('signing out forgets the session even when the server cannot be reached', async () => {
+  const store = memoryStore('abc');
+  const fake = (async () => {
+    throw new TypeError('Network request failed');
+  }) as unknown as typeof fetch;
+
+  await assert.rejects(api(store, fake).signOut());
+  assert.equal(store.value(), null);
+});
+
+test('parallel answers: the later renewal wins, in the order the answers came', async () => {
+  const store = memoryStore('start');
+  const release: Record<string, () => void> = {};
+  const { fake } = server(
+    ({ url }) =>
+      new Promise<Response>((resolve) => {
+        const name = url.endsWith('/a') ? 'a' : 'b';
+        release[name] = () => resolve(json({}, 200, { 'X-SF-Session': `from-${name}` }));
+      }),
+  );
+  const client = api(store, fake);
+
+  const first = client.get('/a');
+  const second = client.get('/b');
+  await new Promise((r) => setTimeout(r, 5));
+  release.b();
+  await second;
+  release.a();
+  await first;
+
+  assert.equal(store.value(), 'from-a');
+});

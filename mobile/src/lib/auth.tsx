@@ -1,0 +1,84 @@
+/**
+ * Who is signed in on this phone, and the one `api` every screen uses.
+ *
+ * `status` starts as `loading` while the Keychain is read: the first screen is
+ * decided only once it is known, so a signed-in person never sees the sign-in
+ * form flash.
+ */
+import Constants from 'expo-constants';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
+
+import { createApi, type Api } from './api';
+import { sessionStore } from './session';
+
+type Status = 'loading' | 'guest' | 'signed-in';
+type Update = { message: string; storeUrl: string | null };
+
+type Auth = {
+  status: Status;
+  api: Api;
+  /** Set when the server refuses this version: nothing else is shown. */
+  update: Update | null;
+  signIn(identifier: string, password: string): Promise<void>;
+  signOut(): Promise<void>;
+};
+
+const Context = createContext<Auth | null>(null);
+
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://smartfin.up.railway.app';
+const PLATFORM = Platform.OS === 'android' ? 'android' : 'ios';
+const CLIENT = `${PLATFORM}/${Constants.expoConfig?.version ?? '1.0.0'}`;
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<Status>('loading');
+  const [update, setUpdate] = useState<Update | null>(null);
+
+  const api = useMemo(
+    () =>
+      createApi({
+        baseUrl: BASE_URL,
+        client: CLIENT,
+        store: sessionStore,
+        onSignedOut: () => setStatus('guest'),
+        onUpdateRequired: setUpdate,
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    api.hasSession().then(
+      (has) => setStatus(has ? 'signed-in' : 'guest'),
+      () => setStatus('guest'),
+    );
+  }, [api]);
+
+  const value = useMemo<Auth>(
+    () => ({
+      status,
+      api,
+      update,
+      async signIn(identifier, password) {
+        await api.signIn(identifier, password);
+        setStatus('signed-in');
+      },
+      async signOut() {
+        try {
+          await api.signOut();
+        } catch {
+          // The phone has forgotten the session either way
+        }
+        setStatus('guest');
+      },
+    }),
+    [status, api, update],
+  );
+
+  return <Context.Provider value={value}>{children}</Context.Provider>;
+}
+
+export function useAuth(): Auth {
+  const value = useContext(Context);
+  if (!value) throw new Error('useAuth outside AuthProvider');
+  return value;
+}

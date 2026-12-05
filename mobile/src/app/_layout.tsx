@@ -1,0 +1,73 @@
+import { Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold, Rubik_700Bold, useFonts } from '@expo-google-fonts/rubik';
+import { SplashScreen, Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { Linking, Pressable, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { AuthProvider, useAuth } from '../lib/auth';
+import { useTheme } from '../theme';
+import { T } from '../ui/T';
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const [fontsReady] = useFonts({ Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold, Rubik_700Bold });
+  return (
+    <SafeAreaProvider>
+      <AuthProvider>
+        <Screens fontsReady={fontsReady} />
+      </AuthProvider>
+    </SafeAreaProvider>
+  );
+}
+
+function Screens({ fontsReady }: { fontsReady: boolean }) {
+  const { status, update } = useAuth();
+  const theme = useTheme();
+  const ready = fontsReady && status !== 'loading';
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
+  if (update) return <UpdateRequired message={update.message} storeUrl={update.storeUrl} />;
+
+  return (
+    // The app is in Hebrew on every phone: the whole tree is laid out
+    // right-to-left, whatever the phone's language
+    <View style={{ flex: 1, direction: 'rtl', backgroundColor: theme.bg }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
+        <Stack.Protected guard={status === 'signed-in'}>
+          <Stack.Screen name="index" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'guest'}>
+          <Stack.Screen name="login" />
+        </Stack.Protected>
+      </Stack>
+    </View>
+  );
+}
+
+function UpdateRequired({ message, storeUrl }: { message: string; storeUrl: string | null }) {
+  const theme = useTheme();
+  return (
+    <View style={{ flex: 1, direction: 'rtl', justifyContent: 'center', padding: 28, gap: 20, backgroundColor: theme.bg }}>
+      <StatusBar style="auto" />
+      <T weight="bold" center style={{ fontSize: 22 }}>
+        {message}
+      </T>
+      {storeUrl ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => Linking.openURL(storeUrl)}
+          style={{ backgroundColor: theme.button, borderRadius: 16, paddingVertical: 16 }}>
+          <T weight="bold" center style={{ color: theme.buttonText, fontSize: 17 }}>
+            לעדכון בחנות
+          </T>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}

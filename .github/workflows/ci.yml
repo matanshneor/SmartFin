@@ -78,3 +78,27 @@ jobs:
           # httpcore…) is resolved again on every build. Scanning only the direct
           # ones misses exactly the part nobody approved.
           pip-audit -r requirements.lock --progress-spinner off
+
+  mobile:
+    # The phone app (mobile/): types, and the rules of talking to the server.
+    # No secret and no network beyond npm: the tests use a fake server.
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Types
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
