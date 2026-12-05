@@ -36,8 +36,9 @@ npm test
 ```
 
 `npm test` covers `src/lib/`: how the session is kept, renewed and ended and
-what each kind of failure becomes (`api.ts`), the screens' cache, and every
-rule of the transaction window (`tx.ts`).
+what each kind of failure becomes (`api.ts`), the screens' cache, every rule
+of the transaction window (`tx.ts`), what the home screen decides (`home.ts`)
+and where each of the site's addresses leads in the app (`links.ts`).
 
 ## Where things are
 
@@ -49,7 +50,15 @@ rule of the transaction window (`tx.ts`).
   code: nothing in it draws or talks to the server
 - `src/lib/receipt.ts`: a photo of a receipt, from the camera or the photos,
   made small and sent as a file
+- `src/lib/home.ts`: what the home screen decides: which note shows, what
+  was closed on this phone, who joined the family
+- `src/lib/links.ts`: a site address (`/month#cat-…`, `/projects/<id>`) as a
+  place in the app; `src/ui/go.ts` (`useGo()`) goes there
+- `src/lib/prefs.ts`: the little this phone remembers between openings, in
+  the Keychain, forgotten at sign-in and sign-out
 - `src/tx/`: the transaction window (`useTx()` opens it from any screen)
+- `src/home/`: the home screen's cards (the week, the month that closed, an
+  alert, the pinned project, what is expected this week)
 - `src/theme.ts`: the site's colours, light and dark
 - `src/ui/`: what every screen is built from. `T.tsx` is Hebrew text (Rubik,
   right-to-left); `overlays.tsx` is the dialogs, the toast and the sheet

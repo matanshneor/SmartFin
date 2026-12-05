@@ -1,0 +1,63 @@
+/**
+ * Going where one of the site's addresses leads (`lib/links.ts` says where;
+ * this goes there). Every screen that shows a card or a row with an `href`
+ * from the server uses this, so no screen reads an address by itself.
+ */
+import { useRouter } from 'expo-router';
+import { useCallback } from 'react';
+
+import { linkTarget, type Target } from '../lib/links';
+import { useTx } from '../tx/TxProvider';
+
+/**
+ * `go(address)`, or `go(target)`. `here` is the screen the address was found
+ * on, for an address that is only a `#part`. Answers `false` when the address
+ * leads nowhere in the app, and nothing happens.
+ */
+export function useGo() {
+  const router = useRouter();
+  const { openSeries, openReceipt } = useTx();
+  return useCallback(
+    (where: Target | string | null | undefined, here?: Target['to']): boolean => {
+      const target = typeof where === 'string' ? linkTarget(where, here) : where ?? null;
+      if (!target) return false;
+      switch (target.to) {
+        case 'home':
+          router.navigate('/');
+          return true;
+        case 'month':
+          router.navigate({
+            pathname: '/month',
+            params: {
+              year: target.year ? String(target.year) : '', month: target.month ? String(target.month) : '',
+              section: target.section ?? '',
+              // A new value every time: the same address asked for twice is two visits
+              at: String(Date.now()),
+            },
+          });
+          return true;
+        case 'months':
+          router.navigate('/months');
+          return true;
+        case 'projects':
+        case 'project':
+        case 'project-edit':
+        case 'project-new':
+          router.navigate('/projects');
+          return true;
+        case 'settings':
+          router.navigate('/settings');
+          return true;
+        case 'series':
+          openSeries(target.id);
+          return true;
+        case 'receipt':
+          openReceipt(target.txId);
+          return true;
+        default:
+          return false;
+      }
+    },
+    [router, openSeries, openReceipt],
+  );
+}

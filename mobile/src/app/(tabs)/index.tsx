@@ -1,46 +1,21 @@
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AlertCard, JoinedNote, Onward, PinnedCard, RecapCard, UpcomingCard } from '../../home/cards';
+import { WeekCard } from '../../home/WeekCard';
+import { tick } from '../../lib/haptics';
+import { alertsShown, announcement, HOME_TEXT, joinedSince, shortKey, type Home, type Member } from '../../lib/home';
+import { dismiss, dismissed, knownMembers, loadPrefs, prefsKnown, prefsRevision, rememberMembers, subscribePrefs } from '../../lib/prefs';
 import { txFromHome } from '../../lib/tx';
 import { useScreen } from '../../lib/useScreen';
 import { useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
+import { useGo } from '../../ui/go';
 import { card, ErrorState, OfflineNote, ScreenSkeleton, useDockSpace } from '../../ui/kit';
-import { ReceiptMark } from '../../ui/Rows';
+import { OwnerTag, ReceiptMark } from '../../ui/Rows';
 import { T } from '../../ui/T';
-
-/** What `/api/screens/home` sends; only the parts this screen shows. */
-type Home = {
-  month_label: string;
-  balance: {
-    amount: string;
-    label: string;
-    sub: string;
-    surplus: boolean;
-    deficit: boolean;
-    bar: { aria: string; spent_width: number; saved_width: number; spent_text: string; saved_text: string; danger: boolean } | null;
-  } | null;
-  cards: { income: string; expense: string; savings: string } | null;
-  alerts: { key: string; text: string; severity: string }[];
-  pinned: {
-    id: string;
-    icon: string;
-    name: string;
-    line: { amount: string; rest: string };
-    bar: { width: number; kind: string } | null;
-  } | null;
-  recent: {
-    /** The transaction itself, for the edit window. */
-    data: { id: string; type: string } & Record<string, unknown>;
-    icon: string;
-    name: string;
-    meta: string;
-    amount: string;
-    aria: string;
-    receipt?: string | null;
-  }[];
-};
 
 export default function HomeScreen() {
   const theme = useTheme();
@@ -48,6 +23,28 @@ export default function HomeScreen() {
   const dock = useDockSpace();
   const { state, refreshing, refresh, retry, offline } = useScreen<Home>('/api/screens/home');
   const tx = useTx();
+  const go = useGo();
+
+  // What this phone remembers: the notes that were closed, and who was in the family
+  useSyncExternalStore(subscribePrefs, prefsRevision, prefsRevision);
+  useEffect(() => {
+    loadPrefs();
+  }, []);
+  const remembered = prefsKnown();
+  const info = state.kind === 'ready' ? state.data.info : null;
+  const [joined, setJoined] = useState<Member | null>(null);
+  const family = info?.family ?? '';
+  const members = info ? info.members.map((member) => member.id).join(',') : '';
+  useEffect(() => {
+    // Once what the phone remembers is known: who is new since the last
+    // visit, and from now on everyone here is known
+    if (!info || !remembered) return;
+    const { joined: who, marks } = joinedSince(info, knownMembers(shortKey(info.family)));
+    rememberMembers(shortKey(info.family), marks);
+    if (who) setJoined(who);
+    // The family and who is in it are what this follows, not the answer's identity
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [family, members, remembered]);
 
   if (state.kind === 'loading') {
     return (
@@ -72,6 +69,11 @@ export default function HomeScreen() {
 
   const home = state.data;
   const balance = home.balance;
+  // Until what was closed on this phone is known, no note is shown: a closed
+  // one would flash
+  const gone = dismissed();
+  const note = remembered ? announcement(home, gone, joined !== null) : null;
+  const alerts = remembered ? alertsShown(home.alerts, gone) : [];
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <StatusBar style="light" />
@@ -83,6 +85,7 @@ export default function HomeScreen() {
           <T weight="bold" accessibilityRole="header" style={{ color: theme.heroText, fontSize: 24 }}>
             {home.month_label}
           </T>
+          {home.new_family ? <Start theme={theme} onAdd={() => { tick(); tx.openAdd({ type: 'expense' }); }} /> : null}
           {balance ? (
             <View style={{ alignItems: 'center', marginTop: 14 }}>
               <T style={{ color: theme.heroTextMuted, fontSize: 13 }}>{balance.label}</T>
@@ -110,47 +113,57 @@ export default function HomeScreen() {
           ) : null}
           {home.cards ? (
             <View style={[card(theme), { flexDirection: 'row', padding: 0 }]}>
-              <Stat theme={theme} label="הכנסות" value={home.cards.income} color={theme.income} />
+              <Stat theme={theme} label="הכנסות" value={home.cards.income} color={theme.income} onPress={() => go('/month#income-breakdown')} />
               <View style={{ width: 1, backgroundColor: theme.border }} />
-              <Stat theme={theme} label="הוצאות" value={home.cards.expense} color={theme.expense} />
+              <Stat theme={theme} label="הוצאות" value={home.cards.expense} color={theme.expense} onPress={() => go('/month#expense-breakdown')} />
               <View style={{ width: 1, backgroundColor: theme.border }} />
-              <Stat theme={theme} label="חיסכון" value={home.cards.savings} color={theme.goldText} />
+              <Stat theme={theme} label="חיסכון" value={home.cards.savings} color={theme.goldText} onPress={() => go('/month#savings-breakdown')} />
             </View>
           ) : null}
 
-          {home.alerts.map((alert) => (
-            <View
-              key={alert.key}
-              style={[card(theme), { backgroundColor: theme.goldDim, borderColor: theme.goldBorder, paddingVertical: 12 }]}>
-              <T weight="medium" style={{ fontSize: 15 }}>{alert.text}</T>
+          {/* One announcement a visit; the budget alerts are not announcements, and all show */}
+          {note === 'joined' && joined ? (
+            <JoinedNote theme={theme} member={joined} onClose={() => setJoined(null)} />
+          ) : null}
+          {note === 'recap' && home.recap ? (
+            <RecapCard theme={theme} recap={home.recap} onClose={() => dismiss(shortKey(home.recap!.key))} />
+          ) : null}
+          {alerts.length ? (
+            <View accessibilityLabel="התראות" style={{ gap: 8 }}>
+              {alerts.map((alert) => (
+                <AlertCard
+                  key={alert.key} theme={theme} alert={alert}
+                  onOpen={() => go(alert.href)} onClose={() => dismiss(shortKey(alert.key))}
+                />
+              ))}
             </View>
-          ))}
+          ) : null}
 
           {home.pinned ? (
-            <View style={[card(theme), { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
-              <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: theme.goldDim, alignItems: 'center', justifyContent: 'center' }}>
-                <T style={{ fontSize: 22 }}>{home.pinned.icon}</T>
-              </View>
-              <View style={{ flex: 1, gap: 4 }}>
-                <T weight="bold" style={{ fontSize: 17 }}>{home.pinned.name}</T>
-                <T style={{ color: theme.textMuted, fontSize: 14 }}>
-                  <T weight="bold" style={{ fontSize: 14 }}>{home.pinned.line.amount}</T>
-                  {home.pinned.line.rest}
-                </T>
-                {home.pinned.bar ? (
-                  <View style={{ height: 5, borderRadius: 3, backgroundColor: theme.border, marginTop: 2 }}>
-                    <View style={{ height: 5, borderRadius: 3, width: `${Math.min(100, home.pinned.bar.width)}%`, backgroundColor: theme.gold }} />
-                  </View>
-                ) : null}
-              </View>
-            </View>
+            <PinnedCard
+              theme={theme} pinned={home.pinned}
+              onOpen={() => go(home.pinned!.href)}
+              onAdd={() => { tick(); tx.openAdd({ projectId: home.pinned!.id }); }}
+            />
           ) : null}
 
-          {home.recent.length ? (
+          {home.week ? <WeekCard theme={theme} week={home.week} /> : null}
+
+          {home.upcoming?.length ? <UpcomingCard theme={theme} parts={home.upcoming} onOpen={go} /> : null}
+
+          {!home.recent ? null : home.recent.length ? (
             <View style={[card(theme), { paddingVertical: 6 }]}>
-              <T weight="bold" accessibilityRole="header" style={{ fontSize: 18, paddingVertical: 10 }}>
-                עסקאות אחרונות
-              </T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <T weight="bold" accessibilityRole="header" style={{ fontSize: 18, paddingVertical: 10 }}>
+                  {HOME_TEXT.recent}
+                </T>
+                <Pressable
+                  accessibilityRole="link" onPress={() => go('/month')} hitSlop={10}
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44, opacity: pressed ? 0.55 : 1 })}>
+                  <T weight="semibold" style={{ color: theme.goldText, fontSize: 14 }}>{HOME_TEXT.allMonth}</T>
+                  <Onward color={theme.goldText} size={13} />
+                </Pressable>
+              </View>
               {home.recent.map((row, i) => (
                 <Pressable
                   key={row.data.id}
@@ -169,21 +182,25 @@ export default function HomeScreen() {
                     <T numberOfLines={1} style={{ color: theme.textMuted, fontSize: 13 }}>{row.meta}</T>
                   </View>
                   {row.receipt ? <ReceiptMark theme={theme} onPress={() => tx.openReceipt(row.data.id)} /> : null}
-                  <T
-                    weight="bold"
-                    ltr
-                    style={{
-                      fontVariant: ['tabular-nums'],
-                      color: row.data.type === 'income' ? theme.income : row.data.type === 'expense' ? theme.expense : theme.goldText,
-                    }}>
-                    {row.amount}
-                  </T>
+                  <View style={{ alignItems: 'flex-end', gap: 3 }}>
+                    <T
+                      weight="bold"
+                      ltr
+                      style={{
+                        fontVariant: ['tabular-nums'],
+                        color: row.data.type === 'income' ? theme.income : row.data.type === 'expense' ? theme.expense : theme.goldText,
+                      }}>
+                      {row.amount}
+                    </T>
+                    {row.owner ? <OwnerTag theme={theme} owner={row.owner} /> : null}
+                  </View>
                 </Pressable>
               ))}
             </View>
           ) : (
-            <View style={card(theme)}>
-              <T center style={{ color: theme.textMuted }}>עוד אין עסקאות החודש</T>
+            <View style={[card(theme), { gap: 4, paddingVertical: 22 }]}>
+              <T center weight="semibold">{HOME_TEXT.noRecent}</T>
+              <T center style={{ color: theme.textMuted, fontSize: 14 }}>{HOME_TEXT.noRecentSub}</T>
             </View>
           )}
         </View>
@@ -192,16 +209,40 @@ export default function HomeScreen() {
   );
 }
 
-function Stat({ theme, label, value, color }: { theme: Theme; label: string; value: string; color: string }) {
+/** One of the month's three totals: a tap opens the month at its breakdown. */
+function Stat({ theme, label, value, color, onPress }: { theme: Theme; label: string; value: string; color: string; onPress: () => void }) {
   return (
-    <View
-      accessible
+    <Pressable
+      accessibilityRole="button"
       accessibilityLabel={`${label}: ${value}`}
-      style={{ flex: 1, alignItems: 'center', paddingVertical: 16 }}>
+      accessibilityHint="פתיחת החודש"
+      onPress={onPress}
+      style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 16, opacity: pressed ? 0.55 : 1 })}>
       <T center style={{ color: theme.textMuted, fontSize: 13 }}>{label}</T>
       <T center weight="bold" ltr style={{ color, fontSize: 18, marginTop: 4, fontVariant: ['tabular-nums'] }}>
         {value}
       </T>
+    </Pressable>
+  );
+}
+
+/** A family that has entered nothing yet: where to begin, in place of a balance of zero. */
+function Start({ theme, onAdd }: { theme: Theme; onAdd: () => void }) {
+  const text = HOME_TEXT.start;
+  return (
+    <View accessibilityLabel="ברוכים הבאים" style={{ alignItems: 'center', marginTop: 14 }}>
+      <T style={{ color: theme.heroTextMuted, fontSize: 13 }}>{text.label}</T>
+      <T weight="bold" center style={{ color: theme.heroText, fontSize: 30, marginTop: 2 }}>{text.title}</T>
+      <T center style={{ color: theme.heroTextMuted, fontSize: 15, marginTop: 2 }}>{text.sub}</T>
+      <Pressable
+        accessibilityRole="button" onPress={onAdd}
+        style={({ pressed }) => ({
+          alignSelf: 'stretch', marginTop: 18, marginHorizontal: 12, minHeight: 50, borderRadius: 12,
+          alignItems: 'center', justifyContent: 'center', backgroundColor: theme.goldBright,
+          transform: [{ scale: pressed ? 0.97 : 1 }],
+        })}>
+        <T weight="semibold" style={{ color: '#1C1509', fontSize: 16 }}>{text.add}</T>
+      </Pressable>
     </View>
   );
 }

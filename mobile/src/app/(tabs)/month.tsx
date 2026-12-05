@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -70,6 +70,15 @@ export default function MonthScreen() {
   const now = currentMonth();
   const [shown, setShown] = useState<YearMonth>(now);
   const isCurrent = sameMonth(shown, now);
+  // Arriving from an address (`ui/go.ts`): the month it names, or this month
+  const asked = useLocalSearchParams<{ year?: string; month?: string; at?: string }>();
+  useEffect(() => {
+    if (!asked.at) return;
+    const to = { year: Number(asked.year), month: Number(asked.month) };
+    setShown(to.year && to.month && inRange(to) ? to : currentMonth());
+    // `at` changes on every arrival; the month comes with it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked.at]);
   const { state, refreshing, refresh, retry, offline } = useScreen<Month>(monthPath(shown));
   const view = state.kind === 'ready' ? state.data : null;
   const page = (by: number) => {

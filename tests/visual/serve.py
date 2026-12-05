@@ -6,9 +6,10 @@ Nothing here touches the network or the repository: the Supabase client is
 replaced by tests/_fake_db.FakeSupabase (subclassed below), httpx verbs refuse
 to run, the clock is pinned, and the login route is registered from here.
 """
+import itertools
 import os
 import sys
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -50,6 +51,29 @@ from flask import session, redirect, request  # noqa: E402
 
 import _fake_db  # noqa: E402
 import demo  # noqa: E402
+
+
+_inserted = itertools.count(1)
+
+
+def _stamp():
+    """`created_at` as the database would set it: the harness's "now", each row a little later than the last."""
+    return (NOW + timedelta(microseconds=next(_inserted))).replace(tzinfo=timezone.utc).isoformat()
+
+
+def _join(tables):
+    """What the pages' joins bring with a transaction, kept true to the tables.
+    `demo.py` writes these into its rows once; a row added or edited through
+    the app would otherwise show no category, or the one it had before."""
+    def pick(table, row_id, *fields):
+        found = next((r for r in tables.get(table, []) if r["id"] == row_id), None) if row_id else None
+        return {field: found.get(field) for field in fields} if found else None
+
+    for row in tables.get("transactions", []):
+        row["categories"] = pick("categories", row.get("category_id"), "name", "icon")
+        row["project_categories"] = pick("project_categories", row.get("project_category_id"), "name", "icon")
+        row["profiles"] = pick("profiles", row.get("user_id"), "name", "workplace")
+        row["projects"] = pick("projects", row.get("project_id"), "owner_id", "name", "icon")
 
 
 class Query(_fake_db._Query):
@@ -106,6 +130,16 @@ class Query(_fake_db._Query):
                 return False
         return True
 
+    def execute(self):
+        if self._op == "insert":
+            # The database stamps a new row itself, and the pages sort by that
+            # stamp: without it a row added here would break "recent"
+            items = self._payload if isinstance(self._payload, list) else [self._payload]
+            self._payload = [{"created_at": _stamp(), **item} for item in items]
+        elif self._op == "select" and self._table == "transactions":
+            _join(self._db.tables)
+        return super().execute()
+
     def __getattr__(self, name):         # any other filter verb: accept and ignore
         if name.startswith("_"):
             raise AttributeError(name)
@@ -126,6 +160,7 @@ class Fake(_fake_db.FakeSupabase):
 
     def rpc(self, name, params=None):
         self.rpcs.append((name, dict(params or {})))
+        _join(self.tables)
         return _Rpc(demo.rpc(self.tables, name, params))
 
 
