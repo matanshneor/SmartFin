@@ -3642,6 +3642,186 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
     text-decoration: none;
 }
 
+/* ─── Sign-in and sign-up: a light screen (Matan, 4.12) ───────────
+   The page was a white card on the dark backdrop, the same look as the landing
+   page's hero: "it can't be the same page". Now it is a screen of the app: the
+   page's own light background, the logo, a greeting, the fields, and the way
+   to the other form at the bottom. The dark backdrop (`.auth-body`) stays for
+   the pages that share it: the new password, the wizard, the error page.
+
+   Four states, in `data-view` on `.auth-shell` (`login.js`): login, known (a
+   device that signed in before), signup, forgot. */
+
+/* In the app installed on iPhone the clock and battery are drawn in white over
+   the page (`black-translucent`). On a light page they would disappear, so the
+   strip under them is painted dark. In a browser the strip has no height. */
+.auth-light::before, .lp::before {
+    content: ""; position: fixed; top: 0; left: 0; right: 0; z-index: var(--z-sticky);
+    height: env(safe-area-inset-top, 0px);
+    background: var(--hero-bg);
+}
+
+.auth-body.auth-light {
+    display: block;
+    padding: 0;
+    background: var(--color-bg);
+    background-image: radial-gradient(90% 100% at 50% 0%, rgba(212, 175, 55, 0.18) 0%, transparent 72%);
+    background-size: 100% 420px;
+    background-repeat: no-repeat;
+}
+
+.auth-shell {
+    max-width: 440px;
+    margin: 0 auto;
+    /* The same fixed height as `.auth-body` and for the same reason: the footer
+       is pushed to the bottom of it, and a height that follows the keyboard or
+       the password-autofill bar would move the whole page */
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 22px
+             calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+.auth-light .auth-back {
+    align-self: flex-start;
+    margin-bottom: 0;
+    color: var(--color-text-muted);
+    background: transparent;
+    border-color: rgba(var(--ink-rgb), 0.16);
+}
+.auth-light .auth-back:focus-visible { color: var(--color-text); border-color: var(--color-gold-border); }
+@media (hover: hover) and (pointer: fine) { .auth-light .auth-back:hover { color: var(--color-text); border-color: var(--color-gold-border); } }
+
+.auth-main { display: flex; flex-direction: column; transition: opacity 0.18s ease; }
+
+/* Held back until `login.js` knows whether this device is remembered, so the
+   full form doesn't flash before "ברוכים השבים". The animation is the way out
+   when the script never answers (no JS, a dropped connection): the form shows
+   by itself. */
+.auth-pending .auth-main { opacity: 0; animation: auth-reveal 0.2s ease 1.2s forwards; }
+@keyframes auth-reveal { to { opacity: 1; } }
+
+.auth-head { margin: 26px 0 20px; }
+
+.auth-light .auth-logo-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(160deg, var(--hero-bg-2) 0%, var(--hero-bg) 100%);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    box-shadow: var(--shadow-lift);
+}
+.auth-light .auth-logo-icon svg { width: 34px; height: 34px; }
+
+.auth-title {
+    font-family: var(--font-display);
+    font-size: 1.9rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-top: 24px;
+    color: var(--color-text);
+}
+/* Focused by the script after a move between the forms, for screen readers */
+.auth-title:focus { outline: none; }
+
+.auth-sub {
+    margin-top: 6px;
+    font-size: var(--text-base);
+    line-height: 1.55;
+    color: var(--color-text-muted);
+}
+.auth-sub[hidden] { display: none; }
+.auth-forgot-lede { margin: 0 0 18px; }
+
+/* Who this device remembers, and "החלפה" */
+.auth-idchip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    margin-top: 12px;
+    padding-block: 3px;
+    padding-inline: 16px 6px;
+    background: var(--color-card);
+    border: 1px solid rgba(var(--ink-rgb), 0.14);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-md);
+    color: var(--color-text-soft);
+}
+.auth-idchip[hidden] { display: none; }
+.auth-idchip bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auth-idchip .auth-link {
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 0 10px;
+    background: none;
+    border: 0;
+    border-radius: var(--radius-pill);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.auth-light .auth-link:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; border-radius: var(--radius-xs); }
+
+[data-view="known"] .auth-head { margin-top: 44px; text-align: center; }
+[data-view="known"] .auth-logo-icon { width: 84px; height: 84px; margin-inline: auto; border-radius: 50%; }
+[data-view="known"] .auth-logo-icon svg { width: 40px; height: 40px; }
+
+.auth-light .form-label { font-size: var(--text-md); }
+.auth-light .form-input { min-height: 54px; padding: 14px 16px; border-radius: var(--radius); }
+.auth-light .submit-btn { padding: 16px; border-radius: var(--radius); font-size: var(--text-title); }
+
+.auth-light .auth-forgot { margin: -4px 2px 20px; text-align: end; }
+[data-view="known"] .auth-forgot, [data-view="forgot"] .auth-forgot { margin: 16px 0 0; text-align: center; }
+.auth-light .auth-forgot .auth-link { display: inline-block; padding: 6px 2px; }
+
+/* Off the screen, still in the form: the identifier on a remembered device */
+.auth-offscreen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.auth-foot {
+    margin-top: auto;
+    padding-top: 28px;
+    text-align: center;
+    font-size: var(--text-body);
+    color: var(--color-text-muted);
+}
+.auth-switch .auth-link { display: inline-block; padding: 8px 4px; }
+[data-view="signup"] .auth-switch-signup,
+.auth-shell:not([data-view="signup"]) .auth-switch-login { display: none; }
+.auth-light .auth-trust { margin-top: 8px; color: var(--color-text-muted); }
+
+/* A wide screen: the same column, as a card in the middle */
+@media (min-width: 720px) {
+    .auth-body.auth-light {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 16px;
+        background-size: 100% 60vh;
+    }
+    .auth-shell {
+        width: 100%;
+        min-height: 0;
+        margin: 0;
+        padding: 28px 38px 24px;
+        background: var(--color-card);
+        border: var(--border-subtle);
+        border-radius: var(--radius-sheet);
+        box-shadow: var(--shadow-lift);
+    }
+}
+
 /* ─── Onboarding wizard ───────────────────────────────────────── */
 
 .onboarding-container { max-width: 460px; }
@@ -4345,65 +4525,86 @@ li.transaction-item.swipe-ready > .swipe-content {
 
 .lp h1, .lp h2, .lp h3 { font-family: var(--font-display); }
 
-/* ── Hero ─────────────────────────────────────────────────────────────────── */
+/* ── Hero: the first screen ────────────────────────────────────────────────
+   A welcome that fits one phone screen (Matan, 4.12): the brand, the product
+   itself slightly tilted with two things floating on it, one sentence, and the
+   two ways in at the bottom. Light: the dark hero looked like the sign-in page.
+   The strip under the iPhone's clock is painted with `.auth-light::before`. */
 
 .lp-hero {
-    background:
-        radial-gradient(120% 80% at 85% 0%, rgba(212, 175, 55, 0.16) 0%, transparent 60%),
-        linear-gradient(168deg, var(--hero-bg) 0%, var(--hero-bg-2) 100%);
-    color: var(--hero-text);
-    padding: 0 22px 82px;
+    background: radial-gradient(90% 50% at 50% 0%, rgba(212, 175, 55, 0.2) 0%, transparent 70%);
+    color: var(--color-text);
+    /* The brand row sat under the clock in the installed app and couldn't be
+       read; the spacing was missing here and existed on every other page */
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 22px
+             calc(22px + env(safe-area-inset-bottom, 0px));
+    /* `svh`, not `dvh`: the screen's smallest height, so the buttons at the
+       bottom are in view from the first moment and nothing moves when the
+       browser's bar hides */
+    min-height: 100vh;
+    min-height: 100svh;
+    display: flex; flex-direction: column;
 }
 
 .lp-nav {
     display: flex; align-items: center; justify-content: space-between;
-    max-width: 1080px; margin: 0 auto; padding: 20px 0 0;
+    width: 100%; max-width: 1080px; margin: 0 auto;
 }
 
 .lp-brand {
     display: inline-flex; align-items: center; gap: 9px;
-    font-family: var(--font-body); font-weight: 700; font-size: var(--text-base);
+    font-family: var(--font-body); font-weight: 700; font-size: var(--text-title);
 }
-.lp-brand svg { width: 23px; height: 23px; color: var(--color-gold-bright); }
+.lp-brand svg {
+    width: 34px; height: 34px; padding: 7px; border-radius: 10px;
+    background: var(--hero-bg); color: var(--color-gold-bright);
+}
 .lp-brand-sm { font-size: var(--text-body); color: var(--color-text); }
-.lp-brand-sm svg { color: var(--color-gold-text); }
+.lp-brand-sm svg { width: 23px; height: 23px; padding: 0; background: none; color: var(--color-gold-text); }
 
+/* On a phone the way in for a returning visitor is the second button at the
+   bottom; the link at the top is for wide screens, where the buttons are small */
 .lp-nav-link {
-    color: var(--hero-text-muted); text-decoration: none; font-size: var(--text-body);
+    display: none;
+    color: var(--color-text-soft); text-decoration: none; font-size: var(--text-body); font-weight: 500;
     padding: 9px 16px; border-radius: var(--radius-pill);
-    border: 1px solid var(--hero-chip-border); background: var(--hero-chip-bg);
+    border: 1px solid rgba(var(--ink-rgb), 0.14); background: var(--color-card);
     transition: color 0.15s ease, border-color 0.15s ease;
 }
-@media (hover: hover) and (pointer: fine) { .lp-nav-link:hover { color: var(--hero-text); border-color: rgba(212,175,55,0.5); } }
+@media (hover: hover) and (pointer: fine) { .lp-nav-link:hover { color: var(--color-text); border-color: var(--color-gold-border); } }
 
 .lp-hero-grid {
-    max-width: 1080px; margin: 0 auto; padding-top: 52px;
-    display: grid; grid-template-columns: 1fr; gap: 56px; align-items: center;
+    flex: 1; min-height: 0;
+    width: 100%; max-width: 1080px; margin: 0 auto;
+    display: flex; flex-direction: column;
 }
+
+.lp-hero-copy { text-align: center; }
 
 .lp-eyebrow {
     /* 0.16em broke "ניהול תקציב משפחתי" into single letters (Matan, 7.10) */
     font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.02em;
-    color: var(--color-gold-bright); margin: 0 0 16px;
-    display: flex; align-items: center; gap: 10px;
+    color: var(--color-gold-text); margin: 0 0 16px;
+    display: none; align-items: center; gap: 10px;
 }
 .lp-eyebrow::after {
     content: ""; flex: 1; height: 1px; max-width: 92px;
-    background: linear-gradient(to left, rgba(212,175,55,0.55), transparent);
+    background: linear-gradient(to left, rgba(166, 124, 0, 0.55), transparent);
 }
 
 .lp-h1 {
-    font-size: clamp(2.2rem, 8.5vw, 3.6rem);
-    font-weight: 700; line-height: 1.14; margin: 0 0 20px;
+    font-size: clamp(1.85rem, 8.2vw, 2.15rem);
+    font-weight: 700; line-height: 1.18; margin: 0 0 10px;
 }
-.lp-h1 em { font-style: normal; color: var(--color-gold-bright); }
+.lp-h1 em { font-style: normal; color: var(--color-gold-text); }
 
 .lp-lede {
-    font-size: clamp(1rem, 3.6vw, 1.14rem); line-height: 1.68;
-    color: var(--hero-text-muted); margin: 0 0 32px; max-width: 46ch;
+    font-size: var(--text-base); line-height: 1.55;
+    color: var(--color-text-muted); margin: 0 auto 20px; max-width: 30ch;
+    text-wrap: balance;
 }
 
-.lp-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.lp-actions { display: flex; flex-direction: column; gap: 10px; }
 
 .lp-btn {
     display: inline-block; background: var(--gradient-gold); color: #fff;
@@ -4414,49 +4615,57 @@ li.transaction-item.swipe-ready > .swipe-content {
 @media (hover: hover) and (pointer: fine) { .lp-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(166,124,0,0.38); } }
 
 .lp-btn-quiet {
-    display: inline-block; color: var(--hero-text); text-decoration: none;
+    display: inline-block; color: var(--color-text); text-decoration: none;
     font-weight: 600; font-size: 1rem; padding: 15px 26px; border-radius: var(--radius-pill);
-    border: 1px solid var(--hero-chip-border); background: var(--hero-chip-bg);
+    border: 1px solid rgba(var(--ink-rgb), 0.14); background: var(--color-card);
 }
-@media (hover: hover) and (pointer: fine) { .lp-btn-quiet:hover { border-color: rgba(212,175,55,0.45); } }
+@media (hover: hover) and (pointer: fine) { .lp-btn-quiet:hover { border-color: var(--color-gold-border); } }
 
-.lp-micro { margin-top: 20px; font-size: var(--text-sm); color: var(--hero-text-muted); }
+/* The two ways in, on a phone: full width, one under the other, in the thumb's reach */
+.lp-actions .lp-btn, .lp-actions .lp-btn-quiet {
+    display: block; text-align: center; padding: 16px; border-radius: var(--radius); font-size: var(--text-title);
+}
 
-/* ── The signature: the screen + who spent ───────────────────────────────── */
+.lp-micro { display: none; margin-top: 20px; font-size: var(--text-sm); color: var(--color-text-muted); }
+
+/* ── The signature: the screen + what floats on it ───────────────────────── */
 
 .lp-showcase {
+    flex: 1; min-height: 236px;
     position: relative;
-    display: flex; flex-direction: column; align-items: center;
-    padding-bottom: 8px;
+    display: grid; place-items: center;
+    padding: 10px 0 14px;
+}
+/* The screen and the two cards floating on it move as one piece. The room
+   above and below the screen is for the cards, so they touch its edge instead
+   of hiding what it shows. */
+.lp-stage {
+    position: relative;
+    width: 100%; max-width: 346px;
+    display: grid; place-items: center;
+    padding: 24px 0 48px;
 }
 
 .lp-phone {
-    width: min(286px, 78vw);
-    border: 9px solid #17120A;
-    border-radius: 38px;
-    overflow: hidden;
-    background: #17120A;
-    box-shadow: 0 30px 70px rgba(0,0,0,0.5);
-}
-/* The screen sits inside the dark hero and inherits light text from it, which
-   made the white cards almost unreadable. Reset here; the app-hero sets light
-   for itself again. */
-.lp-phone-screen {
+    width: min(262px, 70vw);
     background: var(--color-bg); color: var(--color-text);
-    border-radius: 30px; overflow: hidden;
+    border: var(--border-subtle);
+    border-radius: var(--radius-sheet);
+    overflow: hidden;
+    transform: rotate(-3deg);
+    box-shadow: 0 18px 44px rgba(31, 24, 8, 0.16), 0 2px 6px rgba(31, 24, 8, 0.06);
 }
 
 .lp-app-hero {
     background: linear-gradient(165deg, #1C1509 0%, #2B1F0A 100%);
-    color: var(--hero-text); padding: 22px 18px 18px; text-align: center;
+    color: var(--hero-text); padding: 16px 18px 18px; text-align: center;
 }
-.lp-app-greeting { font-size: var(--text-2xs); color: var(--hero-text-muted); margin: 0 0 12px; text-align: start; }
-.lp-app-label { font-size: var(--text-2xs); color: var(--hero-text-muted); margin: 0 0 5px; }
+.lp-app-label { font-size: var(--text-2xs); color: var(--hero-text-muted); margin: 0 0 3px; }
 .lp-app-amount {
     font-family: var(--font-body); font-size: 2.1rem; font-weight: 700; margin: 0; direction: ltr;
     color: var(--color-income-light);   /* a month above zero, as on the real home page */
 }
-.lp-app-sub { font-size: var(--text-2xs); color: var(--hero-text-muted); margin: 5px 0 14px; }
+.lp-app-sub { font-size: var(--text-2xs); color: var(--hero-text-muted); margin: 3px 0 12px; }
 /* Split like the real home bar (design pass, 11.11): ₪11,580 spent and ₪2,000
    saved of ₪18,400, 63% and 11%. It was one gold fill, an old home screen. */
 .lp-app-track { display: flex; gap: 2px; height: 5px; border-radius: var(--radius-pill); background: rgba(255,255,255,0.14); overflow: hidden; }
@@ -4464,50 +4673,74 @@ li.transaction-item.swipe-ready > .swipe-content {
 .lp-app-fill.spent { width: 63%; background: var(--color-expense-light); }
 .lp-app-fill.saved { width: 11%; background: var(--color-savings-light); }
 
-.lp-app-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 12px 10px 8px; }
+.lp-app-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px 10px 8px; }
 .lp-app-card {
-    background: var(--color-card); border-radius: var(--radius-sm); padding: 9px 6px;
+    background: var(--color-card); border-radius: var(--radius-sm); padding: 8px 6px;
     text-align: center; box-shadow: var(--shadow-card);
 }
 .lp-app-card span   { display: block; font-size: var(--text-2xs); color: var(--color-text-muted); }
-.lp-app-card strong { display: block; font-size: var(--text-2xs); margin-top: 3px; direction: ltr; }
+.lp-app-card strong { display: block; font-size: var(--text-xs); margin-top: 3px; direction: ltr; }
 
-/* The "this week" card in the mockup, as on the home page (Matan, 12.10) */
-.lp-week {
-    margin: 4px 10px 18px; background: var(--color-card); border-radius: var(--radius-sm);
-    padding: 11px 12px 9px; box-shadow: var(--shadow-card);
+/* The last expenses, each with who entered it: what "לכל המשפחה" means */
+.lp-app-rows { display: grid; gap: 6px; padding: 0 10px 12px; }
+.lp-app-row {
+    display: flex; align-items: center; gap: 9px;
+    background: var(--color-card); border-radius: var(--radius-sm); padding: 8px 10px;
+    font-size: var(--text-sm); box-shadow: var(--shadow-card);
 }
-.lp-week-top { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--text-2xs); font-weight: 600; }
-.lp-week-top b { direction: ltr; font-size: var(--text-body); }
-.lp-week-bars { display: flex; align-items: flex-end; gap: 6px; height: 62px; margin-top: 8px; }
-.lp-week-day { flex: 1; height: 100%; display: flex; align-items: flex-end; }
-.lp-week-day i { display: block; width: 100%; border-radius: 4px; background: rgba(166, 124, 0, 0.45); }
-.lp-week-day.today i { background: var(--gradient-gold); }
-.lp-week-day.future i { background: none; border: 1px dashed var(--color-border, rgba(0,0,0,.15)); }
-.lp-week-labels { display: flex; gap: 6px; margin-top: 5px; }
-.lp-week-labels span { flex: 1; text-align: center; font-size: var(--text-2xs); color: var(--color-text-muted); }
+.lp-app-row i {
+    font-style: normal; flex-shrink: 0; width: 28px; height: 28px; border-radius: 9px;
+    display: grid; place-items: center; background: var(--color-bg); font-size: var(--text-md);
+}
+.lp-app-row span  { flex: 1; min-width: 0; font-weight: 500; }
+.lp-app-row small { display: block; font-size: var(--text-2xs); font-weight: 400; color: var(--color-text-muted); }
+.lp-app-row b     { font-weight: 700; direction: ltr; }
+/* One row on a phone, both on a wide screen: the second would sit under the alert */
+.lp-app-row + .lp-app-row { display: none; }
 
-/* The floating card: an overage alert, adds interest and shows a real feature.
-   On mobile it sits under the screen; floating there would only hide the
-   categories. */
-.lp-alert {
-    display: flex; align-items: flex-start; gap: 11px;
-    width: min(248px, 82vw);
-    margin: -16px auto 0;
+/* Floating on the screen, one on each side: an expense someone just added… */
+.lp-chip, .lp-alert {
+    position: absolute;
     background: var(--color-card); color: var(--color-text);
-    border-radius: var(--radius); padding: 14px 15px;
-    box-shadow: 0 18px 40px rgba(0,0,0,0.42);
+    border: var(--border-subtle);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 24px rgba(31, 24, 8, 0.14);
+}
+.lp-chip {
+    top: 0; inset-inline-start: 0;
+    display: flex; align-items: center; gap: 7px;
+    padding: 9px 12px; font-size: var(--text-xs); font-weight: 600;
+}
+.lp-chip-dot { width: 9px; height: 9px; border-radius: 50%; background: #3B82F6; }
+
+/* …and an overage alert, a real feature with the product's own numbers */
+.lp-alert {
+    bottom: 0; inset-inline-end: 0;
+    display: flex; align-items: flex-start; gap: 9px;
+    width: min(214px, 60vw);
+    padding: 10px 12px;
 }
 
 .lp-alert-icon {
-    flex-shrink: 0; width: 30px; height: 30px; display: grid; place-items: center;
+    flex-shrink: 0; width: 26px; height: 26px; display: grid; place-items: center;
     border-radius: var(--radius-xs); background: rgba(185, 28, 28, 0.09); color: var(--color-expense);
 }
-.lp-alert-icon svg { width: 17px; height: 17px; }
+.lp-alert-icon svg { width: 15px; height: 15px; }
 
-.lp-alert-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.lp-alert-title { font-weight: 600; font-size: var(--text-md); }
+.lp-alert-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lp-alert-title { font-weight: 600; font-size: var(--text-sm); }
 .lp-alert-text  { font-size: var(--text-2xs); line-height: 1.45; color: var(--color-text-muted); }
+
+/* A short phone (iPhone SE): the screen gives up its expense rows, so the
+   headline and both buttons still fit without scrolling */
+@media (max-height: 720px) and (max-width: 859px) {
+    .lp-app-rows { display: none; }
+    .lp-app-cards { padding-bottom: 10px; }
+    .lp-lede { margin-bottom: 16px; }
+    /* and the alert keeps only its headline; the full sentence needs the room */
+    .lp-alert { width: auto; align-items: center; }
+    .lp-alert-text { display: none; }
+}
 
 /* ── Sections ─────────────────────────────────────────────────────────────── */
 
@@ -4658,15 +4891,25 @@ li.transaction-item.swipe-ready > .swipe-content {
 }
 
 @media (min-width: 860px) {
-    .lp-hero { padding-bottom: 92px; }
-    .lp-hero-grid { grid-template-columns: 1.05fr 0.95fr; gap: 48px; padding-top: 60px; }
-    .lp-showcase { padding-bottom: 0; align-items: flex-start; }
-    /* The card juts out and only touches the edge of the screen: enough to link
-       them, without hiding the categories the screen is meant to show */
-    .lp-alert {
-        position: absolute; bottom: 52px; inset-inline-end: 0;
-        width: 212px; margin: 0;
-    }
+    /* Two columns: the words and the buttons beside the screen. No longer a
+       full-height screen: the next section may show under it. */
+    .lp-hero { display: block; min-height: 0; padding-top: 20px; padding-bottom: 84px; }
+    .lp-nav-link { display: inline-block; }
+    .lp-hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; padding-top: 44px; }
+    .lp-hero-copy { order: -1; text-align: start; }
+    .lp-eyebrow { display: flex; }
+    .lp-h1 { font-size: clamp(2.6rem, 4.4vw, 3.5rem); line-height: 1.14; margin-bottom: 20px; }
+    .lp-lede { font-size: var(--text-title); line-height: 1.68; margin: 0 0 32px; max-width: 40ch; }
+    .lp-actions { flex-direction: row; flex-wrap: wrap; gap: 12px; }
+    .lp-actions .lp-btn { display: inline-block; padding: 15px 34px; border-radius: var(--radius-pill); font-size: 1rem; }
+    .lp-actions .lp-btn-quiet { display: inline-block; padding: 15px 26px; border-radius: var(--radius-pill); font-size: 1rem; }
+    .lp-micro { display: block; }
+    .lp-showcase { min-height: 500px; padding: 0; }
+    .lp-stage { max-width: 420px; padding: 34px 0 54px; }
+    .lp-app-row + .lp-app-row { display: flex; }
+    .lp-phone { width: 300px; }
+    .lp-chip { font-size: var(--text-sm); }
+    .lp-alert { width: 232px; }
     .lp-section { padding-top: 92px; }
 }
 

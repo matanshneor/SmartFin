@@ -48,53 +48,38 @@
         <a class="lp-nav-link" href="{{ url_for('login') }}">התחברות</a>
     </nav>
 
+    {# The first screen is a welcome, not a brochure (Matan, 4.12): the product
+       itself, one sentence, and the two ways in, all without scrolling on a
+       phone. It is light on purpose: the sign-in page was dark, and the two
+       must not look like the same page. The marketing sections follow below
+       for whoever scrolls. #}
     <div class="lp-hero-grid">
-        <div class="lp-hero-copy">
-            <p class="lp-eyebrow">ניהול תקציב משפחתי</p>
-            <h1 class="lp-h1">תקציב אחד<br><em>לכל המשפחה</em></h1>
-            <p class="lp-lede">
-                כל אחד מזין מהטלפון שלו, וכולם רואים את אותה תמונה:
-                כמה נכנס, כמה יצא, ובעיקר — כמה באמת נשאר החודש.
-            </p>
-            <div class="lp-actions">
-                <a class="lp-btn" href="{{ url_for('signup') }}">פתיחת חשבון</a>
-                <a class="lp-btn-quiet" href="{{ url_for('login') }}">יש לי כבר חשבון</a>
-            </div>
-            <p class="lp-micro">עברית מלאה · נפתח מהדפדפן, בלי חנות</p>
-        </div>
-
         <!-- The signature: one screen several people enter into -->
         <div class="lp-showcase" aria-hidden="true">
+            <div class="lp-stage">
             <div class="lp-phone">
-                <div class="lp-phone-screen">
-                    <div class="lp-app-hero">
-                        <p class="lp-app-greeting" data-sf-now-month></p>
-                        <p class="lp-app-label">מאזן החודש</p>
-                        <p class="lp-app-amount">₪4,820</p>
-                        <p class="lp-app-sub">מתוך ₪18,400 הכנסות החודש</p>
-                        <div class="lp-app-track"><div class="lp-app-fill spent"></div><div class="lp-app-fill saved"></div></div>
-                    </div>
-                    <div class="lp-app-cards">
-                        <div class="lp-app-card"><span>הכנסות</span><strong>₪18,400</strong></div>
-                        <div class="lp-app-card"><span>הוצאות</span><strong>₪11,580</strong></div>
-                        <div class="lp-app-card"><span>חיסכון</span><strong>₪2,000</strong></div>
-                    </div>
-                    {# The "this week" card as on the home page (Matan, 12.10): the bars per
-                       category described an old home screen. Days that
-                       haven't come yet are empty, as in the product. #}
-                    <div class="lp-week">
-                        <div class="lp-week-top"><span>השבוע</span><b>₪1,240</b></div>
-                        <div class="lp-week-bars">
-                            {% for h in [38, 64, 22, 80, 47, 0, 0] %}
-                            <span class="lp-week-day{% if loop.index0 == 4 %} today{% endif %}{% if not h %} future{% endif %}"><i style="height: {{ h or 6 }}%"></i></span>
-                            {% endfor %}
-                        </div>
-                        <div class="lp-week-labels">{% for d in ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'] %}<span>{{ d }}</span>{% endfor %}</div>
-                    </div>
+                <div class="lp-app-hero">
+                    <p class="lp-app-label"><span data-sf-now-month></span> · מאזן החודש</p>
+                    <p class="lp-app-amount">₪4,820</p>
+                    <p class="lp-app-sub">מתוך ₪18,400 הכנסות החודש</p>
+                    <div class="lp-app-track"><div class="lp-app-fill spent"></div><div class="lp-app-fill saved"></div></div>
+                </div>
+                <div class="lp-app-cards">
+                    <div class="lp-app-card"><span>הכנסות</span><strong>₪18,400</strong></div>
+                    <div class="lp-app-card"><span>הוצאות</span><strong>₪11,580</strong></div>
+                    <div class="lp-app-card"><span>חיסכון</span><strong>₪2,000</strong></div>
+                </div>
+                <div class="lp-app-rows">
+                    <div class="lp-app-row"><i>🛒</i><span>סופר<small>היום · מיכל</small></span><b>‎-₪312</b></div>
+                    <div class="lp-app-row"><i>⛽</i><span>דלק<small>אתמול · דניאל</small></span><b>‎-₪268</b></div>
                 </div>
             </div>
 
-            <!-- An overage alert: a real feature, and adds interest without inventing people -->
+            {# Two things float on the screen: someone in the family just added an
+               expense, and a budget was crossed. The names are an example family
+               (the same two as in the rows above); the numbers are not free. #}
+            <div class="lp-chip"><span class="lp-chip-dot"></span>מיכל הוסיפה: סופר ₪312</div>
+
             <div class="lp-alert">
                 <span class="lp-alert-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none">
@@ -112,6 +97,18 @@
                     <span class="lp-alert-text">₪2,910 מתוך תקציב של ₪2,500 — חריגה של ₪410</span>
                 </span>
             </div>
+            </div>
+        </div>
+
+        <div class="lp-hero-copy">
+            <p class="lp-eyebrow">ניהול תקציב משפחתי</p>
+            <h1 class="lp-h1">תקציב אחד<br><em>לכל המשפחה</em></h1>
+            <p class="lp-lede">כולם מזינים מהטלפון, וכולם רואים כמה באמת נשאר החודש.</p>
+            <div class="lp-actions">
+                <a class="lp-btn" href="{{ url_for('signup') }}">פתיחת חשבון</a>
+                <a class="lp-btn-quiet" href="{{ url_for('login') }}">יש לי כבר חשבון</a>
+            </div>
+            <p class="lp-micro">עברית מלאה · נפתח מהדפדפן, בלי חנות</p>
         </div>
     </div>
 </header>

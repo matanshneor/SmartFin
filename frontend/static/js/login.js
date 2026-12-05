@@ -26,19 +26,71 @@ if (window.location.hash.includes('type=recovery')) {
 
 
 (function () {
+    const shell       = document.getElementById('authShell');
     const tabLogin    = document.getElementById('tabLogin');
     const tabSignup   = document.getElementById('tabSignup');
     const loginPanel  = document.getElementById('loginPanel');
     const signupPanel = document.getElementById('signupPanel');
+    const title       = document.getElementById('authTitle');
+    const sub         = document.getElementById('authSub');
+    const identifier  = document.getElementById('identifier');
+    const idRow       = document.getElementById('identifierRow');
+    const knownBox    = document.getElementById('knownBox');
+    const knownId     = document.getElementById('knownId');
+    const loginBtn    = document.getElementById('loginBtn');
+    const forgotRow   = document.getElementById('forgotRow');
+
+    // The identifier this device signed in with last, while the "ברוכים השבים"
+    // screen is the one to return to. Empty on a new device, and after "החלפה".
+    let remembered = '';
+
+    /* The four states of the page: 'login' (the full form), 'known' (a device
+     * that signed in before: only the password is asked for), 'signup' and
+     * 'forgot'. Everything that differs between them is set here, in one
+     * place; the CSS reads `data-view` for the layout. */
+    function setView(view) {
+        const known = view === 'known';
+        shell.setAttribute('data-view', view);
+        title.textContent = title.getAttribute('data-' + view);
+        const line = sub.getAttribute('data-' + view);
+        sub.textContent = line;
+        sub.hidden = !line;
+
+        // On a remembered device the identifier is shown in the chip and its
+        // row leaves the screen. It is not removed and not `display: none`: the
+        // form still submits it, and the phone's password manager reads the
+        // user name from it.
+        knownBox.hidden = !known;
+        idRow.classList.toggle('auth-offscreen', known);
+        if (known) {
+            idRow.setAttribute('aria-hidden', 'true');
+            identifier.tabIndex = -1;
+        } else {
+            idRow.removeAttribute('aria-hidden');
+            identifier.removeAttribute('tabindex');
+        }
+        if (!loginBtn.disabled) loginBtn.textContent = loginBtn.getAttribute(known ? 'data-known' : 'data-login');
+        // "שכחתי סיסמה" sits above the button on the full form and under it on
+        // the short one. Moved in the document itself, so the order the
+        // keyboard walks is the order the eye sees.
+        if (known) loginPanel.appendChild(forgotRow);
+        else loginPanel.insertBefore(forgotRow, loginBtn);
+
+        loginPanel.style.display  = (view === 'login' || known) ? 'block' : 'none';
+        signupPanel.style.display = view === 'signup' ? 'block' : 'none';
+        const forgot = document.getElementById('forgotPanel');
+        if (forgot) forgot.style.display = view === 'forgot' ? 'block' : 'none';
+        document.title = 'SmartFin – ' + (view === 'signup' ? 'הרשמה' : 'התחברות');
+    }
+
+    // After a move the person asked for, the new heading is what a screen
+    // reader should say next
+    function announce() {
+        try { title.focus({ preventScroll: true }); } catch (e) { /* an old browser: nothing is lost */ }
+        window.scrollTo(0, 0);
+    }
 
     function showTab(tab) {
-        const isSignup = tab === 'signup';
-        tabLogin.classList.toggle('active', !isSignup);
-        tabSignup.classList.toggle('active', isSignup);
-        tabLogin.setAttribute('aria-pressed', isSignup ? 'false' : 'true');
-        tabSignup.setAttribute('aria-pressed', isSignup ? 'true' : 'false');
-        loginPanel.style.display  = isSignup ? 'none' : 'block';
-        signupPanel.style.display = isSignup ? 'block' : 'none';
         // The "forgot password" screen isn't closed here, so tapping a tab after
         // it showed a reset form **above** the signup form, with two navigation
         // controls disagreeing about where the user is, exactly on a path people
@@ -46,29 +98,109 @@ if (window.location.hash.includes('type=recovery')) {
 
         const forgot = document.getElementById('forgotPanel');
         if (forgot) forgot.style.display = 'none';
+        const isSignup = tab === 'signup';
+        setView(isSignup ? 'signup' : (remembered ? 'known' : 'login'));
+        // The address follows the form, so a reload or a shared link opens
+        // what is on screen. What came with the address (`?invite=`) stays.
+        try {
+            history.replaceState(null, '', (isSignup ? tabSignup : tabLogin).getAttribute('href') + window.location.search);
+        } catch (e) { /* the form still switched */ }
     }
 
-    tabLogin.addEventListener('click', () => showTab('login'));
-    tabSignup.addEventListener('click', () => showTab('signup'));
+    // "הרשמה" and "התחברות" are real links (each address works without this
+    // file). A plain tap switches in place, so what was typed isn't lost; a tap
+    // that asks for a new tab or window is left to the browser.
+    function inPlace(link, tab) {
+        link.addEventListener('click', function (e) {
+            if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            showTab(tab);
+            announce();
+        });
+    }
+    inPlace(tabLogin, 'login');
+    inPlace(tabSignup, 'signup');
+
+    // "החלפה": someone else is signing in on this device. The full form, with
+    // the field empty and ready for typing.
+    document.getElementById('switchIdBtn').addEventListener('click', function () {
+        remembered = '';
+        identifier.value = '';
+        identifier.defaultValue = '';
+        setView('login');
+        identifier.focus();
+    });
+
+    // The password manager may fill in another saved account while the field is
+    // off screen: the chip always says what will actually be submitted.
+    function followField() {
+        if (shell.getAttribute('data-view') !== 'known') return;
+        const v = identifier.value.trim();
+        if (v) knownId.textContent = v;
+    }
+    identifier.addEventListener('input', followField);
+    identifier.addEventListener('change', followField);
+
+    /* The email or phone of the last sign-in on this device (the frontend/backend
+     * split, step 3): the sign-in page is the same for everyone, so this device's
+     * saved identifier is asked for here (`/api/auth/remembered`) instead of being
+     * written into the page. When there is one, the page becomes "ברוכים השבים":
+     * the identifier in a chip, and only the password to type (Matan, 4.12).
+     *
+     * Never over what the person is doing: not into a field they are typing in,
+     * and not over a different identifier (what was typed before a failed
+     * attempt, or what a password manager filled in). Without JS the page is
+     * simply the full form, and signing in works as before.
+     *
+     * Until the answer comes the form is held back (`auth-pending`), so a
+     * remembered device doesn't see the full form flash first. The wait is
+     * capped: a slow network gets the full form, and the CSS has the same cap
+     * of its own for when this file never runs. */
+    function reveal() { shell.classList.remove('auth-pending'); }
+
+    if (shell.getAttribute('data-view') !== 'login') {
+        reveal();
+    } else {
+        const giveUp = setTimeout(reveal, 900);
+        fetch('/api/auth/remembered', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+                const id = d && d.identifier;
+                if (!id || shell.getAttribute('data-view') !== 'login') return;
+                if (document.activeElement === identifier) return;
+                if (identifier.value && identifier.value !== id) return;
+                identifier.value = id;
+                identifier.defaultValue = id;
+                remembered = id;
+                knownId.textContent = id;
+                setView('known');
+            })
+            .catch(function () { /* the full form stays: typing works as always */ })
+            .then(function () { clearTimeout(giveUp); reveal(); });
+    }
 
     // ── Forgot password ──
 
-    const forgotPanel = document.getElementById('forgotPanel');
     const forgotError = document.getElementById('forgotError');
     const forgotSuccess = document.getElementById('forgotSuccess');
 
     document.getElementById('forgotLink').addEventListener('click', function (e) {
         e.preventDefault();
-        loginPanel.style.display = 'none';
-        forgotPanel.style.display = 'block';
+        // The reset goes to an email: when that is what was typed (or
+        // remembered), it doesn't have to be typed again
+        const email = document.getElementById('forgotEmail');
+        const typed = identifier.value.trim();
+        if (email && !email.value && typed.indexOf('@') > 0) email.value = typed;
+        setView('forgot');
+        announce();
     });
 
     document.getElementById('backToLoginLink').addEventListener('click', function (e) {
         e.preventDefault();
-        forgotPanel.style.display = 'none';
-        loginPanel.style.display = 'block';
+        setView(remembered ? 'known' : 'login');
         forgotError.textContent = '';
         forgotSuccess.textContent = '';
+        announce();
     });
 
     document.getElementById('forgotBtn').addEventListener('click', function () {
@@ -219,7 +351,9 @@ if (window.location.hash.includes('type=recovery')) {
         if (!form) return;
         const btn = form.querySelector('button[type="submit"]');
         if (!btn) return;
-        const idleText = btn.textContent;
+        // Read at the moment of submitting, not here: the sign-in button says
+        // "כניסה" on a remembered device and "התחברות" otherwise
+        let idleText = btn.textContent;
 
         function release() {
             btn.disabled = false;
@@ -230,6 +364,7 @@ if (window.location.hash.includes('type=recovery')) {
             // The live check stopped the submission: the button isn't locked
 
             if (e.defaultPrevented || btn.disabled) return;
+            idleText = btn.textContent;
             btn.disabled = true;
             btn.textContent = busyText;
             // Safety valve: if the submission didn't lead to navigation (network
@@ -248,25 +383,4 @@ if (window.location.hash.includes('type=recovery')) {
     signupChecks(document.getElementById('signupPanel'));
     guardSubmit(document.getElementById('loginPanel'),  'מתחברים…');
     guardSubmit(document.getElementById('signupPanel'), 'נרשמים…');
-})();
-
-
-/* The email or phone of the last sign-in on this device (the frontend/backend
- * split, step 3): the sign-in page is the same for everyone, so this device's
- * saved identifier is asked for here (`/api/auth/remembered`) instead of being
- * written into the page. Only into an empty field nobody is typing in: what
- * the person typed after a failed attempt (the server's answer), or what a
- * password manager filled in, stays. Without JS the field is just empty, and
- * signing in works as before. */
-(function () {
-    const field = document.getElementById('identifier');
-    if (!field || field.value) return;
-    fetch('/api/auth/remembered', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) {
-            if (!d || !d.identifier || field.value || document.activeElement === field) return;
-            field.value = d.identifier;
-            field.defaultValue = d.identifier;
-        })
-        .catch(function () { /* the field stays empty: typing works as always */ });
 })();

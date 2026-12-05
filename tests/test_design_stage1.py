@@ -193,7 +193,9 @@ def test_the_home_row_says_what_the_eye_sees():
 
 
 @pytest.mark.parametrize("js,attr", [
-    ("login.js", "tabSignup.setAttribute('aria-pressed'"),
+    # The sign-in page's two tabs became links (4.12), which have no "pressed":
+    # what says where you are is the heading, moved to after every switch
+    ("login.js", "title.focus({ preventScroll: true })"),
     ("projects.js", "ownerPersonalBtn.setAttribute('aria-pressed'"),
     ("transactions.js", "chip.setAttribute('aria-pressed', on ? 'true' : 'false')"),
 ])
