@@ -62,8 +62,12 @@
         <div class="lp-showcase" aria-hidden="true">
             <div class="lp-phone">
                 <div class="lp-shot">
-                    <img src="{{ url_for('static', filename='img/landing-month.webp') }}" alt=""
+                    <img class="lp-shot-light" src="{{ url_for('static', filename='img/landing-month.webp') }}" alt=""
                          width="780" height="1620" decoding="async">
+                    {# the same screen as a dark-mode visitor sees it; lazy, so a
+                       light-mode visitor never downloads it #}
+                    <img class="lp-shot-dark" src="{{ url_for('static', filename='img/landing-month-dark.webp') }}" alt=""
+                         width="780" height="1620" decoding="async" loading="lazy">
                     <span class="lp-shot-month" data-sf-now-month></span>
                 </div>
             </div>

@@ -1,7 +1,9 @@
 // The picture on the landing page: the real month screen of the demo family.
 //   python -B tests/visual/serve.py rich 8099 &
 //   node tests/visual/landing_shot.cjs http://127.0.0.1:8099 /tmp/landing-month.png
-// then save it as frontend/static/img/landing-month.webp (780 px wide).
+//   node tests/visual/landing_shot.cjs http://127.0.0.1:8099 /tmp/landing-month-dark.png dark
+// then save them as frontend/static/img/landing-month.webp and landing-month-dark.webp
+// (780 px wide). The page shows the one that matches the visitor's theme.
 //
 // Three things are left out of the shot on purpose:
 //   · the month's name — the page writes today's month over that spot
@@ -12,9 +14,10 @@
 const { chromium } = require('playwright');
 
 (async () => {
-    const [base, out] = process.argv.slice(2);
+    const [base, out, theme] = process.argv.slice(2);
     const browser = await chromium.launch();
     const context = await browser.newContext({ viewport: { width: 390, height: 900 }, deviceScaleFactor: 2 });
+    if (theme === 'dark') await context.addInitScript(() => { try { localStorage.setItem('sf_theme', 'dark'); } catch (e) {} });
     const page = await context.newPage();
     await page.goto(base + '/__h/login?next=/month');
     await page.waitForTimeout(2500);

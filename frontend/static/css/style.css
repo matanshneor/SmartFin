@@ -4656,6 +4656,12 @@ li.transaction-item.swipe-ready > .swipe-content {
 }
 .lp-shot { position: relative; border-radius: 32px 32px 0 0; overflow: hidden; }
 .lp-shot img { display: block; width: 100%; height: auto; }
+/* Dark mode: the dark screen, and a line around the frame, which is otherwise
+   the same black as the page */
+.lp-shot-dark { display: none !important; }
+[data-theme="dark"] .lp-shot-dark { display: block !important; }
+[data-theme="dark"] .lp-shot-light { display: none; }
+[data-theme="dark"] .lp-phone { box-shadow: 0 0 0 1px rgba(255, 248, 231, 0.14), 0 18px 44px rgba(0, 0, 0, 0.5); }
 /* Where the screen's own title sits: 28px down and 20px in on a 390px screen,
    24px/36px bold (the numbers `landing_shot.cjs` prints) */
 .lp-shot-month {

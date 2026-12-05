@@ -313,6 +313,20 @@ def test_the_month_in_the_picture_is_written_by_the_page():
     assert "position: absolute;" in month and "var(--shot-w)" in month
 
 
+def test_dark_mode_shows_the_dark_screen():
+    """In dark mode the app itself is dark, so a light screenshot in the frame
+    shows a product the visitor will not get. The dark one is lazy: hidden
+    pictures that are lazy are not downloaded, so light mode pays nothing."""
+    shot = _LANDING[_LANDING.index('class="lp-shot"'):_LANDING.index('class="lp-hero-copy"')]
+    dark = shot[shot.index('class="lp-shot-dark"'):]
+    assert "img/landing-month-dark.webp" in dark and 'loading="lazy"' in dark[:dark.index(">")]
+    assert (_ROOT / "frontend/static/img/landing-month-dark.webp").stat().st_size < 60_000
+    css = (_ROOT / "frontend/static/css/style.css").read_text(encoding="utf-8")
+    assert ".lp-shot-dark { display: none !important; }" in css
+    assert '[data-theme="dark"] .lp-shot-dark { display: block !important; }' in css
+    assert '[data-theme="dark"] .lp-shot-light { display: none; }' in css
+
+
 def test_the_page_is_one_screen_and_the_legal_links_are_on_it():
     """Matan, 5.12: a way in like an app's first screen, with no explanation
     under it. The privacy policy and the terms must stay within reach of
