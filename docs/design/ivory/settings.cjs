@@ -1,0 +1,16 @@
+const { chromium } = require('playwright'); const fs = require('fs');
+const css = fs.readFileSync(__dirname + '/ivory.css', 'utf8') + fs.readFileSync(__dirname + '/shape.css', 'utf8');
+const shape = fs.readFileSync(__dirname + '/shape.js', 'utf8');
+(async () => { const b = await chromium.launch();
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+  const p = await c.newPage(); const B = process.argv[2];
+  await p.goto(B + '/__h/login?next=/settings'); await p.waitForTimeout(2500);
+  await p.evaluate(() => { const x = document.querySelector('.whats-new .submit-btn'); if (x) x.click(); });
+  await p.addStyleTag({ content: css }); await p.evaluate(shape); await p.waitForTimeout(500);
+  await p.screenshot({ path: __dirname + '/s-closed.png' });
+  console.log(await p.evaluate(() => { const g = document.querySelector('.iv-acct'); if (!g) return 'no acct'; g.querySelector('.settings-group-header').click(); return 'clicked'; }));
+  await p.waitForTimeout(900);
+  await p.evaluate(() => { const g = document.querySelector('.iv-acct'); document.querySelector('.settings-groups').before(g); g.classList.remove('iv-acct'); g.classList.add('iv-acct-open'); document.body.classList.add('iv-open'); });
+  await p.addStyleTag({ content: '.bottom-nav, .fab { visibility: hidden !important; }' }); await p.waitForTimeout(400);
+  await p.screenshot({ path: __dirname + '/s-open.png', fullPage: true });
+  await b.close(); })();

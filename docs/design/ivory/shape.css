@@ -1,0 +1,88 @@
+/* The shapes of the Ivory proposal, over the real app (mock-up only) */
+
+/* ── bottom bar: a pill with five tabs, the + as a gold block beside it ── */
+.bottom-nav { left: 16px !important; right: 92px !important; bottom: 20px !important; height: 66px !important; border-radius: 24px !important;
+    background: rgba(255, 253, 248, 0.92) !important; border: 1px solid rgba(120, 95, 30, 0.12) !important; box-shadow: 0 12px 30px rgba(120, 95, 30, 0.12) !important; padding: 0 4px !important; }
+.fab { left: auto !important; right: 16px !important; bottom: 20px !important; width: 64px !important; height: 66px !important; border-radius: 24px !important;
+    background: linear-gradient(160deg, #E6CB7C, #B0872A) !important; box-shadow: 0 10px 24px rgba(176, 135, 42, 0.35) !important; }
+.nav-item { color: #8C8271 !important; gap: 3px !important; }
+.nav-item .nav-icon { background: none !important; width: auto !important; height: 24px !important; }
+.nav-item .nav-icon svg { width: 22px !important; height: 22px !important; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.nav-item .nav-label { font-size: 10.5px !important; }
+.nav-item.active, .nav-item.active .nav-icon { color: #9A7420 !important; }
+
+/* ── page top ── */
+.page-hero .hero-title, .page-hero .month-title { font-weight: 500 !important; font-size: 1.32rem !important; }
+.hero-icon-btn, .stats-nav-btn, .month-nav-btn { width: 42px !important; height: 42px !important; border-radius: 50% !important; background: #FFFDF8 !important; border: 1px solid rgba(120, 95, 30, 0.10) !important; color: #221C10 !important; box-shadow: 0 6px 16px rgba(120, 95, 30, 0.06); }
+
+/* ── home: the month in a ring, then three columns between hairlines ── */
+.iv-ring { position: relative; width: 236px; height: 236px; margin: 4px auto 6px !important; display: grid !important; place-content: center; text-align: center; padding: 0 !important; }
+.iv-ring > svg { position: absolute; inset: 0; }
+.iv-ring .hero-label { letter-spacing: 1px; font-size: 12.5px !important; margin: 0 !important; position: relative; }
+.iv-ring .hero-amount { font-size: 40px !important; font-weight: 500 !important; letter-spacing: -1px; line-height: 1.15 !important; margin: 0 !important; position: relative;
+    background: linear-gradient(180deg, #2A2212, #7A5C16); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+.iv-ring .hero-sub { font-size: 12.5px !important; margin: 0 !important; position: relative; }
+.iv-ring .hero-bar { display: none !important; }
+#homeCards.summary-cards { background: none !important; box-shadow: none !important; border: 0 !important; border-top: 1px solid rgba(34, 28, 16, 0.08) !important; border-bottom: 1px solid rgba(34, 28, 16, 0.08) !important;
+    border-radius: 0 !important; padding: 14px 0 !important; margin: 0 4px 14px !important; display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 0 !important; }
+#homeCards .summary-card { background: none !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; text-align: center; display: block !important; }
+#homeCards .summary-card + .summary-card { border-inline-start: 1px solid rgba(34, 28, 16, 0.08) !important; }
+#homeCards .card-icon { display: none !important; }
+#homeCards .card-label { font-size: 11.5px !important; letter-spacing: 0.6px; color: #8C8271 !important; margin: 0 0 4px !important; }
+#homeCards .card-amount { font-size: 16.5px !important; font-weight: 500 !important; }
+.alert-card.warning { background: #FBEDE8 !important; color: #8C2F20 !important; border: 0 !important; border-radius: 16px !important; box-shadow: none !important; }
+.alert-card.warning .alert-text { color: #8C2F20 !important; }
+
+/* ── settings: the profile as a card, the sections as one list ── */
+.hero-profile { background: #FFFDF8; border: 1px solid rgba(120, 95, 30, 0.10); border-radius: 24px; padding: 16px 18px !important; margin-top: 14px !important; box-shadow: 0 8px 24px rgba(120, 95, 30, 0.06); position: relative; }
+.hero-profile { cursor: pointer; }
+.hero-profile::after { content: ''; position: absolute; left: 22px; top: 50%; width: 8px; height: 8px; margin-top: -5px; border-left: 2px solid #8C8271; border-bottom: 2px solid #8C8271; transform: rotate(45deg); }
+.iv-open .hero-profile::after { transform: rotate(-45deg); margin-top: -7px; }
+.settings-groups .iv-acct { display: none !important; }
+.iv-acct-open { display: block; background: #FFFDF8 !important; border: 1px solid rgba(120, 95, 30, 0.10) !important; border-radius: 24px !important; box-shadow: 0 8px 24px rgba(120, 95, 30, 0.06) !important; padding: 6px 18px 14px; margin: 0 0 14px !important; }
+.iv-acct-open > .settings-group-header { display: none !important; }
+.member-avatar-lg { width: 54px !important; height: 54px !important; background: linear-gradient(160deg, #E6CB7C, #B0872A) !important; color: #fff !important; border: 0 !important; font-weight: 600; }
+.settings-groups { background: #FFFDF8; border: 1px solid rgba(120, 95, 30, 0.10); border-radius: 24px; box-shadow: 0 8px 24px rgba(120, 95, 30, 0.06); overflow: hidden; padding: 4px 18px; }
+.settings-groups .settings-group { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; }
+.settings-groups .settings-group + .settings-group { border-top: 1px solid rgba(34, 28, 16, 0.08) !important; }
+.settings-group-header { padding: 13px 0 !important; }
+.group-icon { width: 40px !important; height: 40px !important; border-radius: 13px !important; background: rgba(184, 144, 47, 0.10) !important; color: #9A7420 !important; }
+.settings-group-header[aria-expanded="false"] .group-chevron { transform: rotate(90deg); color: #8C8271; }
+.iv-line { display: block !important; width: 100% !important; text-align: center; padding: 15px !important; border-radius: 18px !important; border: 1px solid rgba(154, 116, 32, 0.35) !important; color: #9A7420 !important; background: rgba(184, 144, 47, 0.06) !important; font-weight: 600; margin: 0 0 10px !important; box-sizing: border-box; }
+.iv-txt { background: none !important; border: 0 !important; box-shadow: none !important; color: #C6513F !important; font-weight: 500 !important; }
+
+/* ── projects: a ring for the share used, in place of the bar ── */
+.project-tile { min-height: 132px; border-radius: 24px !important; position: relative; padding-inline-end: 84px !important; }
+.project-tile .project-tile-bar { display: none !important; }
+.project-tile .project-tile-body { position: static !important; }
+.project-tile .project-tile-foot { margin-inline-end: -66px; }
+.project-tile .project-tile-pct { position: absolute; inset-inline-end: 18px; top: 16px; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 12px !important; font-weight: 600 !important; color: #221C10 !important;
+    background: radial-gradient(closest-side, #FFFDF8 78%, transparent 80% 100%), conic-gradient(#B8902F calc(var(--p) * 1%), rgba(34, 28, 16, 0.08) 0); }
+.project-tile-icon { border-radius: 15px !important; background: rgba(184, 144, 47, 0.10) !important; }
+.project-tile-add { background: rgba(184, 144, 47, 0.10) !important; color: #9A7420 !important; border: 0 !important; }
+
+/* ── one project: the same ring, then three columns ── */
+.iv-pring { position: relative; width: 190px; height: 190px; margin: 10px auto 14px; display: grid; place-content: center; text-align: center; }
+.iv-pring svg { position: absolute; inset: 0; }
+.iv-pring b { font-size: 36px; font-weight: 500; letter-spacing: -1px; position: relative; background: linear-gradient(180deg, #2A2212, #7A5C16); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.iv-pring span { font-size: 12.5px; color: #8C8271; position: relative; }
+#projectBar { display: none !important; }
+#projectTotals { border-top: 1px solid rgba(34, 28, 16, 0.08); border-bottom: 1px solid rgba(34, 28, 16, 0.08); padding: 14px 0; gap: 0 !important; }
+#projectTotals .kpi-chip { background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; text-align: center; }
+#projectTotals .kpi-chip + .kpi-chip { border-inline-start: 1px solid rgba(34, 28, 16, 0.08) !important; }
+#projectTotals .kpi-label { font-size: 11.5px !important; letter-spacing: 0.6px; }
+#projectTotals .kpi-value { font-size: 16.5px !important; font-weight: 500 !important; }
+#settingsFamilyName { display: none !important; }
+.iv-ring .hero-sub { display: none !important; }
+.iv-ring.iv-neg .hero-amount { background: none !important; color: #C6513F !important; }
+.iv-ring.iv-neg svg circle + circle { stroke: #C6513F !important; stroke-dasharray: 999 0 !important; }
+/* ── the top of every page: a sand-gold surface that ends in a curve ── */
+.page-hero { background: linear-gradient(180deg, #EAD9A8 0%, #F3E8CB 100%) !important; border-radius: 0 0 50% 50% / 0 0 46px 46px !important; padding-bottom: 30px !important; box-shadow: 0 14px 30px rgba(120, 95, 30, 0.08); }
+main.main-content { padding-top: 8px; }
+/* round buttons on the gold surface: an outline, no white fill */
+.hero-icon-btn, .stats-nav-btn, .month-nav-btn { background: rgba(255, 253, 248, 0.30) !important; border: 1px solid rgba(120, 95, 30, 0.22) !important; box-shadow: none !important; }
+/* the surface runs from gold to a soft sage */
+.page-hero { background: linear-gradient(125deg, #EAD9A8 0%, #F1E7C8 48%, #D5E4CF 100%) !important; }
+.iv-prof { display: flex !important; align-items: center; gap: 14px; margin: 0 0 14px !important; }
+.fab.iv-fab { display: grid !important; place-items: center; position: fixed !important; z-index: 60; border: 0 !important; visibility: visible; opacity: 1 !important; }
