@@ -1,7 +1,7 @@
 /** The pieces every screen is built from. */
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Pressable, View, type DimensionValue } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, Keyboard, LayoutAnimation, Platform, Pressable, View, type DimensionValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Polyline } from 'react-native-svg';
 
@@ -11,6 +11,8 @@ import { T } from './T';
 /** The floating bar at the bottom (`(tabs)/_layout.tsx`). */
 export const DOCK_HEIGHT = 62;
 export const DOCK_GAP = 10;
+/** The + beside the bar. */
+export const FAB_SIZE = 52;
 
 /** How much room a screen leaves at its end so the bar never covers content. */
 export function useDockSpace() {
@@ -106,6 +108,71 @@ export function useReducedMotion() {
     };
   }, []);
   return reduced;
+}
+
+/**
+ * The site's switch (`.pref-switch`), drawn only: the row it sits in is what
+ * is pressed. Hollow when off and filled when on, so the two are told apart
+ * at a glance. The knob rests where reading starts and crosses over when on;
+ * the phone's own switch does the opposite inside a right-to-left screen.
+ */
+export function SwitchMark({ theme, on }: { theme: Theme; on: boolean }) {
+  const reduced = useReducedMotion();
+  const at = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => {
+    // A margin, not a shift: a margin at the start follows the screen's direction
+    Animated.timing(at, { toValue: on ? 1 : 0, duration: reduced ? 0 : 180, useNativeDriver: false }).start();
+  }, [at, on, reduced]);
+  return (
+    <View
+      style={{
+        width: 46, height: 26, borderRadius: 13, borderWidth: 2, paddingHorizontal: 1,
+        justifyContent: 'center', alignItems: 'flex-start',
+        borderColor: on ? theme.gold : theme.switchOff, backgroundColor: on ? theme.gold : 'transparent',
+      }}>
+      <Animated.View
+        style={{
+          width: 20, height: 20, borderRadius: 10, backgroundColor: on ? '#FFFFFF' : theme.switchOff,
+          marginStart: at.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }),
+        }}
+      />
+    </View>
+  );
+}
+
+/**
+ * For a field Hebrew is typed into: its hint, its cursor and its words start
+ * on the right.
+ *
+ * The one place a side is named, and only for a field. A `Text` learns the
+ * direction of the tree it sits in, and "auto" then starts on the right
+ * (`T`). A field is not told the tree's direction (React Native 0.88,
+ * `BaseTextInputProps::getEffectiveTextAttributes`), so "auto" is the left
+ * for it on every phone, and "right" is the right: nothing swaps the two.
+ */
+export const hebrewField = { textAlign: 'right', writingDirection: 'rtl' } as const;
+
+/**
+ * How much of the screen's bottom the keyboard covers, in points; 0 when it
+ * is down. The change is animated with the keyboard itself, so what sits
+ * above it rides up with it.
+ */
+export function useKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const move = (to: number, duration?: number) => {
+      if (ios && duration) LayoutAnimation.configureNext(LayoutAnimation.create(duration, 'keyboard', 'opacity'));
+      setHeight(to);
+    };
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => move(e.endCoordinates.height, e.duration));
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', (e) => move(0, e?.duration));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return height;
 }
 
 /** The shape of what is about to appear, instead of a spinner on an empty screen. */

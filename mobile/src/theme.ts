@@ -10,6 +10,14 @@ const light = {
   bg: '#F7F4ED',
   card: '#FFFFFF',
   input: '#FFFFFF',
+  /** The track under a segmented control, a chip, a small grey button (`--color-input`). */
+  field: '#F4F0E7',
+  /** A sheet's own background (`--color-bg-elevated`). */
+  sheet: '#FFFDF8',
+  switchOff: '#8F8777',
+  /** The sheet's save button: dark in light mode, gold in dark (`#modalOverlay .submit-btn`). */
+  submit: '#1C1509',
+  submitText: '#FFF8E7',
   border: 'rgba(28, 25, 23, 0.10)',
   inputBorder: '#8B8580',
   gold: '#A67C00',
@@ -52,6 +60,11 @@ const dark: typeof light = {
   bg: '#15110A',
   card: '#211B12',
   input: '#2B2418',
+  field: '#2B2418',
+  sheet: '#1B160E',
+  switchOff: '#746A57',
+  submit: '#8A6700',
+  submitText: '#FFFFFF',
   border: 'rgba(244, 239, 228, 0.10)',
   inputBorder: '#7A7264',
   goldText: '#E3BE55',

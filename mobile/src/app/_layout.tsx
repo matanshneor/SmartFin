@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '../lib/auth';
 import { useTheme } from '../theme';
+import { TxProvider } from '../tx/TxProvider';
 import { OverlayProvider } from '../ui/overlays';
 import { T } from '../ui/T';
 
@@ -18,7 +19,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <AuthProvider>
         <OverlayProvider>
-          <Screens fontsReady={fontsReady} />
+          <TxProvider>
+            <Screens fontsReady={fontsReady} />
+          </TxProvider>
         </OverlayProvider>
       </AuthProvider>
     </SafeAreaProvider>

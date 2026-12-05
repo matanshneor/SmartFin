@@ -33,12 +33,20 @@ export class ApiError extends Error {
   status: number;
   /** `network`: the request never got an answer. */
   kind: 'network' | 'signed-out' | 'update-required' | 'refused' | 'server';
+  /**
+   * What the server sent with the refusal. A 409 is often a question to ask
+   * (`needs_confirm`, `needs_choice`), not a failure. `null` when the answer
+   * was not JSON at all: a proxy's error page, so nothing is known about
+   * whether the request was carried out.
+   */
+  data: Record<string, unknown> | null;
 
-  constructor(message: string, status: number, kind: ApiError['kind']) {
+  constructor(message: string, status: number, kind: ApiError['kind'], data: Record<string, unknown> | null = null) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.kind = kind;
+    this.data = data;
   }
 }
 
@@ -109,10 +117,11 @@ export function createApi(options: ApiOptions) {
 
     if (response.ok) return data as T;
 
+    const sent: Record<string, unknown> | null = data !== null && typeof data === 'object' && !Array.isArray(data) ? data : null;
     const message = typeof data?.error === 'string' && data.error ? data.error : MESSAGES.server;
     if (response.status === 426) {
       options.onUpdateRequired?.({ message, storeUrl: data?.store_url ?? null });
-      throw new ApiError(message, 426, 'update-required');
+      throw new ApiError(message, 426, 'update-required', sent);
     }
     // A wrong password is also a 401, but there was no session to end
     if (response.status === 401 && session) {
@@ -122,9 +131,9 @@ export function createApi(options: ApiOptions) {
         await end();
         options.onSignedOut?.();
       }
-      throw new ApiError(message || MESSAGES.signedOut, 401, 'signed-out');
+      throw new ApiError(message || MESSAGES.signedOut, 401, 'signed-out', sent);
     }
-    throw new ApiError(message, response.status, response.status >= 500 ? 'server' : 'refused');
+    throw new ApiError(message, response.status, response.status >= 500 ? 'server' : 'refused', sent);
   }
 
   return {

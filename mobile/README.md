@@ -4,7 +4,9 @@ The app for the App Store (and later Google Play), built with Expo (React
 Native, TypeScript). It talks to the same server as the site; the contract is
 in [`docs/app-api.md`](../docs/app-api.md).
 
-So far: sign-in and the home screen.
+So far: sign-in, the home screen, the month screen, and the transaction
+window (add, edit, delete). The plan and what is left are in
+[`docs/app-plan.md`](../docs/app-plan.md).
 
 ## Running it on a Mac
 
@@ -29,8 +31,9 @@ npm run typecheck
 npm test
 ```
 
-`npm test` covers `src/lib/api.ts`: how the session is kept, renewed and
-ended, and what each kind of failure becomes.
+`npm test` covers `src/lib/`: how the session is kept, renewed and ended and
+what each kind of failure becomes (`api.ts`), the screens' cache, and every
+rule of the transaction window (`tx.ts`).
 
 ## Where things are
 
@@ -38,5 +41,9 @@ ended, and what each kind of failure becomes.
 - `src/lib/api.ts`: the one place that talks to the server
 - `src/lib/session.ts`: the session in the phone's Keychain
 - `src/lib/auth.tsx`: who is signed in, and the `api` every screen uses
+- `src/lib/tx.ts`: what the transaction window decides and says, as plain
+  code: nothing in it draws or talks to the server
+- `src/tx/`: the transaction window (`useTx()` opens it from any screen)
 - `src/theme.ts`: the site's colours, light and dark
-- `src/ui/T.tsx`: Hebrew text: Rubik, right-to-left
+- `src/ui/`: what every screen is built from. `T.tsx` is Hebrew text (Rubik,
+  right-to-left); `overlays.tsx` is the dialogs, the toast and the sheet

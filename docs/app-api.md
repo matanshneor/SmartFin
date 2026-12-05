@@ -69,8 +69,28 @@ pages. The ones a first version needs:
   `/project/<id>`, `/project/<id>/edit`, `/settings`, `/import`, `/onboarding`:
   one call per screen; the texts arrive ready, in Hebrew
 - `POST /api/auth/forgot`, `POST /api/auth/reset`: password reset
-- the transaction, category, project and family routes the site's JavaScript
-  calls (`frontend/static/js/`)
+- the category, project and family routes the site's JavaScript calls
+  (`frontend/static/js/`)
+
+The transaction window (`mobile/src/tx/`) uses these, exactly as the site's
+window does; `docs/app-transaction-window.md` has every rule:
+
+| Route | For |
+|---|---|
+| `GET /api/frame` | the lists; `notice` is a message to show once |
+| `GET /api/descriptions` | earlier descriptions, offered while typing |
+| `GET /api/projects/<id>/categories?type=` | a project's own categories |
+| `POST /api/transactions/precheck` | "a duplicate?", "an unusual amount?", before a new one is saved |
+| `POST /api/transactions` | a new one; also what "undo" of a delete sends |
+| `PUT /api/transactions/<id>` | an edit. `?scope=one` or `following` on a charge of a series; `?from_now=1` when the series itself is edited; `?confirm=1` after `409 needs_confirm`; "undo" sends the earlier values with `if_match` |
+| `DELETE /api/transactions/<id>` | a delete. `409 needs_choice` on a charge of a series, then `?mode=one` or `later` |
+| `GET /api/transactions/<id>/meta` | who entered it and when; what is left of a payment plan |
+| `GET /api/recurring/<id>`, `DELETE /api/recurring/<id>` | the series itself: read it to edit it, or remove it |
+| `PUT /api/recurring/<id>/skip` | skip, or bring back, a charge that has not happened yet |
+| `PUT /api/recurring/<id>/last-month` | "this month is the last time" |
+
+With no `owner` in the body the server gives a transaction to whoever is
+signed in; a shared one is sent as `owner: "shared"`.
 
 ## Retiring a version
 
