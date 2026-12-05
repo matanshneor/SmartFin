@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Polyline } from 'react-native-svg';
 
 import { ApiError, MESSAGES } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -56,7 +57,13 @@ export default function Login() {
               width: 64, height: 64, borderRadius: 18, backgroundColor: theme.heroBg,
               alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.goldBorder,
             }}>
-            <T weight="bold" style={{ color: theme.goldBright, fontSize: 26 }}>↗</T>
+            {/* The site's mark: a line going up. Drawn, not typed: as a character
+                the iPhone shows it as a blue emoji. */}
+            <Svg width={30} height={30} viewBox="0 0 24 24" fill="none" stroke={theme.goldBright}
+              strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" accessibilityElementsHidden>
+              <Polyline points="3,17 9,11 13,15 21,7" />
+              <Polyline points="15,7 21,7 21,13" />
+            </Svg>
           </View>
 
           <T weight="bold" accessibilityRole="header" style={{ fontSize: 30, marginTop: 22 }}>

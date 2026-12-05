@@ -1,4 +1,4 @@
-import { I18nManager, Text, type TextProps } from 'react-native';
+import { Text, type TextProps } from 'react-native';
 
 import { font, useTheme } from '../theme';
 
@@ -12,9 +12,11 @@ type Props = TextProps & {
 /**
  * Text in Hebrew: Rubik, right-aligned, right-to-left.
  *
- * The alignment is spelled out instead of relying on the phone's language:
- * the app is in Hebrew on every phone. Where the system already mirrors the
- * layout, "left" is the mirrored side, hence the condition.
+ * The side is never named. "right" and "left" are swapped by the phone when
+ * the layout is right-to-left, and whether it is depends on the phone's
+ * language and on how the app was started: on an iPhone in Hebrew, "right"
+ * came out on the left (5.12). `auto` follows the writing direction, which is
+ * stated here, so Hebrew starts on the right everywhere.
  */
 export function T({ style, weight = 'regular', ltr, center, ...rest }: Props) {
   const theme = useTheme();
@@ -26,7 +28,7 @@ export function T({ style, weight = 'regular', ltr, center, ...rest }: Props) {
           fontFamily: font[weight],
           color: theme.text,
           fontSize: 16,
-          textAlign: center ? 'center' : I18nManager.isRTL ? 'left' : 'right',
+          textAlign: center ? 'center' : 'auto',
           writingDirection: ltr ? 'ltr' : 'rtl',
         },
         style,
