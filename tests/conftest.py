@@ -96,6 +96,10 @@ def _unit_tests_cannot_reach_supabase(request, monkeypatch):
     # tests: "can't know", and the app falls back to the session's email, as
     # before 1.10. A test that needs another email replaces this itself.
     monkeypatch.setattr(db, "get_auth_email", lambda token: (None, None))
+    # Signing out revokes the session at Supabase (the phone app, 5.12).
+    # Default: nothing to revoke. `test_phone_app.py` tests the real one.
+    monkeypatch.setattr(db, "_real_sign_out_session", db.sign_out_session, raising=False)
+    monkeypatch.setattr(db, "sign_out_session", lambda *a, **k: False)
     # The home page in one trip (`get_home_page`, Matan 13.10). Default:
     # "unavailable", so the existing home page tests (which replace each query
     # separately) pass through the fallback. The main path is tested in

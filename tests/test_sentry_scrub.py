@@ -141,3 +141,9 @@ def test_a_malformed_event_does_not_crash_the_filter():
     for event in ({}, {"exception": None}, {"breadcrumbs": [None]},
                   {"extra": "not-a-dict"}, {"exception": {"values": [{}]}}):
         _scrub_event(event, {})
+
+
+def test_the_app_s_session_header_counts_as_a_secret():
+    """`X-SF-Session` holds the same tokens the cookie does (the phone app, 5.12)."""
+    from backend.app import _looks_secret
+    assert _looks_secret("X-SF-Session") and _looks_secret("x-sf-session")
