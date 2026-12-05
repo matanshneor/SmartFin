@@ -268,22 +268,76 @@ def test_the_settings_switch_is_just_on_or_off():
     assert "addEventListener('push'" in sw and "addEventListener('notificationclick'" in sw
 
 
-def test_notifications_are_offered_by_default_on_every_page():
+def test_notifications_are_on_by_default_and_announced_once():
     """Default: on (Matan, 1.11): whoever already allowed is subscribed
-    automatically, and whoever didn't gets an "הפעלה" bar once. And whoever turned
-    it off isn't asked again."""
+    automatically, on every page. Whoever didn't gets one sheet on the home page
+    that says what the notifications are (Matan, 5.12); it replaced a small bar
+    that 3 of 15 people used. And whoever turned it off isn't asked again."""
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent
     base = (root / "frontend/templates/base.html").read_text(encoding="utf-8")
-    assert 'id="pushBar"' in base and "js/push.js" in base
-    # The key comes with the frame (`/api/frame`): the page is one file for everyone
-    assert "frame.push_key" in (root / "frontend/static/js/push.js").read_text(encoding="utf-8")
-    assert base.index("js/pwa.js") < base.index("js/push.js")   # after the install bar
+    assert "js/push.js" in base and 'id="pushBar"' not in base
     js = (root / "frontend/static/js/push.js").read_text(encoding="utf-8")
+    # The key comes with the frame (`/api/frame`): the page is one file for everyone
+    assert "frame.push_key" in js
+    assert base.index("js/pwa.js") < base.index("js/push.js")   # `sfInstall` is there first
     assert "Notification.permission === 'granted'" in js and "sf_push_off" in js
-    assert "has-install-bar" in js                               # not two bars together
-    # once and not every week (Matan, 1.11): ✕ remembers forever on the device
-    assert "sf_push_asked" in js and "WEEK" not in js and "snooze" not in js.lower()
+    assert "pushBar" not in js and "sf_push_asked" not in js
+
+    announce = js[js.index("api.announce = function"):]
+    # once per device, whatever the answer, and never every week (Matan, 1.11)
+    assert "read(NEWS) === '1'" in announce and "store(NEWS, '1');" in announce
+    assert "WEEK" not in js and "snooze" not in js.lower()
+    # not to whoever turned it off, not to a family with no data yet, not over another sheet
+    assert "read(OFF) === '1'" in announce and "newFamily" in announce
+    assert "document.querySelector('.color-sheet:not([hidden])')" in announce
+    # only when the phone has not been asked: allowed and blocked see nothing
+    assert "Notification.permission !== 'default'" in announce
+    # whoever closed the old bar sees it once: its mark is not read any more
+    assert announce.index("store(NEWS, '1');") < announce.index("sheet(needsInstall);")
+
+
+def test_the_announcement_says_only_what_is_sent():
+    """Each line in the sheet is a notification the server really sends."""
+    from pathlib import Path
+    from backend import push
+    root = Path(__file__).resolve().parent.parent
+    js = (root / "frontend/static/js/push.js").read_text(encoding="utf-8")
+    for words in ("חדש: התראות לטלפון", "עוקבים אחרי התקציב גם בלי לפתוח את האפליקציה",
+                  "סיכום שבועי: כמה הוצאתם בשבוע שעבר", "כשמשכורת נכנסת וכשהחודש נסגר",
+                  "כשעסקה בתשלומים מגיעה לתשלום האחרון",
+                  "הפעלת התראות", "לא עכשיו", "אפשר לכבות בכל רגע בהגדרות"):
+        assert words in js, words
+    for sender in ("week_summary", "salary", "month_closed", "last_installment"):
+        assert callable(getattr(push, sender))
+
+
+def test_an_iphone_outside_the_installed_app_is_shown_the_way_in():
+    """There are no notifications there at all, so a "turn on" button would do
+    nothing. The sheet says so and opens the "add to home screen" guide, also
+    when that bar was closed earlier in the visit."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    js = (root / "frontend/static/js/push.js").read_text(encoding="utf-8")
+    assert "const needsInstall = iOS && !standalone;" in js
+    assert "באייפון ההתראות עובדות רק כש-SmartFin נמצאת על מסך הבית" in js
+    assert "איך מוסיפים למסך הבית?" in js and "window.sfInstall()" in js
+    pwa = (root / "frontend/static/js/pwa.js").read_text(encoding="utf-8")
+    assert "window.sfInstall = install;" in pwa
+    bar = pwa[pwa.index('"Add to home screen"'):pwa.index("window.sfInstall = install;")]
+    assert "=== '1') return;" not in bar          # a closed bar does not take the guide with it
+    assert "if (!hiddenThisVisit) show();" in pwa
+
+
+def test_the_home_page_announces_after_its_own_sheets():
+    """And whichever of the two files gets there first, the other finds it."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    home = (root / "frontend/static/js/home.js").read_text(encoding="utf-8")
+    assert home.index("window.sfWelcomeInvite(sheet);") < home.index("window.sfPush.announce(")
+    assert "window.sfHomeShown = { newFamily: !!view.info.new_family };" in home
+    js = (root / "frontend/static/js/push.js").read_text(encoding="utf-8")
+    assert "if (window.sfHomeShown) api.announce(window.sfHomeShown.newFamily);" in js
 
 
 def test_every_signed_in_page_gets_the_key(client, monkeypatch):

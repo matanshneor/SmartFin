@@ -42,7 +42,10 @@ if ('serviceWorker' in navigator) {
         });
         return;
     }
-    try { if (sessionStorage.getItem('sf_install_hidden') === '1') return; } catch (e) { /* show it */ }
+    // ✕ earlier in this visit: no bar. Not a `return`: the guide below is also
+    // opened from the notifications sheet (`sfInstall`, `js/push.js`).
+    let hiddenThisVisit = false;
+    try { hiddenThisVisit = sessionStorage.getItem('sf_install_hidden') === '1'; } catch (e) { /* show it */ }
 
     const ua = window.navigator.userAgent;
     const isIOS = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
@@ -110,8 +113,9 @@ if ('serviceWorker' in navigator) {
         html += '</ol><button type="button" class="btn-sm btn-ghost color-sheet-close">הבנתי</button></div>';
         sheet.innerHTML = html;      // fixed text from this file only: no user input here
         document.body.appendChild(sheet);
+        const barWasHidden = bar.hidden;
         bar.hidden = true;                      // the bar isn't shown over the guide
-        function close() { sheet.remove(); bar.hidden = false; go.focus({ preventScroll: true }); }
+        function close() { sheet.remove(); bar.hidden = barWasHidden; if (!barWasHidden) go.focus({ preventScroll: true }); }
         sheet.addEventListener('click', function (e) {
             if (e.target === sheet || e.target.closest('.color-sheet-close')) close();
         });
@@ -120,20 +124,22 @@ if ('serviceWorker' in navigator) {
         });
         requestAnimationFrame(function () { sheet.querySelector('.color-sheet-close').focus(); });
     }
-    go.addEventListener('click', function () {
+    function install() {
         if (deferredPrompt) {
             deferredPrompt.prompt();
             deferredPrompt.userChoice.finally(function () { deferredPrompt = null; });
             return;
         }
         guide();
-    });
+    }
+    go.addEventListener('click', install);
+    window.sfInstall = install;
     // Opened once from the icon already (the frame's data, `sfFrame`): no bar,
     // even when coming in from the browser. The listeners above are in place
     // from the start, so `beforeinstallprompt` is not missed meanwhile.
     (window.sfFrame || Promise.resolve(null)).then(function (frame) {
         if (frame && frame.installed) { bar.setAttribute('data-installed', ''); return; }
-        show();
+        if (!hiddenThisVisit) show();
     });
 })();
 
