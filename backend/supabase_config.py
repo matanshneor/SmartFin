@@ -2144,6 +2144,19 @@ def push_subscribe(endpoint: str, p256dh: str, auth: str) -> bool:
         return False
 
 
+def push_prompt(prompt_id: str, variant: str, answer: str = None) -> None:
+    """The "new: phone notifications" sheet was shown, or answered. Only for the
+    owner's own follow-up (`admin_push_status`), so a failure costs nothing."""
+    client = get_client()
+    if not client:
+        return
+    try:
+        client.rpc("push_prompt", {"p_id": prompt_id, "p_variant": variant,
+                                   "p_answer": answer}).execute()
+    except Exception:
+        logger.exception("push_prompt")
+
+
 def push_unsubscribe(endpoint: str) -> None:
     """Only the signed-in user's device (RLS); someone else's endpoint simply
     isn't found."""

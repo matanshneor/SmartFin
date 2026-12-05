@@ -11,6 +11,7 @@ import io
 import json
 import math
 import os
+import uuid
 import re
 import secrets
 import time
@@ -5910,6 +5911,29 @@ def push_subscribe_route():
     if not db.push_subscribe(endpoint, p256dh, auth):
         return jsonify({"error": "ההרשמה להתראות נכשלה — נסו שוב"}), 500
     session["push_endpoint"] = endpoint
+    return jsonify({"status": "ok"})
+
+
+_PUSH_PROMPT_VARIANTS = ("enable", "install")
+_PUSH_PROMPT_ANSWERS = ("enabled", "later", "refused", "install_guide")
+
+
+@app.route("/api/push/prompt", methods=["POST"])
+@limiter.limit("30 per hour")
+@login_required
+def push_prompt_route():
+    """The "new: phone notifications" sheet was shown on this device, and later
+    what the person answered (Matan, 5.12: to know who said no and who has not
+    seen it yet). The page makes the id; the answer finds its row by it."""
+    body = request.get_json(silent=True) or {}
+    prompt_id, variant, answer = _text(body.get("id")), body.get("variant"), body.get("answer")
+    try:
+        prompt_id = str(uuid.UUID(prompt_id))
+    except (ValueError, AttributeError, TypeError):
+        return jsonify({"error": "הבקשה אינה תקינה"}), 422
+    if variant not in _PUSH_PROMPT_VARIANTS or (answer is not None and answer not in _PUSH_PROMPT_ANSWERS):
+        return jsonify({"error": "הבקשה אינה תקינה"}), 422
+    db.push_prompt(prompt_id, variant, answer)
     return jsonify({"status": "ok"})
 
 

@@ -340,6 +340,33 @@ def test_the_home_page_announces_after_its_own_sheets():
     assert "if (window.sfHomeShown) api.announce(window.sfHomeShown.newFamily);" in js
 
 
+def test_the_sheet_reports_that_it_was_shown_and_what_was_answered(client, monkeypatch):
+    """So the owner can tell "said not now" from "has not seen it yet"."""
+    calls = []
+    monkeypatch.setattr(app_module.db, "push_prompt", lambda *a: calls.append(a))
+    pid = "0b0e9f6e-3d0f-4c58-9f43-5f1f6f0a7a11"
+    assert client.post("/api/push/prompt", json={"id": pid, "variant": "enable"}).status_code == 200
+    assert client.post("/api/push/prompt", json={"id": pid, "variant": "enable", "answer": "later"}).status_code == 200
+    assert calls == [(pid, "enable", None), (pid, "enable", "later")]
+    for bad in ({"id": "nope", "variant": "enable"}, {"id": pid, "variant": "x"},
+                {"id": pid, "variant": "enable", "answer": "maybe"}, {}):
+        assert client.post("/api/push/prompt", json=bad).status_code == 422
+    assert len(calls) == 2
+
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    js = (root / "frontend/static/js/push.js").read_text(encoding="utf-8")
+    for answer in ("later", "enabled", "refused", "install_guide"):
+        assert "report('%s')" % answer in js
+    sql = next((root / "backend/supabase/migrations").glob("*_push_prompts.sql")).read_text(encoding="utf-8")
+    # nobody reads the answers through the API, and the owner's report is the owner's
+    assert "enable row level security" in sql and "create policy" not in sql
+    assert "revoke all on table public.push_prompts from anon, authenticated;" in sql
+    assert "revoke execute on function public.admin_push_status() from public, anon, authenticated;" in sql
+    # an answer lands only on the person's own row
+    assert "where push_prompts.user_id = auth.uid()" in sql
+
+
 def test_every_signed_in_page_gets_the_key(client, monkeypatch):
     """With the frame (`/api/frame`), which every signed-in page asks for: the
     page itself is one file for everyone (the frontend/backend split)."""

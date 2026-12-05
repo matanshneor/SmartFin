@@ -156,6 +156,14 @@
     /* `needsInstall`: an iPhone outside the installed app. No switch to offer
      * there, only the way to the place where there is one. */
     function sheet(needsInstall) {
+        // For the owner's follow-up: shown, and then the answer, under one id.
+        // Failures are silent: nothing here depends on it.
+        const variant = needsInstall ? 'install' : 'enable';
+        const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : null;
+        function report(answer) {
+            if (id) post('/api/push/prompt', { id: id, variant: variant, answer: answer || null }).catch(function () { /* */ });
+        }
+        report();
         const title = 'חדש: התראות לטלפון';
         const box = el('div', 'color-sheet push-news');
         box.setAttribute('role', 'dialog');
@@ -191,14 +199,16 @@
         box.appendChild(card);
         document.body.appendChild(box);
         function close() { box.remove(); }
-        later.addEventListener('click', close);
-        box.addEventListener('click', function (e) { if (e.target === box) close(); });
+        later.addEventListener('click', function () { report('later'); close(); });
+        box.addEventListener('click', function (e) { if (e.target === box) { report('later'); close(); } });
         go.addEventListener('click', function () {
             close();
-            if (needsInstall) { if (window.sfInstall) window.sfInstall(); return; }
+            if (needsInstall) { report('install_guide'); if (window.sfInstall) window.sfInstall(); return; }
             enable().then(function () {
+                report('enabled');
                 if (window.showToast) window.showToast('ההתראות הופעלו');
             }).catch(function (err) {
+                report('refused');
                 if (window.showToast && err && err.message) window.showToast(err.message, 'error');
             });
         });
