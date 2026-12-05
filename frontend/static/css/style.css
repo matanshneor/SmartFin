@@ -4626,120 +4626,41 @@ li.transaction-item.swipe-ready > .swipe-content {
     display: block; text-align: center; padding: 16px; border-radius: var(--radius); font-size: var(--text-title);
 }
 
-.lp-micro { display: none; margin-top: 20px; font-size: var(--text-sm); color: var(--color-text-muted); }
+/* ── The signature: the real month screen, in a phone ─────────────────────── */
 
-/* ── The signature: the screen + what floats on it ───────────────────────── */
-
+/* The picture takes the height that is left after the words and the buttons,
+   and the phone is cut where that height ends: a tall phone shows the whole
+   chart, a short one (iPhone SE) the balance and the top of the chart, and on
+   both the two buttons are in view without scrolling. */
 .lp-showcase {
-    flex: 1; min-height: 236px;
-    position: relative;
-    display: grid; place-items: center;
-    padding: 10px 0 14px;
-}
-/* The screen and the two cards floating on it move as one piece. The room
-   above and below the screen is for the cards, so they touch its edge instead
-   of hiding what it shows. */
-.lp-stage {
-    position: relative;
-    width: 100%; max-width: 346px;
-    display: grid; place-items: center;
-    padding: 24px 0 48px;
-}
-
-.lp-phone {
-    width: min(262px, 70vw);
-    background: var(--color-bg); color: var(--color-text);
-    border: var(--border-subtle);
-    border-radius: var(--radius-sheet);
+    flex: 1 1 0; min-height: 200px;
+    display: flex; justify-content: center; align-items: flex-start;
     overflow: hidden;
-    transform: rotate(-3deg);
-    box-shadow: 0 18px 44px rgba(31, 24, 8, 0.16), 0 2px 6px rgba(31, 24, 8, 0.06);
+    padding-top: 12px; margin-bottom: 16px;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 64px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 64px), transparent);
 }
 
-.lp-app-hero {
-    background: linear-gradient(165deg, #1C1509 0%, #2B1F0A 100%);
-    color: var(--hero-text); padding: 16px 18px 18px; text-align: center;
+/* --shot-w is the width of the screen inside the frame; the month's name over
+   the picture is sized and placed from it */
+.lp-phone {
+    --shot-w: min(264px, 68vw);
+    flex-shrink: 0;
+    width: calc(var(--shot-w) + 16px); padding: 8px 8px 0;
+    border-radius: 40px 40px 0 0;
+    background: var(--hero-bg);
+    box-shadow: 0 18px 44px rgba(31, 24, 8, 0.22);
 }
-.lp-app-label { font-size: var(--text-2xs); color: var(--hero-text-muted); margin: 0 0 3px; }
-.lp-app-amount {
-    font-family: var(--font-body); font-size: 2.1rem; font-weight: 700; margin: 0; direction: ltr;
-    color: var(--color-income-light);   /* a month above zero, as on the real home page */
-}
-.lp-app-sub { font-size: var(--text-2xs); color: var(--hero-text-muted); margin: 3px 0 12px; }
-/* Split like the real home bar (design pass, 11.11): ₪11,580 spent and ₪2,000
-   saved of ₪18,400, 63% and 11%. It was one gold fill, an old home screen. */
-.lp-app-track { display: flex; gap: 2px; height: 5px; border-radius: var(--radius-pill); background: rgba(255,255,255,0.14); overflow: hidden; }
-.lp-app-fill  { height: 100%; border-radius: var(--radius-pill); }
-.lp-app-fill.spent { width: 63%; background: var(--color-expense-light); }
-.lp-app-fill.saved { width: 11%; background: var(--color-savings-light); }
-
-.lp-app-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px 10px 8px; }
-.lp-app-card {
-    background: var(--color-card); border-radius: var(--radius-sm); padding: 8px 6px;
-    text-align: center; box-shadow: var(--shadow-card);
-}
-.lp-app-card span   { display: block; font-size: var(--text-2xs); color: var(--color-text-muted); }
-.lp-app-card strong { display: block; font-size: var(--text-xs); margin-top: 3px; direction: ltr; }
-
-/* The last expenses, each with who entered it: what "לכל המשפחה" means */
-.lp-app-rows { display: grid; gap: 6px; padding: 0 10px 12px; }
-.lp-app-row {
-    display: flex; align-items: center; gap: 9px;
-    background: var(--color-card); border-radius: var(--radius-sm); padding: 8px 10px;
-    font-size: var(--text-sm); box-shadow: var(--shadow-card);
-}
-.lp-app-row i {
-    font-style: normal; flex-shrink: 0; width: 28px; height: 28px; border-radius: 9px;
-    display: grid; place-items: center; background: var(--color-bg); font-size: var(--text-md);
-}
-.lp-app-row span  { flex: 1; min-width: 0; font-weight: 500; }
-.lp-app-row small { display: block; font-size: var(--text-2xs); font-weight: 400; color: var(--color-text-muted); }
-.lp-app-row b     { font-weight: 700; direction: ltr; }
-/* One row on a phone, both on a wide screen: the second would sit under the alert */
-.lp-app-row + .lp-app-row { display: none; }
-
-/* Floating on the screen, one on each side: an expense someone just added… */
-.lp-chip, .lp-alert {
+.lp-shot { position: relative; border-radius: 32px 32px 0 0; overflow: hidden; }
+.lp-shot img { display: block; width: 100%; height: auto; }
+/* Where the screen's own title sits: 28px down and 20px in on a 390px screen,
+   24px/36px bold (the numbers `landing_shot.cjs` prints) */
+.lp-shot-month {
     position: absolute;
-    background: var(--color-card); color: var(--color-text);
-    border: var(--border-subtle);
-    border-radius: var(--radius);
-    box-shadow: 0 10px 24px rgba(31, 24, 8, 0.14);
-}
-.lp-chip {
-    top: 0; inset-inline-start: 0;
-    display: flex; align-items: center; gap: 7px;
-    padding: 9px 12px; font-size: var(--text-xs); font-weight: 600;
-}
-.lp-chip-dot { width: 9px; height: 9px; border-radius: 50%; background: #3B82F6; }
-
-/* …and an overage alert, a real feature with the product's own numbers */
-.lp-alert {
-    bottom: 0; inset-inline-end: 0;
-    display: flex; align-items: flex-start; gap: 9px;
-    width: min(214px, 60vw);
-    padding: 10px 12px;
-}
-
-.lp-alert-icon {
-    flex-shrink: 0; width: 26px; height: 26px; display: grid; place-items: center;
-    border-radius: var(--radius-xs); background: rgba(185, 28, 28, 0.09); color: var(--color-expense);
-}
-.lp-alert-icon svg { width: 15px; height: 15px; }
-
-.lp-alert-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.lp-alert-title { font-weight: 600; font-size: var(--text-sm); }
-.lp-alert-text  { font-size: var(--text-2xs); line-height: 1.45; color: var(--color-text-muted); }
-
-/* A short phone (iPhone SE): the screen gives up its expense rows, so the
-   headline and both buttons still fit without scrolling */
-@media (max-height: 720px) and (max-width: 859px) {
-    .lp-app-rows { display: none; }
-    .lp-app-cards { padding-bottom: 10px; }
-    .lp-lede { margin-bottom: 16px; }
-    /* and the alert keeps only its headline; the full sentence needs the room */
-    .lp-alert { width: auto; align-items: center; }
-    .lp-alert-text { display: none; }
+    top: calc(var(--shot-w) * 28 / 390); inset-inline-start: calc(var(--shot-w) * 20 / 390);
+    font-family: var(--font-body); font-weight: 700; color: var(--hero-text);
+    font-size: calc(var(--shot-w) * 24 / 390); line-height: 1.5;
+    white-space: nowrap;
 }
 
 /* ── Sections ─────────────────────────────────────────────────────────────── */
@@ -4903,13 +4824,9 @@ li.transaction-item.swipe-ready > .swipe-content {
     .lp-actions { flex-direction: row; flex-wrap: wrap; gap: 12px; }
     .lp-actions .lp-btn { display: inline-block; padding: 15px 34px; border-radius: var(--radius-pill); font-size: 1rem; }
     .lp-actions .lp-btn-quiet { display: inline-block; padding: 15px 26px; border-radius: var(--radius-pill); font-size: 1rem; }
-    .lp-micro { display: block; }
-    .lp-showcase { min-height: 500px; padding: 0; }
-    .lp-stage { max-width: 420px; padding: 34px 0 54px; }
-    .lp-app-row + .lp-app-row { display: flex; }
-    .lp-phone { width: 300px; }
-    .lp-chip { font-size: var(--text-sm); }
-    .lp-alert { width: 232px; }
+    /* Beside the words the phone has a height of its own */
+    .lp-showcase { flex: none; height: 540px; margin-bottom: 0; }
+    .lp-phone { --shot-w: 284px; }
     .lp-section { padding-top: 92px; }
 }
 

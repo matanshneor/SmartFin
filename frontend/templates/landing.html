@@ -54,61 +54,29 @@
        must not look like the same page. The marketing sections follow below
        for whoever scrolls. #}
     <div class="lp-hero-grid">
-        <!-- The signature: one screen several people enter into -->
+        {# The picture is the real month screen of the demo family, not a drawing
+           of one (Matan, 5.12: "the example is not real"). The top of the screen
+           shows, as much as the phone's height leaves room for; the month's name
+           is written over the picture, so it is always this month. How it was
+           shot: `tests/visual/landing_shot.cjs`. #}
         <div class="lp-showcase" aria-hidden="true">
-            <div class="lp-stage">
             <div class="lp-phone">
-                <div class="lp-app-hero">
-                    <p class="lp-app-label"><span data-sf-now-month></span> · מאזן החודש</p>
-                    <p class="lp-app-amount">₪4,820</p>
-                    <p class="lp-app-sub">מתוך ₪18,400 הכנסות החודש</p>
-                    <div class="lp-app-track"><div class="lp-app-fill spent"></div><div class="lp-app-fill saved"></div></div>
+                <div class="lp-shot">
+                    <img src="{{ url_for('static', filename='img/landing-month.webp') }}" alt=""
+                         width="780" height="1620" decoding="async">
+                    <span class="lp-shot-month" data-sf-now-month></span>
                 </div>
-                <div class="lp-app-cards">
-                    <div class="lp-app-card"><span>הכנסות</span><strong>₪18,400</strong></div>
-                    <div class="lp-app-card"><span>הוצאות</span><strong>₪11,580</strong></div>
-                    <div class="lp-app-card"><span>חיסכון</span><strong>₪2,000</strong></div>
-                </div>
-                <div class="lp-app-rows">
-                    <div class="lp-app-row"><i>🛒</i><span>סופר<small>היום · מיכל</small></span><b>‎-₪312</b></div>
-                    <div class="lp-app-row"><i>⛽</i><span>דלק<small>אתמול · דניאל</small></span><b>‎-₪268</b></div>
-                </div>
-            </div>
-
-            {# Two things float on the screen: someone in the family just added an
-               expense, and a budget was crossed. The names are an example family
-               (the same two as in the rows above); the numbers are not free. #}
-            <div class="lp-chip"><span class="lp-chip-dot"></span>מיכל הוסיפה: סופר ₪312</div>
-
-            <div class="lp-alert">
-                <span class="lp-alert-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none">
-                        <path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"
-                              stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </span>
-                <span class="lp-alert-body">
-                    {# The numbers here must be the ones the product really shows: an alert
-                       about a category exists only when it has a budget and
-                       it was crossed (Matan, 11.10: the "above average" alert
-                       was removed). The expense in the mockup, ₪2,910, is above
-                       a ₪2,500 budget by exactly ₪410. #}
-                    <span class="lp-alert-title">מזון: חריגה מהתקציב</span>
-                    <span class="lp-alert-text">₪2,910 מתוך תקציב של ₪2,500 — חריגה של ₪410</span>
-                </span>
-            </div>
             </div>
         </div>
 
         <div class="lp-hero-copy">
             <p class="lp-eyebrow">ניהול תקציב משפחתי</p>
             <h1 class="lp-h1">תקציב אחד<br><em>לכל המשפחה</em></h1>
-            <p class="lp-lede">כולם מזינים מהטלפון, וכולם רואים כמה באמת נשאר החודש.</p>
+            <p class="lp-lede">החודש הזה מתחילים אחרת</p>
             <div class="lp-actions">
                 <a class="lp-btn" href="{{ url_for('signup') }}">פתיחת חשבון</a>
                 <a class="lp-btn-quiet" href="{{ url_for('login') }}">יש לי כבר חשבון</a>
             </div>
-            <p class="lp-micro">עברית מלאה · נפתח מהדפדפן, בלי חנות</p>
         </div>
     </div>
 </header>

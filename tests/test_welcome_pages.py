@@ -275,12 +275,28 @@ def test_the_first_screen_has_the_product_one_sentence_and_both_ways_in():
 
 
 def test_a_short_phone_still_fits_both_buttons():
-    """iPhone SE: the mock-up gives up its rows and the alert its second line,
-    before the headline or a button would leave the screen."""
-    i = _CSS.index("@media (max-height: 720px) and (max-width: 859px) {")
-    block = _CSS[i:_CSS.index("\n}\n", i)]
-    assert ".lp-app-rows { display: none; }" in block
-    assert ".lp-alert-text { display: none; }" in block
+    """iPhone SE: the picture takes only the height that is left and is cut
+    there, so the headline and both buttons never leave the screen."""
+    show = _rule(".lp-showcase")
+    assert "flex: 1 1 0;" in show and "min-height: 200px;" in show
+    assert "overflow: hidden;" in show
+    assert "flex-shrink: 0;" in _rule(".lp-phone")
+
+
+def test_the_sentence_under_the_headline_is_an_invitation_to_start():
+    """Matan, 5.12: an invitation to start, no full stop, and no small line
+    under the buttons."""
+    assert '<p class="lp-lede">החודש הזה מתחילים אחרת</p>' in _LANDING
+    assert "lp-micro" not in _LANDING and "lp-micro" not in _CSS
+
+
+def test_the_month_in_the_picture_is_written_by_the_page():
+    """The picture has no month of its own: an old date on a marketing page
+    reads like an abandoned project (`test_landing_truth`)."""
+    shot = _LANDING[_LANDING.index('class="lp-shot"'):_LANDING.index('class="lp-hero-copy"')]
+    assert '<span class="lp-shot-month" data-sf-now-month></span>' in shot
+    month = _rule(".lp-shot-month")
+    assert "position: absolute;" in month and "var(--shot-w)" in month
 
 
 def test_the_marketing_sections_and_legal_links_are_still_there():
