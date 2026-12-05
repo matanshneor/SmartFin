@@ -89,10 +89,12 @@ def test_the_landing_page_shows_the_real_screen_not_a_drawing_of_it():
     assert (_ROOT / "frontend/static/img/landing-month.webp").is_file()
 
 
-def test_free_is_said_once_in_the_landing_body():
+def test_the_landing_page_does_not_repeat_free():
+    """It was said once, in a section that explained the product; the sections
+    were removed on 5.12 and the page is one screen."""
     tpl = _tpl("landing.html")
     body = tpl[tpl.index("<body"):]
-    assert body.count("בחינם") == 1
+    assert body.count("בחינם") == 0
 
 
 def test_the_password_rule_is_a_hint_not_the_label():

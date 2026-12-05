@@ -51,8 +51,8 @@
     {# The first screen is a welcome, not a brochure (Matan, 4.12): the product
        itself, one sentence, and the two ways in, all without scrolling on a
        phone. It is light on purpose: the sign-in page was dark, and the two
-       must not look like the same page. The marketing sections follow below
-       for whoever scrolls. #}
+       must not look like the same page. Since 5.12 nothing follows it: the
+       sections that explained the product were removed. #}
     <div class="lp-hero-grid">
         {# The picture is the real month screen of the demo family, not a drawing
            of one (Matan, 5.12: "the example is not real"). The top of the screen
@@ -77,136 +77,16 @@
                 <a class="lp-btn" href="{{ url_for('signup') }}">פתיחת חשבון</a>
                 <a class="lp-btn-quiet" href="{{ url_for('login') }}">יש לי כבר חשבון</a>
             </div>
+            {# The page is this one screen (Matan, 5.12: a way in, like an app's
+               first screen, not a page that explains). The two documents a
+               visitor must be able to reach before signing up stay, quietly. #}
+            <nav class="lp-legal" aria-label="מסמכים">
+                <a href="{{ url_for('privacy') }}">מדיניות פרטיות</a>
+                <a href="{{ url_for('terms') }}">תנאי שימוש</a>
+            </nav>
         </div>
     </div>
 </header>
-
-<main>
-
-    <section class="lp-section">
-        <h2 class="lp-h2 lp-h2-center">מה רואים במסך אחד</h2>
-        <div class="lp-answers">
-            <article class="lp-answer">
-                <h3>כמה באמת נשאר</h3>
-                <p>הכנסות פחות הוצאות וחיסכון — לא יתרת הבנק, אלא מה שנשאר לחיות ממנו החודש.</p>
-            </article>
-            <article class="lp-answer">
-                <h3>לאן הכסף הלך</h3>
-                <p>פילוח לפי קטגוריה, עם אפשרות לפתוח כל אחת ולראות את העסקאות שמאחוריה.</p>
-            </article>
-            <article class="lp-answer">
-                <h3>מי הוציא מה</h3>
-                <p>כל עסקה משויכת לבן משפחה עם צבע קבוע, או מסומנת כהוצאה משותפת.</p>
-            </article>
-            <article class="lp-answer">
-                <h3>האם חרגתם</h3>
-                {# An alert about a category = a budget that was crossed (Matan, 11.10).
-                   "Above average" was removed from the product, so from here
-                   too. #}
-                <p>קובעים תקציב לקטגוריות שחשוב לכם לעקוב אחריהן, וחריגה ממנו
-                   מופיעה בדף הבית תוך כדי החודש.</p>
-            </article>
-        </div>
-    </section>
-
-    <section class="lp-section">
-        <h2 class="lp-h2 lp-h2-center">וההזנה לא אמורה להיות עבודה</h2>
-        <div class="lp-ways">
-            <article class="lp-way">
-                <h3>שתי הקלדות</h3>
-                <p>סכום, קטגוריה, ונגמר. תאריך של היום או אתמול בלחיצה אחת.</p>
-            </article>
-            <article class="lp-way">
-                <h3>עסקאות קבועות</h3>
-                <p>שכר דירה, מנויים וביטוחים נרשמים מעצמם — חודשי, דו־שבועי או שבועי.</p>
-            </article>
-            <article class="lp-way lp-way-scan">
-                <h3>או צילום קבלה</h3>
-                <p>הסכום, בית העסק והתאריך נקראים מהתמונה. תמיד אפשר לתקן.</p>
-                <div class="lp-scan">
-                    <div class="lp-receipt">
-                        <div class="lp-receipt-head">
-                            <span class="lp-receipt-shop">מכולת השכונה</span>
-                        </div>
-                        <div class="lp-receipt-lines"><span></span><span></span><span></span></div>
-                        <div class="lp-receipt-total"><span>סה״כ</span><strong>₪248.60</strong></div>
-                        <div class="lp-scanline"></div>
-                    </div>
-                    <div class="lp-row">
-                        <span class="lp-row-icon">🛒</span>
-                        <span class="lp-row-body">
-                            <span class="lp-row-name">מכולת השכונה</span>
-                            <span class="lp-row-meta">מזון · 14 בספטמבר</span>
-                        </span>
-                        <span class="lp-row-amt">‎−₪248.60</span>
-                    </div>
-                </div>
-            </article>
-        </div>
-    </section>
-
-    <section class="lp-section">
-        <h2 class="lp-h2 lp-h2-center">ומה שמעבר לחודש השוטף</h2>
-        <div class="lp-features">
-            <article class="lp-feature">
-                <h3>פרויקטים בנפרד</h3>
-                <p>טיול או שיפוץ מנוהלים לחוד, עם "כמה נשאר" מול היעד — כדי שהוצאה חד־פעמית גדולה לא תעוות את החודש הרגיל.</p>
-            </article>
-            <article class="lp-feature">
-                <h3>השוואה בין חודשים</h3>
-                <p>לראות לאן הכסף זז לאורך זמן, ולפתוח כל חודש לעומק.</p>
-            </article>
-            <article class="lp-feature">
-                <h3>מותקן כאפליקציה</h3>
-                <p>נוסף למסך הבית ישירות מהדפדפן. בלי חנות אפליקציות ובלי התקנה.</p>
-            </article>
-            {# Staying signed in (Matan, 13.10: instead of Face ID, which was removed) #}
-            <article class="lp-feature">
-                <h3>נכנסים ישר</h3>
-                <p>מתחברים פעם אחת, ומאז פותחים ונכנסים — בלי להקליד סיסמה בכל פעם.</p>
-            </article>
-        </div>
-    </section>
-
-    <section class="lp-section lp-steps-wrap">
-        <h2 class="lp-h2 lp-h2-center">שלושה צעדים ואתם בפנים</h2>
-        <ol class="lp-steps">
-            <li><span class="lp-step-n">1</span><span><strong>נרשמים</strong> ובוחרים קטגוריות שמתאימות לכם</span></li>
-            <li><span class="lp-step-n">2</span><span><strong>מזמינים</strong> את בני הבית עם קוד בן 6 תווים</span></li>
-            <li><span class="lp-step-n">3</span><span><strong>מזינים</strong> — ורואים את התמונה מתמלאת</span></li>
-        </ol>
-    </section>
-
-    <section class="lp-trust">
-        <div class="lp-trust-inner">
-            <div><strong>בלי פרסומות</strong><span>ובלי מכירת מידע</span></div>
-            <div><strong>הנתונים שלכם</strong><span>אפשר למחוק הכל — עם הסיסמה, ואחרי אישור</span></div>
-            <div><strong>בחינם</strong><span>בלי כרטיס אשראי</span></div>
-        </div>
-    </section>
-
-    <section class="lp-final">
-        <h2 class="lp-h2">שווה לנסות חודש אחד</h2>
-        <p>פתיחת חשבון לוקחת פחות מדקה.</p>
-        <a class="lp-btn" href="{{ url_for('signup') }}">פתיחת חשבון</a>
-    </section>
-
-</main>
-
-<footer class="lp-footer">
-    <span class="lp-brand lp-brand-sm">
-        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <path d="M5 21L12.5 13.5L17.5 18.5L27 9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M20 9H27V16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        SmartFin
-    </span>
-    <nav class="lp-footer-links">
-        <a href="{{ url_for('privacy') }}">מדיניות פרטיות</a>
-        <a href="{{ url_for('terms') }}">תנאי שימוש</a>
-        <a href="{{ url_for('login') }}">התחברות</a>
-    </nav>
-</footer>
 
 <script src="{{ url_for('static', filename='js/address.js') }}"></script>
 </body>
