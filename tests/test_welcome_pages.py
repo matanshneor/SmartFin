@@ -264,6 +264,13 @@ def test_the_first_screen_is_one_phone_screen_and_light():
     assert "--hero-bg" not in hero, "the dark hero is what made it look like the sign-in page"
 
 
+def test_the_glow_does_not_start_at_the_top_edge():
+    """The status bar above the page is the page's colour; a glow from the very
+    edge made it a pale strip."""
+    hero = _rule(".lp-hero")
+    assert hero.index("linear-gradient(to bottom, var(--color-bg), transparent 96px)") < hero.index("radial-gradient(")
+
+
 def test_the_first_screen_has_the_product_one_sentence_and_both_ways_in():
     first = _LANDING[_LANDING.index('<header class="lp-hero">'):_LANDING.index("</header>")]
     order = [first.index(part) for part in ('class="lp-brand"', 'class="lp-phone"', 'class="lp-h1"',

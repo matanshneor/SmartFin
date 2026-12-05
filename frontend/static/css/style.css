@@ -4532,7 +4532,12 @@ li.transaction-item.swipe-ready > .swipe-content {
    The strip under the iPhone's clock is painted with `.auth-light::before`. */
 
 .lp-hero {
-    background: radial-gradient(90% 50% at 50% 0%, rgba(212, 175, 55, 0.2) 0%, transparent 70%);
+    /* The glow starts under the top edge, not at it: the phone's status bar is
+       painted in the page's colour, and a glow that began at the edge left it
+       looking like a pale strip above the page (Matan, 5.12, on an iPhone) */
+    background:
+        linear-gradient(to bottom, var(--color-bg), transparent 96px),
+        radial-gradient(90% 50% at 50% 0%, rgba(212, 175, 55, 0.2) 0%, transparent 70%);
     color: var(--color-text);
     /* The brand row sat under the clock in the installed app and couldn't be
        read; the spacing was missing here and existed on every other page */
