@@ -17,7 +17,7 @@
        at the end of the page: asked for here, with the stylesheet #}
     <link rel="preload" href="{{ url_for('static', filename='js/address.js') }}" as="script">
 {% set og_title = "SmartFin – תקציב אחד לכל המשפחה" %}
-{% set og_description = "כל אחד מזין מהטלפון שלו, וכולם רואים כמה נשאר החודש — לפי קטגוריה ולפי בן משפחה." %}
+{% set og_description = "החודש הזה מתחילים אחרת" %}
     {# A preview when shared (WhatsApp, Telegram, Facebook, iMessage).
        Without it a link to a financial app shows as a bare line of text (no
        name, no description and no image), and that looks suspicious exactly
@@ -62,8 +62,12 @@
         <div class="lp-showcase" aria-hidden="true">
             <div class="lp-phone">
                 <div class="lp-shot">
-                    <img src="{{ url_for('static', filename='img/landing-month.webp') }}" alt=""
+                    <img class="lp-shot-light" src="{{ url_for('static', filename='img/landing-month.webp') }}" alt=""
                          width="780" height="1620" decoding="async">
+                    {# the same screen as a dark-mode visitor sees it; lazy, so a
+                       light-mode visitor never downloads it #}
+                    <img class="lp-shot-dark" src="{{ url_for('static', filename='img/landing-month-dark.webp') }}" alt=""
+                         width="780" height="1620" decoding="async" loading="lazy">
                     <span class="lp-shot-month" data-sf-now-month></span>
                 </div>
             </div>

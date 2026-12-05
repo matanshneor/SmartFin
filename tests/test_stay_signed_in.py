@@ -176,3 +176,38 @@ def test_the_database_only_sees_a_hash_of_the_session_id():
                encoding="utf-8").read()
     assert "enable row level security" in mig and "security definer" in mig
     assert "set search_path = ''" in mig and "on conflict (sid_hash) do nothing" in mig
+
+
+def test_a_session_call_hands_the_client_back_to_the_signed_in_user(monkeypatch):
+    """Sign-out closes the session and then forgets the device. The first call
+    runs as a guest; the second must run as the user again, or the database
+    refuses it and the phone keeps getting the family's notifications."""
+    from backend import supabase_config as db
+
+    class Client:
+        def __init__(self):
+            self.postgrest, self.seen, self.who = self, [], None
+
+        def auth(self, token):
+            self.who = token
+
+        def rpc(self, name, params):
+            self.seen.append((name, self.who))
+            return self
+
+        def execute(self):
+            return self
+
+    client = Client()
+    monkeypatch.setattr(db, "_client", client)
+    monkeypatch.setattr(db, "get_client", lambda: client)
+    monkeypatch.setenv("SUPABASE_KEY", "guest-key")
+    db.set_auth_token("user-jwt")
+    db.web_session_close("sid")
+    assert client.seen == [("web_session_close", "guest-key")]
+    assert client.who == "user-jwt"
+
+    # and a guest's request stays a guest's
+    db.set_auth_token("")
+    db.web_session_close("sid")
+    assert client.who == "guest-key"
