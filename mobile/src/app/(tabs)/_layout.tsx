@@ -6,7 +6,8 @@ import Svg, { Circle, Line, Path, Polyline } from 'react-native-svg';
 
 import { tick } from '../../lib/haptics';
 import { useTheme } from '../../theme';
-import { DOCK_GAP, DOCK_HEIGHT } from '../../ui/kit';
+import { useTx } from '../../tx/TxProvider';
+import { DOCK_GAP, DOCK_HEIGHT, FAB_SIZE } from '../../ui/kit';
 import { T } from '../../ui/T';
 
 /** The five places, in the site's order and with its icons (`base.html`, `.bottom-nav`). */
@@ -73,60 +74,88 @@ export default function TabsLayout() {
   );
 }
 
-/** The site's floating capsule: it sits over the screen, and screens leave room for it. */
+/**
+ * The site's floating capsule, and the + beside it: they sit over the screen,
+ * and screens leave room for them.
+ */
 function Dock({ state, navigateToTab }: BottomTabBarProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const tx = useTx();
   return (
+    // The same distance from both edges, so nothing here names a side; the
+    // capsule comes first and the + after it, at the row's end
     <View
-      accessibilityRole="tablist"
+      pointerEvents="box-none"
       style={{
         position: 'absolute', bottom: insets.bottom + DOCK_GAP, left: 14, right: 14, height: DOCK_HEIGHT,
         // Stated here too: the bar is drawn outside the screens' own tree
-        direction: 'rtl', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8,
-        backgroundColor: theme.dock, borderRadius: DOCK_HEIGHT / 2, borderWidth: 1, borderColor: theme.dockBorder,
-        shadowColor: '#1F1808', shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 8 },
-        elevation: 12,
+        direction: 'rtl', flexDirection: 'row', alignItems: 'center', gap: 12,
       }}>
-      {state.routes.map((route, index) => {
-        const place = PLACES[route.name];
-        if (!place) return null;
-        const active = state.index === index;
-        const color = active ? theme.goldText : theme.textMuted;
-        return (
-          <Pressable
-            key={route.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            accessibilityLabel={place.label}
-            onPress={() => {
-              if (active) return;
-              tick();
-              navigateToTab(route.key);
-            }}
-            style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: DOCK_HEIGHT, gap: 2 }}>
-            {({ pressed }) => (
-              <>
-                <View
-                  style={{
-                    width: 40, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center',
-                    backgroundColor: active ? theme.goldDim : 'transparent',
-                    transform: [{ scale: pressed ? 0.94 : 1 }],
-                  }}>
-                  <Svg
-                    width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}
-                    strokeLinecap="round" strokeLinejoin="round">
-                    {place.icon}
-                  </Svg>
-                </View>
-                <T weight={active ? 'semibold' : 'medium'} numberOfLines={1} style={{ color, fontSize: 11 }}>
-                  {place.label}
-                </T>
-              </>
-            )}
-          </Pressable>
-        );
-      })}
+      <View
+        accessibilityRole="tablist"
+        style={{
+          flex: 1, height: DOCK_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6,
+          backgroundColor: theme.dock, borderRadius: DOCK_HEIGHT / 2, borderWidth: 1, borderColor: theme.dockBorder,
+          shadowColor: '#1F1808', shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 8 },
+          elevation: 12,
+        }}>
+        {state.routes.map((route, index) => {
+          const place = PLACES[route.name];
+          if (!place) return null;
+          const active = state.index === index;
+          const color = active ? theme.goldText : theme.textMuted;
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={place.label}
+              onPress={() => {
+                if (active) return;
+                tick();
+                navigateToTab(route.key);
+              }}
+              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: DOCK_HEIGHT, gap: 2 }}>
+              {({ pressed }) => (
+                <>
+                  <View
+                    style={{
+                      width: 40, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center',
+                      backgroundColor: active ? theme.goldDim : 'transparent',
+                      transform: [{ scale: pressed ? 0.94 : 1 }],
+                    }}>
+                    <Svg
+                      width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}
+                      strokeLinecap="round" strokeLinejoin="round">
+                      {place.icon}
+                    </Svg>
+                  </View>
+                  <T weight={active ? 'semibold' : 'medium'} numberOfLines={1} style={{ color, fontSize: 11 }}>
+                    {place.label}
+                  </T>
+                </>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+      <Pressable
+        accessibilityRole="button" accessibilityLabel="הוספת עסקה חדשה"
+        onPress={() => {
+          tick();
+          tx.openAdd();
+        }}
+        style={({ pressed }) => ({
+          width: FAB_SIZE, height: FAB_SIZE, borderRadius: FAB_SIZE / 2, alignItems: 'center', justifyContent: 'center',
+          backgroundColor: theme.button, transform: [{ scale: pressed ? 0.92 : 1 }],
+          shadowColor: '#A67C00', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 12,
+        })}>
+        <Svg width={23} height={23} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+          <Line x1="12" y1="5" x2="12" y2="19" />
+          <Line x1="5" y1="12" x2="19" y2="12" />
+        </Svg>
+      </Pressable>
     </View>
   );
 }

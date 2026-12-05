@@ -1,6 +1,8 @@
 import { Pressable, View } from 'react-native';
 
+import { txFromAttrs } from '../lib/tx';
 import { type Theme } from '../theme';
+import { useTx } from '../tx/TxProvider';
 import { T } from './T';
 
 export type Kind = 'income' | 'expense' | 'savings';
@@ -29,8 +31,20 @@ export function kindColor(theme: Theme, kind: Kind) {
   return kind === 'income' ? theme.income : kind === 'expense' ? theme.expense : theme.goldText;
 }
 
-/** Transactions, as the site lists them: the day, what it was, its marks, the amount. */
-export function Rows({ theme, rows, onPress }: { theme: Theme; rows: Row[]; onPress?: (row: Row) => void }) {
+/**
+ * Transactions, as the site lists them: the day, what it was, its marks, the
+ * amount. A tap opens the transaction for editing; on a charge that has not
+ * happened yet, it asks what to do with it.
+ */
+export function Rows({ theme, rows }: { theme: Theme; rows: Row[] }) {
+  const tx = useTx();
+  const open = (row: Row) => {
+    if (!row.projected) {
+      tx.openEdit(txFromAttrs(row.attrs), { receipt: Boolean(row.receipt) });
+      return;
+    }
+    tx.openProjected({ templateId: attr(row, 'template-id'), date: attr(row, 'date'), label: attr(row, 'label') || row.text });
+  };
   return (
     <View>
       {rows.map((row, i) => {
@@ -47,15 +61,16 @@ export function Rows({ theme, rows, onPress }: { theme: Theme; rows: Row[]; onPr
         const label = [row.day, row.text, ...marks, owner?.name, row.amount, row.projected ? 'צפוי' : null]
           .filter(Boolean)
           .join(', ');
-        const pressable = Boolean(onPress) && !row.projected;
+        // A charge still ahead with no series behind it has nothing to open
+        const pressable = Boolean(id);
         return (
           <Pressable
             key={`${id}-${row.day}-${i}`}
             disabled={!pressable}
             accessibilityRole={pressable ? 'button' : undefined}
             accessibilityLabel={label}
-            accessibilityHint={pressable ? 'עריכת העסקה' : undefined}
-            onPress={() => onPress?.(row)}
+            accessibilityHint={!pressable ? undefined : row.projected ? 'דילוג או עריכת העסקה הקבועה' : 'עריכת העסקה'}
+            onPress={() => open(row)}
             style={({ pressed }) => ({
               flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, minHeight: 44,
               borderTopWidth: i ? 1 : 0, borderTopColor: theme.border,

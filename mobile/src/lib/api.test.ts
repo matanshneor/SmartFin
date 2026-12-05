@@ -223,3 +223,20 @@ test('a late 401 for the previous session does not end the new one', async () =>
   assert.equal(store.value(), 'new');
   assert.equal(signedOut, 0);
 });
+
+test('a refusal carries what the server sent, so a 409 can be asked as a question', async () => {
+  const { fake } = server(() => json({ needs_choice: true, later: 3 }, 409));
+  await assert.rejects(api(memoryStore('abc'), fake).delete('/api/transactions/t1'), (e: ApiError) => {
+    assert.equal(e.status, 409);
+    assert.deepEqual(e.data, { needs_choice: true, later: 3 });
+    return true;
+  });
+});
+
+test('an answer that is not JSON says nothing about what happened: no data', async () => {
+  const { fake } = server(() => new Response('<html>502</html>', { status: 502 }));
+  await assert.rejects(api(memoryStore('abc'), fake).post('/api/transactions', {}), (e: ApiError) => {
+    assert.equal(e.data, null);
+    return true;
+  });
+});

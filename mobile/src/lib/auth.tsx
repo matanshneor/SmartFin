@@ -11,6 +11,7 @@ import { Platform } from 'react-native';
 
 import { createApi, type Api } from './api';
 import { screens } from './cache';
+import { forgetPrefs } from './prefs';
 import { sessionStore } from './session';
 
 type Status = 'loading' | 'guest' | 'signed-in';
@@ -43,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         store: sessionStore,
         onSignedOut: () => {
           screens.clear();
+          forgetPrefs();
           setStatus('guest');
         },
         onUpdateRequired: setUpdate,
@@ -66,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await api.signIn(identifier, password);
         // Whatever the screens held belongs to whoever was here before
         screens.clear();
+        await forgetPrefs();
         setStatus('signed-in');
       },
       async signOut() {
@@ -75,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // The phone has forgotten the session either way
         }
         screens.clear();
+        await forgetPrefs();
         setStatus('guest');
       },
     }),

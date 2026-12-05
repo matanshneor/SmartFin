@@ -1,5 +1,6 @@
+import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Polyline } from 'react-native-svg';
@@ -7,6 +8,7 @@ import Svg, { Polyline } from 'react-native-svg';
 import { addMonths, currentMonth, inRange, monthLabel, sameMonth, type YearMonth } from '../../lib/month';
 import { usePrefetch, useScreen } from '../../lib/useScreen';
 import { CHART_COLORS, useTheme, type Theme } from '../../theme';
+import { useTx } from '../../tx/TxProvider';
 import { Donut } from '../../ui/Donut';
 import { tick } from '../../lib/haptics';
 import { card, Chevron, ErrorState, OfflineNote, ScreenSkeleton, useDockSpace } from '../../ui/kit';
@@ -76,6 +78,15 @@ export default function MonthScreen() {
     tick();
     setShown(next);
   };
+
+  // A new transaction added from another month's page starts inside that month
+  const { showingMonth } = useTx();
+  useFocusEffect(
+    useCallback(() => {
+      showingMonth(isCurrent ? null : { year: shown.year, month: shown.month });
+      return () => showingMonth(null);
+    }, [showingMonth, isCurrent, shown.year, shown.month]),
+  );
 
   // The months on either side are asked for ahead, so paging is immediate
   const prefetch = usePrefetch();

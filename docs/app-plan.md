@@ -34,8 +34,8 @@ stage by stage without stopping for his review, and will look at the end.
 | Stage | What | State |
 |---|---|---|
 | 0 | Security fixes from the review (sign-out revokes the session at Supabase, nothing crosses between users on a shared phone, sign-out race in the app, Sentry scrub) | merged (PR 126) |
-| 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (`mobile/src/ui/overlays.tsx`) | merged, except overlays: in the branch |
-| 2 | Add, edit and delete a transaction; receipt scan and viewer | next |
+| 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (PR 128) | merged |
+| 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it): done. Receipt scan and viewer: next | part one in its pull request |
 | 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | |
 | 4 | Signup, forgot and reset password, onboarding, joining with an invite code | |
 | 5 | Terms and privacy updated for a store app | |
@@ -44,17 +44,25 @@ stage by stage without stopping for his review, and will look at the end.
 
 ## What each remaining stage needs
 
-**Stage 2.** A sheet like the site's (`frontend/templates/base.html`, the
-global modal; `frontend/static/js/transactions.js`). A + button in the bar.
-Data from `GET /api/frame`. Every rule of the site applies: the precheck
-(duplicate, unusual amount), `409 needs_confirm`, the "only this one / the
-following ones" question on a series, delete with undo, installments,
-recurring. Rows are already tappable (`ui/Rows.tsx`, `onPress`); a row's
-`attrs` are the transaction. After a save call `screens.invalidate()`
-(`lib/cache.ts`). Receipts: `POST /api/receipts/scan` works with the app's
-session (multipart `image`; JPEG, PNG or WebP only, so convert HEIC), but
-viewing does not: `/receipts/<id>` is cookie-only, so add an `/api/` route
-that returns the short-lived signed address as JSON.
+**Stage 2, what is left: receipts.** `POST /api/receipts/scan` works with
+the app's session (multipart `image`; JPEG, PNG or WebP only, so convert
+HEIC), and `POST /api/receipts/discard` drops a scan that was not saved.
+Viewing does not work yet: `/receipts/<id>` is cookie-only, so add an `/api/`
+route that returns the short-lived signed address as JSON. In the window:
+"סריקת קבלה" beside the title on a new expense (`Sheet`'s `aside`), and
+"צפייה בקבלה" on an edit whose row has one (`Opened.hasReceipt`, already
+passed in). `api.ts` has no multipart upload yet.
+
+The window itself is `mobile/src/tx/`. It was checked in the simulator
+against the local server, light and dark: add (expense, income, savings,
+recurring, installments, into a project), edit, delete, undo of each,
+"שכפול העסקה", the draft that comes back, both precheck questions, the
+series questions and the calendar. Two things the local server cannot do,
+because its fake database has no such function, and so were only seen to
+send the right request: skipping a charge that has not happened yet
+(`PUT /api/recurring/<id>/skip`) and deleting one charge of a series
+(`DELETE /api/transactions/<id>?mode=one`). Check both in the live
+end-to-end run of stage 7.
 
 **Stage 3.** Server additions the mapping found:
 - the week card as data (today only `week_html` and `GET /api/week`, both
@@ -121,6 +129,30 @@ photo usage strings in Hebrew.
   for anything that writes, use the local server above or a temporary
   account that is deleted afterwards.
 - `npx expo install <package>` may need `EXPO_OFFLINE=1` behind a proxy.
+- The local server keeps what is written to it until it is restarted, and
+  rows added to it come back with a placeholder category and project name.
+  Start it with the phone's date: `python -B tests/visual/app_serve.py 2026-12-05`.
+- In the simulator a hardware key press hides the software keyboard, and a
+  sheet's room for the keyboard is then not seen. This keeps it up:
+  `xcrun simctl spawn <device> defaults write com.apple.keyboard.preferences AutomaticMinimizationEnabled -bool false`.
+
+## For the final report
+
+Found while building, to be told to the owner at the end:
+
+- The site, "שכפול העסקה": the copy's category goes back to the one used
+  last and its project to none. The app keeps both.
+- The site, undo after deleting a shared transaction: it comes back as the
+  signed-in person's (`restoreTransaction` sends no owner, and the server
+  then picks the signed-in user). Fixed in the app (`restoreBody`); the site
+  still does it.
+- The server's question on a series whose frequency is edited
+  (`409 needs_confirm`) shows its date as `2025-11-06`, and offers to create
+  transactions backwards although the edit was "from now on". The same on
+  the site.
+- This repository sits in a folder a cloud service syncs, and the service
+  left copies named `main 2` inside `.git`, which stopped `git fetch` until
+  they were moved out. The folder is better kept out of the sync.
 
 ## Code map
 
@@ -128,12 +160,17 @@ photo usage strings in Hebrew.
   routes, the version gate. `docs/app-api.md` is the contract.
 - `mobile/src/lib/`: `api.ts` (the one place that talks to the server),
   `auth.tsx`, `session.ts` (Keychain), `cache.ts` + `useScreen.ts` (screens
-  load through the cache), `month.ts`, `haptics.ts`.
+  load through the cache), `month.ts`, `haptics.ts`, `prefs.ts` (what this
+  phone remembers: the category used last), `tx.ts` (every rule and sentence
+  of the transaction window, as plain code with tests).
+- `mobile/src/tx/`: the transaction window. `TxProvider.tsx` holds it and
+  talks to the server (`useTx()` opens it from any screen), `TxSheet.tsx`
+  draws it, `fields.tsx` are its pieces.
 - `mobile/src/ui/`: `T.tsx` (Hebrew text), `kit.tsx` (card, button, skeleton,
-  offline note, the bar's measurements), `Rows.tsx`, `Donut.tsx`,
-  `overlays.tsx` (confirm, choose, toast, sheet).
+  offline note, the switch, the bar's measurements), `Rows.tsx`, `Donut.tsx`,
+  `overlays.tsx` (confirm, choose, pick, toast, sheet), `Calendar.tsx`.
 - `docs/app-transaction-window.md`: the exact contract of the site's
-  transaction window (routes, rules, every string), for stage 2.
+  transaction window (routes, rules, every string).
 - `mobile/src/app/`: `_layout.tsx` (guards), `login.tsx`,
-  `(tabs)/_layout.tsx` (the bar), `(tabs)/index.tsx`, `month.tsx`, and three
-  placeholders: `months.tsx`, `projects.tsx`, `settings.tsx`.
+  `(tabs)/_layout.tsx` (the bar and the +), `(tabs)/index.tsx`, `month.tsx`,
+  and three placeholders: `months.tsx`, `projects.tsx`, `settings.tsx`.

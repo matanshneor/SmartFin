@@ -1,9 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { txFromHome } from '../../lib/tx';
 import { useScreen } from '../../lib/useScreen';
 import { useTheme, type Theme } from '../../theme';
+import { useTx } from '../../tx/TxProvider';
 import { card, ErrorState, OfflineNote, ScreenSkeleton, useDockSpace } from '../../ui/kit';
 import { T } from '../../ui/T';
 
@@ -27,7 +29,16 @@ type Home = {
     line: { amount: string; rest: string };
     bar: { width: number; kind: string } | null;
   } | null;
-  recent: { data: { id: string; type: string }; icon: string; name: string; meta: string; amount: string; aria: string }[];
+  recent: {
+    /** The transaction itself, for the edit window. */
+    data: { id: string; type: string } & Record<string, unknown>;
+    icon: string;
+    name: string;
+    meta: string;
+    amount: string;
+    aria: string;
+    receipt?: string | null;
+  }[];
 };
 
 export default function HomeScreen() {
@@ -35,6 +46,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const dock = useDockSpace();
   const { state, refreshing, refresh, retry, offline } = useScreen<Home>('/api/screens/home');
+  const tx = useTx();
 
   if (state.kind === 'loading') {
     return (
@@ -139,14 +151,15 @@ export default function HomeScreen() {
                 עסקאות אחרונות
               </T>
               {home.recent.map((row, i) => (
-                <View
+                <Pressable
                   key={row.data.id}
-                  accessible
-                  accessibilityLabel={row.aria.replace(/^עריכת /, '')}
-                  style={{
+                  accessibilityRole="button"
+                  accessibilityLabel={row.aria}
+                  onPress={() => tx.openEdit(txFromHome(row.data), { receipt: Boolean(row.receipt) })}
+                  style={({ pressed }) => ({
                     flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11,
-                    borderTopWidth: i ? 1 : 0, borderTopColor: theme.border,
-                  }}>
+                    borderTopWidth: i ? 1 : 0, borderTopColor: theme.border, opacity: pressed ? 0.55 : 1,
+                  })}>
                   <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' }}>
                     <T style={{ fontSize: 19 }}>{row.icon}</T>
                   </View>
@@ -163,7 +176,7 @@ export default function HomeScreen() {
                     }}>
                     {row.amount}
                   </T>
-                </View>
+                </Pressable>
               ))}
             </View>
           ) : (
