@@ -722,3 +722,90 @@ export function toastMs(text: string, withAction: boolean): number {
   if (withAction) return 6000;
   return text.length > 40 ? 4500 : 2600;
 }
+
+// ── A scanned receipt ─────────────────────────────────────────────────────
+
+/** What `POST /api/receipts/scan` answers. */
+export type Scan = {
+  amount?: number | string | null;
+  merchant?: string | null;
+  date?: string | null;
+  category_id?: string | null;
+  receipt_path?: string | null;
+};
+
+export const SCAN_TEXT = {
+  button: 'סריקת קבלה',
+  scanning: 'סורק…',
+  done: '✓ סריקה הושלמה',
+  reading: 'מפענח נתונים…',
+  tag: 'מהקבלה',
+  filled: 'הנתונים פוענחו מהקבלה — בדקו את מה שמסומן',
+  failed: 'לא הצלחנו לקרוא את הקבלה — נסו שוב או הזינו ידנית',
+  byHand: 'אפשר גם להזין ידנית.',
+  view: 'צפייה בקבלה',
+  viewFailed: 'לא הצלחנו להציג את הקבלה — נסו שוב',
+  frame: 'סורק קבלה…',
+  camera: 'צילום קבלה',
+  library: 'בחירה מהתמונות',
+  noCamera: 'לא הצלחנו לפתוח את המצלמה — אפשר לבחור תמונה קיימת',
+  noPhoto: 'לא הצלחנו לפתוח את התמונה — נסו תמונה אחרת',
+  denied: {
+    title: 'אין גישה למצלמה',
+    message: 'כדי לצלם קבלה צריך לאפשר לאפליקציה להשתמש במצלמה, בהגדרות המכשיר. אפשר גם לבחור תמונה קיימת.',
+    yes: 'פתיחת ההגדרות',
+  },
+};
+
+/**
+ * What to say when a scan failed. The server words its own refusals ("הגעתם
+ * למכסת הסריקות החודשית…"); an answer that is not the server's own says
+ * nothing of use, and with no answer at all typing by hand is the way on.
+ */
+export function scanFailure(e: { kind: string; message: string; data: unknown } | null): string {
+  if (!e) return SCAN_TEXT.failed;
+  if (e.kind === 'network') return `${e.message} ${SCAN_TEXT.byHand}`;
+  return e.data ? e.message : SCAN_TEXT.failed;
+}
+
+/** The fields a scan filled: each stays marked until it is changed by hand. */
+export type FromReceipt = { amount: boolean; description: boolean; date: boolean };
+export const NOT_FROM_RECEIPT: FromReceipt = { amount: false, description: false, date: false };
+
+/**
+ * What a scan writes into the form (the site's `receiptInput` handler): the
+ * amount always, the shop's name and the date when it read them, and the
+ * category only when it is one of those the grid is showing.
+ */
+export function scanFill(scan: Scan, shown: Category[], inProject: boolean): { patch: Partial<Form>; marked: FromReceipt } {
+  const patch: Partial<Form> = {
+    amount: formatAmountInput(plainAmount(scan.amount ?? '')),
+    receiptPath: scan.receipt_path || '',
+  };
+  if (scan.merchant) patch.description = scan.merchant.slice(0, 80);
+  if (scan.date && isIso(scan.date)) patch.date = scan.date;
+  const cat = scan.category_id;
+  if (cat && shown.some((c) => c.id === cat)) {
+    Object.assign(patch, inProject ? { projectCategoryId: cat, categoryId: '' } : { categoryId: cat, projectCategoryId: '' });
+  }
+  return { patch, marked: { amount: true, description: Boolean(patch.description), date: Boolean(patch.date) } };
+}
+
+/** A field changed by hand is no longer "from the receipt". */
+export function unmark(marked: FromReceipt, patch: Partial<Form>): FromReceipt {
+  const next = {
+    amount: marked.amount && !('amount' in patch),
+    description: marked.description && !('description' in patch),
+    date: marked.date && !('date' in patch),
+  };
+  return next.amount === marked.amount && next.description === marked.description && next.date === marked.date ? marked : next;
+}
+
+/**
+ * How a photo is made smaller before it is sent: its long side comes down to
+ * `max` and the other follows. `null`: small enough as it is.
+ */
+export function shrinkTo(width: number, height: number, max = 1200): { width: number } | { height: number } | null {
+  if (!(width > max || height > max)) return null;
+  return width >= height ? { width: max } : { height: max };
+}

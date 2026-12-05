@@ -86,14 +86,17 @@ export function createApi(options: ApiOptions) {
     const sentIn = ended;
     const headers: Record<string, string> = { 'X-SF-Client': client, Accept: 'application/json' };
     if (session) headers.Authorization = `Bearer ${session}`;
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    // A file goes as a form, and the form writes its own content type: the
+    // line between its parts is in it
+    const form = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
 
     let response: Response;
     try {
       response = await doFetch(baseUrl + path, {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
         // The session lives in the Keychain, never in a cookie jar
         credentials: 'omit',
       });
@@ -141,6 +144,8 @@ export function createApi(options: ApiOptions) {
     post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
     put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body ?? {}),
     delete: <T>(path: string) => request<T>('DELETE', path),
+    /** A file, sent as a form (`multipart/form-data`). */
+    upload: <T>(path: string, form: FormData) => request<T>('POST', path, form),
 
     signIn: (identifier: string, password: string) =>
       request<{ status: 'ok'; user: AppUser }>('POST', '/api/auth/login', { identifier, password }),

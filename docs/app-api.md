@@ -52,8 +52,11 @@ change) is carried into the new one (`_replace_session`).
 | `POST /api/auth/signup` | `first_name`, `last_name`, `email`, `phone`, `password`, `invite_code` (optional) | `200 {"status": "ok", "signed_in": true, "user": …}`; `signed_in: false` with a `message` when the account was opened but no session was (show the sign-in screen); `422` with the reason |
 | `POST /api/auth/logout` | none | `200 {"status": "ok"}` and an empty `X-SF-Session` |
 | `GET /api/app/config` | none | `{"ios": {"min_version", "latest_version", "store_url"}, "android": {…}}`; needs no session, and is never blocked by the version check |
+| `GET /api/transactions/<id>/receipt` | none | `200 {"url"}`: where the attached receipt can be shown from, for five minutes; `404` when there is none. The site's `/receipts/<id>` redirects a browser to the same address |
 
-The three `auth` routes answer `400` to anything that is not the app.
+The three `auth` routes answer `400` to anything that is not the app. The
+receipt's address is given to the site too: it is the same receipt, behind
+the same checks.
 
 Sign-in and signup run the same code as the site's forms (`_sign_in`,
 `_sign_up`): the same checks, the same messages, the same limits (10 and 5 a
@@ -88,6 +91,9 @@ window does; `docs/app-transaction-window.md` has every rule:
 | `GET /api/recurring/<id>`, `DELETE /api/recurring/<id>` | the series itself: read it to edit it, or remove it |
 | `PUT /api/recurring/<id>/skip` | skip, or bring back, a charge that has not happened yet |
 | `PUT /api/recurring/<id>/last-month` | "this month is the last time" |
+| `POST /api/receipts/scan` | a photo of a receipt, as a form (`multipart/form-data`, the file under `image`; JPEG, PNG or WebP, up to 6 MB). Answers `amount`, `merchant`, `date`, `category_id` and `receipt_path`; the path is sent back as `receipt_path` when the expense is saved. `413`, `422`, `429` and `503` carry a sentence to show; ten scans a minute |
+| `POST /api/receipts/discard` | `{"path"}`: a scanned photo that will not be saved. `409` when a transaction points at it |
+| `GET /api/transactions/<id>/receipt` | the receipt of a saved transaction (above) |
 
 With no `owner` in the body the server gives a transaction to whoever is
 signed in; a shared one is sent as `owner: "shared"`.

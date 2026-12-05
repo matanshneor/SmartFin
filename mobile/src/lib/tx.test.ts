@@ -7,7 +7,7 @@ import {
   descriptionMatches, duplicateQuestion, emptyForm, formatAmountInput, formError, formFromTx, installmentHint,
   installmentLine, lastTimeQuestion, longDate, money, plainAmount, projectedQuestion, projectsFor, restoreBody, saveQuery, savedMessage,
   retroQuestion, scopeQuestion, seriesDeletedMessage, seriesDeleteQuestion, seriesScope, snapshot, toastMs, txFromAttrs, txFromHome,
-  undoBody, unusualQuestion, type Form, type Tx,
+  SCAN_TEXT, scanFailure, scanFill, shrinkTo, undoBody, unmark, unusualQuestion, type Category, type Form, type Tx,
 } from './tx.ts';
 
 const NOW = new Date(2026, 11, 5, 12); // 5.12.2026, a Saturday
@@ -429,4 +429,80 @@ test('a charge still ahead is asked about by its own day and month', () => {
   assert.equal(q.message, 'עסקה קבועה שצפויה ב-5 בינואר.');
   assert.equal(q.skip, 'דילוג על ינואר');
   assert.equal(q.skipped, 'דילגנו על חדר כושר בינואר');
+});
+
+// ── A scanned receipt ──
+
+const grid: Category[] = [
+  { id: 'food', type: 'expense', icon: '🛒', name: 'סופר ומזון' },
+  { id: 'fuel', type: 'expense', icon: '🚗', name: 'רכב' },
+];
+
+test('a scan fills the amount, the shop, the date and a category the grid shows', () => {
+  const { patch, marked } = scanFill(
+    { amount: 1286.5, merchant: 'שופרסל', date: '2026-12-03', category_id: 'food', receipt_path: 'fam/a.jpg' }, grid, false,
+  );
+  assert.deepEqual(patch, {
+    amount: '1,286.50', receiptPath: 'fam/a.jpg', description: 'שופרסל', date: '2026-12-03',
+    categoryId: 'food', projectCategoryId: '',
+  });
+  assert.deepEqual(marked, { amount: true, description: true, date: true });
+});
+
+test('a scan leaves alone what it did not read', () => {
+  const { patch, marked } = scanFill({ amount: 40, merchant: '', date: null, category_id: null, receipt_path: null }, grid, false);
+  // No description, date or category in the patch: what the person chose stays
+  assert.deepEqual(patch, { amount: '40', receiptPath: '' });
+  assert.deepEqual(marked, { amount: true, description: false, date: false });
+});
+
+test('a scan never picks a category the grid does not show, nor a date that is not one', () => {
+  const { patch, marked } = scanFill({ amount: 40, date: '03/12/2026', category_id: 'gone' }, grid, false);
+  assert.equal('categoryId' in patch, false);
+  assert.equal('date' in patch, false);
+  assert.equal(marked.date, false);
+});
+
+test('inside a project a scanned category is the project\'s own', () => {
+  const { patch } = scanFill({ amount: 40, category_id: 'food' }, grid, true);
+  assert.equal(patch.projectCategoryId, 'food');
+  assert.equal(patch.categoryId, '');
+});
+
+test('a shop name longer than the field holds is cut to it', () => {
+  assert.equal(scanFill({ amount: 1, merchant: 'א'.repeat(120) }, grid, false).patch.description?.length, 80);
+});
+
+test('a field changed by hand is no longer marked as read from the receipt', () => {
+  const all = { amount: true, description: true, date: true };
+  assert.deepEqual(unmark(all, { amount: '5' }), { amount: false, description: true, date: true });
+  assert.deepEqual(unmark(all, { description: '' }), { amount: true, description: false, date: true });
+  assert.deepEqual(unmark(all, { date: '2026-12-01' }), { amount: true, description: true, date: false });
+  // A change elsewhere marks nothing off, and hands back the same object: nothing is drawn again
+  assert.equal(unmark(all, { categoryId: 'fuel' }), all);
+});
+
+test('a photo is brought down to 1200 on its long side, and a small one is left alone', () => {
+  assert.deepEqual(shrinkTo(4032, 3024), { width: 1200 });
+  assert.deepEqual(shrinkTo(3024, 4032), { height: 1200 });
+  assert.deepEqual(shrinkTo(1200, 1300), { height: 1200 });
+  assert.equal(shrinkTo(1200, 900), null);
+  assert.equal(shrinkTo(800, 1200), null);
+});
+
+test('a failed scan: the server\'s own sentence, typing by hand with no network, and a plain one otherwise', () => {
+  // A refusal the server worded is said as it is
+  assert.equal(
+    scanFailure({ kind: 'refused', message: 'הגעתם למכסת הסריקות החודשית (30). ניתן להמשיך ולהזין ידנית.', data: { error: 'x' } }),
+    'הגעתם למכסת הסריקות החודשית (30). ניתן להמשיך ולהזין ידנית.',
+  );
+  assert.equal(scanFailure({ kind: 'server', message: 'סריקת הקבלות אינה זמינה כרגע.', data: { error: 'x' } }), 'סריקת הקבלות אינה זמינה כרגע.');
+  // No answer at all: the way on is to type
+  assert.equal(
+    scanFailure({ kind: 'network', message: 'אין חיבור לשרת.', data: null }),
+    'אין חיבור לשרת. אפשר גם להזין ידנית.',
+  );
+  // A proxy's error page, or something that is not an answer: nothing of it is shown
+  assert.equal(scanFailure({ kind: 'server', message: 'אירעה שגיאה בשרת.', data: null }), SCAN_TEXT.failed);
+  assert.equal(scanFailure(null), SCAN_TEXT.failed);
 });

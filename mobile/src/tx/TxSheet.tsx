@@ -10,15 +10,16 @@ import { tick } from '../lib/haptics';
 import {
   amountValue, canFillLastTime, canStopAfterThisMonth, dayIso, descriptionMatches, formatAmountInput, FREQUENCIES,
   installmentHint, installmentLine, installmentOf, KIND_WORDS, KINDS, longDate, monthEndIso, MONTHS, numericDate,
-  OWNER_LABELS, projectsFor, sameSnapshot, shortDay, snapshot, SUBMIT_LABELS, templateIdOf,
-  type Category, type Form, type Frame, type Kind, type Tx,
+  OWNER_LABELS, projectsFor, sameSnapshot, SCAN_TEXT, shortDay, snapshot, SUBMIT_LABELS, templateIdOf,
+  type Category, type Form, type Frame, type FromReceipt, type Kind, type Tx,
 } from '../lib/tx';
 import { font, useTheme, type Theme } from '../theme';
 import { hebrewField, useKeyboardHeight } from '../ui/kit';
 import { Sheet } from '../ui/overlays';
 import { T } from '../ui/T';
 import {
-  AmountField, CategoryGrid, DetailRow, Details, Icon, kindColor, LinkButton, OpenButton, Segments, SwitchRow,
+  AmountField, CategoryGrid, DetailRow, Details, Icon, kindColor, LinkButton, OpenButton, ReceiptRing, ScanFrame,
+  Segments, SwitchRow,
 } from './fields';
 
 /** What the window was opened on. A new one on every opening. */
@@ -37,6 +38,8 @@ export type Opened = {
 };
 
 export type Busy = '' | 'checking' | 'saving';
+/** A receipt being read (`photo` is the picture on the phone), or one that was. */
+export type Scanning = { step: '' | 'scanning' | 'done'; photo: string };
 /** The field being typed in, or '' when none is. */
 export type Field = '' | 'amount' | 'description' | 'count';
 
@@ -83,13 +86,18 @@ export type TxSheetProps = {
   remove(): void;
   submit(): void;
   dismiss(): void;
+  scan: Scanning;
+  /** The fields a scan filled in and nobody has changed since. */
+  marked: FromReceipt;
+  scanReceipt(): void;
+  viewReceipt(): void;
 };
 
 export function TxSheet({
   visible, opened, form, frame, meta, error, busy, working, typing, projectCats, projectCatsPath, catsFailed,
   descriptions, scroll, amountInput, countInput, places, change, reveal, setTyping, setCalendar, switchType,
   pickProject, pickFrequency, loadProjectCats, clearDraft, openSeries, stopAfterThisMonth, duplicate, remove,
-  submit, dismiss,
+  submit, dismiss, scan, marked, scanReceipt, viewReceipt,
 }: TxSheetProps) {
   const theme = useTheme();
   const keyboard = useKeyboardHeight();
@@ -123,11 +131,28 @@ export function TxSheet({
     : !opened.series ? 'עריכת עסקה'
       : inst ? 'עריכת העסקה בתשלומים' : 'עריכת העסקה הקבועה';
   const canDuplicate = Boolean(original) && !original!.isRecurring && !original!.recurringParentId && !opened.series;
+  const scanning = scan.step === 'scanning';
 
   return (
     <Sheet
       visible={visible} onClose={dismiss} title={title} scroll={scroll}
       note={editing && meta?.text ? meta.text : undefined}
+      // A receipt is scanned into a new expense only
+      aside={!editing && form.type === 'expense' ? (
+        <Pressable
+          accessibilityRole="button" accessibilityState={{ disabled: scanning, busy: scanning }}
+          disabled={scanning || Boolean(busy) || working} onPress={scanReceipt}
+          style={({ pressed }) => ({
+            flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, paddingHorizontal: 14, borderRadius: 22,
+            borderWidth: 1, borderStyle: 'dashed', borderColor: theme.goldBorder, backgroundColor: theme.goldDim,
+            opacity: scanning ? 0.6 : pressed ? 0.7 : 1,
+          })}>
+          <Icon name="camera" color={theme.goldText} size={17} />
+          <T weight="semibold" style={{ color: theme.goldText, fontSize: 14 }}>
+            {scanning ? SCAN_TEXT.scanning : scan.step === 'done' ? SCAN_TEXT.done : SCAN_TEXT.button}
+          </T>
+        </Pressable>
+      ) : undefined}
       footer={
         <View style={{ gap: 8 }}>
           {error ? (
@@ -156,6 +181,8 @@ export function TxSheet({
         </View>
       }>
       <View pointerEvents={busy || working ? 'none' : 'auto'} style={{ gap: 14, opacity: working ? 0.6 : 1 }}>
+        {scanning ? <ScanFrame theme={theme} photo={scan.photo} label={SCAN_TEXT.frame} /> : null}
+
         {opened.restored ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingStart: 12, paddingEnd: 4, borderRadius: 11, backgroundColor: theme.field }}>
             <T style={{ flex: 1, color: theme.textSoft, fontSize: 14 }}>המשך ממה שמילאת</T>
@@ -189,6 +216,17 @@ export function TxSheet({
           </T>
         ) : null}
 
+        {editing && opened.hasReceipt ? (
+          <Pressable
+            accessibilityRole="button" onPress={viewReceipt} hitSlop={6}
+            style={({ pressed }) => ({
+              flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1,
+            })}>
+            <Icon name="receipt" color={theme.goldText} size={17} />
+            <T weight="semibold" style={{ color: theme.goldText, fontSize: 14 }}>{SCAN_TEXT.view}</T>
+          </Pressable>
+        ) : null}
+
         <Segments
           theme={theme} label="מחלקת העסקה" value={form.type} activeColor={color} onChange={switchType}
           options={KINDS.map((kind) => ({ key: kind, label: KIND_WORDS[kind] }))}
@@ -197,7 +235,7 @@ export function TxSheet({
         <View onLayout={(e) => { places.current.amount = e.nativeEvent.layout.y; }}>
           <AmountField
             ref={amountInput} theme={theme} kind={form.type} value={form.amount}
-            focused={typing === 'amount'}
+            focused={typing === 'amount'} tag={marked.amount ? SCAN_TEXT.tag : undefined}
             onChangeText={(text) => change({ amount: formatAmountInput(text) })}
             onFocus={() => { setTyping('amount'); reveal('amount'); }}
             onBlur={() => setTyping((held) => (held === 'amount' ? '' : held))}
@@ -247,15 +285,17 @@ export function TxSheet({
                   ))}
                 </View>
               ) : null}>
-              <TextInput
-                accessibilityLabel="תיאור קצר"
-                value={form.description} onChangeText={(text) => change({ description: text })}
-                placeholder="למשל: שופרסל, משכורת…" placeholderTextColor={theme.textMuted}
-                maxLength={80} returnKeyType="done" autoCorrect={false}
-                onFocus={() => { setTyping('description'); reveal('details', 'description'); }}
-                onBlur={() => setTyping((held) => (held === 'description' ? '' : held))}
-                style={[hebrewField, { fontFamily: font.regular, fontSize: 16, color: theme.text, paddingVertical: 8 }]}
-              />
+              <ReceiptRing theme={theme} on={marked.description}>
+                <TextInput
+                  accessibilityLabel={marked.description ? `תיאור קצר, ${SCAN_TEXT.tag}` : 'תיאור קצר'}
+                  value={form.description} onChangeText={(text) => change({ description: text })}
+                  placeholder={scanning ? SCAN_TEXT.reading : 'למשל: שופרסל, משכורת…'} placeholderTextColor={theme.textMuted}
+                  maxLength={80} returnKeyType="done" autoCorrect={false}
+                  onFocus={() => { setTyping('description'); reveal('details', 'description'); }}
+                  onBlur={() => setTyping((held) => (held === 'description' ? '' : held))}
+                  style={[hebrewField, { fontFamily: font.regular, fontSize: 16, color: theme.text, paddingVertical: 8 }]}
+                />
+              </ReceiptRing>
             </DetailRow>
 
             {asksOwner ? (
@@ -274,23 +314,25 @@ export function TxSheet({
                   <T weight="semibold" style={{ color: theme.goldText, fontSize: 13 }}>שינוי</T>
                 </Pressable>
               ) : (
-                <Segments
-                  theme={theme} label="תאריך" tall
-                  value={form.date === today ? 'today' : form.date === yesterday ? 'yesterday' : 'other'}
-                  options={[
-                    { key: 'today', label: 'היום', sub: shortDay(today) },
-                    { key: 'yesterday', label: 'אתמול', sub: shortDay(yesterday) },
-                    {
-                      key: 'other', wide: true, icon: <Icon name="calendar" color={theme.textSoft} size={15} />,
-                      label: form.date === today || form.date === yesterday ? 'אחר' : shortDay(form.date),
-                    },
-                  ]}
-                  onChange={(key) => {
-                    tick();
-                    if (key === 'other') setCalendar('date');
-                    else change({ date: key === 'today' ? today : yesterday });
-                  }}
-                />
+                <ReceiptRing theme={theme} on={marked.date}>
+                  <Segments
+                    theme={theme} label={marked.date ? `תאריך, ${SCAN_TEXT.tag}` : 'תאריך'} tall
+                    value={form.date === today ? 'today' : form.date === yesterday ? 'yesterday' : 'other'}
+                    options={[
+                      { key: 'today', label: 'היום', sub: shortDay(today) },
+                      { key: 'yesterday', label: 'אתמול', sub: shortDay(yesterday) },
+                      {
+                        key: 'other', wide: true, icon: <Icon name="calendar" color={theme.textSoft} size={15} />,
+                        label: form.date === today || form.date === yesterday ? 'אחר' : shortDay(form.date),
+                      },
+                    ]}
+                    onChange={(key) => {
+                      tick();
+                      if (key === 'other') setCalendar('date');
+                      else change({ date: key === 'today' ? today : yesterday });
+                    }}
+                  />
+                </ReceiptRing>
               )}
             </DetailRow>
 

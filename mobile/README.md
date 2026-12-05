@@ -5,7 +5,8 @@ Native, TypeScript). It talks to the same server as the site; the contract is
 in [`docs/app-api.md`](../docs/app-api.md).
 
 So far: sign-in, the home screen, the month screen, and the transaction
-window (add, edit, delete). The plan and what is left are in
+window (add, edit, delete, scanning a receipt and showing one). The plan and
+what is left are in
 [`docs/app-plan.md`](../docs/app-plan.md).
 
 ## Running it on a Mac
@@ -23,6 +24,9 @@ The iPhone simulator opens with the app in it. The app talks to the live
 server, so sign in with a real account.
 
 To point it at another server: `EXPO_PUBLIC_API_URL=http://localhost:8080 npx expo start --ios`.
+
+The simulator has no camera: a receipt is scanned there from its sample
+photos ("בחירה מהתמונות").
 
 ## Checks
 
@@ -43,6 +47,8 @@ rule of the transaction window (`tx.ts`).
 - `src/lib/auth.tsx`: who is signed in, and the `api` every screen uses
 - `src/lib/tx.ts`: what the transaction window decides and says, as plain
   code: nothing in it draws or talks to the server
+- `src/lib/receipt.ts`: a photo of a receipt, from the camera or the photos,
+  made small and sent as a file
 - `src/tx/`: the transaction window (`useTx()` opens it from any screen)
 - `src/theme.ts`: the site's colours, light and dark
 - `src/ui/`: what every screen is built from. `T.tsx` is Hebrew text (Rubik,
