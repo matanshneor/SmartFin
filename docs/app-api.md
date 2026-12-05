@@ -1,0 +1,81 @@
+# The phone app and the server
+
+The app from the store uses the same server and the same `/api/` routes as the
+site. This document is what the app needs to know and the site does not. The
+code is in `backend/app.py`, under "The phone app"; the tests are
+`tests/test_phone_app.py`.
+
+## Every request
+
+```
+X-SF-Client: ios/1.4.0
+Authorization: Bearer <session>        (once signed in)
+```
+
+- `X-SF-Client` is `ios/<version>` or `android/<version>`, with two or three
+  numbers. It is what makes a request the app's. Without it, or in any other
+  form, the request is treated as a browser's.
+- The session is the same signed value a browser keeps in its cookie. The app
+  keeps it in the phone's Keychain and sends it as `Authorization: Bearer`.
+  An app request never reads a cookie.
+
+## Every response
+
+- `X-SF-Session: <value>`: keep this in place of the session you hold. It
+  comes on most responses, because the server renews the session as it is
+  used (Supabase's own token lives about an hour, and is refreshed on the
+  server).
+- `X-SF-Session:` with an empty value: you are signed out. Delete what you
+  hold and show the sign-in screen.
+- No `X-SF-Session`: keep what you have.
+- `401` with `{"error": …}`: the session is over. Show the sign-in screen.
+- `426` with `{"error": …, "update_required": true, "store_url": …}`: this
+  version is too old. Show the message and the link, and nothing else.
+- Every error is `{"error": "<a sentence in Hebrew to show as it is>"}`.
+
+A session unused for 90 days ends by itself.
+
+## Routes made for the app
+
+| Route | Body | Answer |
+|---|---|---|
+| `POST /api/auth/login` | `identifier` (email or phone), `password` | `200 {"status": "ok", "user": {"name", "avatar_initial"}}`, or `401`, or `422` for an empty field |
+| `POST /api/auth/signup` | `first_name`, `last_name`, `email`, `phone`, `password`, `invite_code` (optional) | `200 {"status": "ok", "signed_in": true, "user": …}`; `signed_in: false` with a `message` when the account was opened but no session was (show the sign-in screen); `422` with the reason |
+| `POST /api/auth/logout` | none | `200 {"status": "ok"}` and an empty `X-SF-Session` |
+| `GET /api/app/config` | none | `{"ios": {"min_version", "latest_version", "store_url"}, "android": {…}}`; needs no session, and is never blocked by the version check |
+
+The three `auth` routes answer `400` to anything that is not the app.
+
+Sign-in and signup run the same code as the site's forms (`_sign_in`,
+`_sign_up`): the same checks, the same messages, the same limits (10 and 5 a
+minute).
+
+## Routes shared with the site
+
+Everything else under `/api/` works for the app as it does for the site's own
+pages. The ones a first version needs:
+
+- `GET /api/frame`: categories, family members and projects for the add window
+- `GET /api/screens/home`, `/month`, `/months`, `/projects`,
+  `/project/<id>`, `/project/<id>/edit`, `/settings`, `/import`, `/onboarding`:
+  one call per screen; the texts arrive ready, in Hebrew
+- `POST /api/auth/forgot`, `POST /api/auth/reset`: password reset
+- the transaction, category, project and family routes the site's JavaScript
+  calls (`frontend/static/js/`)
+
+## Retiring a version
+
+Three variables on the backend service, per platform (`IOS`, `ANDROID`):
+
+- `APP_MIN_VERSION_IOS`: versions below it get `426` on every route. Unset:
+  nothing is blocked.
+- `APP_LATEST_VERSION_IOS`: for a gentle "a new version is available".
+- `APP_STORE_URL_IOS`: where the update is.
+
+## Not built yet
+
+These depend on Apple's team id and keys, and can only be checked with the app
+on a phone, so they are built with the first test version:
+
+- links that open the app (`/join/<code>`, `/reset-password`)
+- notifications through Apple, and the table of devices they are sent to
