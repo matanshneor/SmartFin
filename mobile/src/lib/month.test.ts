@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addMonths, currentMonth, inRange, monthLabel, sameMonth } from './month.ts';
+import { addMonths, askedMonth, currentMonth, inRange, monthLabel, monthPath, sameMonth } from './month.ts';
 
 test('a month is named in Hebrew with its year', () => {
   assert.equal(monthLabel({ year: 2026, month: 12 }), 'דצמבר 2026');
@@ -30,4 +30,22 @@ test('months outside what the server serves are not offered', () => {
 test('two months are the same only when both parts are', () => {
   assert.equal(sameMonth({ year: 2026, month: 5 }, { year: 2026, month: 5 }), true);
   assert.equal(sameMonth({ year: 2026, month: 5 }, { year: 2025, month: 5 }), false);
+});
+
+test('a month is asked for by its year and its number', () => {
+  assert.equal(monthPath({ year: 2026, month: 11 }), '/api/screens/month?year=2026&month=11');
+});
+
+test('an address names a month only with both parts, whole and in range', () => {
+  assert.deepEqual(askedMonth('2026', '11'), { year: 2026, month: 11 });
+  assert.deepEqual(askedMonth(2027, 1), { year: 2027, month: 1 });
+  assert.equal(askedMonth('', ''), null, 'no month in the address');
+  assert.equal(askedMonth(undefined, undefined), null);
+  assert.equal(askedMonth('2026', ''), null, 'half an address');
+  assert.equal(askedMonth('2026', '13'), null);
+  assert.equal(askedMonth('2026', '0'), null);
+  assert.equal(askedMonth('2026.5', '3'), null);
+  assert.equal(askedMonth('2026', '3.5'), null);
+  assert.equal(askedMonth('2101', '1'), null, 'a year the server does not serve');
+  assert.equal(askedMonth('abc', '1'), null);
 });

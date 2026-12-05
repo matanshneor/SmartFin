@@ -4,8 +4,9 @@ The app for the App Store (and later Google Play), built with Expo (React
 Native, TypeScript). It talks to the same server as the site; the contract is
 in [`docs/app-api.md`](../docs/app-api.md).
 
-So far: sign-in, the home screen, the month screen, and the transaction
-window (add, edit, delete, scanning a receipt and showing one). The plan and
+So far: sign-in, the home screen, the month screen with the screen of all its
+transactions, and the transaction window (add, edit, delete, scanning a
+receipt and showing one). The plan and
 what is left are in
 [`docs/app-plan.md`](../docs/app-plan.md).
 
@@ -37,8 +38,12 @@ npm test
 
 `npm test` covers `src/lib/`: how the session is kept, renewed and ended and
 what each kind of failure becomes (`api.ts`), the screens' cache, every rule
-of the transaction window (`tx.ts`), what the home screen decides (`home.ts`)
-and where each of the site's addresses leads in the app (`links.ts`).
+of the transaction window (`tx.ts`), what the home screen decides (`home.ts`),
+where each of the site's addresses leads in the app (`links.ts`), what the
+month screen decides (`monthview.ts`: its parts, where an address lands, the
+marked shortcut, a drag that pages), the search and filters of the screen of
+all the transactions (`alltx.ts`), and which slice of a chart a finger is on
+(`donut.ts`).
 
 ## Where things are
 
@@ -52,6 +57,11 @@ and where each of the site's addresses leads in the app (`links.ts`).
   made small and sent as a file
 - `src/lib/home.ts`: what the home screen decides: which note shows, what
   was closed on this phone, who joined the family
+- `src/lib/monthview.ts`: what the month screen is sent and what it decides;
+  `src/month/parts.tsx` are the pieces it is drawn from
+- `src/lib/alltx.ts`: the screen of all of a month's transactions
+  (`src/app/transactions.tsx`): what a search, the chips and the order leave
+  of the list
 - `src/lib/links.ts`: a site address (`/month#cat-…`, `/projects/<id>`) as a
   place in the app; `src/ui/go.ts` (`useGo()`) goes there
 - `src/lib/prefs.ts`: the little this phone remembers between openings, in
