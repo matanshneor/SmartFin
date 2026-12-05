@@ -1,0 +1,33 @@
+/* Ivory: the new look laid over the real app, for a mock-up only */
+:root {
+    --hero-bg: #F7F3EA; --hero-bg-2: #F7F3EA;
+    --hero-text: #221C10; --hero-text-muted: #8C8271;
+    --hero-chip-bg: #FFFDF8; --hero-chip-border: rgba(120, 95, 30, 0.12);
+    --color-bg: #F7F3EA; --color-bg-elevated: #FFFDF8; --color-card: #FFFDF8; --color-card-hover: #FBF6EA; --color-input: #F3EEE2;
+    --color-gold: #B8902F; --color-gold-text: #8A6A1E; --color-gold-bright: #D9B95C;
+    --color-gold-dim: rgba(184, 144, 47, 0.10); --color-gold-border: rgba(184, 144, 47, 0.30);
+    --gradient-gold: linear-gradient(160deg, #D9B95C 0%, #A67F24 100%);
+    --gradient-gold-text: linear-gradient(180deg, #2A2212, #7A5C16);
+    --color-text: #221C10; --color-text-soft: #4A4233; --color-text-muted: #8C8271;
+    --color-income: #2E8B62; --color-expense: #C6513F; --color-savings: #9A7420;
+    --color-income-light: #2E8B62; --color-expense-light: #C6513F; --color-savings-light: #B8902F;
+    --ink-rgb: 34, 28, 16;
+    --alert-warn-bg: #FBF1DA; --alert-danger-bg: #FBEDE8; --alert-danger-ink: #8C2F20;
+    --dock-bg: rgba(255, 253, 248, 0.90); --dock-bg-solid: #FFFDF8;
+    --border-subtle: 1px solid rgba(120, 95, 30, 0.10);
+    --shadow-card: 0 8px 24px rgba(120, 95, 30, 0.06);
+    --shadow-lift: 0 12px 30px rgba(120, 95, 30, 0.10);
+    --shadow-gold: 0 10px 24px rgba(176, 135, 42, 0.32);
+    --shadow-dock: 0 12px 30px rgba(120, 95, 30, 0.12);
+    --radius: 22px; --radius-sm: 16px; --radius-lg: 26px; --radius-xs: 12px;
+}
+html, body, body:has(> .page-hero) { background: #F7F3EA !important; background-image: none !important; }
+.page-hero {
+    background: radial-gradient(90% 150% at 50% -60%, rgba(227, 198, 118, 0.50), transparent 72%) !important;
+    border-bottom: 0 !important; color: var(--hero-text);
+    padding-bottom: 12px !important;
+}
+main.main-content { margin-top: 0 !important; }
+.page-hero .balance-bar-track { background: rgba(34, 28, 16, 0.08) !important; }
+.install-bar { display: none !important; }
+.hero-icon-btn { background: #FFFDF8 !important; border: 1px solid rgba(120, 95, 30, 0.12) !important; color: #221C10 !important; box-shadow: 0 4px 12px rgba(120, 95, 30, 0.06); }

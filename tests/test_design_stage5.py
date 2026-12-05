@@ -79,9 +79,14 @@ def _tpl(name):
     return (_ROOT / "frontend/templates" / name).read_text(encoding="utf-8")
 
 
-def test_the_landing_mockup_bar_is_split_like_home():
+def test_the_landing_page_shows_the_real_screen_not_a_drawing_of_it():
+    """Until 5.12 the page drew a home screen of its own, and it had to be kept
+    like the real one by hand (the split bar, 11.11). Now it is a picture of the
+    real month screen."""
     tpl = _tpl("landing.html")
-    assert '<div class="lp-app-fill spent"></div><div class="lp-app-fill saved"></div>' in tpl
+    assert "filename='img/landing-month.webp'" in tpl
+    assert "lp-app-" not in tpl
+    assert (_ROOT / "frontend/static/img/landing-month.webp").is_file()
 
 
 def test_free_is_said_once_in_the_landing_body():

@@ -149,7 +149,10 @@ def test_the_app_says_monthly_balance_and_never_checking_account():
         # "מאזן החודש" (Matan, 1.10), and no longer "מאזן חודשי", except one sentence
         # in the "איך מצרפים בן משפחה" window, which Matan wrote that way explicitly (5.10)
         html = html.replace("רואים את אותן עסקאות ואותו מאזן חודשי.", "")
-        assert "מאזן החודש" in html and "מאזן חודשי" not in html, page
+        assert "מאזן חודשי" not in html, page
+        # On the landing page the words are inside the picture of the month
+        # screen since 5.12, so there is no text to look for
+        assert page == "landing.html" or "מאזן החודש" in html, page
 
 
 def test_recurring_transactions_have_one_name():

@@ -17,7 +17,7 @@ import pytest
 
 from _address import address
 
-from backend import clock, supabase_config as db
+from backend import clock
 from backend.app import app, _month_label
 
 pytestmark = pytest.mark.unit
@@ -56,32 +56,10 @@ def test_the_landing_page_shows_the_current_month(anon):
 
 # ─── The alert ──────────────────────────────────────────────────────────────
 #
-# Since 11.10 an alert about a category is only a budget overage (the "above
-# average" alert was removed from the product). The mockup must show an alert the
-# product really fires, with its numbers.
-
-def _demo_numbers():
-    """The numbers in the mockup's alert: the expense, the budget and the overage.
-    (Until 12.10 the mockup also had a "מזון" bar with the same amount; it was
-    replaced with the "this week" card, as on the home page.)"""
-    m = re.search(r"₪([\d,]+) מתוך תקציב של ₪([\d,]+) — חריגה של ₪([\d,]+)", _HTML)
-    spend, budget, excess = (int(g.replace(",", "")) for g in m.groups())
-    return spend, spend, budget, excess
-
-
-def test_the_example_would_actually_fire():
-    spend, _, budget, excess = _demo_numbers()
-    assert spend > budget and excess == spend - budget
-
-
-def test_the_alert_text_is_the_products_own_wording():
-    """The same wording as `db.budget_alerts`, not marketing wording the product
-    doesn't show."""
-    spend, _, budget, _ = _demo_numbers()
-    row = {"category_id": "c", "name": "מזון", "icon": "🛒", "total": spend}
-    text = db.budget_alerts(db.apply_budgets([row], {"limits": {"c": {"amount": budget}}}))[0]["text"]
-    assert text.split(": ", 1)[1] in _HTML
-
+# Until 5.12 the mockup showed a budget overage alert, and tests here kept its
+# numbers and wording the product's own. The mockup was replaced with a picture
+# of the real month screen, without an alert (Matan: no overage as the example),
+# so what is left to guard is that no text promises the alert that was removed.
 
 def test_nothing_promises_the_removed_average_alert():
     visible = re.sub(r"\{#.*?#\}", "", _HTML, flags=re.S)

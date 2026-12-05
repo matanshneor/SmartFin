@@ -1,0 +1,16 @@
+const { chromium } = require('playwright'); const fs = require('fs');
+const css = fs.readFileSync(__dirname + '/ivory.css', 'utf8') + fs.readFileSync(__dirname + '/shape.css', 'utf8');
+const shape = fs.readFileSync(__dirname + '/shape.js', 'utf8');
+(async () => { const b = await chromium.launch();
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+  const p = await c.newPage(); const B = process.argv[2];
+  await p.goto(B + '/__h/login?next=/'); await p.waitForTimeout(2500);
+  await p.evaluate(() => { const x = document.querySelector('.whats-new .submit-btn'); if (x) x.click(); });
+  await p.addStyleTag({ content: css }); await p.evaluate(shape); await p.waitForTimeout(500);
+  await p.screenshot({ path: __dirname + '/h-pos.png' });
+  await p.evaluate(() => { document.getElementById('homeBalance').classList.add('iv-neg');
+    const a = document.getElementById('homeBalanceAmount'); a.textContent = a.textContent.replace(/[-\d,]+/, '2,340-');
+    document.querySelector('#homeCards .expense .card-amount').textContent = document.querySelector('#homeCards .expense .card-amount').textContent.replace(/[\d,]+/, '26,840'); });
+  await p.waitForTimeout(300);
+  await p.screenshot({ path: __dirname + '/h-neg.png' });
+  await b.close(); })();
