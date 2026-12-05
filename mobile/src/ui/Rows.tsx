@@ -32,6 +32,16 @@ export function kindColor(theme: Theme, kind: Kind) {
   return kind === 'income' ? theme.income : kind === 'expense' ? theme.expense : theme.goldText;
 }
 
+/** Whose a transaction is: the person's name in the colour they chose, or "משותפת" in grey. */
+export function OwnerTag({ theme, owner }: { theme: Theme; owner: { color: string | number; name: string } }) {
+  const colors = owner.color === 'shared' ? theme.ownerShared : theme.owner[Number(owner.color) % 8] ?? theme.ownerShared;
+  return (
+    <View style={{ backgroundColor: colors.bg, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 1 }}>
+      <T weight="semibold" style={{ color: colors.fg, fontSize: 11 }}>{owner.name}</T>
+    </View>
+  );
+}
+
 /**
  * The sign on a row that a receipt is attached (the site's `.receipt-badge`):
  * small, so the row is no taller for it, with a finger's room around it. A tap
@@ -68,14 +78,7 @@ export function Rows({ theme, rows }: { theme: Theme; rows: Row[] }) {
     <View>
       {rows.map((row, i) => {
         const marks = [row.installment, row.recurring, row.project_tag].filter(Boolean) as string[];
-        const owner = row.owner
-          ? {
-              ...(row.owner.color === 'shared'
-                ? theme.ownerShared
-                : theme.owner[Number(row.owner.color) % 8] ?? theme.ownerShared),
-              name: row.owner.name,
-            }
-          : null;
+        const owner = row.owner;
         const id = attr(row, 'id') || attr(row, 'template-id');
         const label = [row.day, row.text, ...marks, owner?.name, row.amount, row.projected ? 'צפוי' : null, row.receipt ? 'קבלה מצורפת' : null]
           .filter(Boolean)
@@ -100,11 +103,7 @@ export function Rows({ theme, rows }: { theme: Theme; rows: Row[] }) {
               <T weight="medium" numberOfLines={1} style={{ fontSize: 15 }}>{row.text}</T>
               {marks.length || owner ? (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-                  {owner ? (
-                    <View style={{ backgroundColor: owner.bg, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 1 }}>
-                      <T weight="semibold" style={{ color: owner.fg, fontSize: 11 }}>{owner.name}</T>
-                    </View>
-                  ) : null}
+                  {owner ? <OwnerTag theme={theme} owner={owner} /> : null}
                   {marks.map((mark) => (
                     <T key={mark} style={{ color: theme.textMuted, fontSize: 12 }}>{mark}</T>
                   ))}

@@ -36,9 +36,19 @@ const light = {
   expenseLight: '#F87171',
   savingsLight: '#E8C96A',
   dangerBg: 'rgba(185, 28, 28, 0.08)',
+  goodBg: 'rgba(21, 128, 61, 0.12)',
   dock: '#FFFDF8',
   dockBorder: 'rgba(28, 25, 23, 0.08)',
   track: 'rgba(28, 25, 23, 0.08)',
+  /** A thin line between parts of one card (`--divider-subtle`). */
+  divider: 'rgba(28, 25, 23, 0.06)',
+  /** A day's bar in the week card: gold at 55% over the card. */
+  weekBar: '#CEB773',
+  /** A budget alert on the home screen (`.alert-card.warning`, `.danger`). */
+  warnBg: '#FDF6E7',
+  warnInk: '#6E5200',
+  alertBg: '#FCEDED',
+  alertInk: '#8E1A1A',
   /** A family member's name tag, by the colour they chose (`.owner-0`…`.owner-7`). */
   owner: [
     { bg: 'rgba(46, 103, 168, 0.12)', fg: '#2E67A8' },
@@ -76,9 +86,16 @@ const dark: typeof light = {
   income: '#4ADE80',
   expense: '#F87171',
   dangerBg: 'rgba(248, 113, 113, 0.12)',
+  goodBg: 'rgba(74, 222, 128, 0.12)',
   dock: '#211B12',
   dockBorder: 'rgba(244, 239, 228, 0.10)',
   track: 'rgba(244, 239, 228, 0.10)',
+  divider: 'rgba(255, 244, 214, 0.07)',
+  weekBar: '#6A5008',
+  warnBg: '#2E2412',
+  warnInk: '#F0CF7A',
+  alertBg: '#361A18',
+  alertInk: '#FCA5A5',
   owner: [
     { bg: 'rgba(96, 165, 250, 0.16)', fg: '#93C5FD' },
     { bg: 'rgba(167, 139, 250, 0.16)', fg: '#C4B5FD' },

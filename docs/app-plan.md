@@ -36,7 +36,7 @@ stage by stage without stopping for his review, and will look at the end.
 | 0 | Security fixes from the review (sign-out revokes the session at Supabase, nothing crosses between users on a shared phone, sign-out race in the app, Sentry scrub) | merged (PR 126) |
 | 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (PR 128) | merged |
 | 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it); scanning a receipt into a new expense, and showing the receipt of a saved one | merged (PR 129, and the receipts' pull request) |
-| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | |
+| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen is done; the list of what is left is below |
 | 4 | Signup, forgot and reset password, onboarding, joining with an invite code | |
 | 5 | Terms and privacy updated for a store app | |
 | 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | |
@@ -85,16 +85,49 @@ send the right request: skipping a charge that has not happened yet
 (`DELETE /api/transactions/<id>?mode=one`). Check both in the live
 end-to-end run of stage 7.
 
-**Stage 3.** Server additions the mapping found:
-- the week card as data (today only `week_html` and `GET /api/week`, both
-  HTML, from `db.week_spending`)
-- the month CSV and the full export (`/month.csv`, `/account.json`) under
-  `/api/`
-- many answers carry the site's addresses (`href`, and `redirect` on 409 and
-  404): map them to the app's screens in one place (`mobile/src/lib/links.ts`,
-  with tests)
-- Apple requires that an account can be deleted inside the app:
-  `DELETE /api/account {password}` exists
+**Stage 3, in parts.** One pull request each, in this order:
+
+1. **Home** (done). The week card as data: `_week_payload` in
+   `backend/app.py` mirrors every decision of `_week_card.html`, arrives as
+   `week` in `/api/screens/home`, and earlier weeks come from
+   `GET /api/screens/week?offset=N` (`tests/test_week_as_data.py` holds the
+   two to the same words, case by case). On the phone: the card with its bars,
+   arrows and a sideways swipe (`home/WeekCard.tsx`), "the month closed", "a
+   family member joined", the budget alerts with their ✕, the pinned project,
+   "צפוי השבוע", the first screen of a new family, and the three totals as
+   buttons. What the site keeps in `localStorage` the phone keeps in the
+   Keychain as short marks (`lib/prefs.ts`, `shortKey`): which notes were
+   closed, who was in the family at the last visit.
+2. **Month**: search (also the search button the site has in the home's top),
+   filters, budgets, the month's recap, export, and opening on a part of the
+   screen: `go()` already carries `section` (`#cat-<id>`, `#income-breakdown`
+   and the like) to the month tab, which does not scroll to it yet.
+3. **Comparison**, and the two stories: the month's (`/api/month-recap`) and
+   the year's (`/api/year-recap`; the site builds its sentences in
+   `year-recap.js`, to be mirrored as plain code with tests). Then the home's
+   "the month closed" card gets its "לסיכום החודש המלא" button, and the year's
+   card is drawn (`announcement()` already returns `'year'`; the screen shows
+   nothing for it).
+4. **Projects**: list, detail, edit, new. Then `ui/go.ts` sends a project's
+   address to its screen (today every project address opens the projects tab).
+5. **Settings**: profile, family and invites, categories, colours, password,
+   export, account deletion (`DELETE /api/account {password}`: Apple requires
+   that an account can be deleted inside the app).
+6. **Import**. Then the first screen of a new family gets its second button,
+   "ייבוא החודש מחברת האשראי", and the hint under it (the texts wait in
+   `HOME_TEXT.start`).
+
+Still owed by the server: the month CSV and the full export (`/month.csv`,
+`/account.json`) under `/api/`.
+
+Not brought to the app, on purpose: the site's "what's new" sheet. It tells
+of changes to the site's version, and the app's versions have the store's own
+notes.
+
+Answers carry the site's addresses (`href`, and `redirect` on 409 and 404).
+`mobile/src/lib/links.ts` reads each into a place in the app, and `useGo()`
+(`ui/go.ts`) goes there. An address it does not know leads nowhere: nothing
+from the server can send the app to another site.
 
 **Stage 4.** `_DEFAULT_CATEGORIES` (onboarding) is only written into the
 site's template: serve it. `/api/screens/home` answers 409 with `redirect`
@@ -150,11 +183,17 @@ photo usage strings in Hebrew.
   for anything that writes, use the local server above or a temporary
   account that is deleted afterwards.
 - `npx expo install <package>` may need `EXPO_OFFLINE=1` behind a proxy.
-- The local server keeps what is written to it until it is restarted, and
-  rows added to it come back with a placeholder category and project name.
+- The local server keeps what is written to it until it is restarted.
   Start it with the phone's date: `python -B tests/visual/app_serve.py 2026-12-05`.
   It keeps receipts in memory and answers every scan with one fixed reading;
   `/__h/scan/fail`, `/__h/scan/slow` and `/__h/scan/ok` change how.
+  For the home screen's other states: a date on the 1st of a month shows "the
+  month closed"; `/__h/join` adds a family member while the app is open;
+  `SF_SCENARIO=new` before the command serves a family with nothing entered.
+  A restart keeps the app signed in, so what the phone remembers stays too.
+- The simulator's quick synthetic swipe does not move a card that follows the
+  finger (`PanResponder`): draw the finger's path in steps instead, as a real
+  finger moves. A tap sent while a sheet is still closing is lost; tap again.
 - In the simulator a hardware key press hides the software keyboard, and a
   sheet's room for the keyboard is then not seen. This keeps it up:
   `xcrun simctl spawn <device> defaults write com.apple.keyboard.preferences AutomaticMinimizationEnabled -bool false`.
@@ -188,13 +227,19 @@ Found while building, to be told to the owner at the end:
 - `mobile/src/lib/`: `api.ts` (the one place that talks to the server),
   `auth.tsx`, `session.ts` (Keychain), `cache.ts` + `useScreen.ts` (screens
   load through the cache), `month.ts`, `haptics.ts`, `prefs.ts` (what this
-  phone remembers: the category used last), `tx.ts` (every rule and sentence
+  phone remembers: the category used last, the notes that were closed, who
+  was in the family), `home.ts` (what the home screen decides, as plain code
+  with tests), `links.ts` (a site address → a place in the app), `tx.ts` (every rule and sentence
   of the transaction window, as plain code with tests), `receipt.ts` (a photo
   of a receipt: taken or chosen, made small, sent as a file).
 - `mobile/src/tx/`: the transaction window. `TxProvider.tsx` holds it and
   talks to the server (`useTx()` opens it from any screen), `TxSheet.tsx`
   draws it, `fields.tsx` are its pieces.
-- `mobile/src/ui/`: `T.tsx` (Hebrew text), `kit.tsx` (card, button, skeleton,
+- `mobile/src/home/`: the home screen's cards. `WeekCard.tsx` (the week, its
+  bars, paging), `cards.tsx` (the month that closed, who joined, an alert, the
+  pinned project, "צפוי השבוע").
+- `mobile/src/ui/`: `go.ts` (`useGo()`: opens whatever an address or a place
+  names), `T.tsx` (Hebrew text), `kit.tsx` (card, button, skeleton,
   offline note, the switch, the bar's measurements), `Rows.tsx`, `Donut.tsx`,
   `overlays.tsx` (confirm, choose, pick, toast, sheet), `Calendar.tsx`,
   `ReceiptViewer.tsx`.

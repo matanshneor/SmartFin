@@ -53,6 +53,7 @@ change) is carried into the new one (`_replace_session`).
 | `POST /api/auth/logout` | none | `200 {"status": "ok"}` and an empty `X-SF-Session` |
 | `GET /api/app/config` | none | `{"ios": {"min_version", "latest_version", "store_url"}, "android": {…}}`; needs no session, and is never blocked by the version check |
 | `GET /api/transactions/<id>/receipt` | none | `200 {"url"}`: where the attached receipt can be shown from, for five minutes; `404` when there is none. The site's `/receipts/<id>` redirects a browser to the same address |
+| `GET /api/screens/week?offset=N` | none | the home screen's week card, `N` weeks back (0 to 1040), as data: the title, the range, the total, the comparison, and the seven days with their rows. The same card arrives as `week` in `/api/screens/home`; the site's `/api/week` sends it as HTML. `422` for an offset out of range, `503` with a sentence when the week cannot be read |
 
 The three `auth` routes answer `400` to anything that is not the app. The
 receipt's address is given to the site too: it is the same receipt, behind
@@ -74,6 +75,12 @@ pages. The ones a first version needs:
 - `POST /api/auth/forgot`, `POST /api/auth/reset`: password reset
 - the category, project and family routes the site's JavaScript calls
   (`frontend/static/js/`)
+
+The home screen's answer carries addresses of the site (`alerts[].href`,
+`pinned.href`, `upcoming[].items[].href`), such as `/month#cat-<id>`,
+`/projects/<id>` and `/settings?series=<id>`. The app reads each one into a
+place of its own (`mobile/src/lib/links.ts`) and opens nothing it does not
+know: an address that is not one of the site's own leads nowhere.
 
 The transaction window (`mobile/src/tx/`) uses these, exactly as the site's
 window does; `docs/app-transaction-window.md` has every rule:

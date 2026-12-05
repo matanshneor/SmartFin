@@ -2291,9 +2291,11 @@ def _home_payload(view: dict, user) -> dict:
                   "add_label": f"הוספת עסקה ל{pp['name']}"}
 
     week = view.get("week")
-    week_html = None
+    week_html = week_data = None
     if week and (week.get("total") or week.get("recurring_total") or week.get("last_week") or week.get("has_older")):
         week_html = render_template("_week_card.html", week=week, member_colors=colors)
+        # The same card as data, for the phone app (`_week_payload`)
+        week_data = _week_payload(week, colors, show_owner.get("expense"))
 
     upcoming = None
     if view["upcoming"]:
@@ -2348,7 +2350,8 @@ def _home_payload(view: dict, user) -> dict:
                                           "savings": whole(summary["savings"])},
         "recap": recap,
         "year": {"key": f"year-recap|{year}", "year": year, "title": f"{year} שלכם"} if year else None,
-        "alerts": alerts, "pinned": pinned, "week_html": week_html, "upcoming": upcoming, "recent": recent,
+        "alerts": alerts, "pinned": pinned, "week_html": week_html, "week": week_data, "upcoming": upcoming,
+        "recent": recent,
         # For "what's new" and "a family member joined" (`whats-new.js`)
         "info": {"new_family": new_family, "me": user["id"], "family": user["family_id"],
                  "members": view["home_members"] or []},
@@ -3800,6 +3803,131 @@ def descriptions():
         return jsonify({"descriptions": []})
 
 
+def _week_payload(week: dict, colors: dict, owner_shown: bool) -> dict:
+    """The "this week" card as data, for the phone app: the sentences and the
+    decisions of `_week_card.html`, which the site still gets as HTML. A change
+    there is a change here (`tests/test_week_card.py` reads both)."""
+    ago = week.get("offset") or 0
+    days = week["days"]
+
+    def whole(value) -> str:                 # `| round | int | money`
+        return "₪" + format_money(int(round(value or 0)))
+
+    def row(t, fixed):
+        label = t.get("description") or t["name"]
+        owner = None
+        if owner_shown:
+            color = colors.get(t["user_id"]) if t.get("user_id") else None
+            owner = {"color": color if color is not None else "shared", "name": t.get("user_name")}
+        # The transaction itself, for the edit window: the keys of a recent
+        # row's `data` on the home screen. Without an id the row is plain text
+        data = None
+        if t.get("id"):
+            data = {"id": t["id"], "amount": t["amount"], "type": "expense",
+                    "category_id": t.get("category_id") or "", "project_category_id": "",
+                    "description": t.get("description") or "", "date": t.get("date") or "",
+                    "user_id": t.get("user_id") or "",
+                    "is_recurring": str(bool(t.get("is_recurring"))).lower(),
+                    "recurring_frequency": t.get("recurring_frequency") or "",
+                    "recurring_end_date": t.get("recurring_end_date") or "",
+                    "recurring_parent_id": t.get("recurring_parent_id") or "",
+                    "project_id": "", "installments": t.get("installments") or "",
+                    "installment_no": t.get("installment_no") or ""}
+        return {"data": data, "icon": t["icon"], "name": label,
+                "tag": (t.get("installment") or "קבועה") if fixed else None, "owner": owner,
+                "amount": "-₪" + format_money(t["amount"]),
+                "aria": f"עריכת {label}: {format_money(t['amount'])} שקלים"}
+
+    empty = None
+    if (not week.get("total") and not week.get("recurring_total")
+            and not any(d["transactions"] or d["recurring"] for d in days)):
+        empty = {"title": "עדיין אין הוצאות השבוע" if ago == 0 else "לא היו הוצאות בשבוע הזה",
+                 "sub": f"בשבוע שעבר: {whole(week['last_week'])}" if ago == 0 and week.get("last_week") else None,
+                 "add": ago == 0}
+
+    compare = None
+    diff = week.get("diff")
+    if ago == 0 and week.get("last_week"):
+        compare = {"kind": "same", "text": f"שבוע שעבר: {whole(week['last_week'])}"}
+    elif diff is not None and int(round(diff)) != 0:
+        compare = {"kind": "down" if diff < 0 else "up",
+                   "text": f"{whole(abs(diff))} {'פחות' if diff < 0 else 'יותר'} מהשבוע שלפניו"}
+    elif diff is not None:
+        compare = {"kind": "same", "text": "כמו השבוע שלפניו"}
+
+    out_days = []
+    for d in days:
+        # A day that hasn't come yet is locked, unless a transaction was
+        # entered for it in advance
+        ahead = bool(d["future"] and not d["total"] and not d["recurring"])
+        when = f"{d['day']}.{d['month']}"
+        detail = None
+        if not ahead:
+            rows = [row(t, False) for t in d["transactions"]] + [row(t, True) for t in d["recurring"]]
+            detail = {"head": ("היום" if d["today"] else "יום " + d["label"]) + " · " + when,
+                      "total": whole(d["total"]) if d["total"] else None, "rows": rows,
+                      "empty": None if rows else "לא בוצעו עסקאות " + ("היום" if d["today"] else "ביום זה")}
+        out_days.append({
+            "label": d["label"], "today": bool(d["today"]), "selected": bool(d.get("selected")), "ahead": ahead,
+            "zero": bool(not d["future"] and not d["total"]),
+            "amount": format_money(int(round(d["total"]))) if d["total"] else "",
+            # The bar's height in the card's own measure: up to 52
+            "height": 8 if ahead else max(5, int(round(d["total"] / week["max"] * 52)) if week.get("max") else 5),
+            "aria": f"יום {d['label']} {when}" + (" — עוד לא הגיע" if ahead else f": {whole(d['total'])}"),
+            "detail": detail,
+        })
+
+    return {
+        "offset": ago,
+        "title": "השבוע" if ago == 0 else "שבוע שעבר" if ago == 1 else f"לפני {ago} שבועות",
+        "range": f"{days[0]['day']}.{days[0]['month']} – {days[-1]['day']}.{days[-1]['month']}",
+        "older": bool(week.get("has_older")), "newer": ago > 0,
+        "empty": empty, "total": whole(week.get("total")), "compare": compare,
+        "fixed": (f"+ {whole(week['recurring_total'])} {week.get('recurring_label') or 'בעסקאות קבועות'}"
+                  if week.get("recurring_total") else None),
+        "days": out_days,
+    }
+
+
+def _week_asked(user):
+    """`(week, colours)` for `?offset=`, or `(None, an error response)`: what
+    both forms of the earlier-week route start with."""
+    if not user["family_id"]:
+        return None, (jsonify({"error": "לא מצאנו את המשפחה שלכם — רעננו את הדף"}), 400)
+    try:
+        offset = int(request.args.get("offset", "0"))
+    except ValueError:
+        return None, (jsonify({"error": "ערך לא תקין"}), 422)
+    if not 0 <= offset <= 1040:          # up to 20 years back
+        return None, (jsonify({"error": "ערך לא תקין"}), 422)
+    try:
+        week = db.week_spending(user["family_id"], offset=offset)
+    except db.DataUnavailable:
+        return None, (jsonify({"error": "לא הצלחנו לטעון את השבוע — נסו שוב"}), 503)
+    # The owner tags' colours are decoration: without them every tag shows in
+    # the shared colour, and the card still loads
+    try:
+        colors = _member_colors(user["family_id"])
+    except db.DataUnavailable:
+        colors = {}
+    return week, colors
+
+
+@app.route("/api/screens/week")
+@limiter.limit("60 per minute")
+@login_required
+def api_screen_week():
+    """An earlier week of the "this week" card, as data: what the phone app
+    pages to. The site pages to `/api/week`, the same week as HTML."""
+    week, colors = _week_asked(get_current_user())
+    if week is None:
+        return colors
+    if not week["days"]:
+        return jsonify({"error": "לא הצלחנו לטעון את השבוע — נסו שוב"}), 503
+    show_owner = _ShowOwner(family_settings(), _LazySingleMember())
+    return jsonify(_week_payload(week, colors, show_owner.get("expense")))
+
+
 @app.route("/api/week")
 @limiter.limit("60 per minute")
 @login_required
@@ -3807,25 +3935,9 @@ def week_card():
     """The "this week" card for an earlier week: paging on the home page (Matan,
     2.10). Returns the card as HTML from the same template the home page
     renders, so there aren't two versions."""
-    user = get_current_user()
-    if not user["family_id"]:
-        return jsonify({"error": "לא מצאנו את המשפחה שלכם — רעננו את הדף"}), 400
-    try:
-        offset = int(request.args.get("offset", "0"))
-    except ValueError:
-        return jsonify({"error": "ערך לא תקין"}), 422
-    if not 0 <= offset <= 1040:          # up to 20 years back
-        return jsonify({"error": "ערך לא תקין"}), 422
-    try:
-        week = db.week_spending(user["family_id"], offset=offset)
-    except db.DataUnavailable:
-        return jsonify({"error": "לא הצלחנו לטעון את השבוע — נסו שוב"}), 503
-    # The owner tags' colours are decoration: without them every tag shows in
-    # the shared colour, and the card still loads
-    try:
-        colors = _member_colors(user["family_id"])
-    except db.DataUnavailable:
-        colors = {}
+    week, colors = _week_asked(get_current_user())
+    if week is None:
+        return colors
     return render_template("_week_card.html", week=week, member_colors=colors)
 
 

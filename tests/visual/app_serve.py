@@ -17,6 +17,16 @@ Receipts are kept in memory. A scan answers one fixed reading, whatever the
 photo; `/__h/scan/fail` makes the next scans fail, `/__h/scan/slow` makes them
 take six seconds (time to close the window under one), `/__h/scan/ok` puts it
 back.
+
+Other states of the home screen:
+
+- `SF_SCENARIO=new` (or `onb`, `stress`) before the command serves that
+  dataset of `demo.py` instead of `rich`: `new` is a family with nothing
+  entered yet.
+- A date on the 1st of a month shows "the month closed"; one in January 1-15,
+  the year's card.
+- `/__h/join` adds a family member while the app is open, as someone joining
+  with the invite code would: the next load of the home screen says so, once.
 """
 import os
 import runpy
@@ -28,7 +38,7 @@ import zlib
 from datetime import timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.argv = ["serve.py", "rich", "8611"] + sys.argv[1:2]
+sys.argv = ["serve.py", os.environ.get("SF_SCENARIO", "rich"), "8611"] + sys.argv[1:2]
 ns = runpy.run_path(os.path.join(HERE, "serve.py"), run_name="harness")
 db, demo, app, FAKE = ns["db"], ns["demo"], ns["app"], ns["FAKE"]
 me = next(p for p in FAKE.tables["profiles"] if p["id"] == demo.ME)
@@ -111,6 +121,15 @@ def _scan_mode(mode):
     return {"scan": mode}
 
 
+def _join():
+    """One more person in the family, as joining with the invite code leaves it."""
+    joined = uuid.uuid4().hex
+    FAKE.tables["profiles"].append({
+        **me, "id": joined, "name": "נועה כהן", "avatar_initial": "נ", "email": f"noa-{joined[:6]}@example.com",
+        "phone": "", "workplace": "", "created_at": ns["NOW"].isoformat() + "+00:00"})
+    return {"joined": joined}
+
+
 db.scan_receipt = scan_receipt
 db.upload_receipt = upload_receipt
 db.delete_receipts = delete_receipts
@@ -121,6 +140,7 @@ db.receipt_scans_globally_this_month = lambda: 0
 db.record_receipt_scan = lambda *a: None
 app.add_url_rule("/__h/receipt/<path:path>", "h_receipt", _show_receipt)
 app.add_url_rule("/__h/scan/<mode>", "h_scan_mode", _scan_mode)
+app.add_url_rule("/__h/join", "h_join", _join)
 
 if __name__ == "__main__":
     print("email:", me["email"], "| password: right", flush=True)
