@@ -63,19 +63,6 @@
         <button type="button" class="install-bar-close" id="installBarClose" aria-label="הסתרה עד הכניסה הבאה">✕</button>
     </div>
 
-    {# Notifications: on by default, but the phone requires one tap to allow
-       (Matan, 1.11). The same bar as "add to home screen", and only when that
-       isn't shown. See `js/push.js`; the key comes with the frame's data. #}
-    <div class="install-bar" id="pushBar" role="region" aria-label="התראות" hidden>
-        <img class="install-bar-icon" src="{{ url_for('static', filename='icons/icon-180.png') }}" alt="" width="40" height="40">
-        <span class="install-bar-text">
-            <span class="install-bar-title">התראות מ-SmartFin</span>
-            <span class="install-bar-sub">סיכום חודשי, משכורת ותשלומים</span>
-        </span>
-        <button type="button" class="install-bar-go" id="pushBarGo">הפעלה</button>
-        <button type="button" class="install-bar-close" id="pushBarClose" aria-label="לא עכשיו">✕</button>
-    </div>
-
     <nav class="bottom-nav" role="navigation" aria-label="ניווט ראשי">
         <a href="{{ url_for('dashboard') }}"
            class="nav-item {% if active_page == 'dashboard' %}active{% endif %}"

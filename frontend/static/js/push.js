@@ -5,14 +5,17 @@
  * "allow" in its own prompt; that isn't our decision. So the closest possible:
  *   · Whoever already allowed in the past: subscribed automatically, silently,
  *     on every device they come in from.
- *   · Whoever hasn't been asked yet: a small bar above the bottom menu, once:
- *     "turn on". One tap, and the phone's prompt. ✕: not asked again on this
- *     device ("so it doesn't nag them every week", Matan 1.11). It can always
- *     be turned on in settings → notifications.
+ *   · Whoever hasn't allowed yet: a sheet on the home page, once per device
+ *     (Matan, 5.12): what the notifications are, "הפעלת התראות" and "לא עכשיו".
+ *     One tap, and the phone's prompt. It replaced a small bar above the bottom
+ *     menu, which 3 of 15 people used; whoever closed that bar sees the sheet
+ *     once too. It never comes back ("so it doesn't nag them every week",
+ *     Matan 1.11). It can always be turned on in settings → notifications.
  *   · Whoever turned it off in settings: not asked and not subscribed again on
  *     this device.
  * On iPhone this works only from the installed app: outside it there are no
- * notifications at all.
+ * notifications at all, so there the sheet says so and leads to "add to home
+ * screen" instead.
  *
  * `window.sfPush`: the switch in settings works through here too. */
 (function () {
@@ -22,7 +25,7 @@
     // there: none here, as when the page carried it empty.
     let key = null;
     const OFF = 'sf_push_off';
-    const ASKED = 'sf_push_asked';
+    const NEWS = 'sf_push_news';
 
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
@@ -117,29 +120,117 @@
         }
         return;
     }
-    if (Notification.permission !== 'default') return;
-
-    // Not asked yet: the bar, unless the "add to home screen" bar is showing now
-
-    const bar = document.getElementById('pushBar');
-    if (!bar || document.body.classList.contains('has-install-bar')) return;
-    if (read(ASKED) === '1') return;
-    function hide() { bar.hidden = true; document.body.classList.remove('has-install-bar'); }
-    bar.hidden = false;
-    document.body.classList.add('has-install-bar');
-    document.getElementById('pushBarClose').addEventListener('click', function () {
-        store(ASKED, '1');
-        hide();
-    });
-    document.getElementById('pushBarGo').addEventListener('click', function () {
-        enable().then(function () {
-            hide();
-            if (window.showToast) window.showToast('ההתראות הופעלו');
-        }).catch(function (err) {
-            store(ASKED, '1');
-            hide();
-            if (window.showToast && err && err.message) window.showToast(err.message, 'error');
-        });
-    });
     }
+
+    // ── The announcement (Matan, 5.12) ──
+
+    const LINES = [
+        'סיכום שבועי: כמה הוצאתם בשבוע שעבר',
+        'כשמשכורת נכנסת וכשהחודש נסגר',
+        'כשעסקה בתשלומים מגיעה לתשלום האחרון',
+    ];
+    function svg(paths, cls) {
+        const NS = 'http://www.w3.org/2000/svg';
+        const el = document.createElementNS(NS, 'svg');
+        if (cls) el.setAttribute('class', cls);
+        el.setAttribute('viewBox', '0 0 24 24');
+        el.setAttribute('fill', 'none');
+        el.setAttribute('stroke', 'currentColor');
+        el.setAttribute('stroke-width', '2');
+        el.setAttribute('stroke-linecap', 'round');
+        el.setAttribute('stroke-linejoin', 'round');
+        paths.forEach(function (d) {
+            const path = document.createElementNS(NS, 'path');
+            path.setAttribute('d', d);
+            el.appendChild(path);
+        });
+        return el;
+    }
+    function el(tag, cls, text) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text) e.textContent = text;
+        return e;
+    }
+
+    /* `needsInstall`: an iPhone outside the installed app. No switch to offer
+     * there, only the way to the place where there is one. */
+    function sheet(needsInstall) {
+        // For the owner's follow-up: shown, and then the answer, under one id.
+        // Failures are silent: nothing here depends on it.
+        const variant = needsInstall ? 'install' : 'enable';
+        const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : null;
+        function report(answer) {
+            if (id) post('/api/push/prompt', { id: id, variant: variant, answer: answer || null }).catch(function () { /* */ });
+        }
+        report();
+        const title = 'חדש: התראות לטלפון';
+        const box = el('div', 'color-sheet push-news');
+        box.setAttribute('role', 'dialog');
+        box.setAttribute('aria-modal', 'true');
+        box.setAttribute('aria-label', title);
+        const card = el('div', 'color-sheet-card');
+        const bell = el('span', 'push-news-bell');
+        bell.setAttribute('aria-hidden', 'true');
+        bell.appendChild(svg(['M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9', 'M13.73 21a2 2 0 0 1-3.46 0']));
+        card.appendChild(bell);
+        card.appendChild(el('p', 'color-sheet-title push-news-title', title));
+        card.appendChild(el('p', 'push-news-sub', needsInstall
+            ? 'באייפון ההתראות עובדות רק כש-SmartFin נמצאת על מסך הבית'
+            : 'עוקבים אחרי התקציב גם בלי לפתוח את האפליקציה'));
+        const ul = el('ul', 'whats-new-list');
+        LINES.slice(0, needsInstall ? 2 : 3).forEach(function (line) {
+            const li = el('li');
+            const icon = el('span', 'whats-new-icon');
+            icon.setAttribute('aria-hidden', 'true');
+            icon.appendChild(svg(['M20 6 9 17l-5-5'], 'ui-icon'));
+            li.appendChild(icon);
+            li.appendChild(el('span', '', line));
+            ul.appendChild(li);
+        });
+        card.appendChild(ul);
+        const go = el('button', 'submit-btn', needsInstall ? 'איך מוסיפים למסך הבית?' : 'הפעלת התראות');
+        go.type = 'button';
+        const later = el('button', 'btn-sm btn-ghost color-sheet-close', 'לא עכשיו');
+        later.type = 'button';
+        card.appendChild(go);
+        card.appendChild(later);
+        if (!needsInstall) card.appendChild(el('p', 'color-sheet-hint push-news-hint', 'אפשר לכבות בכל רגע בהגדרות'));
+        box.appendChild(card);
+        document.body.appendChild(box);
+        function close() { box.remove(); }
+        later.addEventListener('click', function () { report('later'); close(); });
+        box.addEventListener('click', function (e) { if (e.target === box) { report('later'); close(); } });
+        go.addEventListener('click', function () {
+            close();
+            if (needsInstall) { report('install_guide'); if (window.sfInstall) window.sfInstall(); return; }
+            enable().then(function () {
+                report('enabled');
+                if (window.showToast) window.showToast('ההתראות הופעלו');
+            }).catch(function (err) {
+                report('refused');
+                if (window.showToast && err && err.message) window.showToast(err.message, 'error');
+            });
+        });
+        requestAnimationFrame(function () { go.focus(); });
+    }
+
+    /* The home page calls this when its data is in and its own sheets ("what's
+     * new", "how to add a family member") have had their turn. Once per device,
+     * whatever the answer. Not shown to: whoever already allowed or blocked on
+     * the phone, whoever turned notifications off in settings, a family with no
+     * data yet (it is still being shown around), and a visit where another
+     * sheet is already open (then on the next one). */
+    api.announce = function (newFamily) {
+        ready.then(function () {
+            if (!key || newFamily || read(NEWS) === '1' || read(OFF) === '1') return;
+            if (document.querySelector('.color-sheet:not([hidden])')) return;
+            const needsInstall = iOS && !standalone;
+            if (!needsInstall && (!api.supported || Notification.permission !== 'default')) return;
+            store(NEWS, '1');
+            sheet(needsInstall);
+        });
+    };
+    // The home page drew itself before this file loaded (`js/home.js`)
+    if (window.sfHomeShown) api.announce(window.sfHomeShown.newFamily);
 })();

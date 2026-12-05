@@ -5998,6 +5998,17 @@ body.tx-screen-open { overflow: hidden; }
 .whats-new-list li { display: flex; gap: 10px; align-items: flex-start; font-size: var(--text-body); line-height: 1.45; }
 .whats-new-icon { flex-shrink: 0; width: 28px; text-align: center; }
 
+/* "New: phone notifications" (Matan, 5.12; `js/push.js`) */
+.push-news-bell {
+    align-self: center; width: 52px; height: 52px; border-radius: 16px;
+    display: grid; place-items: center;
+    color: var(--color-gold-text); background: rgba(212, 175, 55, 0.16);
+}
+.push-news-bell svg { width: 26px; height: 26px; }
+.push-news-title { text-align: center; font-size: var(--text-lg); }
+.push-news-sub { margin: -6px 0 0; text-align: center; color: var(--color-text-muted); font-size: var(--text-body); line-height: 1.5; }
+.push-news-hint { margin: 0; text-align: center; }
+
 /* A family member joined (Matan, 12.10): in their colour (`owner-N`) */
 .member-joined {
     display: flex; align-items: center; gap: 10px; margin-bottom: 14px; padding: 12px 14px;

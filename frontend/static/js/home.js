@@ -262,6 +262,11 @@ function onceAPage(holder, view) {
         (byId('sfPageExtras') || document.body).appendChild(sheet);
         window.sfWelcomeInvite(sheet);
     }
+    // "New: phone notifications" (`js/push.js`), after the page's own sheets.
+    // That file loads after this one, and the data can be here first: then it
+    // finds `sfHomeShown` and announces by itself.
+    window.sfHomeShown = { newFamily: !!view.info.new_family };
+    if (window.sfPush && window.sfPush.announce) window.sfPush.announce(window.sfHomeShown.newFamily);
 }
 
 function ask(holder) {
