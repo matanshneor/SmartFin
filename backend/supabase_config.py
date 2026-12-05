@@ -270,12 +270,19 @@ def ping(timeout: float = 2.0) -> tuple:
     return False, f"http {r.status_code}"
 
 
+# The token `set_auth_token` last put on the shared client: whose request this
+# worker is handling now. `_anon_rpc` puts it back when it is done.
+_request_token = ""
+
+
 def set_auth_token(access_token: str):
     """Inject the user's JWT so RLS policies resolve auth.uid() correctly."""
     # `_client` and not `get_client()`: a reset must not **create** a client.
     # An anonymous request in a process that hasn't talked to the database
     # carries no token anyway, and creating a client for it is a wasted
     # connection (and, in tests, a real call to Supabase from a unit test).
+    global _request_token
+    _request_token = access_token or ""
     client = _client if not access_token else get_client()
     if not client:
         return
@@ -523,7 +530,15 @@ def _anon_rpc(name: str, params: dict):
         logger.warning("%s: no client", name)
         return None
     client.postgrest.auth(os.environ.get("SUPABASE_KEY", ""))
-    return client.rpc(name, params).execute()
+    try:
+        return client.rpc(name, params).execute()
+    finally:
+        # Back to the signed-in user. Without this, everything the request does
+        # after a session call runs as a guest: at sign-out the device stayed
+        # registered for notifications ("permission denied for table
+        # push_subscriptions", 4.12).
+        if _request_token:
+            client.postgrest.auth(_request_token)
 
 
 def web_session_open(sid, user_id, access_token, refresh_token, expires_at):
