@@ -1,6 +1,8 @@
 from flask import (Flask, render_template, request, jsonify, session, redirect,
                    url_for, g, make_response, Response)
 from dotenv import load_dotenv
+from flask.sessions import SecureCookieSessionInterface
+from itsdangerous import BadSignature
 from functools import wraps
 from datetime import date, datetime, timedelta
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -179,6 +181,98 @@ app.config.update(
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=2, x_proto=1, x_host=1)
 
 
+# ─── The phone app ──────────────────────────────────────────────────────────
+#
+# The app from the store (Matan, 5.12) talks to the same `/api/` routes as the
+# site. Two things differ, and both are here:
+#
+# - It says who it is on every request: `X-SF-Client: ios/1.4.0`.
+# - It has no cookie jar worth trusting. Its session is the same signed value
+#   the browser keeps in its cookie, but it travels in headers: the app sends
+#   `Authorization: Bearer <value>`, and takes the new value from `X-SF-Session`
+#   on the response and keeps it in the phone's Keychain. An empty
+#   `X-SF-Session` means "you are signed out".
+#
+# Everything after this point reads `session` as always, so sign-in, token
+# refresh and every route behave the same for both.
+_APP_CLIENT_RE = re.compile(r"^(ios|android)/(\d{1,4})\.(\d{1,4})(?:\.(\d{1,4}))?$")
+_APP_SESSION_HEADER = "X-SF-Session"
+
+
+def _version_tuple(text):
+    """`"1.4"` → `(1, 4, 0)`; anything else → `None`."""
+    match = re.fullmatch(r"(\d{1,4})\.(\d{1,4})(?:\.(\d{1,4}))?", (text or "").strip())
+    return tuple(int(part or 0) for part in match.groups()) if match else None
+
+
+def _app_client(req=None):
+    """`("ios", (1, 4, 0))` when the request comes from the phone app, else
+    `None`. Only `/api/` is the app's: a page address with this header is still
+    a page, with the browser's cookie."""
+    req = req or request
+    if not req.path.startswith("/api/"):
+        return None
+    match = _APP_CLIENT_RE.match(req.headers.get("X-SF-Client", ""))
+    if not match:
+        return None
+    return match.group(1), tuple(int(part or 0) for part in match.groups()[1:])
+
+
+class _SessionInCookieOrHeader(SecureCookieSessionInterface):
+    """The browser's session in its cookie, the app's in its headers."""
+
+    def open_session(self, app, request):
+        if not _app_client(request):
+            return super().open_session(app, request)
+        # The app never falls back to a cookie: one device, one place the
+        # session lives
+        serializer = self.get_signing_serializer(app)
+        scheme, _, value = request.headers.get("Authorization", "").partition(" ")
+        if serializer is None or scheme.lower() != "bearer" or not value.strip():
+            return self.session_class()
+        try:
+            data = serializer.loads(value.strip(),
+                                    max_age=int(app.permanent_session_lifetime.total_seconds()))
+        except BadSignature:
+            return self.session_class()
+        return self.session_class(data)
+
+    def save_session(self, app, session, response):
+        if not _app_client():
+            return super().save_session(app, session, response)
+        if not session:
+            # Emptied on purpose (sign-out, a rejected token): tell the app to
+            # forget what it holds
+            if session.modified:
+                response.headers[_APP_SESSION_HEADER] = ""
+            return
+        # The same rule as the cookie, including the freeze after a failed
+        # refresh (`_honour_session_cookie_freeze`)
+        if not self.should_set_cookie(app, session):
+            return
+        response.headers[_APP_SESSION_HEADER] = self.get_signing_serializer(app).dumps(dict(session))
+        response.headers["Cache-Control"] = "no-store"
+
+
+app.session_interface = _SessionInCookieOrHeader()
+
+
+def _app_must_be_recent_enough():
+    """An app older than `APP_MIN_VERSION_IOS` is told to update, on every route
+    but the one that says which version is needed. Without the variable nothing
+    is blocked. A store app is never updated by a deploy: this is the only way
+    to retire a version that no longer matches the server."""
+    client = _app_client()
+    if not client or request.endpoint == "app_config":
+        return
+    platform, version = client
+    minimum = _version_tuple(os.environ.get(f"APP_MIN_VERSION_{platform.upper()}"))
+    if minimum and version < minimum:
+        return jsonify({"error": "צריך לעדכן את האפליקציה כדי להמשיך",
+                        "update_required": True,
+                        "store_url": os.environ.get(f"APP_STORE_URL_{platform.upper()}") or None}), 426
+
+
 # First of all `before_request` hooks: a warm-up ping won't run in parallel with
 # a request (`db.request_started`)
 @app.before_request
@@ -189,6 +283,10 @@ def _db_request_started():
 @app.teardown_request
 def _db_request_finished(exc):
     db.request_finished()
+
+
+# After the hook above, which must stay first: this one can answer by itself
+app.before_request(_app_must_be_recent_enough)
 
 # Rate limiting on the auth routes: prevents password guessing and phone-number
 # scanning.
@@ -1127,6 +1225,22 @@ def _begin_session(user_id, email, access_token, refresh_token, expires_at):
     return None
 
 
+def _sign_in(identifier: str, password: str):
+    """Signs in with an email or a phone number and opens the session. Returns
+    an error message, or `None`. One path for the site's form and the app."""
+    if "@" in identifier:
+        email = identifier
+    else:
+        email = db.get_email_by_phone(_normalize_phone(identifier))
+
+    response, err = db.sign_in(email, password) if email else (None, "not found")
+    if err:
+        return _login_error(err)
+    return _begin_session(response.user.id, response.user.email,
+                          response.session.access_token, response.session.refresh_token,
+                          response.session.expires_at)
+
+
 @app.route("/login", methods=["GET", "POST"])
 @limiter.limit("10 per minute", methods=["POST"])
 def login():
@@ -1143,25 +1257,12 @@ def login():
     identifier = ""
     if request.method == "POST":
         identifier = request.form.get("identifier", "").strip()
-        password   = request.form.get("password", "")
-
-        if "@" in identifier:
-            email = identifier
-        else:
-            email = db.get_email_by_phone(_normalize_phone(identifier))
-
-        response, err = db.sign_in(email, password) if email else (None, "not found")
-        if err:
-            error = _login_error(err)
-        else:
-            error = _begin_session(response.user.id, response.user.email,
-                                   response.session.access_token, response.session.refresh_token,
-                                   response.session.expires_at)
-            if not error:
-                # From here on the device is known: even if the session ends one
-                # day, the root takes it to the sign-in form and not back to the
-                # marketing page.
-                return _remember_device(redirect(url_for("dashboard")), identifier)
+        error = _sign_in(identifier, request.form.get("password", ""))
+        if not error:
+            # From here on the device is known: even if the session ends one
+            # day, the root takes it to the sign-in form and not back to the
+            # marketing page.
+            return _remember_device(redirect(url_for("dashboard")), identifier)
 
     # A signed-in visitor is sent home, and a failed attempt carries what was
     # typed: the response depends on the cookie and the request, so it must
@@ -1211,6 +1312,105 @@ def join_link(code):
     return redirect(url_for("signup", invite=code))
 
 
+def _sign_up(first_name, last_name, email, phone, password, invite_code, password_confirm=None):
+    """Opens an account, joins the invited family, and signs in. Returns
+    `(error, signed_in, message)`: an error message or `None`; whether a session
+    is open now; and, when it is not, what to tell the person. One path for the
+    site's form and the app."""
+    first_name, last_name, email = first_name.strip(), last_name.strip(), email.strip()
+    phone, invite_code = _normalize_phone(phone), invite_code.strip()
+    error = None
+    if not first_name or not last_name or not email or not password or not phone:
+        error = "נא למלא את כל השדות"
+    elif not _looks_like_email(email):
+        error = "כתובת המייל אינה תקינה — בדקו שהיא מלאה, למשל israel@gmail.com"
+    elif not _looks_like_phone(phone):
+        error = "מספר הטלפון אינו תקין — למשל 050-1234567"
+    elif passwords.problem(password):
+        error = passwords.problem(password)
+    elif password_confirm is not None and password != password_confirm:
+        error = "הסיסמאות אינן תואמות"
+    else:
+        name = f"{first_name} {last_name}"
+        response, err = db.sign_up(email, password, name, phone)
+        if err:
+            # Map known Supabase errors to a Hebrew message. In the past every
+            # error (rate limit, invalid format, etc.) was always shown as
+            # "the email already exists" by mistake, which misled when the
+            # real problem was something else entirely
+            err_lower = err.lower()
+            if ("already registered" in err_lower or "already exists" in err_lower
+                    or ("duplicate" in err_lower and "phone" in err_lower)
+                    or "database error saving new user" in err_lower):
+                # One message for both cases, on purpose.
+                #
+                # Before, "the email already exists" and "the phone is
+                # already registered" were two different answers, i.e. the
+                # signup form answered with certainty "is this address
+                # registered here". With `enable_confirmations` off it is
+                # both an oracle and a way to grab someone else's address
+                # so they can never sign up.
+                #
+                # The message points to sign-in and password reset, which
+                # is what someone who really forgot they have an account
+                # needs anyway.
+                error = ("הרשמה נכשלה — ייתכן שכבר יש חשבון עם הפרטים האלה. "
+                         "נסו להתחבר, או לאפס סיסמה.")
+            elif "invalid" in err_lower and "email" in err_lower:
+                error = "הרשמה נכשלה – כתובת המייל אינה תקינה, בדקו שהיא הוזנה נכון"
+            elif "rate limit" in err_lower:
+                error = "יותר מדי ניסיונות הרשמה בזמן קצר — נסו שוב בעוד כמה דקות"
+            else:
+                # Don't leak the internal error to the user, only to the
+                # server log
+                logger.error("signup: %s", err)
+                error = "הרשמה נכשלה — נסו שוב בעוד כמה רגעים"
+        else:
+            # Joining an existing family by invite code. A failure here
+            # doesn't cancel the signup (the user already exists in Auth
+            # and must not be left with no way in), but it must be said out
+            # loud. The return value used to be thrown away, and every
+            # joiner got "signed up successfully" and then, silently, a new
+            # family of their own.
+            success = "נרשמתם בהצלחה. אפשר להתחבר."
+            join_err = None
+            if invite_code and response and response.user:
+                # The RPC identifies the joiner through auth.uid(), so the
+                # client must carry the new user's token. Don't rely on the
+                # SDK doing it by itself after sign_up: set it explicitly, as
+                # in every other route in the app.
+                session_obj = getattr(response, "session", None)
+                if session_obj and session_obj.access_token:
+                    db.set_auth_token(session_obj.access_token)
+                joined_id, join_err = db.join_family_by_code(invite_code)
+                if joined_id and not join_err:
+                    _notify_owner_about_family("joined", joined_id, person_id=response.user.id)
+                if join_err:
+                    logger.warning("signup join failed for %s: %s", email, join_err)
+                    success = (f"נרשמתם בהצלחה! אבל {join_err}. "
+                               "אפשר להתחבר ולהצטרף למשפחה דרך ההגדרות.")
+
+            # Sign straight in (Matan, 13.10): until now whoever finished the
+            # form got "you can now sign in" and typed email and password
+            # again, exactly when it is easiest to lose a new user.
+            # `sign_up` returns a session when email confirmation is off;
+            # when it is on (no session) or sign-in failed, as before, to
+            # the sign-in screen.
+            session_obj = getattr(response, "session", None) if response else None
+            if session_obj and session_obj.access_token and response.user:
+                begin_err = _begin_session(response.user.id, response.user.email,
+                                           session_obj.access_token, session_obj.refresh_token,
+                                           session_obj.expires_at)
+                if not begin_err:
+                    if join_err:
+                        session["sf_notice"] = (f"נרשמתם בהצלחה! אבל {join_err}. "
+                                                "אפשר להצטרף למשפחה דרך ההגדרות.")
+                    return None, True, None
+                logger.warning("signup auto sign-in failed for %s: %s", email, begin_err)
+            return None, False, success
+    return error, False, None
+
+
 @app.route("/signup", methods=["GET", "POST"])
 @limiter.limit("5 per minute", methods=["POST"])
 def signup():
@@ -1219,115 +1419,29 @@ def signup():
 
     error = None
     if request.method == "POST":
-        first_name       = request.form.get("first_name", "").strip()
-        last_name        = request.form.get("last_name", "").strip()
-        email            = request.form.get("email", "").strip()
-        phone            = _normalize_phone(request.form.get("phone", ""))
-        password         = request.form.get("password", "")
-        password_confirm = request.form.get("password_confirm", "")
-        invite_code      = request.form.get("invite_code", "").strip()
-
-        if not first_name or not last_name or not email or not password or not phone:
-            error = "נא למלא את כל השדות"
-        elif not _looks_like_email(email):
-            error = "כתובת המייל אינה תקינה — בדקו שהיא מלאה, למשל israel@gmail.com"
-        elif not _looks_like_phone(phone):
-            error = "מספר הטלפון אינו תקין — למשל 050-1234567"
-        elif passwords.problem(password):
-            error = passwords.problem(password)
-        # "Confirm password" was removed from the form (Matan, 13.10: there is
-        # an eye that shows what was typed). Checked only if sent, so an old form
-        # still open on a phone keeps working
-        elif "password_confirm" in request.form and password != password_confirm:
-            error = "הסיסמאות אינן תואמות"
-        else:
-            name = f"{first_name} {last_name}"
-            response, err = db.sign_up(email, password, name, phone)
-            if err:
-                # Map known Supabase errors to a Hebrew message. In the past every
-                # error (rate limit, invalid format, etc.) was always shown as
-                # "the email already exists" by mistake, which misled when the
-                # real problem was something else entirely
-                err_lower = err.lower()
-                if ("already registered" in err_lower or "already exists" in err_lower
-                        or ("duplicate" in err_lower and "phone" in err_lower)
-                        or "database error saving new user" in err_lower):
-                    # One message for both cases, on purpose.
-                    #
-                    # Before, "the email already exists" and "the phone is
-                    # already registered" were two different answers, i.e. the
-                    # signup form answered with certainty "is this address
-                    # registered here". With `enable_confirmations` off it is
-                    # both an oracle and a way to grab someone else's address
-                    # so they can never sign up.
-                    #
-                    # The message points to sign-in and password reset, which
-                    # is what someone who really forgot they have an account
-                    # needs anyway.
-                    error = ("הרשמה נכשלה — ייתכן שכבר יש חשבון עם הפרטים האלה. "
-                             "נסו להתחבר, או לאפס סיסמה.")
-                elif "invalid" in err_lower and "email" in err_lower:
-                    error = "הרשמה נכשלה – כתובת המייל אינה תקינה, בדקו שהיא הוזנה נכון"
-                elif "rate limit" in err_lower:
-                    error = "יותר מדי ניסיונות הרשמה בזמן קצר — נסו שוב בעוד כמה דקות"
-                else:
-                    # Don't leak the internal error to the user, only to the
-                    # server log
-                    logger.error("signup: %s", err)
-                    error = "הרשמה נכשלה — נסו שוב בעוד כמה רגעים"
-            else:
-                # Joining an existing family by invite code. A failure here
-                # doesn't cancel the signup (the user already exists in Auth
-                # and must not be left with no way in), but it must be said out
-                # loud. The return value used to be thrown away, and every
-                # joiner got "signed up successfully" and then, silently, a new
-                # family of their own.
-                success = "נרשמתם בהצלחה. אפשר להתחבר."
-                join_err = None
-                if invite_code and response and response.user:
-                    # The RPC identifies the joiner through auth.uid(), so the
-                    # client must carry the new user's token. Don't rely on the
-                    # SDK doing it by itself after sign_up: set it explicitly, as
-                    # in every other route in the app.
-                    session_obj = getattr(response, "session", None)
-                    if session_obj and session_obj.access_token:
-                        db.set_auth_token(session_obj.access_token)
-                    joined_id, join_err = db.join_family_by_code(invite_code)
-                    if joined_id and not join_err:
-                        _notify_owner_about_family("joined", joined_id, person_id=response.user.id)
-                    if join_err:
-                        logger.warning("signup join failed for %s: %s", email, join_err)
-                        success = (f"נרשמתם בהצלחה! אבל {join_err}. "
-                                   "אפשר להתחבר ולהצטרף למשפחה דרך ההגדרות.")
-
-                # Sign straight in (Matan, 13.10): until now whoever finished the
-                # form got "you can now sign in" and typed email and password
-                # again, exactly when it is easiest to lose a new user.
-                # `sign_up` returns a session when email confirmation is off;
-                # when it is on (no session) or sign-in failed, as before, to
-                # the sign-in screen.
-                session_obj = getattr(response, "session", None) if response else None
-                if session_obj and session_obj.access_token and response.user:
-                    begin_err = _begin_session(response.user.id, response.user.email,
-                                               session_obj.access_token, session_obj.refresh_token,
-                                               session_obj.expires_at)
-                    if not begin_err:
-                        if join_err:
-                            session["sf_notice"] = (f"נרשמתם בהצלחה! אבל {join_err}. "
-                                                    "אפשר להצטרף למשפחה דרך ההגדרות.")
-                        # Without categories (a new family) home redirects to
-                        # the onboarding wizard
-                        return _remember_device(redirect(url_for("dashboard")), email)
-                    logger.warning("signup auto sign-in failed for %s: %s", email, begin_err)
-                # Signup doesn't sign in automatically, but it does make the
-                # device known: someone who just opened an account certainly
-                # doesn't need to see the marketing page again, and their email
-                # is already prefilled in the form.
-                return _remember_device(
-                    make_response(render_template("login.html", active_tab="login",
-                                                  success=success,
-                                                  remembered_identifier=email)),
-                    email)
+        email = request.form.get("email", "").strip()
+        error, signed_in, message = _sign_up(
+            request.form.get("first_name", ""), request.form.get("last_name", ""), email,
+            request.form.get("phone", ""), request.form.get("password", ""),
+            request.form.get("invite_code", ""),
+            # "Confirm password" was removed from the form (Matan, 13.10: there
+            # is an eye that shows what was typed). Checked only if sent, so an
+            # old form still open on a phone keeps working
+            password_confirm=request.form.get("password_confirm"))
+        if not error:
+            if signed_in:
+                # Without categories (a new family) home redirects to the
+                # onboarding wizard
+                return _remember_device(redirect(url_for("dashboard")), email)
+            # Signup doesn't sign in automatically, but it does make the
+            # device known: someone who just opened an account certainly
+            # doesn't need to see the marketing page again, and their email
+            # is already prefilled in the form.
+            return _remember_device(
+                make_response(render_template("login.html", active_tab="login",
+                                              success=message,
+                                              remembered_identifier=email)),
+                email)
 
     # What was typed comes back with the error.
     #
@@ -1366,16 +1480,115 @@ def logout():
     device marker reliable: from then on, a device marked known but with no
     session is necessarily a case where the session ended by itself, and that
     is exactly the case where a marketing page is the wrong answer."""
-    if session.get("sid"):
-        db.web_session_close(session["sid"])
-    # A shared phone: whoever signed out stops getting the family's
-    # notifications (Matan, 31.10)
-    if session.get("push_endpoint"):
-        db.push_unsubscribe(session["push_endpoint"])
+    _close_session(session.get("sid"), session.get("push_endpoint"))
     session.clear()
     response = redirect(url_for("dashboard"))
     response.delete_cookie(_LAST_ID_COOKIE, samesite="Lax", secure=not _IS_DEV)
     response.delete_cookie(_DEVICE_COOKIE,  samesite="Lax", secure=not _IS_DEV)
+    return response
+
+
+# ─── Sign-in, signup and sign-out for the phone app ─────────────────────────
+#
+# The three above answer with a page; the app needs an answer it can read. The
+# logic is the same functions (`_sign_in`, `_sign_up`), so both give the same
+# messages and the same limits. Only the app is served here: the session these
+# open goes back in a header (`_SessionInCookieOrHeader`), which a browser
+# would not keep.
+
+def _app_only():
+    """An answer for anything that is not the app, or `None`."""
+    if not _app_client():
+        return jsonify({"error": "הכתובת הזאת מיועדת לאפליקציה בלבד"}), 400
+    return None
+
+
+def _field(body, name) -> str:
+    value = body.get(name)
+    return value if isinstance(value, str) else ""
+
+
+def _app_user():
+    """What the app shows before its first screen has loaded."""
+    user = get_current_user()
+    return {"name": user["name"], "avatar_initial": user["avatar_initial"]}
+
+
+def _close_session(sid, push_endpoint=None):
+    if sid:
+        db.web_session_close(sid)
+    # A shared phone: whoever signed out stops getting the family's
+    # notifications (Matan, 31.10)
+    if push_endpoint:
+        db.push_unsubscribe(push_endpoint)
+
+
+@app.route("/api/auth/login", methods=["POST"])
+@limiter.limit("10 per minute")
+def api_login():
+    refused = _app_only()
+    if refused:
+        return refused
+    body = request.get_json(silent=True) or {}
+    identifier, password = _field(body, "identifier").strip(), _field(body, "password")
+    if not identifier or not password:
+        return jsonify({"error": "נא למלא מייל או טלפון, וסיסמה"}), 422
+    # Signing in over an open session (another family member on the same
+    # phone): the old one is closed only once the new one is open
+    previous = session.get("sid")
+    error = _sign_in(identifier, password)
+    if error:
+        return jsonify({"error": error}), 401
+    if previous and previous != session.get("sid"):
+        _close_session(previous)
+    return jsonify({"status": "ok", "user": _app_user()})
+
+
+@app.route("/api/auth/signup", methods=["POST"])
+@limiter.limit("5 per minute")
+def api_signup():
+    refused = _app_only()
+    if refused:
+        return refused
+    body = request.get_json(silent=True) or {}
+    previous = session.get("sid")
+    error, signed_in, message = _sign_up(
+        _field(body, "first_name"), _field(body, "last_name"), _field(body, "email"),
+        _field(body, "phone"), _field(body, "password"),
+        _clean_invite(_field(body, "invite_code")))
+    if error:
+        return jsonify({"error": error}), 422
+    if not signed_in:
+        # The account exists but no session opened (email confirmation is on,
+        # or the profile could not be read): the app shows the sign-in form
+        return jsonify({"status": "ok", "signed_in": False, "message": message})
+    if previous and previous != session.get("sid"):
+        _close_session(previous)
+    return jsonify({"status": "ok", "signed_in": True, "user": _app_user()})
+
+
+@app.route("/api/auth/logout", methods=["POST"])
+@limiter.limit("30 per minute")
+def api_logout():
+    refused = _app_only()
+    if refused:
+        return refused
+    _close_session(session.get("sid"), session.get("push_endpoint"))
+    session.clear()
+    return jsonify({"status": "ok"})
+
+
+@app.route("/api/app/config", methods=["GET"])
+@limiter.limit("60 per minute")
+def app_config():
+    """What the app asks when it opens: which version the server still serves,
+    which is the newest, and where to get it. The same for everyone."""
+    def platform(name):
+        return {"min_version":    os.environ.get(f"APP_MIN_VERSION_{name}") or None,
+                "latest_version": os.environ.get(f"APP_LATEST_VERSION_{name}") or None,
+                "store_url":      os.environ.get(f"APP_STORE_URL_{name}") or None}
+    response = jsonify({"ios": platform("IOS"), "android": platform("ANDROID")})
+    response.headers["Cache-Control"] = "public, max-age=300"
     return response
 
 
