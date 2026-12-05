@@ -10,6 +10,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { Platform } from 'react-native';
 
 import { createApi, type Api } from './api';
+import { screens } from './cache';
 import { sessionStore } from './session';
 
 type Status = 'loading' | 'guest' | 'signed-in';
@@ -40,7 +41,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         baseUrl: BASE_URL,
         client: CLIENT,
         store: sessionStore,
-        onSignedOut: () => setStatus('guest'),
+        onSignedOut: () => {
+          screens.clear();
+          setStatus('guest');
+        },
         onUpdateRequired: setUpdate,
       }),
     [],
@@ -60,6 +64,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       update,
       async signIn(identifier, password) {
         await api.signIn(identifier, password);
+        // Whatever the screens held belongs to whoever was here before
+        screens.clear();
         setStatus('signed-in');
       },
       async signOut() {
@@ -68,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch {
           // The phone has forgotten the session either way
         }
+        screens.clear();
         setStatus('guest');
       },
     }),

@@ -1,33 +1,20 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Polyline } from 'react-native-svg';
 
 import { addMonths, currentMonth, inRange, monthLabel, sameMonth, type YearMonth } from '../../lib/month';
-import { useScreen } from '../../lib/useScreen';
+import { usePrefetch, useScreen } from '../../lib/useScreen';
 import { CHART_COLORS, useTheme, type Theme } from '../../theme';
 import { Donut } from '../../ui/Donut';
-import { card, Chevron, ErrorState, Loading, useDockSpace } from '../../ui/kit';
+import { tick } from '../../lib/haptics';
+import { card, Chevron, ErrorState, OfflineNote, ScreenSkeleton, useDockSpace } from '../../ui/kit';
+import { Rows, type Kind, type Row } from '../../ui/Rows';
 import { T } from '../../ui/T';
 
 /* What `/api/screens/month` sends (`_month_payload` in `backend/app.py`); only
    the parts this screen shows. Every amount and sentence arrives ready. */
-
-type Kind = 'income' | 'expense' | 'savings';
-
-type Row = {
-  projected: boolean;
-  attrs: [string, string][];
-  day: string;
-  text: string;
-  installment: string | null;
-  recurring: string | null;
-  project_tag: string | null;
-  owner: { color: string; name: string } | null;
-  amount: string;
-  kind: Kind;
-};
 
 type Legend = { color: number | string; icon: string; name: string; pct?: string; amount: string };
 type ProjectLine = { icon: string; name: string; amount: string };
@@ -72,6 +59,8 @@ type Month = {
   }[];
 };
 
+const monthPath = ({ year, month }: YearMonth) => `/api/screens/month?year=${year}&month=${month}`;
+
 export default function MonthScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -79,14 +68,25 @@ export default function MonthScreen() {
   const now = currentMonth();
   const [shown, setShown] = useState<YearMonth>(now);
   const isCurrent = sameMonth(shown, now);
-  const { state, refreshing, refresh, retry } = useScreen<Month>(
-    `/api/screens/month?year=${shown.year}&month=${shown.month}`,
-  );
+  const { state, refreshing, refresh, retry, offline } = useScreen<Month>(monthPath(shown));
   const view = state.kind === 'ready' ? state.data : null;
   const page = (by: number) => {
     const next = addMonths(shown, by);
-    if (inRange(next)) setShown(next);
+    if (!inRange(next)) return;
+    tick();
+    setShown(next);
   };
+
+  // The months on either side are asked for ahead, so paging is immediate
+  const prefetch = usePrefetch();
+  const ready = view !== null;
+  useEffect(() => {
+    if (!ready) return;
+    for (const by of [-1, 1]) {
+      const near = addMonths(shown, by);
+      if (inRange(near)) prefetch(monthPath(near));
+    }
+  }, [ready, shown.year, shown.month, prefetch]);
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
@@ -104,7 +104,7 @@ export default function MonthScreen() {
               {isCurrent ? (
                 <T style={{ color: theme.heroTextMuted, fontSize: 13 }}>החודש הנוכחי</T>
               ) : (
-                <Pressable accessibilityRole="button" onPress={() => setShown(now)} hitSlop={10}>
+                <Pressable accessibilityRole="button" onPress={() => { tick(); setShown(now); }} hitSlop={10}>
                   <T weight="semibold" style={{ color: theme.goldBright, fontSize: 13 }}>חזרה לחודש הנוכחי</T>
                 </Pressable>
               )}
@@ -151,7 +151,8 @@ export default function MonthScreen() {
           ) : null}
         </View>
 
-        {state.kind === 'loading' ? <Loading theme={theme} /> : null}
+        {offline ? <OfflineNote theme={theme} /> : null}
+        {state.kind === 'loading' ? <ScreenSkeleton theme={theme} /> : null}
         {state.kind === 'error' ? <ErrorState theme={theme} message={state.message} onRetry={retry} /> : null}
         {view ? <Body theme={theme} view={view} isCurrent={isCurrent} /> : null}
       </ScrollView>
@@ -489,56 +490,6 @@ function Project({
           <Rows theme={theme} rows={project.rows} />
         </View>
       ) : null}
-    </View>
-  );
-}
-
-/** Transactions, as the site lists them: the day, what it was, its marks, the amount. */
-function Rows({ theme, rows }: { theme: Theme; rows: Row[] }) {
-  return (
-    <View>
-      {rows.map((row, i) => {
-        const marks = [row.installment, row.recurring, row.project_tag].filter(Boolean) as string[];
-        const owner = row.owner
-          ? { ...(row.owner.color === 'shared' ? theme.ownerShared : theme.owner[Number(row.owner.color) % 8] ?? theme.ownerShared), name: row.owner.name }
-          : null;
-        const id = row.attrs.find(([key]) => key === 'id' || key === 'template-id')?.[1] ?? '';
-        return (
-          <View
-            key={`${id}-${row.day}-${i}`}
-            accessible
-            accessibilityLabel={[row.day, row.text, ...marks, owner?.name, row.amount, row.projected ? 'צפוי' : null].filter(Boolean).join(', ')}
-            style={{
-              flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, minHeight: 44,
-              borderTopWidth: i ? 1 : 0, borderTopColor: theme.border, opacity: row.projected ? 0.72 : 1,
-            }}>
-            <T ltr style={{ color: theme.textMuted, fontSize: 13, fontVariant: ['tabular-nums'], width: 40 }}>{row.day}</T>
-            <View style={{ flex: 1, gap: 3 }}>
-              <T weight="medium" numberOfLines={1} style={{ fontSize: 15 }}>{row.text}</T>
-              {marks.length || owner ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-                  {owner ? (
-                    <View style={{ backgroundColor: owner.bg, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 1 }}>
-                      <T weight="semibold" style={{ color: owner.fg, fontSize: 11 }}>{owner.name}</T>
-                    </View>
-                  ) : null}
-                  {marks.map((mark) => (
-                    <T key={mark} style={{ color: theme.textMuted, fontSize: 12 }}>{mark}</T>
-                  ))}
-                </View>
-              ) : null}
-            </View>
-            <T
-              weight="bold" ltr
-              style={{
-                fontSize: 15, fontVariant: ['tabular-nums'],
-                color: row.kind === 'income' ? theme.income : row.kind === 'expense' ? theme.expense : theme.goldText,
-              }}>
-              {row.amount}
-            </T>
-          </View>
-        );
-      })}
     </View>
   );
 }

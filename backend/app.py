@@ -1526,14 +1526,15 @@ def _close_session(held):
     is revoked at Supabase too: from here a copy lives only until its access
     token runs out, an hour at most, and can't be renewed."""
     held = held or {}
+    # A shared phone: whoever signed out stops getting the family's
+    # notifications (Matan, 31.10). First, while the request still runs as
+    # that person: the row is theirs to delete, and nobody else's.
+    if held.get("push_endpoint"):
+        db.push_unsubscribe(held["push_endpoint"])
     if held.get("sid"):
         db.web_session_close(held["sid"])
     if held.get("refresh_token"):
         db.sign_out_session(held.get("access_token"), held["refresh_token"])
-    # A shared phone: whoever signed out stops getting the family's
-    # notifications (Matan, 31.10)
-    if held.get("push_endpoint"):
-        db.push_unsubscribe(held["push_endpoint"])
 
 
 # What signing in writes into the session (`_begin_session`), and the one

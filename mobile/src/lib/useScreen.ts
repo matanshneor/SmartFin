@@ -1,8 +1,9 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { ApiError, MESSAGES } from './api';
 import { useAuth } from './auth';
+import { screens } from './cache';
 
 export type ScreenState<T> =
   | { kind: 'loading' }
@@ -10,62 +11,88 @@ export type ScreenState<T> =
   | { kind: 'error'; message: string };
 
 /**
- * One screen's data: one call to `/api/screens/…`.
+ * One screen's data: one call to `/api/screens/…`, through the cache.
  *
- * Asked again when the address changes, when the screen comes back into view
- * (quietly: what is shown stays until the new answer arrives), on pull to
- * refresh and on "try again". An answer to an address that is no longer the
- * one shown is dropped.
+ * A screen seen before is shown at once from what is held, and asked for
+ * again behind it: when it comes into view, when something was saved, on pull
+ * to refresh. A refresh that fails leaves the screen as it is; `offline` says
+ * so when the reason is the connection.
  */
 export function useScreen<T>(path: string) {
   const { api } = useAuth();
-  const [state, setState] = useState<ScreenState<T>>({ kind: 'loading' });
+  const revision = useSyncExternalStore(screens.subscribe, screens.revision, screens.revision);
+  const [failure, setFailure] = useState<{ path: string; message: string; network: boolean } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const asked = useRef(0);
-  const shown = useRef<string | null>(null);
+  const focused = useRef(false);
 
-  const load = useCallback(
-    async (quiet: boolean) => {
-      const mine = ++asked.current;
-      if (!quiet) setState({ kind: 'loading' });
+  const ask = useCallback(
+    async (force: boolean) => {
       try {
-        const data = await api.get<T>(path);
-        if (mine !== asked.current) return;
-        shown.current = path;
-        setState({ kind: 'ready', data });
+        await screens.load(path, () => api.get<T>(path), force);
+        setFailure((held) => (held?.path === path ? null : held));
       } catch (e) {
-        if (mine !== asked.current) return;
         // A signed-out answer moves to the sign-in screen by itself
         if (e instanceof ApiError && e.kind === 'signed-out') return;
-        // A quiet refresh that failed leaves what is on the screen alone
-        if (quiet && shown.current === path) return;
-        setState({ kind: 'error', message: e instanceof ApiError ? e.message : MESSAGES.server });
+        setFailure({
+          path,
+          message: e instanceof ApiError ? e.message : MESSAGES.server,
+          network: e instanceof ApiError && e.kind === 'network',
+        });
       }
     },
     [api, path],
   );
 
-  useEffect(() => {
-    load(false);
-  }, [load]);
-
-  const first = useRef(true);
   useFocusEffect(
     useCallback(() => {
-      // The first focus is the load above
-      if (first.current) {
-        first.current = false;
-        return;
-      }
-      if (shown.current === path) load(true);
-    }, [load, path]),
+      focused.current = true;
+      ask(false);
+      return () => {
+        focused.current = false;
+      };
+    }, [ask]),
   );
+
+  // Something was saved while this screen is the one in view
+  useEffect(() => {
+    if (focused.current && screens.peek(path) !== undefined && !screens.isFresh(path)) ask(false);
+    // `revision` is the trigger; `ask` changes only with the address, which the focus effect covers
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revision]);
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
-    await load(true);
+    await ask(true);
     setRefreshing(false);
-  }, [load]);
+  }, [ask]);
 
-  return { state, refreshing, refresh, retry: () => load(false) };
+  const data = screens.peek<T>(path);
+  const failed = failure?.path === path ? failure : null;
+  const state: ScreenState<T> =
+    data !== undefined ? { kind: 'ready', data }
+      : failed ? { kind: 'error', message: failed.message }
+        : { kind: 'loading' };
+
+  return {
+    state,
+    refreshing,
+    refresh,
+    retry: () => {
+      setFailure(null);
+      ask(true);
+    },
+    /** What is shown may be old: the last attempt to refresh it found no connection. */
+    offline: data !== undefined && Boolean(failed?.network),
+  };
+}
+
+/** Asks for a screen before it is opened, so opening it is immediate. Failures are silent. */
+export function usePrefetch() {
+  const { api } = useAuth();
+  return useCallback(
+    (path: string) => {
+      screens.load(path, () => api.get(path)).catch(() => {});
+    },
+    [api],
+  );
 }
