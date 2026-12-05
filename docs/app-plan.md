@@ -132,6 +132,8 @@ photo usage strings in Hebrew.
 - `mobile/src/ui/`: `T.tsx` (Hebrew text), `kit.tsx` (card, button, skeleton,
   offline note, the bar's measurements), `Rows.tsx`, `Donut.tsx`,
   `overlays.tsx` (confirm, choose, toast, sheet).
+- `docs/app-transaction-window.md`: the exact contract of the site's
+  transaction window (routes, rules, every string), for stage 2.
 - `mobile/src/app/`: `_layout.tsx` (guards), `login.tsx`,
   `(tabs)/_layout.tsx` (the bar), `(tabs)/index.tsx`, `month.tsx`, and three
   placeholders: `months.tsx`, `projects.tsx`, `settings.tsx`.
