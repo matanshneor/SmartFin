@@ -1,7 +1,7 @@
 /** The pieces every screen is built from. */
 import { StatusBar } from 'expo-status-bar';
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Animated, Pressable, View, type DimensionValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Polyline } from 'react-native-svg';
 
@@ -90,5 +90,69 @@ export function Chevron({ color, open, size = 16 }: { color: string; open?: bool
       style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
       <Polyline points="6 9 12 15 18 9" />
     </Svg>
+  );
+}
+
+/** True when the phone asks for less motion: nothing pulses or slides then. */
+export function useReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled().then((value) => alive && setReduced(value), () => {});
+    const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
+    return () => {
+      alive = false;
+      listener.remove();
+    };
+  }, []);
+  return reduced;
+}
+
+/** The shape of what is about to appear, instead of a spinner on an empty screen. */
+export function ScreenSkeleton({ theme, cards = 3 }: { theme: Theme; cards?: number }) {
+  const pulse = useRef(new Animated.Value(1)).current;
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    if (reduced) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 0.45, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse, reduced]);
+
+  const bar = (width: DimensionValue, height = 14) => (
+    <View style={{ width, height, borderRadius: height / 2, backgroundColor: theme.track }} />
+  );
+  return (
+    <Animated.View
+      accessible accessibilityRole="progressbar" accessibilityLabel="טוען"
+      style={{ paddingHorizontal: 16, paddingTop: 16, gap: 14, opacity: pulse }}>
+      {Array.from({ length: cards }, (_, i) => (
+        <View key={i} style={[card(theme), { gap: 16, paddingVertical: 20 }]}>
+          {bar('42%', 18)}
+          {bar('100%')}
+          {bar('86%')}
+          {i === 0 ? bar('64%') : null}
+        </View>
+      ))}
+    </Animated.View>
+  );
+}
+
+/** What is on the screen may be old: the last refresh found no connection. */
+export function OfflineNote({ theme }: { theme: Theme }) {
+  return (
+    <View
+      accessibilityRole="alert"
+      style={{
+        marginHorizontal: 16, marginTop: 12, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14,
+        backgroundColor: theme.goldDim, borderWidth: 1, borderColor: theme.goldBorder,
+      }}>
+      <T weight="medium" style={{ fontSize: 14 }}>אין חיבור לאינטרנט. מוצג המידע האחרון שנטען.</T>
+    </View>
   );
 }

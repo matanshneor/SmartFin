@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path, Polyline } from 'react-native-svg';
 
+import { tick } from '../../lib/haptics';
 import { useTheme } from '../../theme';
 import { DOCK_GAP, DOCK_HEIGHT } from '../../ui/kit';
 import { T } from '../../ui/T';
@@ -64,7 +65,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={(props) => <Dock {...props} />}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: theme.bg } }}>
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: theme.bg }, animation: 'fade' }}>
       {Object.keys(PLACES).map((name) => (
         <Tabs.Screen key={name} name={name} options={{ title: PLACES[name].label }} />
       ))}
@@ -99,7 +100,9 @@ function Dock({ state, navigateToTab }: BottomTabBarProps) {
             accessibilityState={{ selected: active }}
             accessibilityLabel={place.label}
             onPress={() => {
-              if (!active) navigateToTab(route.key);
+              if (active) return;
+              tick();
+              navigateToTab(route.key);
             }}
             style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: DOCK_HEIGHT, gap: 2 }}>
             {({ pressed }) => (

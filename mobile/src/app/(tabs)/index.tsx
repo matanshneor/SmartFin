@@ -1,10 +1,10 @@
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useScreen } from '../../lib/useScreen';
 import { useTheme, type Theme } from '../../theme';
-import { card, ErrorState, useDockSpace } from '../../ui/kit';
+import { card, ErrorState, OfflineNote, ScreenSkeleton, useDockSpace } from '../../ui/kit';
 import { T } from '../../ui/T';
 
 /** What `/api/screens/home` sends; only the parts this screen shows. */
@@ -34,13 +34,16 @@ export default function HomeScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const dock = useDockSpace();
-  const { state, refreshing, refresh, retry } = useScreen<Home>('/api/screens/home');
+  const { state, refreshing, refresh, retry, offline } = useScreen<Home>('/api/screens/home');
 
   if (state.kind === 'loading') {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.heroBg, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: theme.bg }}>
         <StatusBar style="light" />
-        <ActivityIndicator color={theme.goldBright} accessibilityLabel="טוען" />
+        <View style={{ backgroundColor: theme.heroBg, height: insets.top + 190 }} />
+        <View style={{ marginTop: -40 }}>
+          <ScreenSkeleton theme={theme} />
+        </View>
       </View>
     );
   }
@@ -87,6 +90,11 @@ export default function HomeScreen() {
         </View>
 
         <View style={{ paddingHorizontal: 16, marginTop: -40, gap: 14 }}>
+          {offline ? (
+            <View style={{ marginHorizontal: -16, marginTop: 40 }}>
+              <OfflineNote theme={theme} />
+            </View>
+          ) : null}
           {home.cards ? (
             <View style={[card(theme), { flexDirection: 'row', padding: 0 }]}>
               <Stat theme={theme} label="הכנסות" value={home.cards.income} color={theme.income} />
