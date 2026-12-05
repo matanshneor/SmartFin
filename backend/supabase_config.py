@@ -506,6 +506,38 @@ def refresh_session(refresh_token: str):
         return None, str(e), False
 
 
+def sign_out_session(access_token, refresh_token):
+    """Revokes one session's refresh token at Supabase (scope `local`: this
+    session only, the person's other devices stay signed in).
+
+    Supabase wants a live access token to do it. One that already ran out is
+    renewed first, which is itself what makes the old refresh token useless.
+    Every failure is swallowed with a log entry: signing out on this device
+    must always succeed, whatever happens there."""
+    client = get_client()
+    if not client:
+        return False
+
+    def revoke(jwt):
+        client.auth.admin.sign_out(jwt, "local")
+
+    try:
+        try:
+            if not access_token:
+                raise ValueError("no access token")
+            revoke(access_token)
+        except Exception:
+            response = client.auth.refresh_session(refresh_token)
+            _forget_auth_session(client)
+            revoke(response.session.access_token)
+        return True
+    except Exception:
+        logger.info("sign_out_session: not revoked", exc_info=True)
+        return False
+    finally:
+        _forget_auth_session(client)
+
+
 # ─── A copy of the tokens in the database (`web_sessions`, Matan 13.10) ─────
 #
 # The refresh token rotates on every refresh. When the response carrying the new

@@ -63,9 +63,19 @@ export function createApi(options: ApiOptions) {
     return writes;
   };
 
+  // Counts the times this phone's session ended. An answer to a request sent
+  // before the last of them may still carry a renewed session; keeping it
+  // would sign the phone back in after its owner signed out.
+  let ended = 0;
+  const end = () => {
+    ended++;
+    return queue(() => store.clear());
+  };
+
   async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
     await writes;
     const session = await store.get();
+    const sentIn = ended;
     const headers: Record<string, string> = { 'X-SF-Client': client, Accept: 'application/json' };
     if (session) headers.Authorization = `Bearer ${session}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -84,8 +94,10 @@ export function createApi(options: ApiOptions) {
     }
 
     const renewed = response.headers.get('X-SF-Session');
-    if (renewed !== null) {
-      await queue(() => (renewed ? store.set(renewed) : store.clear()));
+    if (renewed === '') {
+      await end();
+    } else if (renewed !== null && sentIn === ended) {
+      await queue(() => store.set(renewed));
     }
 
     let data: any = null;
@@ -104,8 +116,12 @@ export function createApi(options: ApiOptions) {
     }
     // A wrong password is also a 401, but there was no session to end
     if (response.status === 401 && session) {
-      await queue(() => store.clear());
-      options.onSignedOut?.();
+      // Only the session that was refused is ended: after a new sign-in, a
+      // late 401 for the old one says nothing about the new one
+      if (sentIn === ended) {
+        await end();
+        options.onSignedOut?.();
+      }
       throw new ApiError(message || MESSAGES.signedOut, 401, 'signed-out');
     }
     throw new ApiError(message, response.status, response.status >= 500 ? 'server' : 'refused');
@@ -125,7 +141,7 @@ export function createApi(options: ApiOptions) {
       try {
         await request('POST', '/api/auth/logout', {});
       } finally {
-        await queue(() => store.clear());
+        await end();
       }
     },
 

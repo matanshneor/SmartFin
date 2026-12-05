@@ -178,3 +178,48 @@ test('parallel answers: the later renewal wins, in the order the answers came', 
 
   assert.equal(store.value(), 'from-a');
 });
+
+test('an answer that arrives after signing out does not sign the phone back in', async () => {
+  const store = memoryStore('abc');
+  let releaseSlow = () => {};
+  const { fake } = server(({ url }) =>
+    url.endsWith('/api/auth/logout')
+      ? json({ status: 'ok' }, 200, { 'X-SF-Session': '' })
+      : new Promise<Response>((resolve) => {
+          releaseSlow = () => resolve(json({}, 200, { 'X-SF-Session': 'renewed-too-late' }));
+        }),
+  );
+  const client = api(store, fake);
+
+  const slow = client.get('/api/screens/home');
+  await new Promise((r) => setTimeout(r, 5));
+  await client.signOut();
+  releaseSlow();
+  await slow;
+
+  assert.equal(store.value(), null);
+});
+
+test('a late 401 for the previous session does not end the new one', async () => {
+  const store = memoryStore('old');
+  let signedOut = 0;
+  let releaseSlow = () => {};
+  const { fake } = server(({ url }) => {
+    if (url.endsWith('/api/auth/logout')) return json({ status: 'ok' }, 200, { 'X-SF-Session': '' });
+    if (url.endsWith('/api/auth/login')) return json({ status: 'ok', user: {} }, 200, { 'X-SF-Session': 'new' });
+    return new Promise<Response>((resolve) => {
+      releaseSlow = () => resolve(json({ error: MESSAGES.signedOut }, 401));
+    });
+  });
+  const client = api(store, fake, { onSignedOut: () => signedOut++ });
+
+  const slow = client.get('/api/screens/home');
+  await new Promise((r) => setTimeout(r, 5));
+  await client.signOut();
+  await client.signIn('dana@example.com', 'right');
+  releaseSlow();
+  await assert.rejects(slow);
+
+  assert.equal(store.value(), 'new');
+  assert.equal(signedOut, 0);
+});

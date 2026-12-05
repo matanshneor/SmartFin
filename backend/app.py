@@ -46,6 +46,8 @@ load_dotenv()
 _SECRET_NAMES = (
     "password", "passwd", "secret", "token", "authorization", "apikey",
     "api_key", "image_bytes", "b64", "encrypted_password",
+    # The app's session travels in `X-SF-Session`, and holds the tokens
+    "session",
 )
 
 
@@ -1480,7 +1482,7 @@ def logout():
     device marker reliable: from then on, a device marked known but with no
     session is necessarily a case where the session ended by itself, and that
     is exactly the case where a marketing page is the wrong answer."""
-    _close_session(session.get("sid"), session.get("push_endpoint"))
+    _close_session(session)
     session.clear()
     response = redirect(url_for("dashboard"))
     response.delete_cookie(_LAST_ID_COOKIE, samesite="Lax", secure=not _IS_DEV)
@@ -1514,13 +1516,48 @@ def _app_user():
     return {"name": user["name"], "avatar_initial": user["avatar_initial"]}
 
 
-def _close_session(sid, push_endpoint=None):
-    if sid:
-        db.web_session_close(sid)
+def _close_session(held):
+    """Ends a session for good, on the server too. `held` is what the session
+    held when its owner signed out (the session itself, or a copy of it).
+
+    Clearing the cookie or the phone's copy only makes *this* device forget.
+    The value itself holds a refresh token, and whoever kept a copy of it (a
+    backup, a proxy) could go on renewing it for 90 days. So the refresh token
+    is revoked at Supabase too: from here a copy lives only until its access
+    token runs out, an hour at most, and can't be renewed."""
+    held = held or {}
+    if held.get("sid"):
+        db.web_session_close(held["sid"])
+    if held.get("refresh_token"):
+        db.sign_out_session(held.get("access_token"), held["refresh_token"])
     # A shared phone: whoever signed out stops getting the family's
     # notifications (Matan, 31.10)
-    if push_endpoint:
-        db.push_unsubscribe(push_endpoint)
+    if held.get("push_endpoint"):
+        db.push_unsubscribe(held["push_endpoint"])
+
+
+# What signing in writes into the session (`_begin_session`), and the one
+# message signing up may leave for the first screen
+_SIGNED_IN_KEYS = ("user_id", "user_email", "access_token", "refresh_token", "token_expires_at",
+                   "user_name", "avatar_initial", "family_id", "sid", "sf_notice")
+
+
+def _replace_session(previous):
+    """Signing in on a phone where someone else was signed in: their session
+    is ended, and nothing of theirs (their notification subscription, a
+    pending email change, what was synced for their family) stays in the new
+    one. Only after the new sign-in succeeded: a wrong password signs nobody
+    out."""
+    if not previous.get("sid") or previous["sid"] == session.get("sid"):
+        return
+    fresh = {key: session[key] for key in _SIGNED_IN_KEYS
+             if key in session and session[key] != previous.get(key)}
+    fresh.update({key: session[key] for key in ("user_id", "family_id", "user_name", "avatar_initial",
+                                                "user_email") if key in session})
+    session.clear()
+    session.update(fresh)
+    session.permanent = True
+    _close_session(previous)
 
 
 @app.route("/api/auth/login", methods=["POST"])
@@ -1535,12 +1572,11 @@ def api_login():
         return jsonify({"error": "נא למלא מייל או טלפון, וסיסמה"}), 422
     # Signing in over an open session (another family member on the same
     # phone): the old one is closed only once the new one is open
-    previous = session.get("sid")
+    previous = dict(session)
     error = _sign_in(identifier, password)
     if error:
         return jsonify({"error": error}), 401
-    if previous and previous != session.get("sid"):
-        _close_session(previous)
+    _replace_session(previous)
     return jsonify({"status": "ok", "user": _app_user()})
 
 
@@ -1551,7 +1587,7 @@ def api_signup():
     if refused:
         return refused
     body = request.get_json(silent=True) or {}
-    previous = session.get("sid")
+    previous = dict(session)
     error, signed_in, message = _sign_up(
         _field(body, "first_name"), _field(body, "last_name"), _field(body, "email"),
         _field(body, "phone"), _field(body, "password"),
@@ -1562,8 +1598,7 @@ def api_signup():
         # The account exists but no session opened (email confirmation is on,
         # or the profile could not be read): the app shows the sign-in form
         return jsonify({"status": "ok", "signed_in": False, "message": message})
-    if previous and previous != session.get("sid"):
-        _close_session(previous)
+    _replace_session(previous)
     return jsonify({"status": "ok", "signed_in": True, "user": _app_user()})
 
 
@@ -1573,7 +1608,7 @@ def api_logout():
     refused = _app_only()
     if refused:
         return refused
-    _close_session(session.get("sid"), session.get("push_endpoint"))
+    _close_session(session)
     session.clear()
     return jsonify({"status": "ok"})
 
@@ -4708,6 +4743,9 @@ def delete_account_route():
     if not ok:
         return jsonify({"error": "מחיקת החשבון נכשלה"}), 500
 
+    # The account is gone and its tokens with it; what is left to remove is
+    # the copy of them kept for this session, and this device's notifications
+    _close_session({"sid": session.get("sid"), "push_endpoint": session.get("push_endpoint")})
     session.clear()
     # Deleting an account is a deletion: don't leave the identifier or the device
     # marker behind. Whoever opens the URL afterwards is a guest again and sees

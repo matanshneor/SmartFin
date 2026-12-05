@@ -56,6 +56,8 @@ def server(monkeypatch):
     monkeypatch.setattr(db, "web_session_close", lambda sid: calls.append(("close", sid)))
     monkeypatch.setattr(db, "web_session_get", lambda _sid: None)
     monkeypatch.setattr(db, "push_unsubscribe", lambda e: calls.append(("unsubscribe", e)))
+    monkeypatch.setattr(db, "sign_out_session",
+                        lambda access, refresh: calls.append(("revoke", access, refresh)))
     app.config["TESTING"] = True
     return calls
 
@@ -228,6 +230,86 @@ def test_signing_out_closes_the_session_and_tells_the_app_to_forget_it(server):
     assert ("close", sid) in calls
 
 
+def test_signing_out_revokes_the_session_at_supabase(server):
+    """The value the phone held contains a refresh token. Forgetting it on the
+    phone is not enough: a copy of it (a backup, a proxy) could be renewed for
+    90 days (security review, 5.12)."""
+    calls = server
+    token = _sign_in(app.test_client()).headers["X-SF-Session"]
+
+    app.test_client().post("/api/auth/logout", headers=_bearer(token))
+
+    assert ("revoke", "access-1", "refresh-1") in calls
+
+
+def test_the_site_s_sign_out_revokes_it_too(server):
+    calls = server
+    client = app.test_client()
+    client.post("/login", data={"identifier": "dana@example.com", "password": "right"})
+
+    client.post("/logout")
+
+    assert ("revoke", "access-1", "refresh-1") in calls
+
+
+def test_a_revocation_that_fails_still_signs_out(server, monkeypatch):
+    def broken(*_a):
+        return False
+    monkeypatch.setattr(app_module.db, "sign_out_session", broken)
+    token = _sign_in(app.test_client()).headers["X-SF-Session"]
+    answer = app.test_client().post("/api/auth/logout", headers=_bearer(token))
+    assert answer.status_code == 200 and answer.headers.get("X-SF-Session") == ""
+
+
+class _FakeAuth:
+    """Supabase's auth client, as far as `sign_out_session` uses it."""
+
+    def __init__(self, live):
+        self.live, self.seen = set(live), []
+        self.admin = self
+
+    def sign_out(self, jwt, scope):
+        self.seen.append(("sign_out", jwt, scope))
+        if jwt not in self.live:
+            raise RuntimeError("token is expired")
+
+    def refresh_session(self, refresh):
+        self.seen.append(("refresh", refresh))
+        if refresh != "refresh-1":
+            raise RuntimeError("Invalid Refresh Token")
+        self.live.add("access-2")
+        return _Obj(session=_Obj(access_token="access-2", refresh_token="refresh-2"))
+
+
+def _supabase(monkeypatch, live):
+    from backend import supabase_config as real_db
+    auth = _FakeAuth(live)
+    monkeypatch.setattr(real_db, "get_client", lambda: _Obj(auth=auth))
+    monkeypatch.setattr(real_db, "_forget_auth_session", lambda _c: None)
+    return real_db, auth
+
+
+def test_revoking_ends_this_session_only(monkeypatch):
+    """`local`: the person's other devices stay signed in."""
+    real_db, auth = _supabase(monkeypatch, live={"access-1"})
+    assert real_db._real_sign_out_session("access-1", "refresh-1") is True
+    assert auth.seen == [("sign_out", "access-1", "local")]
+
+
+def test_an_access_token_that_ran_out_is_renewed_to_revoke(monkeypatch):
+    """Supabase revokes only for a live access token, and signing out an hour
+    after the last use is the common case, not the rare one."""
+    real_db, auth = _supabase(monkeypatch, live=set())
+    assert real_db._real_sign_out_session("access-1", "refresh-1") is True
+    assert auth.seen == [("sign_out", "access-1", "local"), ("refresh", "refresh-1"),
+                         ("sign_out", "access-2", "local")]
+
+
+def test_a_session_supabase_no_longer_knows_is_not_an_error(monkeypatch):
+    real_db, _auth = _supabase(monkeypatch, live=set())
+    assert real_db._real_sign_out_session("access-1", "refresh-gone") is False
+
+
 def test_signing_out_twice_is_not_an_error(server):
     assert app.test_client().post("/api/auth/logout", headers=_IOS).status_code == 200
 
@@ -247,6 +329,30 @@ def test_signing_in_over_an_open_session_closes_the_old_one(server):
     assert ("close", first) in calls
 
 
+def test_nothing_of_the_previous_person_stays_in_the_new_session(server, monkeypatch):
+    """A shared phone: the first person's notification subscription and
+    half-finished email change must not ride along into the next person's
+    session, and their notifications must stop reaching this phone."""
+    calls = server
+    serializer = app.session_interface.get_signing_serializer(app)
+    data = serializer.loads(_sign_in(app.test_client()).headers["X-SF-Session"])
+    data.update(push_endpoint="https://push.example/first", pending_email="first@example.com",
+                recurring_synced="2026-12-01")
+    monkeypatch.setattr(app_module.db, "sign_in", lambda *_a: (_auth_answer("access-2", "refresh-2"), None))
+
+    answer = app.test_client().post("/api/auth/login",
+                                    json={"identifier": "dana@example.com", "password": "right"},
+                                    headers=_bearer(serializer.dumps(data)))
+
+    held = serializer.loads(answer.headers["X-SF-Session"])
+    assert answer.status_code == 200
+    assert not {"push_endpoint", "pending_email", "recurring_synced"} & set(held)
+    assert held["refresh_token"] == "refresh-2" and held["user_id"] == _USER and held["sid"] != data["sid"]
+    assert ("unsubscribe", "https://push.example/first") in calls
+    assert ("revoke", "access-1", "refresh-1") in calls
+    assert ("revoke", "access-2", "refresh-2") not in calls
+
+
 def test_a_failed_sign_in_leaves_the_open_session_alone(server):
     calls = server
     token = _sign_in(app.test_client()).headers["X-SF-Session"]
@@ -254,7 +360,7 @@ def test_a_failed_sign_in_leaves_the_open_session_alone(server):
                                     json={"identifier": "dana@example.com", "password": "wrong"},
                                     headers=_bearer(token))
     assert answer.status_code == 401
-    assert not [c for c in calls if c[0] == "close"]
+    assert not [c for c in calls if c[0] in ("close", "revoke")]
 
 
 # ─── Signing up ─────────────────────────────────────────────────────────────

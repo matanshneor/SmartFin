@@ -35,6 +35,15 @@ Authorization: Bearer <session>        (once signed in)
 
 A session unused for 90 days ends by itself.
 
+Signing out (here, on the site, or by deleting the account) also revokes the
+session's refresh token at Supabase (`db.sign_out_session`). A copy of the
+session value kept somewhere else stops being renewable at that moment, and
+stops working when its access token runs out, an hour later at most.
+
+Signing in while another person's session is held ends that session the same
+way, and nothing of it (their notification subscription, a pending email
+change) is carried into the new one (`_replace_session`).
+
 ## Routes made for the app
 
 | Route | Body | Answer |
