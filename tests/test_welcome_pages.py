@@ -299,7 +299,13 @@ def test_the_month_in_the_picture_is_written_by_the_page():
     assert "position: absolute;" in month and "var(--shot-w)" in month
 
 
-def test_the_marketing_sections_and_legal_links_are_still_there():
-    below = _LANDING[_LANDING.index("</header>"):]
-    assert below.count('class="lp-section') >= 4
-    assert "url_for('privacy')" in below and "url_for('terms')" in below
+def test_the_page_is_one_screen_and_the_legal_links_are_on_it():
+    """Matan, 5.12: a way in like an app's first screen, with no explanation
+    under it. The privacy policy and the terms must stay within reach of
+    whoever is about to sign up."""
+    assert "<main>" not in _LANDING and "lp-section" not in _LANDING and "lp-footer" not in _LANDING
+    assert "lp-section" not in _CSS and "lp-footer" not in _CSS
+    first = _LANDING[_LANDING.index('<header class="lp-hero">'):_LANDING.index("</header>")]
+    legal = first[first.index('class="lp-legal"'):]
+    assert first.index('class="lp-btn-quiet"') < first.index('class="lp-legal"')
+    assert "url_for('privacy')" in legal and "url_for('terms')" in legal
