@@ -35,9 +35,20 @@
     <meta property="og:image:alt" content="SmartFin — תקציב אחד לכל המשפחה">
     <meta name="twitter:card" content="summary_large_image">
 </head>
-<body class="auth-body">
+<body class="auth-body auth-light">
 
-    <div class="auth-container">
+    {# The sign-in and sign-up page (Matan, 4.12): a light screen, not the card on
+       the dark backdrop it was. `data-view` says which of the four states is on
+       screen (login, known, signup, forgot) and the CSS follows it; `login.js`
+       moves between them. Without JS the page is the plain form of its address.
+
+       `auth-pending`: the page is the same file for every device, so whether
+       this device is remembered ("ברוכים השבים") is only known once `login.js`
+       has asked. Until then the form is held back, so the wrong one doesn't
+       flash; the CSS shows it by itself after a moment if the answer never
+       comes (no JS, no network). #}
+    <div class="auth-container auth-shell{% if active_tab != 'signup' %} auth-pending{% endif %}" id="authShell"
+         data-view="{{ 'signup' if active_tab == 'signup' else 'login' }}">
         {# intro=1 explicitly asks for the landing page. Without it the root would send
            a known device straight back here, and the "back" button would be a
            loop. #}
@@ -49,35 +60,30 @@
             חזרה
         </a>
 
-        <div class="auth-hero">
-            <div class="auth-logo-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-                    <path d="M5 21L12.5 13.5L17.5 18.5L27 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M20 9H27V16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </div>
-            <h1 class="auth-app-name">SmartFin</h1>
-            <p class="auth-tagline">ניהול תקציב משפחתי חכם</p>
-            <p class="auth-trust">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="5" y="11" width="14" height="9" rx="2"/>
-                    <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
-                </svg>
-                החיבור מוצפן ומאובטח
-            </p>
-        </div>
-
-        <div class="auth-form-card">
-            {# The heading is fixed and stays on the **signup** tab too: "ברוך הבא" in the
-               masculine singular, for someone who was never here. The rest of
-               the app speaks in the plural ("ברוכים הבאים ל-SmartFin" in the
-               wizard). #}
-            <h2 class="auth-form-title">ברוכים הבאים</h2>
-
-            <div class="type-toggle auth-tabs" id="authTabs" role="group" aria-label="בחירת פעולה">
-                <button type="button" class="toggle-btn {% if active_tab != 'signup' %}active{% endif %}" id="tabLogin" data-tab="login" aria-pressed="{{ 'false' if active_tab == 'signup' else 'true' }}">התחברות</button>
-                <button type="button" class="toggle-btn {% if active_tab == 'signup' %}active{% endif %}" id="tabSignup" data-tab="signup" aria-pressed="{{ 'true' if active_tab == 'signup' else 'false' }}">הרשמה</button>
-            </div>
+        <main class="auth-main">
+            <header class="auth-head">
+                <div class="auth-logo-icon" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+                        <path d="M5 21L12.5 13.5L17.5 18.5L27 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M20 9H27V16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                {# One heading, four wordings; `login.js` picks by `data-view`. The
+                   sign-up one stays in the plural: "ברוך הבא", masculine singular,
+                   for someone who was never here, is what it replaced. #}
+                <h1 class="auth-title" id="authTitle" tabindex="-1"
+                    data-login="שלום, טוב לראות אתכם" data-known="ברוכים השבים"
+                    data-signup="ברוכים הבאים" data-forgot="איפוס סיסמה">{{ 'ברוכים הבאים' if active_tab == 'signup' else 'שלום, טוב לראות אתכם' }}</h1>
+                <p class="auth-sub" id="authSub"
+                   data-login="התחברות ל-SmartFin" data-known=""
+                   data-signup="פתיחת חשבון ב-SmartFin" data-forgot="">{{ 'פתיחת חשבון ב-SmartFin' if active_tab == 'signup' else 'התחברות ל-SmartFin' }}</p>
+                {# A device that signed in before: who it remembers, and a way to be
+                   someone else. Filled and shown by `login.js`. #}
+                <p class="auth-idchip" id="knownBox" hidden>
+                    <bdi id="knownId" dir="ltr"></bdi>
+                    <button type="button" class="auth-link" id="switchIdBtn">החלפה</button>
+                </p>
+            </header>
 
             {% if success %}
             <div class="alert alert-success">{{ success }}</div>
@@ -88,13 +94,17 @@
             <template id="resetDoneNotice"><div class="alert alert-success">הסיסמה עודכנה. אפשר להתחבר.</div></template>
 
             {% if error %}
-            <div class="alert alert-error">{{ error }}</div>
+            <div class="alert alert-error" role="alert">{{ error }}</div>
             {% endif %}
 
             <!-- Login -->
             <form class="auth-form auth-panel" id="loginPanel" method="POST" action="{{ url_for('login') }}" novalidate
                   {% if active_tab == 'signup' %}style="display:none;"{% endif %}>
-                <div class="form-group">
+                {# On a remembered device this row is taken off screen and the chip
+                   above shows its value. The field itself stays in the form: it is
+                   what is submitted, and what a password manager reads the
+                   username from. #}
+                <div class="form-group" id="identifierRow">
                     <label class="form-label" for="identifier">מייל או טלפון</label>
                     <input class="form-input" type="text" id="identifier" name="identifier"
                            value="{{ remembered_identifier or '' }}"
@@ -109,16 +119,17 @@
                            placeholder="••••••••" required autocomplete="current-password">
                 </div>
 
-                <button type="submit" class="submit-btn">התחברות</button>
-
-                <p class="auth-forgot">
+                <p class="auth-forgot" id="forgotRow">
                     <a href="#" id="forgotLink" class="auth-link">שכחתי סיסמה</a>
                 </p>
+
+                <button type="submit" class="submit-btn" id="loginBtn"
+                        data-login="התחברות" data-known="כניסה">התחברות</button>
             </form>
 
             <!-- Forgot password -->
             <div class="auth-panel" id="forgotPanel" style="display:none;">
-                <p class="onboarding-sub" style="margin-top:0;">
+                <p class="auth-sub auth-forgot-lede">
                     הזינו את המייל שאיתו נרשמתם — נשלח אליו קישור לקביעת סיסמה חדשה.
                 </p>
                 <div class="form-group">
@@ -197,7 +208,23 @@
                     ואת <a href="{{ url_for('privacy') }}">מדיניות הפרטיות</a>.
                 </p>
             </form>
-        </div>
+        </main>
+
+        {# The two addresses are real links, so each works without JS; with it the
+           move happens in place and nothing typed is lost. #}
+        <footer class="auth-foot">
+            <p class="auth-switch auth-switch-signup">עוד אין לכם חשבון?
+                <a class="auth-link" id="tabSignup" href="{{ url_for('signup') }}">הרשמה</a></p>
+            <p class="auth-switch auth-switch-login">כבר יש לכם חשבון?
+                <a class="auth-link" id="tabLogin" href="{{ url_for('login') }}">התחברות</a></p>
+            <p class="auth-trust">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="5" y="11" width="14" height="9" rx="2"/>
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                </svg>
+                החיבור מוצפן ומאובטח
+            </p>
+        </footer>
     </div>
 
 <script src="{{ url_for('static', filename='js/net.js') }}"></script>

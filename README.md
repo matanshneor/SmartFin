@@ -72,6 +72,30 @@ SmartFin/
 - **Comparison** — the monthly balance over time, with a drill-down into any month.
 - **Settings** — profile, categories, projects and account, in an accordion layout.
 
+### Landing page or sign-in page
+
+Signed out, the root address (`/`) serves one of two pages. The rule, in order:
+
+1. `/?intro=1` — always the landing page. This is where "חזרה" on the sign-in
+   and sign-up pages leads.
+2. The device signed in here before (the `sf_returning` cookie), or the site
+   was opened from the installed app's icon (`/?app=1`, the manifest's
+   `start_url`) — redirect to `/login`. Someone who already uses the app is not
+   shown a marketing page.
+3. Otherwise — the landing page.
+
+Signed in, `/` is the home screen whatever the address says. An explicit
+sign-out deletes `sf_returning` (and the remembered email), so that device is a
+new visitor again; a session that merely expired keeps both.
+
+From the landing page "פתיחת חשבון" goes to `/signup` and "יש לי כבר חשבון" to
+`/login`. The sign-in page itself has two looks: the full form, and on a device
+that signed in before, "ברוכים השבים" with the remembered email or phone in a
+chip and only the password to type ("החלפה" brings the full form back). The
+page is the same file for everyone; `login.js` asks `/api/auth/remembered` and
+switches. The rule lives in `dashboard()` in `backend/app.py` and is pinned by
+`tests/test_welcome_pages.py`.
+
 ### Transactions
 
 - Expense / income / savings · edit, delete (with undo) and duplicate from

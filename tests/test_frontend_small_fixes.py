@@ -294,7 +294,8 @@ def test_pages_outside_the_app_shell_clear_the_iphone_status_bar():
     The main screens make room for it; sign-in/signup/privacy didn't, and "←
     back" on the privacy page sat at the clock's height."""
     css = re.sub(r"/\*.*?\*/", "", _read("frontend/static/css/style.css"), flags=re.S)
-    for selector in (".auth-body", ".legal-page"):
+    # `.auth-shell`: the light sign-in page (4.12) carries the spacing itself
+    for selector in (".auth-body", ".legal-page", ".auth-shell"):
         rule = css[css.index(selector + " {"):]
         rule = rule[:rule.index("}")]
         assert "safe-area-inset-top" in rule, selector

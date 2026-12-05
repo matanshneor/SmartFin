@@ -355,7 +355,8 @@ def test_the_router_is_never_cached(guest):
 def test_the_login_form_remembers_who_you_are(guest):
     """The sign-in page is the same for everyone (the frontend/backend split,
     step 3): this device's saved identifier comes from `/api/auth/remembered`,
-    and `login.js` fills it into the empty field."""
+    and `login.js` fills it into the empty field (and since 4.12 shows it in
+    the "ברוכים השבים" chip; `tests/test_welcome_pages.py`)."""
     guest.set_cookie("sf_last_id", "someone@example.com")
 
     body = guest.get("/login").get_data(as_text=True)
@@ -365,7 +366,8 @@ def test_the_login_form_remembers_who_you_are(guest):
     assert res.headers["Cache-Control"] == "no-store" and "Cookie" in res.headers["Vary"]
     js = (Path(__file__).resolve().parent.parent / "frontend/static/js/login.js").read_text(encoding="utf-8")
     fill = js[js.index("fetch('/api/auth/remembered'"):]
-    assert "field.value || document.activeElement === field" in fill, \
+    assert "if (document.activeElement === identifier) return;" in fill
+    assert "if (identifier.value && identifier.value !== id) return;" in fill, \
         "never over what was typed, or what a password manager filled in"
 
 
