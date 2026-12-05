@@ -240,3 +240,33 @@ test('an answer that is not JSON says nothing about what happened: no data', asy
     return true;
   });
 });
+
+test('a file goes as a form: its own content type, the session with it, the same refusals', async () => {
+  const { fake, calls } = server((call) => (
+    calls.length === 1 ? json({ amount: 12 }, 200, { 'X-SF-Session': 'renewed' }) : json({ error: 'גדול מדי' }, 413)
+  ));
+  const store = memoryStore('abc');
+  const client = api(store, fake);
+  const form = new FormData();
+  form.append('image', new Blob(['x'], { type: 'image/jpeg' }), 'receipt.jpg');
+
+  assert.deepEqual(await client.upload('/api/receipts/scan', form), { amount: 12 });
+
+  assert.equal(calls[0].init.method, 'POST');
+  assert.equal(calls[0].init.body, form, 'the form itself is sent, not a text made of it');
+  // Written by hand, it would lack the line between the parts and the server could not read the file
+  assert.equal(header(calls[0], 'Content-Type'), undefined);
+  assert.equal(header(calls[0], 'Authorization'), 'Bearer abc');
+  assert.equal(header(calls[0], 'X-SF-Client'), 'ios/1.2.0');
+  assert.equal(store.value(), 'renewed');
+
+  await assert.rejects(client.upload('/api/receipts/scan', form), (e: ApiError) => e.status === 413 && e.message === 'גדול מדי');
+});
+
+test('a body that is not a file still goes as JSON', async () => {
+  const { fake, calls } = server(() => json({}));
+  await api(memoryStore('abc'), fake).post('/api/receipts/discard', { path: 'fam/a.jpg' });
+
+  assert.equal(header(calls[0], 'Content-Type'), 'application/json');
+  assert.equal(calls[0].init.body, '{"path":"fam/a.jpg"}');
+});

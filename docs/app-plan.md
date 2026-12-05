@@ -35,7 +35,7 @@ stage by stage without stopping for his review, and will look at the end.
 |---|---|---|
 | 0 | Security fixes from the review (sign-out revokes the session at Supabase, nothing crosses between users on a shared phone, sign-out race in the app, Sentry scrub) | merged (PR 126) |
 | 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (PR 128) | merged |
-| 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it): done. Receipt scan and viewer: next | part one in its pull request |
+| 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it); scanning a receipt into a new expense, and showing the receipt of a saved one | merged (PR 129, and the receipts' pull request) |
 | 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | |
 | 4 | Signup, forgot and reset password, onboarding, joining with an invite code | |
 | 5 | Terms and privacy updated for a store app | |
@@ -44,17 +44,38 @@ stage by stage without stopping for his review, and will look at the end.
 
 ## What each remaining stage needs
 
-**Stage 2, what is left: receipts.** `POST /api/receipts/scan` works with
-the app's session (multipart `image`; JPEG, PNG or WebP only, so convert
-HEIC), and `POST /api/receipts/discard` drops a scan that was not saved.
-Viewing does not work yet: `/receipts/<id>` is cookie-only, so add an `/api/`
-route that returns the short-lived signed address as JSON. In the window:
-"סריקת קבלה" beside the title on a new expense (`Sheet`'s `aside`), and
-"צפייה בקבלה" on an edit whose row has one (`Opened.hasReceipt`, already
-passed in). `api.ts` has no multipart upload yet.
+**Stage 2, as built.** The window itself is `mobile/src/tx/`, and a receipt
+goes through it as on the site: "סריקת קבלה" beside the title of a new
+expense asks "camera or photos", makes the photo a JPEG of at most 1200 on
+its long side (`lib/receipt.ts`; the server takes no HEIC), and sends it to
+`POST /api/receipts/scan`. What comes back fills the form (`scanFill` in
+`lib/tx.ts`) and is marked "מהקבלה" until it is changed. A photo that was
+uploaded and not saved is deleted (`POST /api/receipts/discard`): on every
+close, on a second scan, and when the answer arrives after its form is gone.
+A receipt that is attached shows from the small mark on its row and from
+"צפייה בקבלה" in the edit window, through `GET /api/transactions/<id>/receipt`
+(the site's `/receipts/<id>` redirects a browser and needs a cookie).
 
-The window itself is `mobile/src/tx/`. It was checked in the simulator
-against the local server, light and dark: add (expense, income, savings,
+Three things learned here that the next stages will meet again:
+
+- Expo's `fetch` sends a file only when it is handed a `File` from
+  `expo-file-system`. React Native's own `{ uri, name, type }` part makes the
+  request fail before it leaves, which looks like "no connection".
+- A `ScrollView` that zooms, under `direction: 'rtl'`, scrolls its picture
+  out of sight on the first pinch. The receipt viewer's is left to right.
+- A question (`overlays.choose`) is a window of its own, and iOS shows one
+  window at a time: wait for it to leave before opening the camera or the
+  photos (`AFTER_QUESTION_MS` in `TxProvider.tsx`).
+
+Checked in the simulator against the local server, light and dark: a scan
+from the photos, a second scan, a scan that fails, closing the window under a
+scan, closing without saving, saving with the receipt, the camera being
+refused, and the receipt on its screen (with two fingers to zoom). The
+simulator has no camera, and in Expo Go the permission question is Expo Go's
+own: taking the photo itself, and the app's Hebrew wording of the question
+(`app.json`), are for the first test version on a phone.
+
+The rest of the window was checked the same way: add (expense, income, savings,
 recurring, installments, into a project), edit, delete, undo of each,
 "שכפול העסקה", the draft that comes back, both precheck questions, the
 series questions and the calendar. Two things the local server cannot do,
@@ -132,6 +153,8 @@ photo usage strings in Hebrew.
 - The local server keeps what is written to it until it is restarted, and
   rows added to it come back with a placeholder category and project name.
   Start it with the phone's date: `python -B tests/visual/app_serve.py 2026-12-05`.
+  It keeps receipts in memory and answers every scan with one fixed reading;
+  `/__h/scan/fail`, `/__h/scan/slow` and `/__h/scan/ok` change how.
 - In the simulator a hardware key press hides the software keyboard, and a
   sheet's room for the keyboard is then not seen. This keeps it up:
   `xcrun simctl spawn <device> defaults write com.apple.keyboard.preferences AutomaticMinimizationEnabled -bool false`.
@@ -150,6 +173,10 @@ Found while building, to be told to the owner at the end:
   (`409 needs_confirm`) shows its date as `2025-11-06`, and offers to create
   transactions backwards although the edit was "from now on". The same on
   the site.
+- The site, a second scan that fails in the same form: the first receipt is
+  taken off the form although its amount and shop are still in it, and its
+  photo is left in storage (`resetScanUI` clears the path before the answer
+  is known). The app keeps the first receipt attached.
 - This repository sits in a folder a cloud service syncs, and the service
   left copies named `main 2` inside `.git`, which stopped `git fetch` until
   they were moved out. The folder is better kept out of the sync.
@@ -162,13 +189,15 @@ Found while building, to be told to the owner at the end:
   `auth.tsx`, `session.ts` (Keychain), `cache.ts` + `useScreen.ts` (screens
   load through the cache), `month.ts`, `haptics.ts`, `prefs.ts` (what this
   phone remembers: the category used last), `tx.ts` (every rule and sentence
-  of the transaction window, as plain code with tests).
+  of the transaction window, as plain code with tests), `receipt.ts` (a photo
+  of a receipt: taken or chosen, made small, sent as a file).
 - `mobile/src/tx/`: the transaction window. `TxProvider.tsx` holds it and
   talks to the server (`useTx()` opens it from any screen), `TxSheet.tsx`
   draws it, `fields.tsx` are its pieces.
 - `mobile/src/ui/`: `T.tsx` (Hebrew text), `kit.tsx` (card, button, skeleton,
   offline note, the switch, the bar's measurements), `Rows.tsx`, `Donut.tsx`,
-  `overlays.tsx` (confirm, choose, pick, toast, sheet), `Calendar.tsx`.
+  `overlays.tsx` (confirm, choose, pick, toast, sheet), `Calendar.tsx`,
+  `ReceiptViewer.tsx`.
 - `docs/app-transaction-window.md`: the exact contract of the site's
   transaction window (routes, rules, every string).
 - `mobile/src/app/`: `_layout.tsx` (guards), `login.tsx`,

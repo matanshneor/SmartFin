@@ -7,6 +7,7 @@ import { useScreen } from '../../lib/useScreen';
 import { useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { card, ErrorState, OfflineNote, ScreenSkeleton, useDockSpace } from '../../ui/kit';
+import { ReceiptMark } from '../../ui/Rows';
 import { T } from '../../ui/T';
 
 /** What `/api/screens/home` sends; only the parts this screen shows. */
@@ -167,6 +168,7 @@ export default function HomeScreen() {
                     <T weight="semibold" numberOfLines={1}>{row.name}</T>
                     <T numberOfLines={1} style={{ color: theme.textMuted, fontSize: 13 }}>{row.meta}</T>
                   </View>
+                  {row.receipt ? <ReceiptMark theme={theme} onPress={() => tx.openReceipt(row.data.id)} /> : null}
                   <T
                     weight="bold"
                     ltr

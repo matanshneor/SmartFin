@@ -30,6 +30,7 @@ _ROUTES = [
      "update_transaction"),
     ("delete", f"/api/transactions/{_TX}?mode=one", None, "recurring_occurrence"),
     ("get",    f"/receipts/{_TX}",               None, "get_transaction_receipt_path"),
+    ("get",    f"/api/transactions/{_TX}/receipt", None, "get_transaction_receipt_path"),
     ("delete", f"/api/recurring/{_TX}",          None, "stop_recurring"),
     ("put",    f"/api/recurring/{_TX}/sync",     {"instance_id": _TX}, "split_recurring_series"),
 ]

@@ -136,3 +136,65 @@ def test_it_is_not_under_api_so_an_expired_session_goes_to_the_login_page():
 
     assert response.status_code == 302
     assert "/login" in response.headers["Location"]
+
+
+# ─── The same receipt, as data: the phone app (Matan, 5.12) ──────────────────
+
+def test_the_app_gets_the_signed_address_as_data(client, monkeypatch):
+    """The app shows the image itself: a redirect or a page is of no use to it."""
+    asked = []
+    monkeypatch.setattr(app_module.db, "get_transaction_receipt_path",
+                        lambda tx, fam: asked.append((tx, fam)) or "fam/abc.webp")
+    monkeypatch.setattr(app_module.db, "get_receipt_signed_url",
+                        lambda token, path: (f"https://x.supabase.co/signed?{token}&{path}", None))
+
+    response = client.get(f"/api/transactions/{_TX}/receipt")
+
+    assert response.status_code == 200
+    assert response.get_json() == {"url": "https://x.supabase.co/signed?tok&fam/abc.webp"}
+    assert response.headers["Cache-Control"] == "no-store"
+    # the receipt is looked for inside the family of whoever asks, never by id alone
+    assert asked == [(_TX, "33333333-3333-3333-3333-333333333333")]
+
+
+def test_the_app_is_told_when_there_is_no_receipt(client, monkeypatch):
+    monkeypatch.setattr(app_module.db, "get_transaction_receipt_path", lambda tx, fam: None)
+    monkeypatch.setattr(app_module.db, "get_receipt_signed_url",
+                        lambda *a: pytest.fail("signed an address for no receipt"))
+
+    response = client.get(f"/api/transactions/{_TX}/receipt")
+
+    assert response.status_code == 404
+    assert response.get_json() == {"error": "לא נמצאה קבלה מצורפת לעסקה הזו"}
+
+
+def test_the_app_is_told_when_the_address_could_not_be_signed(client, monkeypatch):
+    """Storage's own error text stays in the log: it can hold the path."""
+    monkeypatch.setattr(app_module.db, "get_transaction_receipt_path",
+                        lambda tx, fam: "fam/abc.webp")
+    for answer in ((None, "storage said: fam/abc.webp not found"), ("", None)):
+        monkeypatch.setattr(app_module.db, "get_receipt_signed_url", lambda token, path: answer)
+
+        response = client.get(f"/api/transactions/{_TX}/receipt")
+
+        assert response.status_code == 500
+        assert response.get_json() == {"error": "טעינת הקבלה נכשלה — נסו שוב בעוד רגע"}
+
+
+def test_the_data_route_needs_a_session_and_answers_in_json(monkeypatch):
+    monkeypatch.setattr(app_module.db, "get_transaction_receipt_path",
+                        lambda *a: pytest.fail("looked for a receipt with nobody signed in"))
+    app.config["TESTING"] = True
+
+    response = app.test_client().get(f"/api/transactions/{_TX}/receipt")
+
+    assert response.status_code == 401
+    assert response.get_json()["error"]
+
+
+def test_the_data_route_is_limited():
+    """It asks storage for a signature on every call."""
+    source = (_ROOT / "backend/app.py").read_text(encoding="utf-8")
+    route = source[source.index('@app.route("/api/transactions/<tx_id>/receipt")'):][:160]
+
+    assert '@limiter.limit("60 per minute")' in route

@@ -2,13 +2,15 @@
  * The pieces the transaction window is built from, each drawn as the site
  * draws it (`#modalOverlay` in `frontend/static/css/style.css`).
  */
-import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { Pressable, TextInput, View, type LayoutChangeEvent, type TextInputProps } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import {
+  Animated, Easing, Image, Pressable, TextInput, View, type LayoutChangeEvent, type TextInputProps,
+} from 'react-native';
 import Svg, { Line, Path, Polyline, Rect } from 'react-native-svg';
 
 import { type Category, type Kind } from '../lib/tx';
 import { font, type Theme } from '../theme';
-import { SwitchMark } from '../ui/kit';
+import { SwitchMark, useReducedMotion } from '../ui/kit';
 import { T } from '../ui/T';
 
 export function kindColor(theme: Theme, kind: Kind) {
@@ -70,12 +72,14 @@ export function Segments<K extends string>({
 
 /** The amount: large, in the middle, in the type's colour, with a line under it. */
 export function AmountField({
-  theme, kind, value, focused, ref, ...input
+  theme, kind, value, focused, tag, ref, ...input
 }: {
   theme: Theme;
   kind: Kind;
   value: string;
   focused: boolean;
+  /** A word beside the name: "מהקבלה" on an amount a scan filled in. */
+  tag?: string;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 } & Pick<TextInputProps, 'onChangeText' | 'onFocus' | 'onBlur' | 'editable'>) {
   const color = kindColor(theme, kind);
@@ -85,7 +89,14 @@ export function AmountField({
   const digits = { fontSize: 36, letterSpacing: -0.7, fontVariant: ['tabular-nums'] } as const;
   return (
     <View style={{ alignItems: 'center' }}>
-      <T weight="semibold" style={{ color: theme.textSoft, fontSize: 13 }}>סכום</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <T weight="semibold" style={{ color: theme.textSoft, fontSize: 13 }}>סכום</T>
+        {tag ? (
+          <View style={{ paddingHorizontal: 8, paddingVertical: 1, borderRadius: 999, backgroundColor: theme.goldDim }}>
+            <T weight="bold" style={{ color: theme.goldText, fontSize: 11 }}>{tag}</T>
+          </View>
+        ) : null}
+      </View>
       {/* Left to right whatever the screen's direction: the sign, then the number */}
       <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 4, alignSelf: 'stretch' }}>
         <T
@@ -99,7 +110,7 @@ export function AmountField({
           ref={ref}
           {...input}
           value={value}
-          accessibilityLabel="סכום"
+          accessibilityLabel={tag ? `סכום, ${tag}` : 'סכום'}
           placeholder="0"
           placeholderTextColor={theme.textMuted}
           keyboardType="decimal-pad"
@@ -114,7 +125,51 @@ export function AmountField({
           }]}
         />
       </View>
-      <View style={{ width: 110, height: 2, borderRadius: 1, marginTop: 2, backgroundColor: color, opacity: focused ? 0.7 : 0.3 }} />
+      <View style={{ width: 110, height: 2, borderRadius: 1, marginTop: 2, backgroundColor: tag ? theme.gold : color, opacity: tag ? 1 : focused ? 0.7 : 0.3 }} />
+    </View>
+  );
+}
+
+/** A gold line around what a scan filled in, until it is changed by hand. It takes its room whether it shows or not. */
+export function ReceiptRing({ theme, on, children }: { theme: Theme; on: boolean; children: ReactNode }) {
+  return (
+    <View style={{ borderWidth: 2, borderColor: on ? theme.gold : 'transparent', borderRadius: 11, marginHorizontal: -6, paddingHorizontal: 4 }}>
+      {children}
+    </View>
+  );
+}
+
+/** The photo being read: dimmed, in a frame, with a line going down and up it (the site's `.scanner-frame`). */
+export function ScanFrame({ theme, photo, label }: { theme: Theme; photo: string; label: string }) {
+  const reduced = useReducedMotion();
+  const at = useRef(new Animated.Value(reduced ? 0.5 : 0)).current;
+  useEffect(() => {
+    if (reduced) {
+      at.setValue(0.5);
+      return;
+    }
+    const step = (toValue: number) => Animated.timing(at, { toValue, duration: 1400, easing: Easing.inOut(Easing.ease), useNativeDriver: true });
+    const loop = Animated.loop(Animated.sequence([step(1), step(0)]));
+    loop.start();
+    return () => loop.stop();
+  }, [at, reduced]);
+  const corner = { position: 'absolute', width: 16, height: 16, borderColor: theme.gold } as const;
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignItems: 'center', gap: 8 }}>
+      <View style={{ width: 150, height: 100, borderRadius: 11, backgroundColor: theme.goldDim, overflow: 'hidden' }}>
+        {photo ? <Image source={{ uri: photo }} resizeMode="cover" style={{ position: 'absolute', width: 150, height: 100, opacity: 0.55 }} /> : null}
+        <Animated.View
+          style={{
+            position: 'absolute', top: 0, start: 8, end: 8, height: 2, backgroundColor: theme.gold,
+            transform: [{ translateY: at.interpolate({ inputRange: [0, 1], outputRange: [10, 88] }) }],
+          }}
+        />
+        <View style={[corner, { top: 6, start: 6, borderTopWidth: 2, borderStartWidth: 2, borderTopStartRadius: 6 }]} />
+        <View style={[corner, { top: 6, end: 6, borderTopWidth: 2, borderEndWidth: 2, borderTopEndRadius: 6 }]} />
+        <View style={[corner, { bottom: 6, start: 6, borderBottomWidth: 2, borderStartWidth: 2, borderBottomStartRadius: 6 }]} />
+        <View style={[corner, { bottom: 6, end: 6, borderBottomWidth: 2, borderEndWidth: 2, borderBottomEndRadius: 6 }]} />
+      </View>
+      <T weight="medium" style={{ color: theme.goldText, fontSize: 13 }}>{label}</T>
     </View>
   );
 }

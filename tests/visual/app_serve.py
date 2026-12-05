@@ -12,11 +12,20 @@ date, and the two agree on what the current month is.
 Point the app at it with `EXPO_PUBLIC_API_URL=http://127.0.0.1:8611` (the
 simulator), or serve a web export and proxy `/api/` to it
 (`mobile/tools/shots.cjs`).
+
+Receipts are kept in memory. A scan answers one fixed reading, whatever the
+photo; `/__h/scan/fail` makes the next scans fail, `/__h/scan/slow` makes them
+take six seconds (time to close the window under one), `/__h/scan/ok` puts it
+back.
 """
 import os
 import runpy
+import struct
 import sys
 import time
+import uuid
+import zlib
+from datetime import timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.argv = ["serve.py", "rich", "8611"] + sys.argv[1:2]
@@ -44,6 +53,74 @@ db.web_session_open = lambda *a: None
 db.web_session_close = lambda *a: None
 db.web_session_get = lambda *a: None
 db.sign_out_session = lambda *a: False
+
+# ── Receipts ──
+
+_photos = {}
+_scan = {"mode": "ok"}
+
+
+def _drawn_receipt(width=360, height=560):
+    """White paper with grey lines of "text", as a PNG: what a saved receipt shows as here."""
+    rows = bytearray()
+    for y in range(height):
+        rows.append(0)
+        line = 40 < y < height - 40 and 14 <= y % 36 < 20
+        rows.extend((110 if line and 40 <= x < width - 40 - (y * 7) % 90 else 250) for x in range(width))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 0, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(bytes(rows))) + chunk(b"IEND", b""))
+
+
+def scan_receipt(image_bytes, content_type, category_names):
+    if _scan["mode"] == "slow":
+        time.sleep(6)
+    if _scan["mode"] == "fail":
+        return None, "לא הצלחנו לקרוא את הקבלה — נסו שוב או הזינו ידנית"
+    category = "סופר ומזון"
+    return {"amount": 87.5, "merchant": "סופר השכונה", "date": (ns["today"] - timedelta(days=2)).isoformat(),
+            "category_name": category if category in category_names else None}, None
+
+
+def upload_receipt(access_token, family_id, image_bytes, content_type):
+    path = f"{family_id}/{uuid.uuid4()}.jpg"
+    _photos[path] = (image_bytes, content_type)
+    return path, None
+
+
+def delete_receipts(access_token, paths):
+    for path in paths:
+        _photos.pop(path, None)
+
+
+def _receipt_path(tx_id, family_id):
+    row = next((t for t in FAKE.tables["transactions"] if t["id"] == tx_id and t["family_id"] == family_id), None)
+    return (row or {}).get("receipt_path")
+
+
+def _show_receipt(path):
+    body, kind = _photos.get(path) or (_drawn_receipt(), "image/png")
+    return app.response_class(body, mimetype=kind)
+
+
+def _scan_mode(mode):
+    _scan["mode"] = mode
+    return {"scan": mode}
+
+
+db.scan_receipt = scan_receipt
+db.upload_receipt = upload_receipt
+db.delete_receipts = delete_receipts
+db.get_receipt_signed_url = lambda _token, path: (f"http://127.0.0.1:8611/__h/receipt/{path}", None)
+db.get_transaction_receipt_path = _receipt_path
+db.receipt_scans_this_month = lambda _family: 0
+db.receipt_scans_globally_this_month = lambda: 0
+db.record_receipt_scan = lambda *a: None
+app.add_url_rule("/__h/receipt/<path:path>", "h_receipt", _show_receipt)
+app.add_url_rule("/__h/scan/<mode>", "h_scan_mode", _scan_mode)
 
 if __name__ == "__main__":
     print("email:", me["email"], "| password: right", flush=True)

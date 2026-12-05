@@ -10,29 +10,39 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore,
   type ComponentRef, type ReactNode,
 } from 'react';
-import { Keyboard, ScrollView, TextInput } from 'react-native';
+import { Keyboard, Linking, Platform, ScrollView, TextInput } from 'react-native';
 
 import { ApiError, MESSAGES } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { screens } from '../lib/cache';
 import { done, refused, tick } from '../lib/haptics';
 import { lastCategory, loadPrefs, rememberCategory } from '../lib/prefs';
+import { forgetPhoto, pickReceipt, receiptForm, type PickedReceipt } from '../lib/receipt';
 import {
   buildPayload, dayIso, defaultCategory, defaultDate, DELETE_QUESTION, duplicateQuestion, emptyForm, formError,
-  formFromTx, FREQUENCIES, lastTimeQuestion, precheckKey, projectedQuestion, projectFirstType, projectsFor,
-  restoreBody, retroQuestion, sameSnapshot, savedMessage, saveQuery, scopeQuestion, seriesDeletedMessage,
-  seriesDeleteQuestion, seriesScope, snapshot, STOP_SERIES_QUESTION, templateIdOf, TEXT, txFromSeries, undoBody,
-  unusualQuestion,
-  type Category, type Duplicate, type Form, type Frame, type Kind, type SavedRow, type Tx, type Unusual,
+  formFromTx, FREQUENCIES, lastTimeQuestion, NOT_FROM_RECEIPT, precheckKey, projectedQuestion, projectFirstType,
+  projectsFor, restoreBody, retroQuestion, sameSnapshot, savedMessage, saveQuery, SCAN_TEXT, scanFailure, scanFill,
+  scopeQuestion, seriesDeletedMessage, seriesDeleteQuestion, seriesScope, snapshot, STOP_SERIES_QUESTION,
+  templateIdOf, TEXT, txFromSeries, undoBody, unmark, unusualQuestion,
+  type Category, type Duplicate, type Form, type Frame, type FromReceipt, type Kind, type SavedRow, type Scan,
+  type Tx, type Unusual,
 } from '../lib/tx';
 import { Calendar } from '../ui/Calendar';
 import { useOverlays } from '../ui/overlays';
-import { categoriesOf, TxSheet, type Busy, type Field, type Opened } from './TxSheet';
+import { ReceiptViewer, type ReceiptState } from '../ui/ReceiptViewer';
+import { categoriesOf, TxSheet, type Busy, type Field, type Opened, type Scanning } from './TxSheet';
 
 const FRAME = '/api/frame';
 const DESCRIPTIONS = '/api/descriptions';
 /** A new transaction closed half-filled comes back as it was, for this long. */
 const DRAFT_MS = 30 * 60_000;
+const NO_SCAN: Scanning = { step: '', photo: '' };
+// iOS shows one window at a time: the question has to be gone before the
+// camera or the photos can come up over the screen
+const AFTER_QUESTION_MS = Platform.OS === 'ios' ? 450 : 0;
+
+const projectCatsPathOf = (form: Form) =>
+  form.projectId ? `/api/projects/${encodeURIComponent(form.projectId)}/categories?type=${form.type}` : '';
 
 type YearMonth = { year: number; month: number };
 
@@ -45,6 +55,8 @@ type TxContext = {
   openSeries(templateId: string): void;
   /** A charge that has not happened yet: skip it, or open its series. */
   openProjected(charge: { templateId: string; date: string; label: string }): void;
+  /** The receipt attached to a transaction, on a screen of its own. */
+  openReceipt(txId: string): void;
   /** The month a screen is showing: a new transaction starts inside it. `null` when it leaves. */
   showingMonth(month: YearMonth | null): void;
 };
@@ -74,6 +86,9 @@ export function TxProvider({ children }: { children: ReactNode }) {
   const [calendar, setCalendar] = useState<'date' | 'end' | null>(null);
   const [typing, setTyping] = useState<Field>('');
   const [working, setWorking] = useState(false);
+  const [scan, setScan] = useState<Scanning>(NO_SCAN);
+  const [marked, setMarked] = useState<FromReceipt>(NOT_FROM_RECEIPT);
+  const [receipt, setReceipt] = useState<ReceiptState | null>(null);
 
   const seq = useRef(0);
   // What a step that waited for the server, or for an answer, finds when it comes back
@@ -87,6 +102,26 @@ export function TxProvider({ children }: { children: ReactNode }) {
   const amountInput = useRef<ComponentRef<typeof TextInput>>(null);
   const countInput = useRef<ComponentRef<typeof TextInput>>(null);
   const places = useRef<Record<string, number>>({});
+  // A scan takes a few seconds, and the form can be closed and another opened
+  // meanwhile. `scanSeq` goes up on every scan and on every close and opening:
+  // an answer whose number is no longer the current one touches no form.
+  const scanSeq = useRef(0);
+  const choosing = useRef(false);
+  // The receipt a save has taken: closing the window while it is being saved
+  // does not delete it
+  const claimed = useRef<string | null>(null);
+  const receiptSeq = useRef(0);
+  const receiptOf = useRef('');
+
+  /**
+   * A photo that was uploaded for a scan and not saved with a transaction. The
+   * server deletes only what no transaction points at, and a failure here is
+   * nobody's concern: at worst a file is left.
+   */
+  const discard = useCallback((path: string | null | undefined) => {
+    if (!path || path === claimed.current) return;
+    api.post('/api/receipts/discard', { path }).catch(() => {});
+  }, [api]);
 
   const loadFrame = useCallback(
     () => screens.load<Frame>(FRAME, async () => {
@@ -116,16 +151,27 @@ export function TxProvider({ children }: { children: ReactNode }) {
     }
     // Nobody is signed in: nothing of the last form stays
     seq.current++;
+    scanSeq.current++;
+    receiptSeq.current++;
     draftAt.current = 0;
     setVisible(false);
     setOpened(null);
     setCalendar(null);
+    setScan(NO_SCAN);
+    setMarked(NOT_FROM_RECEIPT);
+    setReceipt(null);
   }, [status, loadFrame]);
 
   const show = useCallback((next: Opened, nextForm: Form) => {
     picked.current = {};
     prechecked.current = null;
     places.current = {};
+    // A scan still on its way is no longer any form's, and a receipt scanned
+    // into the form this one replaces was not saved
+    scanSeq.current++;
+    discard(live.current.form.receiptPath);
+    setScan(NO_SCAN);
+    setMarked(NOT_FROM_RECEIPT);
     setOpened(next);
     setForm(nextForm);
     setError('');
@@ -137,16 +183,26 @@ export function TxProvider({ children }: { children: ReactNode }) {
     setVisible(true);
     scroll.current?.scrollTo({ y: 0, animated: false });
     screens.load(DESCRIPTIONS, () => api.get(DESCRIPTIONS)).catch(() => {});
-  }, [api]);
+  }, [api, discard]);
 
   const close = useCallback((keepDraft = false) => {
     Keyboard.dismiss();
     draftAt.current = keepDraft ? Date.now() : 0;
+    // A scanned receipt is not kept, not even with a draft: its photo is
+    // deleted on every close, unless a save has taken it
+    scanSeq.current++;
+    const scanned = live.current.form.receiptPath;
+    if (scanned) {
+      discard(scanned);
+      setForm((held) => (held.receiptPath === scanned ? { ...held, receiptPath: '' } : held));
+    }
+    setScan(NO_SCAN);
+    setMarked(NOT_FROM_RECEIPT);
     setVisible(false);
     setCalendar(null);
     setError('');
     setTyping('');
-  }, []);
+  }, [discard]);
 
   /** The ✕, the backdrop, the pull down: a new transaction half-filled is kept for the next +. */
   const dismiss = useCallback(() => {
@@ -259,22 +315,51 @@ export function TxProvider({ children }: { children: ReactNode }) {
     }
   }, [api, openSeries, overlays]);
 
+  const closeReceipt = useCallback(() => {
+    receiptSeq.current++;
+    setReceipt(null);
+  }, []);
+
+  /** A receipt's address lasts a few minutes, so it is asked for on every opening. */
+  const openReceipt = useCallback<TxContext['openReceipt']>((txId) => {
+    if (!txId) return;
+    const mine = ++receiptSeq.current;
+    receiptOf.current = txId;
+    Keyboard.dismiss();
+    setReceipt({ kind: 'loading' });
+    api.get<{ url?: string } | null>(`/api/transactions/${encodeURIComponent(txId)}/receipt`).then(
+      (got) => {
+        if (mine !== receiptSeq.current) return;
+        setReceipt(got?.url ? { kind: 'ready', url: got.url } : { kind: 'error', message: SCAN_TEXT.viewFailed });
+      },
+      (e) => {
+        if (mine !== receiptSeq.current) return;
+        // The session ended: the sign-in screen is already on its way
+        if (e instanceof ApiError && e.kind === 'signed-out') {
+          setReceipt(null);
+          return;
+        }
+        // The server's own sentence, or that there is no connection; anything else says nothing of use
+        const own = e instanceof ApiError && (e.kind === 'network' || e.data !== null);
+        setReceipt({ kind: 'error', message: own ? e.message : SCAN_TEXT.viewFailed });
+      },
+    );
+  }, [api]);
+
   const value = useMemo<TxContext>(
     () => ({
-      openAdd, openEdit, openSeries, openProjected,
+      openAdd, openEdit, openSeries, openProjected, openReceipt,
       showingMonth(month) {
         shownMonth.current = month;
       },
     }),
-    [openAdd, openEdit, openSeries, openProjected],
+    [openAdd, openEdit, openSeries, openProjected, openReceipt],
   );
 
   // ── The lists behind the form ──
 
   const frame = screens.peek<Frame>(FRAME);
-  const projectCatsPath = form.projectId
-    ? `/api/projects/${encodeURIComponent(form.projectId)}/categories?type=${form.type}`
-    : '';
+  const projectCatsPath = projectCatsPathOf(form);
   const projectCats = projectCatsPath ? screens.peek<Category[]>(projectCatsPath) : undefined;
   const [catsFailed, setCatsFailed] = useState('');
 
@@ -301,6 +386,8 @@ export function TxProvider({ children }: { children: ReactNode }) {
   const change = (patch: Partial<Form>) => {
     setError('');
     setForm((held) => ({ ...held, ...patch }));
+    // What is changed by hand is no longer "from the receipt"
+    setMarked((held) => unmark(held, patch));
   };
 
   const reveal = (...keys: string[]) => {
@@ -431,6 +518,9 @@ export function TxProvider({ children }: { children: ReactNode }) {
     prechecked.current = null;
 
     setBusy('saving');
+    // From here the receipt is this save's: closing the window does not delete
+    // it. Every failure below lets go of it again.
+    claimed.current = payload.receipt_path || null;
     const path = original ? `/api/transactions/${encodeURIComponent(original.id)}` : '/api/transactions';
     const send = (confirmed: boolean) => {
       const address = path + saveQuery({ series: on.series, scope, confirmed });
@@ -449,6 +539,7 @@ export function TxProvider({ children }: { children: ReactNode }) {
         const q = retroQuestion({ will_create: Number(e.data.will_create) || 0, error: e.message });
         const ok = await overlays.confirm({ title: q.title, message: q.message, yes: q.yes });
         if (!ok) {
+          claimed.current = null;
           if (!replaced()) setBusy('');
           return;
         }
@@ -457,6 +548,7 @@ export function TxProvider({ children }: { children: ReactNode }) {
       // An answer that isn't JSON: the request arrived, and what became of it isn't known
       if (!answer) throw new ApiError(MESSAGES.server, 0, 'server', null);
     } catch (e) {
+      claimed.current = null;
       // The session ended: the sign-in screen is already on its way
       if (e instanceof ApiError && e.kind === 'signed-out') return;
       // The request reached the server and the answer wasn't its own: the save
@@ -465,7 +557,9 @@ export function TxProvider({ children }: { children: ReactNode }) {
       const reason = unsure ? (original ? TEXT.unsureEdit : TEXT.unsureAdd) : said(e);
       refused();
       if (replaced() || !live.current.visible) {
-        // Another form is open, or none: say which transaction wasn't saved
+        // Another form is open, or none: say which transaction wasn't saved.
+        // Its receipt will not be saved any more.
+        discard(payload.receipt_path);
         const label = '₪' + payload.amount + (payload.description ? ` (${payload.description})` : '');
         overlays.toast(`העסקה של ${label} לא נשמרה — ${reason}`, { error: true });
         if (!replaced()) setBusy('');
@@ -510,6 +604,7 @@ export function TxProvider({ children }: { children: ReactNode }) {
       setBusy('');
       close();
     }
+    claimed.current = null;
     screens.invalidate();
     overlays.toast(note.text, { error: note.error, action: undo ? { label: 'ביטול', run: undo } : undefined });
   }
@@ -615,6 +710,9 @@ export function TxProvider({ children }: { children: ReactNode }) {
     // Offered again as for any new transaction: a finished project isn't
     const projectId = projectsFor(frame.lists.projects, type).some((p) => p.id === form.projectId) ? form.projectId : '';
     setOpened({ seq: ++seq.current, original: null, series: false, hasReceipt: false, before: null, restored: false });
+    scanSeq.current++;
+    setScan(NO_SCAN);
+    setMarked(NOT_FROM_RECEIPT);
     setMeta(null);
     setError('');
     setForm({
@@ -647,6 +745,86 @@ export function TxProvider({ children }: { children: ReactNode }) {
     overlays.toast(q.done);
   }
 
+  // ── A receipt: scanned into a new expense, shown on a saved one ──
+
+  async function scanReceipt() {
+    const on = live.current.opened;
+    if (!on || on.original || live.current.form.type !== 'expense') return;
+    if (choosing.current || scan.step === 'scanning' || busy || working) return;
+    const left = () => seq.current !== on.seq || !live.current.visible;
+
+    choosing.current = true;
+    let photo: PickedReceipt = null;
+    try {
+      Keyboard.dismiss();
+      const source = await overlays.choose<'camera' | 'library'>({
+        title: SCAN_TEXT.button,
+        choices: [{ key: 'camera', label: SCAN_TEXT.camera, primary: true }, { key: 'library', label: SCAN_TEXT.library }],
+      });
+      if (!source || left()) return;
+      await new Promise((resolve) => setTimeout(resolve, AFTER_QUESTION_MS));
+      try {
+        photo = await pickReceipt(source);
+      } catch {
+        // A phone with no camera (a simulator), or a photo that cannot be read
+        overlays.toast(source === 'camera' ? SCAN_TEXT.noCamera : SCAN_TEXT.noPhoto, { error: true });
+        return;
+      }
+    } finally {
+      choosing.current = false;
+    }
+    if (photo === 'denied') {
+      if (await overlays.confirm(SCAN_TEXT.denied)) Linking.openSettings().catch(() => {});
+      return;
+    }
+    if (!photo || left()) return;
+
+    // The form is not held back meanwhile: it can be filled in by hand while the server reads
+    const mine = ++scanSeq.current;
+    setError('');
+    setScan({ step: 'scanning', photo: photo.uri });
+    scroll.current?.scrollTo({ y: 0, animated: true });
+
+    let got: Scan | null;
+    try {
+      got = await api.upload<Scan | null>('/api/receipts/scan', receiptForm(photo.uri));
+    } catch (e) {
+      forgetPhoto(photo.uri);
+      if (mine !== scanSeq.current) return;
+      setScan(NO_SCAN);
+      // The session ended: the sign-in screen is already on its way
+      if (e instanceof ApiError && e.kind === 'signed-out') return;
+      refused();
+      setError(scanFailure(e instanceof ApiError ? e : null));
+      return;
+    }
+    forgetPhoto(photo.uri);
+    // The form was closed or replaced while the receipt was read: it is not
+    // touched, and the photo that was uploaded for it is deleted
+    if (mine !== scanSeq.current) {
+      discard(got?.receipt_path);
+      return;
+    }
+    const lists = screens.peek<Frame>(FRAME);
+    if (!got || !lists) {
+      setScan(NO_SCAN);
+      setError(SCAN_TEXT.failed);
+      return;
+    }
+    // Into the form as it is now, not as it was when the photo was taken
+    const now = live.current.form;
+    const catsPath = projectCatsPathOf(now);
+    const shown = categoriesOf(lists, now, null, catsPath ? screens.peek<Category[]>(catsPath) : undefined).cats;
+    const { patch, marked: filled } = scanFill(got, shown, Boolean(now.projectId));
+    // A second scan in the same form: the first receipt will not be saved
+    if (now.receiptPath && now.receiptPath !== patch.receiptPath) discard(now.receiptPath);
+    setForm((held) => ({ ...held, ...patch }));
+    setMarked(filled);
+    setScan({ step: 'done', photo: '' });
+    tick();
+    overlays.toast(SCAN_TEXT.filled);
+  }
+
   // ── Drawing ──
 
   return (
@@ -664,6 +842,8 @@ export function TxProvider({ children }: { children: ReactNode }) {
           loadProjectCats={loadProjectCats} clearDraft={() => { draftAt.current = 0; openAdd(); }}
           openSeries={openSeries} stopAfterThisMonth={stopAfterThisMonth} duplicate={duplicate} remove={remove}
           submit={submit} dismiss={dismiss}
+          scan={scan} marked={marked} scanReceipt={scanReceipt}
+          viewReceipt={() => openReceipt(live.current.opened?.original?.id ?? '')}
         />
       ) : null}
       <Calendar
@@ -679,6 +859,10 @@ export function TxProvider({ children }: { children: ReactNode }) {
           setCalendar(null);
         }}
         onClose={() => setCalendar(null)}
+      />
+      <ReceiptViewer
+        state={receipt} failedText={SCAN_TEXT.viewFailed} onClose={closeReceipt}
+        onRetry={() => openReceipt(receiptOf.current)}
       />
     </Context.Provider>
   );

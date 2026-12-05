@@ -5902,6 +5902,31 @@ def view_receipt(tx_id):
     return response
 
 
+@app.route("/api/transactions/<tx_id>/receipt")
+@limiter.limit("60 per minute")
+@login_required
+@tx_visible_required("tx_id")
+def receipt_address(tx_id):
+    """Where a transaction's receipt can be shown from, as data (the phone app).
+
+    The same receipt and the same checks as `view_receipt`. The app has no tab
+    to be redirected in and no page to show an error on: it shows the image
+    itself, so it gets the short-lived address, or a sentence to say."""
+    user = get_current_user()
+    path = db.get_transaction_receipt_path(tx_id, user["family_id"])
+    if not path:
+        return jsonify({"error": "לא נמצאה קבלה מצורפת לעסקה הזו"}), 404
+
+    url, err = db.get_receipt_signed_url(session.get("access_token"), path)
+    if err or not url:
+        logger.error("receipt signed url: %s", err)
+        return jsonify({"error": "טעינת הקבלה נכשלה — נסו שוב בעוד רגע"}), 500
+
+    # Never kept by a browser or a proxy, like every answer under `/api/`
+    # (`_api_answers_are_never_kept`)
+    return jsonify({"url": url})
+
+
 # ─── Import from the credit-card company (Matan, 31.10) ─────────────────────
 #
 # Once a month: download the transaction statement from the card company's

@@ -2,6 +2,7 @@ import { Pressable, View } from 'react-native';
 
 import { txFromAttrs } from '../lib/tx';
 import { type Theme } from '../theme';
+import { Icon } from '../tx/fields';
 import { useTx } from '../tx/TxProvider';
 import { T } from './T';
 
@@ -32,6 +33,24 @@ export function kindColor(theme: Theme, kind: Kind) {
 }
 
 /**
+ * The sign on a row that a receipt is attached (the site's `.receipt-badge`):
+ * small, so the row is no taller for it, with a finger's room around it. A tap
+ * on it shows the receipt; the row around it opens the transaction.
+ */
+export function ReceiptMark({ theme, onPress }: { theme: Theme; onPress: () => void }) {
+  return (
+    <Pressable
+      accessible={false} onPress={onPress} hitSlop={13}
+      style={({ pressed }) => ({
+        width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: pressed ? theme.goldBorder : theme.goldDim,
+      })}>
+      <Icon name="receipt" color={theme.goldText} size={11} />
+    </Pressable>
+  );
+}
+
+/**
  * Transactions, as the site lists them: the day, what it was, its marks, the
  * amount. A tap opens the transaction for editing; on a charge that has not
  * happened yet, it asks what to do with it.
@@ -58,7 +77,7 @@ export function Rows({ theme, rows }: { theme: Theme; rows: Row[] }) {
             }
           : null;
         const id = attr(row, 'id') || attr(row, 'template-id');
-        const label = [row.day, row.text, ...marks, owner?.name, row.amount, row.projected ? 'צפוי' : null]
+        const label = [row.day, row.text, ...marks, owner?.name, row.amount, row.projected ? 'צפוי' : null, row.receipt ? 'קבלה מצורפת' : null]
           .filter(Boolean)
           .join(', ');
         // A charge still ahead with no series behind it has nothing to open
@@ -92,6 +111,7 @@ export function Rows({ theme, rows }: { theme: Theme; rows: Row[] }) {
                 </View>
               ) : null}
             </View>
+            {row.receipt && !row.projected ? <ReceiptMark theme={theme} onPress={() => tx.openReceipt(attr(row, 'id'))} /> : null}
             <T weight="bold" ltr style={{ fontSize: 15, fontVariant: ['tabular-nums'], color: kindColor(theme, row.kind) }}>
               {row.amount}
             </T>

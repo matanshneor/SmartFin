@@ -24,7 +24,15 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "האפליקציה משתמשת במצלמה כדי לצלם קבלה ולמלא ממנה את פרטי ההוצאה.",
+          "photosPermission": "האפליקציה קוראת את התמונה שבחרתם כדי למלא מהקבלה את פרטי ההוצאה.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "scheme": "smartfin",
     "extra": {
