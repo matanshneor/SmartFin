@@ -1,12 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ApiError, MESSAGES } from '../lib/api';
-import { useAuth } from '../lib/auth';
-import { useTheme, type Theme } from '../theme';
-import { T } from '../ui/T';
+import { useScreen } from '../../lib/useScreen';
+import { useTheme, type Theme } from '../../theme';
+import { card, ErrorState, useDockSpace } from '../../ui/kit';
+import { T } from '../../ui/T';
 
 /** What `/api/screens/home` sends; only the parts this screen shows. */
 type Home = {
@@ -31,37 +30,11 @@ type Home = {
   recent: { data: { id: string; type: string }; icon: string; name: string; meta: string; amount: string; aria: string }[];
 };
 
-type State =
-  | { kind: 'loading' }
-  | { kind: 'ready'; home: Home }
-  | { kind: 'error'; message: string };
-
 export default function HomeScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { api, signOut } = useAuth();
-  const [state, setState] = useState<State>({ kind: 'loading' });
-  const [refreshing, setRefreshing] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      setState({ kind: 'ready', home: await api.get<Home>('/api/screens/home') });
-    } catch (e) {
-      // A signed-out answer moves to the sign-in screen by itself
-      if (e instanceof ApiError && e.kind === 'signed-out') return;
-      setState({ kind: 'error', message: e instanceof ApiError ? e.message : MESSAGES.server });
-    }
-  }, [api]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  async function refresh() {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  }
+  const dock = useDockSpace();
+  const { state, refreshing, refresh, retry } = useScreen<Home>('/api/screens/home');
 
   if (state.kind === 'loading') {
     return (
@@ -74,26 +47,20 @@ export default function HomeScreen() {
 
   if (state.kind === 'error') {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.bg, justifyContent: 'center', padding: 28, gap: 18 }}>
+      <View style={{ flex: 1, backgroundColor: theme.bg, justifyContent: 'center', paddingBottom: dock }}>
         <StatusBar style="auto" />
-        <T weight="semibold" center style={{ fontSize: 18 }} accessibilityRole="alert">
-          {state.message}
-        </T>
-        <Button theme={theme} label="לנסות שוב" onPress={() => { setState({ kind: 'loading' }); load(); }} />
-        <Pressable accessibilityRole="button" onPress={signOut} style={{ padding: 12 }}>
-          <T center weight="semibold" style={{ color: theme.goldText }}>התנתקות</T>
-        </Pressable>
+        <ErrorState theme={theme} message={state.message} onRetry={retry} />
       </View>
     );
   }
 
-  const { home } = state;
+  const home = state.data;
   const balance = home.balance;
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <StatusBar style="light" />
       <ScrollView
-        contentContainerStyle={{ paddingBottom: insets.bottom + 28 }}
+        contentContainerStyle={{ paddingBottom: dock }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
         {/* The dark band: the month and its balance */}
         <View style={{ backgroundColor: theme.heroBg, paddingTop: insets.top + 14, paddingHorizontal: 20, paddingBottom: 56 }}>
@@ -196,24 +163,10 @@ export default function HomeScreen() {
               <T center style={{ color: theme.textMuted }}>עוד אין עסקאות החודש</T>
             </View>
           )}
-
-          <Pressable accessibilityRole="button" onPress={signOut} style={{ padding: 14, alignSelf: 'center' }}>
-            <T weight="semibold" style={{ color: theme.goldText }}>התנתקות</T>
-          </Pressable>
         </View>
       </ScrollView>
     </View>
   );
-}
-
-function card(theme: Theme) {
-  return {
-    backgroundColor: theme.card,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: theme.border,
-    padding: 16,
-  } as const;
 }
 
 function Stat({ theme, label, value, color }: { theme: Theme; label: string; value: string; color: string }) {
@@ -251,16 +204,5 @@ function Legend({ theme, color, text }: { theme: Theme; color: string; text: str
       <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} />
       <T style={{ color: theme.heroTextMuted, fontSize: 12 }}>{text}</T>
     </View>
-  );
-}
-
-function Button({ theme, label, onPress }: { theme: Theme; label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => ({ backgroundColor: theme.button, borderRadius: 16, height: 54, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-      <T weight="bold" style={{ color: theme.buttonText, fontSize: 17 }}>{label}</T>
-    </Pressable>
   );
 }

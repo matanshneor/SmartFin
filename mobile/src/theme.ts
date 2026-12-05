@@ -28,6 +28,21 @@ const light = {
   expenseLight: '#F87171',
   savingsLight: '#E8C96A',
   dangerBg: 'rgba(185, 28, 28, 0.08)',
+  dock: '#FFFDF8',
+  dockBorder: 'rgba(28, 25, 23, 0.08)',
+  track: 'rgba(28, 25, 23, 0.08)',
+  /** A family member's name tag, by the colour they chose (`.owner-0`…`.owner-7`). */
+  owner: [
+    { bg: 'rgba(46, 103, 168, 0.12)', fg: '#2E67A8' },
+    { bg: 'rgba(112, 72, 176, 0.12)', fg: '#7048B0' },
+    { bg: 'rgba(160, 69, 124, 0.12)', fg: '#A0457C' },
+    { bg: 'rgba(143, 77, 51, 0.12)', fg: '#8F4D33' },
+    { bg: 'rgba(78, 97, 128, 0.12)', fg: '#4E6180' },
+    { bg: 'rgba(115, 88, 67, 0.12)', fg: '#735843' },
+    { bg: 'rgba(75, 79, 168, 0.12)', fg: '#4B4FA8' },
+    { bg: 'rgba(47, 115, 133, 0.12)', fg: '#2F7385' },
+  ],
+  ownerShared: { bg: 'rgba(28, 25, 23, 0.07)', fg: '#6B645F' },
 };
 
 const dark: typeof light = {
@@ -48,6 +63,20 @@ const dark: typeof light = {
   income: '#4ADE80',
   expense: '#F87171',
   dangerBg: 'rgba(248, 113, 113, 0.12)',
+  dock: '#211B12',
+  dockBorder: 'rgba(244, 239, 228, 0.10)',
+  track: 'rgba(244, 239, 228, 0.10)',
+  owner: [
+    { bg: 'rgba(96, 165, 250, 0.16)', fg: '#93C5FD' },
+    { bg: 'rgba(167, 139, 250, 0.16)', fg: '#C4B5FD' },
+    { bg: 'rgba(236, 120, 190, 0.16)', fg: '#F0A6D3' },
+    { bg: 'rgba(234, 140, 100, 0.16)', fg: '#F4B08F' },
+    { bg: 'rgba(148, 170, 200, 0.16)', fg: '#B8C8DD' },
+    { bg: 'rgba(190, 160, 130, 0.16)', fg: '#D7BFA6' },
+    { bg: 'rgba(129, 140, 248, 0.16)', fg: '#A5B4FC' },
+    { bg: 'rgba(94, 180, 200, 0.16)', fg: '#8FD0E0' },
+  ],
+  ownerShared: { bg: 'rgba(244, 239, 228, 0.08)', fg: '#A69D8C' },
 };
 
 export type Theme = typeof light;
@@ -62,3 +91,10 @@ export const font = {
   semibold: 'Rubik_600SemiBold',
   bold: 'Rubik_700Bold',
 };
+
+/** The twelve category colours of the charts (`frontend/static/js/chart-setup.js`). */
+export const CHART_COLORS = [
+  '#A67C00', '#2E8B6E', '#B83A4B', '#1F5F6B',
+  '#8B4A6B', '#9CC4B6', '#7A4E2D', '#E0A28F',
+  '#8F9A3C', '#D0703A', '#7E8FB3', '#8C857D',
+];
