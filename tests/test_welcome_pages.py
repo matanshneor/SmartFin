@@ -297,6 +297,13 @@ def test_the_sentence_under_the_headline_is_an_invitation_to_start():
     assert "lp-micro" not in _LANDING and "lp-micro" not in _CSS
 
 
+def test_a_shared_link_carries_the_same_sentence(guest):
+    """What WhatsApp shows under the title is the sentence on the page, not the
+    one that was removed from it (Matan, 5.12)."""
+    html = guest.get("/?intro=1").get_data(as_text=True)
+    assert '<meta property="og:description" content="החודש הזה מתחילים אחרת">' in html
+
+
 def test_the_month_in_the_picture_is_written_by_the_page():
     """The picture has no month of its own: an old date on a marketing page
     reads like an abandoned project (`test_landing_truth`)."""
