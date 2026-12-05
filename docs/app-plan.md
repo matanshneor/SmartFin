@@ -1,0 +1,137 @@
+# The phone app: plan, state and working rules
+
+Read this first when picking the app up in a new session. It is the handoff
+from the session that built the server side, the skeleton and the first
+screens (5.12.2026). Update the "State" table as stages land.
+
+The owner (Matan) is not a programmer. He asked for the whole app to be built
+stage by stage without stopping for his review, and will look at the end.
+
+## Working rules the owner set
+
+- Answer him in Hebrew, simply, with examples. When guiding him on his Mac:
+  one small step at a time.
+- **Merging**: merge a pull request yourself once all three checks (`tests`,
+  `security`, `mobile`) are green. After a merge that touches `backend/` or
+  `frontend/`, check that the live site answers
+  (`https://smartfin.up.railway.app/`, `/login`, `/api/app/config`) and look
+  in Sentry (`matan-shneor` / `python-flask`) for new issues.
+- **Needs his explicit approval, every time**: any change to the Supabase
+  database (migrations, grants), any change to Railway settings or variables.
+- **Privacy**: never read the app's tables (transactions, profiles, families…)
+  for content. Counts only; the only identifying detail allowed is a family's
+  name. Never send his email address to an outside service.
+- Secrets never go in the chat.
+- The app must behave as the site does: the server sends every amount and
+  sentence ready, and the app shows them. Do not re-derive on the phone what
+  the server computes. Where the site gets HTML or needs a cookie, add an
+  `/api/` route that returns data, with a limiter and a test.
+- Small pull requests, one stage (or part of one) each. `docs/app-api.md` and
+  `mobile/README.md` are kept true as routes and screens are added.
+
+## State
+
+| Stage | What | State |
+|---|---|---|
+| 0 | Security fixes from the review (sign-out revokes the session at Supabase, nothing crosses between users on a shared phone, sign-out race in the app, Sentry scrub) | merged (PR 126) |
+| 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (`mobile/src/ui/overlays.tsx`) | merged, except overlays: in the branch |
+| 2 | Add, edit and delete a transaction; receipt scan and viewer | next |
+| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | |
+| 4 | Signup, forgot and reset password, onboarding, joining with an invite code | |
+| 5 | Terms and privacy updated for a store app | |
+| 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | |
+| 7 | Final review (`/security-review`, `/code-review`, accessibility), live end-to-end check with a temporary account, report | |
+
+## What each remaining stage needs
+
+**Stage 2.** A sheet like the site's (`frontend/templates/base.html`, the
+global modal; `frontend/static/js/transactions.js`). A + button in the bar.
+Data from `GET /api/frame`. Every rule of the site applies: the precheck
+(duplicate, unusual amount), `409 needs_confirm`, the "only this one / the
+following ones" question on a series, delete with undo, installments,
+recurring. Rows are already tappable (`ui/Rows.tsx`, `onPress`); a row's
+`attrs` are the transaction. After a save call `screens.invalidate()`
+(`lib/cache.ts`). Receipts: `POST /api/receipts/scan` works with the app's
+session (multipart `image`; JPEG, PNG or WebP only, so convert HEIC), but
+viewing does not: `/receipts/<id>` is cookie-only, so add an `/api/` route
+that returns the short-lived signed address as JSON.
+
+**Stage 3.** Server additions the mapping found:
+- the week card as data (today only `week_html` and `GET /api/week`, both
+  HTML, from `db.week_spending`)
+- the month CSV and the full export (`/month.csv`, `/account.json`) under
+  `/api/`
+- many answers carry the site's addresses (`href`, and `redirect` on 409 and
+  404): map them to the app's screens in one place (`mobile/src/lib/links.ts`,
+  with tests)
+- Apple requires that an account can be deleted inside the app:
+  `DELETE /api/account {password}` exists
+
+**Stage 4.** `_DEFAULT_CATEGORIES` (onboarding) is only written into the
+site's template: serve it. `/api/screens/home` answers 409 with `redirect`
+for a family that has not finished onboarding.
+
+**Stage 5.** `frontend/templates/terms.html`, `privacy.html`
+(`tests/test_public_pages.py`). Missing for a store app: the app itself, the
+camera and photos, notifications, what is kept on the phone (the session, in
+the Keychain), the full list of rights (portability, objection, restriction,
+complaint to the authority), amendment 13 of the Israeli Privacy Protection
+Law, the transfer to the US (OpenAI), children and age, governing law,
+Apple's required clauses, one "last updated" date. Link both documents from
+the app (sign-in, signup, settings). Say in the final report that a lawyer
+should read the wording before publication.
+
+**Stage 6.** `mobile/app.json` lacks: `ios.bundleIdentifier`,
+`ios.config.usesNonExemptEncryption: false`, a privacy manifest, camera and
+photo usage strings in Hebrew.
+
+## Waiting for the owner
+
+- **Apple Developer account**: paid for, not yet confirmed active. Until it
+  is: no TestFlight build, no Apple notifications, no links that open the app
+  (`/join/<code>`, `/reset-password`).
+- **Database change, needs approval**: Sentry issue `PYTHON-FLASK-6`,
+  "permission denied for table push_subscriptions" in `logout`. When someone
+  signs out with a session whose token has already run out, the request runs
+  with no user and `db.push_unsubscribe` is refused, so that device keeps
+  getting the family's notifications. The fix is a database function that
+  removes a subscription by its endpoint and may be called without a user.
+- The notifications table for Apple devices (stage after TestFlight).
+
+## Known and accepted
+
+- A copied session value keeps working until its access token runs out (an
+  hour at most) after its owner signed out. Closing that needs a database
+  check on every request.
+- The sign-in limit is per address (10 a minute). Not keyed by identifier on
+  purpose: that would let one address try many accounts faster.
+
+## Checking the app
+
+- `cd mobile && npm run typecheck && npm test`
+- Server: `SECRET_KEY=x python -m pytest tests/ -m unit -q`
+- A local server with demo data and a password: `tests/visual/app_serve.py`.
+  Browser screenshots: `mobile/tools/shots.cjs`.
+- **On a Mac, use the simulator**: `cd mobile && npx expo start --ios` (the
+  simulator in Xcode 27 is "Device Hub": Xcode → Open Developer Tool → Device
+  Hub; boot a device first). A browser misses real differences: Hebrew text
+  came out left-aligned on an iPhone while the browser looked right (fixed in
+  `ui/T.tsx`; never name a side there). The owner's own copy of the app runs
+  from `~/SmartFin` on his Mac against the live server, with his real data:
+  for anything that writes, use the local server above or a temporary
+  account that is deleted afterwards.
+- `npx expo install <package>` may need `EXPO_OFFLINE=1` behind a proxy.
+
+## Code map
+
+- `backend/app.py`, "The phone app": the session in headers, the app's auth
+  routes, the version gate. `docs/app-api.md` is the contract.
+- `mobile/src/lib/`: `api.ts` (the one place that talks to the server),
+  `auth.tsx`, `session.ts` (Keychain), `cache.ts` + `useScreen.ts` (screens
+  load through the cache), `month.ts`, `haptics.ts`.
+- `mobile/src/ui/`: `T.tsx` (Hebrew text), `kit.tsx` (card, button, skeleton,
+  offline note, the bar's measurements), `Rows.tsx`, `Donut.tsx`,
+  `overlays.tsx` (confirm, choose, toast, sheet).
+- `mobile/src/app/`: `_layout.tsx` (guards), `login.tsx`,
+  `(tabs)/_layout.tsx` (the bar), `(tabs)/index.tsx`, `month.tsx`, and three
+  placeholders: `months.tsx`, `projects.tsx`, `settings.tsx`.

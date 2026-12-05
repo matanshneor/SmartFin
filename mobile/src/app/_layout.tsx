@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '../lib/auth';
 import { useTheme } from '../theme';
+import { OverlayProvider } from '../ui/overlays';
 import { T } from '../ui/T';
 
 SplashScreen.preventAutoHideAsync();
@@ -16,7 +17,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <Screens fontsReady={fontsReady} />
+        <OverlayProvider>
+          <Screens fontsReady={fontsReady} />
+        </OverlayProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );
