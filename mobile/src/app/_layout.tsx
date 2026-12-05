@@ -40,7 +40,7 @@ function Screens({ fontsReady }: { fontsReady: boolean }) {
     <View style={{ flex: 1, direction: 'rtl', backgroundColor: theme.bg }}>
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
         <Stack.Protected guard={status === 'signed-in'}>
-          <Stack.Screen name="index" />
+          <Stack.Screen name="(tabs)" />
         </Stack.Protected>
         <Stack.Protected guard={status === 'guest'}>
           <Stack.Screen name="login" />
