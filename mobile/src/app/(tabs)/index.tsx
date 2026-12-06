@@ -8,6 +8,7 @@ import { AlertCard, JoinedNote, PinnedCard, RecapCard, UpcomingCard } from '../.
 import { WeekCard } from '../../home/WeekCard';
 import { tick } from '../../lib/haptics';
 import { alertsShown, announcement, HOME_TEXT, joinedSince, shortKey, type Home, type Member } from '../../lib/home';
+import { linkTarget } from '../../lib/links';
 import { RECAP_TEXT } from '../../lib/recap';
 import { SEARCH_TEXT } from '../../lib/search';
 import { dismiss, dismissed, knownMembers, loadPrefs, prefsKnown, prefsRevision, rememberMembers, subscribePrefs } from '../../lib/prefs';
@@ -51,7 +52,14 @@ export default function HomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [family, members, remembered]);
 
-  if (state.kind === 'loading') {
+  // A family that has not finished onboarding is sent there, as the site sends it
+  const redirect = state.kind === 'error' ? state.redirect : null;
+  const toOnboarding = redirect !== null && linkTarget(redirect)?.to === 'onboarding';
+  useEffect(() => {
+    if (toOnboarding && redirect) go(redirect);
+  }, [toOnboarding, redirect, go]);
+
+  if (state.kind === 'loading' || toOnboarding) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.bg }}>
         <StatusBar style="light" />
