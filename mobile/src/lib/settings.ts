@@ -171,6 +171,12 @@ export function emailFormProblem(email: string, current: string): string {
 /** The site's address, for the invite link: the API may be a local harness. */
 export const SITE_URL = 'https://smartfin.up.railway.app';
 
+/** The terms and the privacy policy, as the site's footer names them. */
+export const LEGAL_TEXT = { terms: 'תנאי שימוש', privacy: 'מדיניות פרטיות' };
+
+/** Where each document is read: on the site, whatever server the API is. */
+export const legalUrl = (page: 'terms' | 'privacy') => `${SITE_URL}/${page}`;
+
 export const FAMILY_TEXT = {
   title: 'המשפחה שלי',
   name: 'שם המשפחה',

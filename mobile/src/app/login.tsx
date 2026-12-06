@@ -13,7 +13,8 @@ import Svg, { Polyline } from 'react-native-svg';
 
 import { ApiError, failureText, MESSAGES } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { SITE_URL } from '../lib/settings';
+import { legalUrl } from '../lib/settings';
+import { LegalLinks } from '../ui/LegalLinks';
 import {
   EMPTY_SIGNUP, FORGOT_TEXT as F, SIGNUP_TEXT as S, firstProblem, forgotEmailFrom, formProblems,
   signupBody, type SignupField, type SignupForm,
@@ -260,10 +261,10 @@ export default function Login() {
               <T style={{ color: theme.textMuted, fontSize: 13, marginTop: 14, lineHeight: 20 }}>
                 {S.legalBefore}
                 <T accessibilityRole="link" style={{ color: theme.goldText, fontSize: 13, textDecorationLine: 'underline' }}
-                  onPress={() => Linking.openURL(`${SITE_URL}/terms`).catch(() => undefined)}>{S.terms}</T>
+                  onPress={() => Linking.openURL(legalUrl('terms')).catch(() => undefined)}>{S.terms}</T>
                 {S.legalMiddle}
                 <T accessibilityRole="link" style={{ color: theme.goldText, fontSize: 13, textDecorationLine: 'underline' }}
-                  onPress={() => Linking.openURL(`${SITE_URL}/privacy`).catch(() => undefined)}>{S.privacy}</T>
+                  onPress={() => Linking.openURL(legalUrl('privacy')).catch(() => undefined)}>{S.privacy}</T>
                 {S.legalAfter}
               </T>
             </>
@@ -304,6 +305,7 @@ export default function Login() {
           <T center style={{ color: theme.textMuted, fontSize: 13, marginTop: 16 }}>
             החיבור מוצפן ומאובטח
           </T>
+          <LegalLinks theme={theme} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

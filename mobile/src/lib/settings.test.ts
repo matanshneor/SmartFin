@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import {
   attributionBody, attributionRows, emailFormProblem, inviteHint, inviteMessage, joinMessage, moveRow, passwordFormProblem, passwordProblem,
   profileBody, profileChanged, profileForm, profileProblem, projectsMessage, removeTexts, resetQuestion,
-  SETTINGS_TEXT, workplaceChanged,
+  legalUrl, SETTINGS_TEXT, workplaceChanged,
 } from './settings.ts';
 
 test('a new password follows the site\'s rules, in its order', () => {
@@ -128,4 +128,9 @@ test('the attribution switches: the site\'s order, its words, and what the famil
 test('a switch sends only itself', () => {
   assert.deepEqual(attributionBody('savings', true), { owner_attribution: { savings: true } });
   assert.deepEqual(attributionBody('expense', false), { owner_attribution: { expense: false } });
+});
+
+test('the terms and the privacy policy are read on the live site', () => {
+  assert.equal(legalUrl('terms'), 'https://smartfin.up.railway.app/terms');
+  assert.equal(legalUrl('privacy'), 'https://smartfin.up.railway.app/privacy');
 });
