@@ -88,7 +88,7 @@ export default function CategoryMonthScreen() {
             flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11,
             borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.divider,
           }}>
-          <T ltr style={{ width: 44, color: theme.textMuted, fontSize: 13, fontVariant: ['tabular-nums'] }}>{row.day}</T>
+          <T ltr numberOfLines={1} style={{ minWidth: 44, color: theme.textMuted, fontSize: 13, fontVariant: ['tabular-nums'] }}>{row.day}</T>
           <T numberOfLines={1} style={{ flex: 1, fontSize: 16 }}>{row.text}</T>
           <T ltr weight="semibold" style={{ color: theme.expense, fontSize: 16, fontVariant: ['tabular-nums'] }}>{row.amount}</T>
         </View>

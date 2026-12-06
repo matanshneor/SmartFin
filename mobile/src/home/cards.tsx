@@ -236,8 +236,8 @@ export function UpcomingCard({ theme, parts, onOpen }: { theme: Theme; parts: Up
                   }}
                 />
                 <T
-                  weight={item.soon ? 'bold' : 'regular'}
-                  style={{ width: 38, fontSize: 12, color: item.soon ? theme.goldText : theme.textMuted }}>
+                  weight={item.soon ? 'bold' : 'regular'} numberOfLines={1}
+                  style={{ minWidth: 38, fontSize: 12, color: item.soon ? theme.goldText : theme.textMuted }}>
                   {item.day}
                 </T>
                 <T numberOfLines={1} style={{ flex: 1, fontSize: 15 }}>{item.icon} {item.name}</T>

@@ -80,7 +80,7 @@ export function RowLine({ theme, row, first }: { theme: Theme; row: Row; first: 
         borderTopWidth: first ? 0 : 1, borderTopColor: theme.border,
         opacity: row.projected ? 0.72 : pressed ? 0.55 : 1,
       })}>
-      <T ltr style={{ color: theme.textMuted, fontSize: 13, fontVariant: ['tabular-nums'], width: 40 }}>{row.day}</T>
+      <T ltr numberOfLines={1} style={{ color: theme.textMuted, fontSize: 13, fontVariant: ['tabular-nums'], minWidth: 40 }}>{row.day}</T>
       <View style={{ flex: 1, gap: 3 }}>
         <T weight="medium" numberOfLines={1} style={{ fontSize: 15 }}>{row.text}</T>
         {marks.length || owner ? (
