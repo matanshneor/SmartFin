@@ -66,9 +66,9 @@ export const ONBOARDING_TEXT = {
 
 export const DEFAULT_ICON = '🏷';
 
-/** "אתם במשפחה של אור, ואור עדיין באמצע ההגדרה…". */
+/** "אור עדיין בהקמת המשפחה…": one line, as the other entry screens. */
 export function waitingText(who: string): string {
-  return `אתם במשפחה של ${who}, ו${who} עדיין באמצע ההגדרה הראשונית. ברגע שזה יסתיים תראו כאן את התקציב המשותף — אין מה לעשות בינתיים.`;
+  return `${who} עדיין בהקמת המשפחה. התקציב המשותף יופיע כאן מיד אחר כך`;
 }
 
 /** The starter set as the wizard's categories, all of them chosen. */
