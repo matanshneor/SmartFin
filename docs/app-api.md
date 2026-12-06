@@ -54,6 +54,7 @@ change) is carried into the new one (`_replace_session`).
 | `GET /api/app/config` | none | `{"ios": {"min_version", "latest_version", "store_url"}, "android": {…}}`; needs no session, and is never blocked by the version check |
 | `GET /api/transactions/<id>/receipt` | none | `200 {"url"}`: where the attached receipt can be shown from, for five minutes; `404` when there is none. The site's `/receipts/<id>` redirects a browser to the same address |
 | `GET /api/month-csv?year=&month=` | none | `200 {"filename", "content"}`: the month's transactions as a spreadsheet file, for the app to write and share. `content` is, byte for byte, the file the site downloads from `/month.csv` (a BOM first, lines ending in `\r\n`); `filename` is `smartfin-YYYY-MM.csv`. A year or a month that makes no sense is the current one. Ten a minute, as the site's |
+| `POST /api/push/app-device` | `token`: the device's Expo push token (`ExponentPushToken[…]`) | `200 {"status": "ok"}`: this phone gets the family's notifications, as the signed-in member. `422` for anything that is not such a token, `500` with a sentence when it could not be saved. Twenty an hour. Turning off is the site's `POST /api/push/unsubscribe` with the token as `endpoint`; signing out forgets the device too |
 | `GET /api/screens/week?offset=N` | none | the home screen's week card, `N` weeks back (0 to 1040), as data: the title, the range, the total, the comparison, and the seven days with their rows. The same card arrives as `week` in `/api/screens/home`; the site's `/api/week` sends it as HTML. `422` for an offset out of range, `503` with a sentence when the week cannot be read |
 
 The three `auth` routes answer `400` to anything that is not the app. The
@@ -204,4 +205,13 @@ These depend on Apple's team id and keys, and can only be checked with the app
 on a phone, so they are built with the first test version:
 
 - links that open the app (`/join/<code>`, `/reset-password`)
-- notifications through Apple, and the table of devices they are sent to
+
+Notifications are built (6.12.2026). A phone's token is kept in
+`app_push_devices`; the database hands it to the server beside the browsers'
+subscriptions, the token in `endpoint`, and `backend/push.py` sends those
+through Expo's push service (`exp.host`), which passes them to Apple. Unlike
+Web Push, the title and the body are readable by both on the way; the privacy
+policy says so. A notification carries `data.url`, the site's address it
+opens (`mobile/src/lib/push.ts` turns it into a screen). They can only be
+seen on a real phone with a store or TestFlight build: a simulator gets no
+token.

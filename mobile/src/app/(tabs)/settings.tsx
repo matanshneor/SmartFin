@@ -61,6 +61,8 @@ import { IMPORT_TEXT } from '../../lib/importing';
 import { RECURRING_TEXT } from '../../lib/recurring';
 import { Categories } from '../../settings/Categories';
 import { Recurring } from '../../settings/Recurring';
+import { PushProblem, pushIsOn, pushSupported, turnPushOff, turnPushOn } from '../../lib/notifications';
+import { PUSH_TEXT } from '../../lib/push';
 import { Segments, SwitchRow } from '../../tx/fields';
 import { font, useTheme, type Theme } from '../../theme';
 import { Chevron, ErrorState, hebrewField, OfflineNote, Onward, ScreenSkeleton, useDockSpace } from '../../ui/kit';
@@ -86,6 +88,16 @@ export default function SettingsScreen() {
   const [recurringOpen, setRecurringOpen] = useState(false);
   const [attributionOpen, setAttributionOpen] = useState(false);
   const [displayOpen, setDisplayOpen] = useState(false);
+  const [pushOpen, setPushOpen] = useState(false);
+  const [pushOn, setPushOn] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushNote, setPushNote] = useState('');
+  // Notifications on this phone: the switch shows what the phone itself says
+  useEffect(() => {
+    let alive = true;
+    pushIsOn().then((on) => { if (alive) setPushOn(on); });
+    return () => { alive = false; };
+  }, []);
   const display = useDisplay();
   // A switch moved and not yet in what the server sent: shown as moved
   const [moved, setMoved] = useState<Partial<Record<AttributionType, boolean>>>({});
@@ -338,6 +350,26 @@ export default function SettingsScreen() {
     }
   };
 
+  const setPush = async (on: boolean) => {
+    tick();
+    setPushBusy(true);
+    setPushNote('');
+    try {
+      if (on) await turnPushOn(api);
+      else await turnPushOff(api);
+      setPushOn(on);
+      overlays.toast(on ? PUSH_TEXT.on : PUSH_TEXT.off);
+    } catch (e) {
+      const fallback = on ? PUSH_TEXT.failed : PUSH_TEXT.offFailed;
+      const said = e instanceof PushProblem ? e.message : failureText(e instanceof ApiError ? e : null, fallback);
+      // What prevents it stays under the switch, as on the site
+      if (e instanceof PushProblem) setPushNote(said);
+      overlays.toast(said, { error: true });
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
   const setAttribution = async (type: AttributionType, on: boolean) => {
     tick();
     setMoved((m) => ({ ...m, [type]: on }));
@@ -555,6 +587,15 @@ export default function SettingsScreen() {
               </View>
             </Group>
 
+            {pushSupported ? (
+              <Group theme={theme} title={PUSH_TEXT.title} icon="bell" open={pushOpen} onToggle={() => { tick(); setPushOpen((o) => !o); }}>
+                <SwitchRow
+                  theme={theme} label={PUSH_TEXT.label} hint={pushNote || PUSH_TEXT.hint} value={pushOn}
+                  disabled={pushBusy} onChange={setPush}
+                />
+              </Group>
+            ) : null}
+
             <Group theme={theme} title={D.title} icon="moon" open={displayOpen} onToggle={() => { tick(); setDisplayOpen((o) => !o); }}>
               <View style={{ gap: 14 }}>
                 <View style={{ gap: 8 }}>
@@ -696,7 +737,7 @@ function Hero({ theme, top, view }: { theme: Theme; top: number; view: SettingsV
   );
 }
 
-type IconName = 'user' | 'users' | 'sliders' | 'moon' | 'tag' | 'repeat' | 'home' | 'palette' | 'mail' | 'phone' | 'lock';
+type IconName = 'user' | 'users' | 'sliders' | 'moon' | 'bell' | 'tag' | 'repeat' | 'home' | 'palette' | 'mail' | 'phone' | 'lock';
 
 /** The site's line icons (`ui_icon`), in the size of a row. */
 function Icon({ name, color }: { name: IconName; color: string }) {
@@ -705,6 +746,7 @@ function Icon({ name, color }: { name: IconName; color: string }) {
       {name === 'user' ? <><Path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><Circle cx={12} cy={7} r={4} /></> : null}
       {name === 'tag' ? <><Path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><Path d="M7 7h.01" /></> : null}
       {name === 'repeat' ? <><Path d="M17 1l4 4-4 4" /><Path d="M3 11V9a4 4 0 0 1 4-4h14" /><Path d="M7 23l-4-4 4-4" /><Path d="M21 13v2a4 4 0 0 1-4 4H3" /></> : null}
+      {name === 'bell' ? <><Path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><Path d="M13.73 21a2 2 0 0 1-3.46 0" /></> : null}
       {name === 'moon' ? <Path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /> : null}
       {name === 'sliders' ? <><Path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></> : null}
       {name === 'users' ? <><Path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><Circle cx={9} cy={7} r={4} /><Path d="M23 21v-2a4 4 0 0 0-3-3.87" /><Path d="M16 3.13a4 4 0 0 1 0 7.75" /></> : null}

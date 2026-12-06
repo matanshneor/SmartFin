@@ -12,6 +12,7 @@ import { Platform } from 'react-native';
 import { createApi, type Api } from './api';
 import { screens } from './cache';
 import { forgetPrefs } from './prefs';
+import { forgetPush } from './notifications';
 import { forgetShared } from './share';
 import { sessionStore } from './session';
 
@@ -49,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           screens.clear();
           forgetPrefs();
           forgetShared();
+          forgetPush();
           setStatus('guest');
         },
         onUpdateRequired: setUpdate,
@@ -69,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       screens.clear();
       await forgetPrefs();
       forgetShared();
+      forgetPush();
       setStatus('signed-in');
     };
     return {
@@ -94,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         screens.clear();
         await forgetPrefs();
         forgetShared();
+        forgetPush();
         setStatus('guest');
       },
     };

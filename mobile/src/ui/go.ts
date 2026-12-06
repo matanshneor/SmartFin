@@ -25,6 +25,11 @@ export function useGo() {
         case 'home':
           router.navigate('/');
           return true;
+        case 'recap':
+          // Over the home screen, as on the site
+          router.navigate('/');
+          router.push({ pathname: '/recap', params: { month: target.month } });
+          return true;
         case 'month':
           router.navigate({
             pathname: '/month',

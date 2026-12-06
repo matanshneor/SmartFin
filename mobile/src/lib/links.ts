@@ -12,6 +12,8 @@
 
 export type Target =
   | { to: 'home' }
+  /** A month's summary over the home screen (the site's `/?month_recap=2026-11`); `last`: the month that just closed. */
+  | { to: 'recap'; month: string }
   /** `section`: a part of the month screen to stop at; `budgets`: its budgets, opened on this category. */
   | { to: 'month'; year?: number; month?: number; section?: string; budgets?: boolean; category?: string }
   /** `category`: the category its "by category" chart opens on (the site's `/months?cat=<id>#cat-trend`). */
@@ -80,7 +82,12 @@ export function linkTarget(href: string | null | undefined, here?: Target['to'])
   const parts = path.split('/').filter(Boolean);
   const [first, second, third] = parts;
 
-  if (parts.length === 0) return { to: 'home' };
+  if (parts.length === 0) {
+    const recap = asked.get('month_recap') ?? '';
+    const found = /^(\d{4})-(\d{1,2})$/.exec(recap);
+    if (recap === 'last' || (found && Number(found[2]) >= 1 && Number(found[2]) <= 12)) return { to: 'recap', month: recap };
+    return { to: 'home' };
+  }
 
   if (first === 'month' && parts.length === 1) {
     const target: Target = { to: 'month' };

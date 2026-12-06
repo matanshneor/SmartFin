@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from '../lib/auth';
 import { loadDisplay, useDisplay } from '../lib/useDisplay';
 import { useTheme } from '../theme';
 import { TxProvider } from '../tx/TxProvider';
+import { NotificationTaps } from '../ui/NotificationTaps';
 import { OverlayProvider } from '../ui/overlays';
 import { T } from '../ui/T';
 
@@ -91,6 +92,7 @@ function Screens({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="login" />
         </Stack.Protected>
       </Stack>
+      {status === 'signed-in' ? <NotificationTaps /> : null}
     </View>
   );
 }
