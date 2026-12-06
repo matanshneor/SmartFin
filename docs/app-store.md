@@ -74,6 +74,7 @@ Tracking: **No**. Nothing is used for advertising or shared with data brokers.
 | User content: photos (receipts, only when one is photographed or chosen) | yes | yes | App functionality |
 | User content: other user content (the card company's file, read and not kept) | yes | yes | App functionality |
 | Identifiers: user ID | yes | yes | App functionality |
+| Identifiers: device ID (the address notifications are sent to, only when they are turned on) | yes | yes | App functionality |
 | Usage data: product interaction (when the app is opened, nothing about what was done) | yes | yes | Analytics |
 | Diagnostics | no: the app sends no crash reports (Sentry is on the server only) | | |
 | Location, contacts, health, browsing, search, purchases | no | | |
@@ -100,9 +101,14 @@ never done for them.
    package is `eas-cli`: `npx eas-cli <command>`, not `npx eas`.
 2. In App Store Connect: create the app with the bundle ID above, accept the
    agreements, fill the listing and the privacy questionnaire from this page.
-3. Build and send to TestFlight: `npx eas-cli build -p ios --profile production`,
-   then `npx eas-cli submit -p ios`. The first build asks to sign in to Apple and
-   creates the certificates.
+3. Done once (6.12.2026, build 1 of 1.0.0, installed from TestFlight). Build
+   and send: `npx eas-cli build -p ios --profile production`, then
+   `npx eas-cli submit -p ios`. The first build asked to sign in to Apple and
+   created the certificates; the first build with notifications asks again,
+   to create the push key. Build from a clean clone outside the cloud-synced
+   folder: the sync empties files in `mobile/node_modules` and the tools
+   fail on them ("Unexpected end of JSON input"). In App Store Connect the
+   app is named "SmartFin (98584b)" for now, since "SmartFin" was taken.
 4. Try the TestFlight build on a real iPhone: the camera, the photo picker,
    sharing the invite, and the keyboard over forms near the bottom were never
    seen on a real device.

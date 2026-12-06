@@ -2189,14 +2189,31 @@ def push_prompt(prompt_id: str, variant: str, answer: str = None) -> None:
         logger.exception("push_prompt")
 
 
+def app_push_register(token: str) -> bool:
+    """This phone (the app from the store) gets the signed-in user's
+    notifications. `token` is Expo's push token for the device."""
+    client = get_client()
+    if not client:
+        return False
+    try:
+        client.rpc("app_push_register", {"p_token": token}).execute()
+        return True
+    except Exception:
+        logger.exception("app_push_register")
+        return False
+
+
 def push_unsubscribe(endpoint: str) -> None:
     """Only the signed-in user's device (RLS); someone else's endpoint simply
-    isn't found."""
+    isn't found. A phone app's token is in a table of its own."""
     client = get_client()
     if not client or not endpoint:
         return
     try:
-        client.table("push_subscriptions").delete().eq("endpoint", endpoint).execute()
+        if endpoint.startswith("ExponentPushToken["):
+            client.table("app_push_devices").delete().eq("token", endpoint).execute()
+        else:
+            client.table("push_subscriptions").delete().eq("endpoint", endpoint).execute()
     except Exception:
         logger.exception("push_unsubscribe")
 

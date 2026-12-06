@@ -6328,6 +6328,22 @@ def push_subscribe_route():
     return jsonify({"status": "ok"})
 
 
+@app.route("/api/push/app-device", methods=["POST"])
+@limiter.limit("20 per hour")
+@login_required
+def push_app_device_route():
+    """The phone app turned notifications on: its device token is kept for the
+    signed-in user. The session remembers it, as it does a browser's
+    subscription, so signing out forgets the device (`_close_session`)."""
+    token = _text((request.get_json(silent=True) or {}).get("token"))
+    if not push.is_app_token(token):
+        return jsonify({"error": "המכשיר הזה לא תומך בהתראות"}), 422
+    if not db.app_push_register(token):
+        return jsonify({"error": "ההרשמה להתראות נכשלה — נסו שוב"}), 500
+    session["push_endpoint"] = token
+    return jsonify({"status": "ok"})
+
+
 _PUSH_PROMPT_VARIANTS = ("enable", "install")
 _PUSH_PROMPT_ANSWERS = ("enabled", "later", "refused", "install_guide")
 

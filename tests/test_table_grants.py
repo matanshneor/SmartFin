@@ -15,7 +15,7 @@ import pytest
 
 from backend import supabase_config as db
 
-_TABLES = ["admin_check_log", "app_opens", "categories", "families", "login_events", "owner_archive",
+_TABLES = ["admin_check_log", "app_opens", "app_push_devices", "categories", "families", "login_events", "owner_archive",
            "profiles", "project_categories", "projects", "push_log", "push_prompts", "push_subscriptions",
            "receipt_scans", "transactions", "web_sessions"]
 
@@ -34,7 +34,7 @@ def anon_rest():
 # An existing column to filter on, so that even if there were a privilege, an
 # update/delete wouldn't touch any row. Without an existing filter, PostgREST fails
 # on the column before it checks the privilege.
-_KEY = {"push_log": "kind", "push_subscriptions": "endpoint", "web_sessions": "sid_hash"}
+_KEY = {"app_push_devices": "token", "push_log": "kind", "push_subscriptions": "endpoint", "web_sessions": "sid_hash"}
 
 
 @pytest.mark.parametrize("table", _TABLES)

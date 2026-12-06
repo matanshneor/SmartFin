@@ -24,6 +24,7 @@ import base64
 import json
 import logging
 import os
+import re
 import threading
 import time
 from urllib.parse import urlparse
@@ -156,17 +157,58 @@ def _allowed_endpoint(endpoint: str) -> bool:
         or host == "updates.push.services.mozilla.com")
 
 
-def send(subscriptions: list, message: dict) -> list:
-    """Sends to every subscriber. Returns the endpoints that no longer exist
-    (404/410) so the caller can delete them. A failure for one subscriber
-    doesn't stop the rest."""
-    key = _vapid_key()
-    if not key or not subscriptions:
-        return []
-    payload = json.dumps(message, ensure_ascii=False).encode()
+# The phone app's devices (`app_push_devices`): Expo's push service hands the
+# notification to Apple or Google. One token per device, no keys. The database
+# returns them beside the browsers' subscriptions, with the token as `endpoint`.
+_APP_TOKEN = re.compile(r"^ExponentPushToken\[[A-Za-z0-9_-]{8,200}\]$")
+_EXPO_URL = "https://exp.host/--/api/v2/push/send"
+_EXPO_BATCH = 100       # Expo's limit for one request
+
+
+def is_app_token(endpoint) -> bool:
+    return isinstance(endpoint, str) and bool(_APP_TOKEN.match(endpoint))
+
+
+def _send_to_apps(tokens: list, message: dict) -> list:
+    """Sends to the phone app's devices. Returns the tokens Expo says are no
+    longer registered (the app was removed, or notifications were turned off
+    for good), so the caller can delete them."""
     dead = []
     with httpx.Client(timeout=10) as client:
-        for sub in subscriptions:
+        for start in range(0, len(tokens), _EXPO_BATCH):
+            batch = tokens[start:start + _EXPO_BATCH]
+            try:
+                res = client.post(_EXPO_URL, json=[
+                    {"to": token, "title": message.get("title") or "", "body": message.get("body") or "",
+                     "sound": "default", "data": {"url": message.get("url") or "/"}}
+                    for token in batch])
+                if res.status_code >= 400:
+                    logger.warning("push: %s from the app push service", res.status_code)
+                    continue
+                tickets = (res.json() or {}).get("data") or []
+                for token, ticket in zip(batch, tickets):
+                    if isinstance(ticket, dict) and (ticket.get("details") or {}).get("error") == "DeviceNotRegistered":
+                        dead.append(token)
+            except Exception:
+                logger.warning("push: send to the app failed", exc_info=True)
+    return dead
+
+
+def send(subscriptions: list, message: dict) -> list:
+    """Sends to every subscriber. Returns the endpoints that no longer exist
+    (404/410, or a phone that removed the app) so the caller can delete them.
+    A failure for one subscriber doesn't stop the rest."""
+    if not subscriptions:
+        return []
+    tokens = list(dict.fromkeys(s.get("endpoint") for s in subscriptions if is_app_token(s.get("endpoint"))))
+    dead = _send_to_apps(tokens, message) if tokens else []
+    key = _vapid_key()
+    browsers = [s for s in subscriptions if not is_app_token(s.get("endpoint"))]
+    if not key or not browsers:
+        return dead
+    payload = json.dumps(message, ensure_ascii=False).encode()
+    with httpx.Client(timeout=10) as client:
+        for sub in browsers:
             endpoint = sub.get("endpoint") or ""
             if not _allowed_endpoint(endpoint):
                 continue
@@ -191,7 +233,8 @@ def send(subscriptions: list, message: dict) -> list:
 def send_in_background(subscriptions: list, message: dict) -> None:
     """Like `notify.notify_owner`: without delaying the request, and without
     touching the database from the thread."""
-    if not subscriptions or not enabled():
+    # The browsers' subscriptions need the server's keys; the app's devices don't
+    if not subscriptions or not (enabled() or any(is_app_token(s.get("endpoint")) for s in subscriptions)):
         return
     threading.Thread(target=send, args=(list(subscriptions), dict(message)), daemon=False).start()  # not daemon: a worker recycled by --max-requests waits for it
 
