@@ -24,6 +24,8 @@ type Auth = {
   /** Set when the server refuses this version: nothing else is shown. */
   update: Update | null;
   signIn(identifier: string, password: string): Promise<void>;
+  /** Opens an account and signs in; when no session opened, the server's sentence for the sign-in form. */
+  signUp(body: Record<string, string>): Promise<{ signedIn: true } | { signedIn: false; message: string }>;
   signOut(): Promise<void>;
 };
 
@@ -61,18 +63,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   }, [api]);
 
-  const value = useMemo<Auth>(
-    () => ({
+  const value = useMemo<Auth>(() => {
+    // Whatever the screens held belongs to whoever was here before
+    const enter = async () => {
+      screens.clear();
+      await forgetPrefs();
+      forgetShared();
+      setStatus('signed-in');
+    };
+    return {
       status,
       api,
       update,
       async signIn(identifier, password) {
         await api.signIn(identifier, password);
-        // Whatever the screens held belongs to whoever was here before
-        screens.clear();
-        await forgetPrefs();
-        forgetShared();
-        setStatus('signed-in');
+        await enter();
+      },
+      async signUp(body) {
+        const answer = await api.signUp(body);
+        if (!answer?.signed_in) return { signedIn: false, message: answer?.message ?? '' };
+        await enter();
+        return { signedIn: true };
       },
       async signOut() {
         try {
@@ -85,9 +96,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         forgetShared();
         setStatus('guest');
       },
-    }),
-    [status, api, update],
-  );
+    };
+  }, [status, api, update]);
 
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

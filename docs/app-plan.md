@@ -37,7 +37,7 @@ stage by stage without stopping for his review, and will look at the end.
 | 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (PR 128) | merged |
 | 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it); scanning a receipt into a new expense, and showing the receipt of a saved one | merged (PR 129, and the receipts' pull request) |
 | 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, **account deletion**), import | done: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen, the two summaries (a month's and a year's), the projects list with one project's screen, a new project and editing a project, the whole of the settings (the account, the family, categories, recurring transactions, transaction attribution, display; notifications wait for the push stage) and the import from a card company's file. Stage 3 is complete |
-| 4 | Signup, forgot and reset password, onboarding, joining with an invite code | in progress: the onboarding wizard (a new family's name, whose is whose, its categories, the invitation; joining a family by its code, with the family's name shown while typing; waiting for whoever opened the family) is done. Next: signup and "forgot your password" on the sign-in screen |
+| 4 | Signup, forgot and reset password, onboarding, joining with an invite code | done: the sign-in screen opens an account (the site's fields, hints and per-field messages) and sends the reset link; the onboarding wizard (a new family's name, whose is whose, its categories, the invitation; joining a family by its code; waiting for whoever opened the family). Setting the new password stays on the site's page the email links to |
 | 5 | Terms and privacy updated for a store app | |
 | 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | |
 | 7 | Final review (`/security-review`, `/code-review`, accessibility), live end-to-end check with a temporary account, report | |
@@ -317,7 +317,15 @@ wizard is done (`app/onboarding.tsx`; the home screen replaces itself with it
 on that 409). Seen in the simulator: the choice, a wrong code, a new family to
 the end, the invitation's share sheet, then the new family's home. Not seen:
 joining a real code and the waiting screen, which need a second account in
-the harness. Left: signup and "forgot your password" on the sign-in screen. Setting the new
+the harness. Signup and "forgot your password" are views of the sign-in
+screen (`app/login.tsx`, the texts and checks in `lib/signup.ts`). Seen in
+the simulator: the empty form's messages and the focus on the first wrong
+field, a message leaving as the field is fixed, the email's missing ending,
+the password's countdown, iOS offering a strong password and to save it,
+a new account going on to the onboarding, and the reset link's "sent". The
+harness answers both without Supabase (`tests/visual/app_serve.py`); the
+account that opens with no session and the failed send were tried against
+it over HTTP, not seen. Setting the new
 password stays on the site's page, which the email links to: links that open
 the app wait for Apple's keys (`docs/app-api.md`, "Not built yet").
 

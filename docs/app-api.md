@@ -75,7 +75,10 @@ pages. The ones a first version needs:
   one call per screen; the texts arrive ready, in Hebrew.
   `/onboarding` also sends `default_categories`, the starter set the wizard
   offers (`[{name, icon, type}]`)
-- `POST /api/auth/forgot`, `POST /api/auth/reset`: password reset
+- `POST /api/auth/forgot` (`email`): sends the reset link, the app's sign-in
+  screen uses it; `{"status": "ok"}` whether or not the address is
+  registered, `422` for an empty or broken address, `503` when the email
+  could not be sent. `POST /api/auth/reset` stays the site's
 - `POST /api/import/preview` (a form: `file`, `layouts` as JSON, and
   `mapping` `{signature, mapping}` once the user chose the columns): the
   rows of a card company's file and what each matched, or

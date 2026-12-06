@@ -117,6 +117,9 @@ which icon a name suggests (`icons.ts`), and which slice of a chart a finger is 
   categories' chips and counts, the invite code's check and what is sent when
   it is finished; the home screen goes there when the server says the family
   is not set up yet
+- `src/lib/signup.ts`: the sign-in screen's other two views
+  (`src/app/login.tsx`): opening an account (every sentence, the per-field
+  checks as the site's, what is sent) and "forgot your password"
 - `src/lib/icons.ts`: the grid of icons and the icon a name suggests;
   `src/ui/IconPicker.tsx` draws the field and the grid
 - `src/lib/links.ts`: a site address (`/month#cat-…`, `/projects/<id>`) as a
