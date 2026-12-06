@@ -94,11 +94,15 @@ def test_the_old_numeric_date_is_gone(home):
     assert "30.09" not in lst and "29.09" not in lst
 
 
-def test_ten_rows_are_asked_for(monkeypatch):
-    """"A few more transactions": ten instead of five."""
+def test_five_rows_are_asked_for():
+    """Ten made the home page long (Matan, 7.12): five, on every path that
+    builds the list."""
     from pathlib import Path
     src = (Path(__file__).resolve().parent.parent / "backend/app.py").read_text(encoding="utf-8")
-    assert "db.get_recent_transactions(family_id, limit=10," in src
+    assert app_module._HOME_RECENT == 5
+    assert "db.get_recent_transactions(family_id, limit=_HOME_RECENT," in src  # the fallback path
+    assert "clock.today(), _HOME_RECENT, user[\"id\"])" in src
+    assert 'db.recent_from_rows(batch["recent"], _HOME_RECENT,' in src
 
 
 def test_recent_skips_recurring_rows_from_months_that_are_over():

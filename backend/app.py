@@ -2021,6 +2021,12 @@ def _backend_page(render):
 
 # ─── Main pages (5 pages: home · month · comparison · projects · settings) ──
 
+# How many rows "recent transactions" holds on the home page. Five, not ten
+# (Matan, 7.12): ten made the home page long, and the whole month is one tap
+# away ("לכל החודש").
+_HOME_RECENT = 5
+
+
 def _home_page_separately(family_id, user, now):
     """The old way to the home page: a query per part. Only when `get_home_page`
     is unavailable. `None` = no categories (needs the onboarding wizard)."""
@@ -2041,10 +2047,10 @@ def _home_page_separately(family_id, user, now):
         return None
 
     # "Recent transactions" depend on the settings, so they are fetched once we
-    # have them. The last ten **entered**, in entry order, newest on top (Matan,
+    # have them. The last few (`_HOME_RECENT`) **entered**, in entry order, newest on top (Matan,
     # 30.9). The day is written inside each row ("היום · רמי לוי"), because in
     # entry order per-day headers would repeat themselves.
-    transactions = _timed("recent", lambda: db.get_recent_transactions(family_id, limit=10,
+    transactions = _timed("recent", lambda: db.get_recent_transactions(family_id, limit=_HOME_RECENT,
                           settings=batch["settings"], viewer_user_id=user["id"]))
     # "This week" (Matan, 30.9): decoration; a failure in it doesn't break the
     # home page
@@ -2129,7 +2135,7 @@ def _home_view(user) -> dict:
     month_rows = None
     try:
         batch = _timed("home_page", lambda: db.fetch_home_page(
-            family_id, clock.today(), 10, user["id"]))
+            family_id, clock.today(), _HOME_RECENT, user["id"]))
         month_rows = batch["rows"]
     except db.DataUnavailable:
         logger.warning("home_page rpc unavailable — falling back to separate queries")
@@ -2142,7 +2148,7 @@ def _home_view(user) -> dict:
     elif not batch["categories"]:
         return {"redirect": url_for("onboarding")}
 
-    transactions = db.recent_from_rows(batch["recent"], 10, batch["settings"], user["id"]) \
+    transactions = db.recent_from_rows(batch["recent"], _HOME_RECENT, batch["settings"], user["id"]) \
         if "recent" in batch else batch["transactions"]
     week = batch["week"]
 
