@@ -199,12 +199,27 @@ Three variables on the backend service, per platform (`IOS`, `ANDROID`):
 - `APP_LATEST_VERSION_IOS`: for a gentle "a new version is available".
 - `APP_STORE_URL_IOS`: where the update is.
 
-## Not built yet
+## Links that open the app
 
-These depend on Apple's team id and keys, and can only be checked with the app
-on a phone, so they are built with the first test version:
+Built (6.12.2026). An iPhone with the app installed opens
+`https://smartfinplus.com/join/<code>` in the app instead of the browser:
 
-- links that open the app (`/join/<code>`, `/reset-password`)
+- `GET /.well-known/apple-app-site-association` (no session, plain JSON, no
+  redirect) names the app (`7BGAUGJ263.com.matanshneor.smartfin`) and the one
+  path, `/join/*`. Every other address stays the site's.
+- The app names the site back (`associatedDomains` in `mobile/app.json`).
+- In the app the link is `app/join/[code].tsx`: with no account, opening one
+  with the code filled in; signed in, the settings' "join another family"
+  (or a new account's first screen) with the code filled in. As on the site,
+  the link itself joins nothing.
+
+`/reset-password` is not such a link: the new password is set on the site's
+page, as the plan says. Android has no build yet, so there is no
+`assetlinks.json`. Apple reads the file once per install, through its own
+servers, so the link can only be seen on a real phone with a build that has
+the domain.
+
+## Notifications
 
 Notifications are built (6.12.2026). A phone's token is kept in
 `app_push_devices`; the database hands it to the server beside the browsers'

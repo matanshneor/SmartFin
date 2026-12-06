@@ -1307,6 +1307,25 @@ def auth_remembered():
 # you go straight in, with no scan.
 
 
+# The phone app's id at Apple: the team, then the bundle (`mobile/app.json`).
+# Neither is a secret: both are in every copy of the app.
+_IOS_APP_ID = "7BGAUGJ263.com.matanshneor.smartfin"
+
+
+@app.route("/.well-known/apple-app-site-association")
+def apple_app_site_association():
+    """Which of the site's addresses an iPhone opens in the app instead of the
+    browser (Apple's "universal links"; the app names this site in
+    `associatedDomains`). Only the invite link: every other address stays the
+    site's. Apple fetches this once per install, through its own servers,
+    and wants plain JSON with no redirect."""
+    response = jsonify({"applinks": {"details": [
+        {"appIDs": [_IOS_APP_ID], "components": [{"/": "/join/*"}]},
+    ]}})
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return response
+
+
 @app.route("/join/<code>")
 def join_link(code):
     """The invite link from WhatsApp (Matan, 3.10, idea 43). Without an account:

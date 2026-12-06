@@ -108,7 +108,9 @@ never done for them.
    and send: `npx eas-cli build -p ios --profile production`, then
    `npx eas-cli submit -p ios`. The first build asked to sign in to Apple and
    created the certificates; the first build with notifications asks again,
-   to create the push key. Build from a clean clone outside the cloud-synced
+   to create the push key (done, build 2), and the first with the site's
+   domain for links (`associatedDomains`) asks once more, to add that to
+   the app's permissions at Apple. Build from a clean clone outside the cloud-synced
    folder: the sync empties files in `mobile/node_modules` and the tools
    fail on them ("Unexpected end of JSON input"). In App Store Connect the
    app is named "SmartFin (98584b)" for now, since "SmartFin" was taken.

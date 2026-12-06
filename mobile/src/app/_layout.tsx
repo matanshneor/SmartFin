@@ -91,6 +91,8 @@ function Screens({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Protected guard={status === 'guest'}>
           <Stack.Screen name="login" />
         </Stack.Protected>
+        {/* An invitation link (`/join/<code>`): for whoever opens it, signed in or not */}
+        <Stack.Screen name="join/[code]" options={{ animation: 'none' }} />
       </Stack>
       {status === 'signed-in' ? <NotificationTaps /> : null}
     </View>
