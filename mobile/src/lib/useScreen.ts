@@ -8,7 +8,8 @@ import { screens } from './cache';
 export type ScreenState<T> =
   | { kind: 'loading' }
   | { kind: 'ready'; data: T }
-  | { kind: 'error'; message: string };
+  /** `status`: the server's answer, `0` when there was none. */
+  | { kind: 'error'; message: string; status: number };
 
 /**
  * One screen's data: one call to `/api/screens/…`, through the cache.
@@ -21,7 +22,7 @@ export type ScreenState<T> =
 export function useScreen<T>(path: string) {
   const { api } = useAuth();
   const revision = useSyncExternalStore(screens.subscribe, screens.revision, screens.revision);
-  const [failure, setFailure] = useState<{ path: string; message: string; network: boolean } | null>(null);
+  const [failure, setFailure] = useState<{ path: string; message: string; network: boolean; status: number } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const focused = useRef(false);
 
@@ -37,6 +38,7 @@ export function useScreen<T>(path: string) {
           path,
           message: e instanceof ApiError ? e.message : MESSAGES.server,
           network: e instanceof ApiError && e.kind === 'network',
+          status: e instanceof ApiError ? e.status : 0,
         });
       }
     },
@@ -70,7 +72,7 @@ export function useScreen<T>(path: string) {
   const failed = failure?.path === path ? failure : null;
   const state: ScreenState<T> =
     data !== undefined ? { kind: 'ready', data }
-      : failed ? { kind: 'error', message: failed.message }
+      : failed ? { kind: 'error', message: failed.message, status: failed.status }
         : { kind: 'loading' };
 
   return {

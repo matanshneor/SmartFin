@@ -36,7 +36,7 @@ stage by stage without stopping for his review, and will look at the end.
 | 0 | Security fixes from the review (sign-out revokes the session at Supabase, nothing crosses between users on a shared phone, sign-out race in the app, Sentry scrub) | merged (PR 126) |
 | 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (PR 128) | merged |
 | 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it); scanning a receipt into a new expense, and showing the receipt of a saved one | merged (PR 129, and the receipts' pull request) |
-| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen and the two summaries (a month's and a year's) are done; the list of what is left is below |
+| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen, the two summaries (a month's and a year's), and the projects list with one project's screen are done; the list of what is left is below |
 | 4 | Signup, forgot and reset password, onboarding, joining with an invite code | |
 | 5 | Terms and privacy updated for a store app | |
 | 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | |
@@ -191,8 +191,27 @@ end-to-end run of stage 7.
    *Left for its own stage:* a notification that opens the month's summary
    (the site's `/?month_recap=2026-11`). `/recap?month=2026-11` is already
    that address in the app; it waits for notifications to exist.
-4. **Projects**: list, detail, edit, new. Then `ui/go.ts` sends a project's
-   address to its screen (today every project address opens the projects tab).
+4. **Projects**: the list and one project's screen (done); new and edit
+   (still to do).
+   The list (`(tabs)/projects.tsx`, the site's `projects-list.js`) is a tile
+   for every active project, its + adding straight into it, and the finished
+   ones under them; on the list with one active project the + of the bar adds
+   into it (`single_id`). A project (`app/project/[id].tsx`, the site's
+   `project-detail.js`): its numbers in the dark top, pinning to the home
+   screen (`PUT /api/projects/<id>/pin`), a chart for each kind it has with
+   its categories opening to their transactions, all its transactions (five,
+   then "show all"), "project finished?" with "לא עכשיו" kept on the phone
+   for a month (`prefs.ts`), and finishing and reopening
+   (`PUT /api/projects/<id>/archive`). Its own + adds into it. The rows are
+   read into the month's rows (`projectRow` in `lib/projects.ts`), so a row
+   opens the same transaction window. A project that is gone (404) says so
+   and goes back. `ui/go.ts` sends a project's address to its screen.
+   The transaction window asks for its lists again before adding into a
+   project it does not hold as open (one reopened a moment ago).
+   *Still to do:* "＋ פרויקט חדש", the first screen with no project (the
+   invitation and the four ideas), the new-project screen and the edit
+   screen (with deleting a project and its categories); then the address of
+   a new or an edited project leads to them.
 5. **Settings**: profile, family and invites, categories, colours, password,
    export, account deletion (`DELETE /api/account {password}`: Apple requires
    that an account can be deleted inside the app).
@@ -349,6 +368,8 @@ Found while building, to be told to the owner at the end:
   a range, a category within them, the sentences, a chart's scale),
   `recap.ts` (the two summaries: what the top and each card say, which
   summary an address asks for, when the month screen offers one),
+  `projects.ts` (the projects: a project's row as the window reads it, how
+  many rows show, whether "project finished?" shows),
   `donut.ts` (which slice of a
   chart was touched), `haptics.ts`, `prefs.ts` (what this
   phone remembers: the category used last, the notes that were closed, who
@@ -384,5 +405,5 @@ Found while building, to be told to the owner at the end:
   `settings.tsx`), and five screens opened over the tabs: `transactions.tsx`
   (all of a month's transactions), `search.tsx` (the search across all the
   months), `budgets.tsx` (the budgets sheet), `category-month.tsx` (a
-  category's transactions in one month, from the comparison) and `recap.tsx`
-  (a month's or a year's summary).
+  category's transactions in one month, from the comparison), `recap.tsx`
+  (a month's or a year's summary) and `project/[id].tsx` (one project).

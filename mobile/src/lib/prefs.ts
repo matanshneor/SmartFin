@@ -7,22 +7,26 @@
  * - the home screen's notes that were closed with ✕ (`sf_dismissed_alerts`)
  * - who was in the family at the last visit, to say once that someone joined
  *   (`sf_known_members_<family>`)
+ * - when "project finished?" was put off with "לא עכשיו", for each project
+ *   (`sf_quiet_later`)
  *
- * Notes and people are kept as short marks (`shortKey`), never as their
+ * Notes, people and projects are kept as short marks (`shortKey`), never as their
  * words or ids. Forgotten when someone signs in or out: the next person on
  * this phone starts with nothing of the one before.
  */
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-import { withDismissed } from './home';
+import { shortKey, withDismissed } from './home';
 
-type Held = { cats: Record<string, string>; gone: string[]; members: Record<string, string[]> };
+type Held = { cats: Record<string, string>; gone: string[]; members: Record<string, string[]>; quiet: Record<string, number> };
 
-const KEYS: Record<keyof Held, string> = { cats: 'sf_last_cat', gone: 'sf_dismissed', members: 'sf_known_members' };
+const KEYS: Record<keyof Held, string> = {
+  cats: 'sf_last_cat', gone: 'sf_dismissed', members: 'sf_known_members', quiet: 'sf_quiet_later',
+};
 const NAMES = Object.keys(KEYS) as (keyof Held)[];
 
-const nothing = (): Held => ({ cats: {}, gone: [], members: {} });
+const nothing = (): Held => ({ cats: {}, gone: [], members: {}, quiet: {} });
 
 let held = nothing();
 let reading: Promise<void> | null = null;
@@ -66,6 +70,7 @@ async function read(): Promise<void> {
         for (const [key, value] of Object.entries(parsed)) {
           if (name === 'cats' && typeof value === 'string') found.cats[key] = value;
           if (name === 'members') found.members[key] = strings(value);
+          if (name === 'quiet' && typeof value === 'number') found.quiet[key] = value;
         }
       }
     } catch {
@@ -78,6 +83,7 @@ async function read(): Promise<void> {
     cats: { ...found.cats, ...held.cats },
     gone: held.gone.reduce(withDismissed, found.gone),
     members: { ...found.members, ...held.members },
+    quiet: { ...found.quiet, ...held.quiet },
   };
   known = true;
   changed();
@@ -135,6 +141,17 @@ export function rememberMembers(family: string, marks: string[]): void {
   // One family at a time: a person belongs to one
   held = { ...held, members: { [family]: marks } };
   keep('members');
+}
+
+/** When "project finished?" was put off for this project on this phone; `null` if never. */
+export function quietPutOff(projectId: string): number | null {
+  return held.quiet[shortKey(projectId)] ?? null;
+}
+
+export function putOffQuiet(projectId: string, at: number = Date.now()): void {
+  held = { ...held, quiet: { ...held.quiet, [shortKey(projectId)]: at } };
+  keep('quiet');
+  changed();
 }
 
 export async function forgetPrefs(): Promise<void> {

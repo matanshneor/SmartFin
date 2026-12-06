@@ -4,7 +4,9 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path, Polyline } from 'react-native-svg';
 
+import { screens } from '../../lib/cache';
 import { tick } from '../../lib/haptics';
+import { addTarget, PROJECTS_PATH, type ProjectsList } from '../../lib/projects';
 import { useTheme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { DOCK_GAP, DOCK_HEIGHT, FAB_SIZE } from '../../ui/kit';
@@ -144,7 +146,9 @@ function Dock({ state, navigateToTab }: BottomTabBarProps) {
         accessibilityRole="button" accessibilityLabel="הוספת עסקה חדשה"
         onPress={() => {
           tick();
-          tx.openAdd();
+          // On the projects with one active project, + adds into it (the site's `single_id`)
+          const project = state.routes[state.index]?.name === 'projects' ? addTarget(screens.peek<ProjectsList>(PROJECTS_PATH)) : null;
+          tx.openAdd(project ? { projectId: project } : undefined);
         }}
         style={({ pressed }) => ({
           width: FAB_SIZE, height: FAB_SIZE, borderRadius: FAB_SIZE / 2, alignItems: 'center', justifyContent: 'center',

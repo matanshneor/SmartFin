@@ -44,8 +44,10 @@ export function useGo() {
             ? { pathname: '/months', params: { cat: target.category, at: String(Date.now()) } }
             : '/months');
           return true;
-        case 'projects':
         case 'project':
+          router.push({ pathname: '/project/[id]', params: { id: target.id } });
+          return true;
+        case 'projects':
         case 'project-edit':
         case 'project-new':
           router.navigate('/projects');
