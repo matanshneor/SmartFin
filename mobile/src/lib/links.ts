@@ -14,7 +14,8 @@ export type Target =
   | { to: 'home' }
   /** `section`: a part of the month screen to stop at; `budgets`: its budgets, opened on this category. */
   | { to: 'month'; year?: number; month?: number; section?: string; budgets?: boolean; category?: string }
-  | { to: 'months' }
+  /** `category`: the category its "by category" chart opens on (the site's `/months?cat=<id>#cat-trend`). */
+  | { to: 'months'; category?: string }
   | { to: 'projects' }
   | { to: 'project'; id: string }
   | { to: 'project-edit'; id: string }
@@ -98,7 +99,10 @@ export function linkTarget(href: string | null | undefined, here?: Target['to'])
     }
     return target;
   }
-  if (first === 'months' && parts.length === 1) return { to: 'months' };
+  if (first === 'months' && parts.length === 1) {
+    const category = asked.get('cat') ?? '';
+    return ID.test(category) ? { to: 'months', category } : { to: 'months' };
+  }
 
   if (first === 'projects') {
     if (parts.length === 1) return { to: 'projects' };

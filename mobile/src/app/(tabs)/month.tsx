@@ -27,6 +27,7 @@ import {
 import { CHART_COLORS, useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { Donut } from '../../ui/Donut';
+import { useGo } from '../../ui/go';
 import { card, ErrorState, OfflineNote, ScreenSkeleton, SearchButton, useDockSpace, useReducedMotion } from '../../ui/kit';
 import { useOverlays } from '../../ui/overlays';
 import { Rows } from '../../ui/Rows';
@@ -219,6 +220,7 @@ export default function MonthScreen() {
 
   // A new transaction added from another month's page starts inside that month
   const tx = useTx();
+  const go = useGo();
   const { showingMonth } = tx;
   useFocusEffect(
     useCallback(() => {
@@ -442,6 +444,7 @@ export default function MonthScreen() {
                         dot={chart(item.color)} icon={item.icon} name={item.name}
                         pct={item.kind === 'project' ? MONTH_TEXT.project : `${item.pct}%`} amount={item.amount}
                         rows={item.rows}
+                        more={item.more_href ? { label: MONTH_TEXT.toCompare, onPress: () => { tick(); go(item.more_href); } } : null}
                         under={item.budget ? (
                           <View style={{ marginTop: 5, gap: 4 }}>
                             <View style={{ height: 5, borderRadius: 3, backgroundColor: theme.track }}>

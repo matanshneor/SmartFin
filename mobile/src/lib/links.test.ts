@@ -8,6 +8,11 @@ test('the addresses the server sends lead to the screens they name', () => {
   assert.deepEqual(linkTarget('/'), { to: 'home' });
   assert.deepEqual(linkTarget('/month'), { to: 'month' });
   assert.deepEqual(linkTarget('/months'), { to: 'months' });
+  // From a category on the month screen: the comparison opens on that category
+  assert.deepEqual(linkTarget('/months?cat=3e394384-aa11-4c0e-9d5f-0a1b2c3d4e5f#cat-trend'),
+    { to: 'months', category: '3e394384-aa11-4c0e-9d5f-0a1b2c3d4e5f' });
+  assert.deepEqual(linkTarget('/months?cat=a%20b'), { to: 'months' }, 'a category that is not an id is no category');
+  assert.deepEqual(linkTarget('/months?cat='), { to: 'months' });
   assert.deepEqual(linkTarget('/projects'), { to: 'projects' });
   assert.deepEqual(linkTarget('/projects/new'), { to: 'project-new' });
   assert.deepEqual(linkTarget('/projects/0f8fad5b-d9cb-469f-a165-70867728950e'), {

@@ -50,6 +50,8 @@ export type Month = {
       anchor?: string | null;
       budget?: { over: boolean; text: string; width: number } | null;
       rows?: Row[];
+      /** To the category's chart on the comparison screen. */
+      more_href?: string | null;
     })[];
     zero: { label: string; items: { icon: string; name: string }[] } | null;
   };
@@ -92,6 +94,7 @@ export const MONTH_TEXT = {
   expenses: 'הוצאות לפי קטגוריה',
   expensesChart: 'גרף הוצאות לפי קטגוריה',
   expensesWord: 'הוצאות',
+  toCompare: 'השוואה לחודשים קודמים ←',
   fixed: 'קבועות',
   variable: 'משתנות',
   noExpenses: 'אין הוצאות רשומות החודש',

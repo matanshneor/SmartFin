@@ -83,6 +83,21 @@ The home screen's answer carries addresses of the site (`alerts[].href`,
 place of its own (`mobile/src/lib/links.ts`) and opens nothing it does not
 know: an address that is not one of the site's own leads nowhere.
 
+The comparison screen's answer (`GET /api/screens/months`) is what the site's
+own page is built from: `trend` (up to twelve months, each with its income,
+expenses and savings as numbers), `cat_trend` (`months`, and for each
+category its `values` and its transactions, `items`, in each of those
+months), `members` (a series for each family member, with its colour),
+`verdict` (the sentence under the title, in pieces), `years` (the table: a
+row for every month with its amounts ready as text, and `href`, the month's
+address) and `recap` (the card that opens the year's story). The amounts of
+the charts are numbers because the page chooses a range (three months, six,
+twelve) without asking again: which months are shown, and a category's
+average, dearest month and "this month" within them, are worked out by the
+page, on the site (`months.js`) and in the app (`mobile/src/lib/compare.ts`)
+the same way. On the month screen, an expense category carries `more_href`
+(`/months?cat=<id>#cat-trend`): the comparison, with that category chosen.
+
 The transaction window (`mobile/src/tx/`) uses these, exactly as the site's
 window does; `docs/app-transaction-window.md` has every rule:
 
