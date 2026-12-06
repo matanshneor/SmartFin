@@ -47,9 +47,11 @@ export function useGo() {
         case 'project':
           router.push({ pathname: '/project/[id]', params: { id: target.id } });
           return true;
+        case 'project-new':
+          router.push('/project-new');
+          return true;
         case 'projects':
         case 'project-edit':
-        case 'project-new':
           router.navigate('/projects');
           return true;
         case 'settings':

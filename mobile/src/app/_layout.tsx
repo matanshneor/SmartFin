@@ -51,6 +51,7 @@ function Screens({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="transactions" options={{ animation: 'fade_from_bottom' }} />
           <Stack.Screen name="search" options={{ animation: 'fade_from_bottom' }} />
           <Stack.Screen name="project/[id]" options={{ animation: 'fade_from_bottom' }} />
+          <Stack.Screen name="project-new" options={{ animation: 'fade_from_bottom' }} />
           {/* A sheet over the month screen, which stays in sight behind it; the sheet slides by itself */}
           <Stack.Screen
             name="budgets"

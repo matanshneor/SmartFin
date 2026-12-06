@@ -147,6 +147,7 @@ A project's screen uses these, as the site's page does:
 |---|---|
 | `PUT /api/projects/<id>/pin` | `{"pinned": true\|false}`: one project per family member on the home screen (`mobile/src/app/project/[id].tsx`) |
 | `PUT /api/projects/<id>/archive` | `{"archived": true\|false}`: "project finished" and "reopen". `404` with a sentence when it is gone |
+| `POST /api/projects` | a new project (`mobile/src/app/project-new.tsx`): `name`, `icon`, `description`, `budget_target` (or `null`), `is_personal`, `kind` and the three `track_*` the kind decides. `201` with the project (its `id`); `422` with a sentence |
 
 ## Retiring a version
 

@@ -5,7 +5,8 @@
  * the projects that finished.
  *
  * The server sends every sentence ready (`/api/screens/projects`). A touch on
- * a tile opens the project (`app/project/[id].tsx`).
+ * a tile opens the project (`app/project/[id].tsx`); "＋ פרויקט חדש", the
+ * invitation when nothing is active and its ideas open `app/project-new.tsx`.
  */
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -14,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tick } from '../../lib/haptics';
 import { linkTarget } from '../../lib/links';
-import { PROJECTS_PATH, PROJECTS_TEXT, type ProjectsList, type ProjectTile } from '../../lib/projects';
+import { IDEAS, NEW_TEXT, PROJECTS_PATH, PROJECTS_TEXT, type ProjectsList, type ProjectTile } from '../../lib/projects';
 import { useScreen } from '../../lib/useScreen';
 import { useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
@@ -36,6 +37,11 @@ export default function ProjectsScreen() {
     tick();
     router.push({ pathname: '/project/[id]', params: { id: to.id } });
   };
+  /** A new project; from an idea, the form opens filled with it. */
+  const startNew = (idea?: [string, string]) => {
+    tick();
+    router.push(idea ? { pathname: '/project-new', params: { icon: idea[0], name: idea[1] } } : '/project-new');
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
@@ -44,7 +50,19 @@ export default function ProjectsScreen() {
         contentContainerStyle={{ paddingBottom: dock }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
         <View style={{ backgroundColor: theme.heroBg, paddingTop: insets.top + 14, paddingHorizontal: 20, paddingBottom: 22 }}>
-          <T weight="bold" accessibilityRole="header" style={{ color: theme.heroText, fontSize: 24 }}>{PROJECTS_TEXT.title}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <T weight="bold" accessibilityRole="header" style={{ flex: 1, color: theme.heroText, fontSize: 24 }}>{PROJECTS_TEXT.title}</T>
+            {view?.hero.new_button ? (
+              <Pressable
+                accessibilityRole="button" onPress={() => startNew()}
+                style={({ pressed }) => ({
+                  minHeight: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center',
+                  backgroundColor: theme.gold, opacity: pressed ? 0.75 : 1,
+                })}>
+                <T weight="bold" style={{ color: '#1A1407', fontSize: 14 }}>{NEW_TEXT.newButton}</T>
+              </Pressable>
+            ) : null}
+          </View>
           {view?.hero.summary ? (
             <View
               accessible
@@ -74,7 +92,9 @@ export default function ProjectsScreen() {
               <View accessibilityLabel={PROJECTS_TEXT.active} style={{ gap: 8 }}>
                 {view.tiles.map((tile) => <Tile key={tile.id} theme={theme} tile={tile} onOpen={() => open(tile.href)} />)}
               </View>
-            ) : null}
+            ) : (
+              <Invite theme={theme} title={view.finished.length ? NEW_TEXT.another : NEW_TEXT.first} onStart={startNew} />
+            )}
             {view.finished.length ? (
               <View style={{ marginTop: view.tiles.length ? 10 : 0, gap: 8 }}>
                 <T weight="semibold" accessibilityRole="header" style={{ color: theme.textMuted, fontSize: 15, marginHorizontal: 2, marginBottom: 2 }}>
@@ -97,6 +117,45 @@ export default function ProjectsScreen() {
           </View>
         ) : null}
       </ScrollView>
+    </View>
+  );
+}
+
+/** No active project: not "there's nothing", an invitation to start, with ideas. */
+function Invite({ theme, title, onStart }: { theme: Theme; title: string; onStart: (idea?: [string, string]) => void }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Pressable
+        accessibilityRole="button" accessibilityLabel={`${title}. ${NEW_TEXT.inviteSub}`} onPress={() => onStart()}
+        style={({ pressed }) => [card(theme), {
+          flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14,
+          borderStyle: 'dashed', borderWidth: 1.5, borderColor: theme.gold, transform: [{ scale: pressed ? 0.985 : 1 }],
+        }]}>
+        <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.goldDim }}>
+          <T weight="bold" style={{ color: theme.goldText, fontSize: 22 }}>＋</T>
+        </View>
+        <View style={{ flex: 1 }}>
+          <T weight="bold" style={{ fontSize: 16 }}>{title}</T>
+          <T style={{ color: theme.textMuted, fontSize: 13, marginTop: 2 }}>{NEW_TEXT.inviteSub}</T>
+        </View>
+      </Pressable>
+      <T weight="semibold" accessibilityRole="header" style={{ color: theme.textMuted, fontSize: 15, marginHorizontal: 2, marginTop: 8 }}>
+        {NEW_TEXT.ideas}
+      </T>
+      {IDEAS.map((idea, i) => (
+        <Pressable
+          key={idea[1]} accessibilityRole="button" accessibilityLabel={`${idea[1]}, ${NEW_TEXT.ideaSub}`} onPress={() => onStart(idea)}
+          style={({ pressed }) => [card(theme), { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, opacity: pressed ? 0.6 : 1 }]}>
+          <View style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.tint[i % 4] }}>
+            <T style={{ fontSize: 20 }}>{idea[0]}</T>
+          </View>
+          <View style={{ flex: 1 }}>
+            <T weight="bold" style={{ fontSize: 16 }}>{idea[1]}</T>
+            <T style={{ color: theme.textMuted, fontSize: 13 }}>{NEW_TEXT.ideaSub}</T>
+          </View>
+          <Onward color={theme.textMuted} />
+        </Pressable>
+      ))}
     </View>
   );
 }
