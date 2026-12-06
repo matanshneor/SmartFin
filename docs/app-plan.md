@@ -36,7 +36,7 @@ stage by stage without stopping for his review, and will look at the end.
 | 0 | Security fixes from the review (sign-out revokes the session at Supabase, nothing crosses between users on a shared phone, sign-out race in the app, Sentry scrub) | merged (PR 126) |
 | 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (PR 128) | merged |
 | 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it); scanning a receipt into a new expense, and showing the receipt of a saved one | merged (PR 129, and the receipts' pull request) |
-| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen is done, and the first half of the month screen (its parts, the bar of shortcuts, the screen of all the transactions); the list of what is left is below |
+| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen is done, and the month screen except for its export (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months); the list of what is left is below |
 | 4 | Signup, forgot and reset password, onboarding, joining with an invite code | |
 | 5 | Terms and privacy updated for a store app | |
 | 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | |
@@ -98,7 +98,7 @@ end-to-end run of stage 7.
    buttons. What the site keeps in `localStorage` the phone keeps in the
    Keychain as short marks (`lib/prefs.ts`, `shortKey`): which notes were
    closed, who was in the family at the last visit.
-2. **Month**, in two pull requests.
+2. **Month**, in three pull requests.
    *Done:* the screen opens on the part an address names (`landing` in
    `lib/monthview.ts`: `#income-breakdown`, `#allTx`; `#cat-<id>` opens the
    category inside the expenses; `#members-<type>` falls back to the type's
@@ -113,10 +113,25 @@ end-to-end run of stage 7.
    `.tx-screen`): a search, the types, a type's categories with their sums,
    and the order, all over the list the month already sent (`all.screen`;
    the rules are `lib/alltx.ts`).
-   *Left:* budgets (the sheet that edits the monthly limits), the export (a
-   route under `/api/`, and sharing the file from the phone), and the search
-   across all the months (`/api/search`; also the search button the site has
-   in the home's top).
+   "קביעת תקציבים", beside the title of the expenses in the current month,
+   opens one sheet with a field for every expense category
+   (`app/budgets.tsx`; the rules are `lib/budgets.ts`). One save sends only
+   the fields that changed (`PUT /api/family/settings {limits}`); an emptied
+   field takes the budget away. The address `/month?budgets=1&cat=<id>` opens
+   it on that category's field (the settings' categories will use it, part 5).
+   The sheet is a route of its own, see-through (`transparentModal` in
+   `app/_layout.tsx`): the bar at the bottom is drawn outside every tab's
+   screen, so a sheet inside a tab's screen would open under it. Any later
+   sheet that a tab's screen opens goes the same way.
+   The search across all the months (`app/search.tsx`; `lib/search.ts`) opens
+   from the magnifying glass at the top of the home screen and of the month
+   screen: a text, and the filters "של מי", "מתי" and "סכום", closed until
+   asked for. The server finds (`GET /api/search`), a result is a row like
+   any other, and after an edit made from the results the search is asked
+   again (`screens.saves()` in `lib/cache.ts` counts the saves).
+   *Left:* the export: a route under `/api/` that mirrors `/month.csv`, and
+   sharing the file from the phone ("ייצוא לאקסל" in the card of all the
+   transactions).
    *Left for the part each belongs to:* "השוואה לחודשים קודמים ←" under the
    expenses and "סיכום החודש" (part 3); a project's row leading to its screen,
    from the breakdowns, the chart and "פרויקטים החודש" (part 4); "ייבוא
@@ -168,9 +183,13 @@ photo usage strings in Hebrew.
 
 ## Waiting for the owner
 
-- **Apple Developer account**: paid for, not yet confirmed active. Until it
-  is: no TestFlight build, no Apple notifications, no links that open the app
-  (`/join/<code>`, `/reset-password`).
+- **Apple Developer account**: active. The owner got Apple's "Welcome to the
+  Apple Developer Program" on 2026-12-06. It opens the way to a TestFlight
+  build, Apple notifications and links that open the app (`/join/<code>`,
+  `/reset-password`), all of them stage 6 and after. Each needs him at the
+  keyboard for the parts that are his alone: signing in to Apple and to Expo's
+  build service, and accepting Apple's agreements. Guide him one small step at
+  a time; his password and codes are never typed for him.
 - **Database change, needs approval**: Sentry issue `PYTHON-FLASK-6`,
   "permission denied for table push_subscriptions" in `logout`. When someone
   signs out with a session whose token has already run out, the request runs
@@ -248,6 +267,11 @@ Found while building, to be told to the owner at the end:
   taken off the form although its amount and shop are still in it, and its
   photo is left in storage (`resetScanUI` clears the path before the answer
   is known). The app keeps the first receipt attached.
+- The search: a result with a receipt shows the receipt's mark in the app;
+  the site's results do not show it.
+- `GET /api/search` has no limiter, on the site and so in the app, and it
+  reads all of a family's transactions on every call. To be weighed in the
+  security review of stage 7.
 - This repository sits in a folder a cloud service syncs, and the service
   left copies named `main 2` inside `.git`, which stopped `git fetch` until
   they were moved out. The folder is better kept out of the sync.
@@ -262,8 +286,10 @@ Found while building, to be told to the owner at the end:
   `monthview.ts` (what the month screen is sent, which parts it has, where an
   address lands, which shortcut is marked, when a drag pages), `alltx.ts`
   (the search, the chips and the order of the screen of all the
-  transactions), `donut.ts` (which slice of a chart was touched),
-  `haptics.ts`, `prefs.ts` (what this
+  transactions), `budgets.ts` (the budgets sheet: what a field holds and
+  what a save sends), `search.ts` (the search across all the months: what is
+  asked, and how an answer is said and listed), `donut.ts` (which slice of a
+  chart was touched), `haptics.ts`, `prefs.ts` (what this
   phone remembers: the category used last, the notes that were closed, who
   was in the family), `home.ts` (what the home screen decides, as plain code
   with tests), `links.ts` (a site address → a place in the app), `tx.ts` (every rule and sentence
@@ -279,8 +305,9 @@ Found while building, to be told to the owner at the end:
   title, a row that opens to its transactions, the ring that marks where the
   screen landed, the bar that stays at the top.
 - `mobile/src/ui/`: `go.ts` (`useGo()`: opens whatever an address or a place
-  names), `T.tsx` (Hebrew text), `kit.tsx` (card, button, skeleton,
-  offline note, the switch, the bar's measurements), `Rows.tsx`, `Donut.tsx`,
+  names), `T.tsx` (Hebrew text), `kit.tsx` (card, button, chip, the search
+  button, skeleton, offline note, the switch, the bar's measurements),
+  `Rows.tsx`, `Donut.tsx`,
   `overlays.tsx` (confirm, choose, pick, toast, sheet), `Calendar.tsx`,
   `ReceiptViewer.tsx`.
 - `docs/app-transaction-window.md`: the exact contract of the site's
@@ -288,4 +315,6 @@ Found while building, to be told to the owner at the end:
 - `mobile/src/app/`: `_layout.tsx` (guards), `login.tsx`,
   `(tabs)/_layout.tsx` (the bar and the +), `(tabs)/index.tsx`, `month.tsx`,
   three placeholders (`months.tsx`, `projects.tsx`, `settings.tsx`), and
-  `transactions.tsx`: all of a month's transactions, opened over the tabs.
+  three screens opened over the tabs: `transactions.tsx` (all of a month's
+  transactions), `search.tsx` (the search across all the months) and
+  `budgets.tsx` (the budgets sheet).

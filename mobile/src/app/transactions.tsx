@@ -19,8 +19,8 @@ import { tick } from '../lib/haptics';
 import { askedMonth, currentMonth, monthLabel, monthPath, sameMonth } from '../lib/month';
 import { emptyOther, MONTH_TEXT, type AllScreen, type Month } from '../lib/monthview';
 import { useScreen } from '../lib/useScreen';
-import { font, useTheme, type Theme } from '../theme';
-import { ErrorState, hebrewField, OfflineNote, ScreenSkeleton } from '../ui/kit';
+import { font, useTheme } from '../theme';
+import { Chip, ErrorState, hebrewField, OfflineNote, ScreenSkeleton } from '../ui/kit';
 import { rowKey, RowLine } from '../ui/Rows';
 import { T } from '../ui/T';
 
@@ -173,28 +173,5 @@ export default function TransactionsScreen() {
         />
       ) : null}
     </View>
-  );
-}
-
-/** A chip of the filters (the site's `.date-chip`): grey, and gold when it is the one chosen. */
-function Chip({
-  theme, label, amount, on, small, onPress,
-}: { theme: Theme; label: string; amount?: string; on: boolean; small?: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button" accessibilityState={{ selected: on }}
-      accessibilityLabel={amount ? `${label}, ${amount}` : label}
-      onPress={onPress} hitSlop={{ top: 5, bottom: 5 }}
-      style={({ pressed }) => ({
-        flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: small ? 34 : 36,
-        paddingHorizontal: small ? 12 : 16, borderRadius: 18, borderWidth: 1,
-        backgroundColor: on ? theme.goldDim : theme.field, borderColor: on ? theme.goldBorder : 'transparent',
-        opacity: pressed ? 0.6 : 1,
-      })}>
-      <T weight="semibold" style={{ color: on ? theme.goldText : theme.textSoft, fontSize: 14 }}>{label}</T>
-      {amount ? (
-        <T weight="medium" ltr style={{ color: theme.textMuted, fontSize: 14, fontVariant: ['tabular-nums'] }}>{amount}</T>
-      ) : null}
-    </Pressable>
   );
 }

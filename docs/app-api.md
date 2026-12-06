@@ -105,6 +105,13 @@ window does; `docs/app-transaction-window.md` has every rule:
 With no `owner` in the body the server gives a transaction to whoever is
 signed in; a shared one is sent as `owner: "shared"`.
 
+The month screen's two tools use these, as the site's do:
+
+| Route | For |
+|---|---|
+| `GET /api/search?q=` | the search across all the months (`mobile/src/app/search.tsx`). `q` (up to 80 characters) is looked for in the description, the category, the workplace and the project; a number also finds that exact amount. Filters, each optional: `who` (a member's id, or `shared`), `from` and `to` (dates, `YYYY-MM-DD`), `min` and `max` (amounts). A filter that cannot be read is dropped, not refused. With a filter, `q` may be empty. Answers `results` (the newest hundred, each with the fields a row needs to open for editing), `count` and `totals` (`expense`, `income`, `savings`) over everything found, and `truncated` |
+| `PUT /api/family/settings` | the budgets sheet (`mobile/src/app/budgets.tsx`) sends `{"limits": {"<category id>": {"amount", "alert"}}}` with only the categories that changed; `null` in a category's place, or an amount of 0, takes its budget away. `422` with a sentence for a category that is not the family's or an amount that cannot be one. The categories and their budgets arrive as `expense.budgets` in `/api/screens/month`, in the current month only |
+
 ## Retiring a version
 
 Three variables on the backend service, per platform (`IOS`, `ANDROID`):

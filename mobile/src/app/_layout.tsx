@@ -49,6 +49,12 @@ function Screens({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="(tabs)" />
           {/* Rises a little and fades in over the month, as on the site */}
           <Stack.Screen name="transactions" options={{ animation: 'fade_from_bottom' }} />
+          <Stack.Screen name="search" options={{ animation: 'fade_from_bottom' }} />
+          {/* A sheet over the month screen, which stays in sight behind it; the sheet slides by itself */}
+          <Stack.Screen
+            name="budgets"
+            options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={status === 'guest'}>
           <Stack.Screen name="login" />

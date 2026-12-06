@@ -58,14 +58,20 @@ export function Arrow({ theme, label, points, onPress }: { theme: Theme; label: 
 
 /** A card of the screen. `flash` rings it (`FlashRing`); `ref` is how the screen finds where it stands. */
 export function Section({
-  theme, title, note, flash = 0, ref, onLayout, children,
+  theme, title, note, aside, flash = 0, ref, onLayout, children,
 }: {
-  theme: Theme; title: string; note?: string; flash?: number; ref?: Ref<ComponentRef<typeof View>>; children: ReactNode;
+  theme: Theme; title: string; note?: string;
+  /** At the end of the title's line: a small link. */
+  aside?: ReactNode;
+  flash?: number; ref?: Ref<ComponentRef<typeof View>>; children: ReactNode;
 } & Pick<ViewProps, 'onLayout'>) {
   return (
     <View ref={ref} onLayout={onLayout} style={[card(theme), { paddingVertical: 8 }]}>
       <View style={{ paddingVertical: 8 }}>
-        <T weight="bold" accessibilityRole="header" style={{ fontSize: 18 }}>{title}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <T weight="bold" accessibilityRole="header" style={{ flex: 1, fontSize: 18 }}>{title}</T>
+          {aside}
+        </View>
         {note ? <T style={{ color: theme.textMuted, fontSize: 13 }}>{note}</T> : null}
       </View>
       {children}
