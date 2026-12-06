@@ -1,11 +1,13 @@
 /**
- * The first screen of a new account (the site's `onboarding.html` and
+ * The first screens of a new account (the site's `onboarding.html` and
  * `js/onboarding.js`): a new family or joining one by its code; for a new
- * family its name, whose transactions are whose, and its categories; then the
- * invitation. Whoever joined a family that is still being set up waits.
+ * family its name and its categories; then the invitation. Whoever joined a
+ * family that is still being set up waits.
  *
  * Every sentence is the site's, and every decision is here; the screen is
- * `app/onboarding.tsx`.
+ * `app/onboarding.tsx`. The wording and the two steps are Matan's, 6.12.2026:
+ * one heading a screen, no examples inside fields, and no "whose is it" step
+ * (a new family starts with all three on; the server sets that).
  */
 import type { Kind } from './tx';
 
@@ -24,65 +26,40 @@ export type StarterCategory = { name: string; icon: string; type: Kind };
 /** A category of the wizard: one of the starter set or one added here, chosen or not. */
 export type Chip = StarterCategory & { key: string; on: boolean };
 
-export type Attribution = Record<Kind, boolean>;
-
-export type Step = 'choice' | 'join' | 'name' | 'track' | 'categories' | 'invite' | 'waiting';
+export type Step = 'choice' | 'join' | 'name' | 'categories' | 'invite' | 'waiting';
 
 export const ONBOARDING_TEXT = {
   app: 'SmartFin+\u200e',
-  tagline: 'בואו נגדיר את המשפחה שלכם',
-  taglineWaiting: 'אתם בפנים',
   waitingTitle: 'הצטרפתם בהצלחה',
   refresh: 'רענון',
-  welcomeTitle: 'ברוכים הבאים ל-SmartFin+\u200e',
-  welcomeSub: 'איך תרצו להתחיל?',
-  createTitle: 'פותחים משפחה חדשה',
-  createSub: 'נגדיר שם, קטגוריות, ונקבל קוד להזמנת בני המשפחה',
-  joinTitle: 'מצטרפים למשפחה קיימת',
-  joinSub: 'קיבלתם קוד הזמנה מבן משפחה? זה המקום',
-  codeTitle: 'מה הקוד שקיבלתם?',
-  codeSub: 'קוד בן 6 תווים שמופיע אצל בן המשפחה שהזמין אתכם, תחת הגדרות ← המשפחה שלי.',
-  codeLabel: 'קוד הזמנה',
-  codePlaceholder: 'לדוגמה: K4F2QX',
+  choiceTitle: 'איך תרצו להתחיל?',
+  createTitle: 'משפחה חדשה',
+  createSub: 'פותחים תקציב ומזמינים את בני המשפחה',
+  joinTitle: 'הצטרפות למשפחה קיימת',
+  joinSub: 'עם קוד הזמנה שקיבלתם',
+  codeTitle: 'קוד ההזמנה',
+  codeSub: 'הזינו את הקוד שקיבלתם בהזמנה למשפחה',
   codeMissing: 'הקוד לא נמצא או שפג תוקפו — בקשו ממנהל המשפחה קוד חדש',
   needCode: 'נא להזין את קוד ההזמנה',
   join: 'הצטרפות',
-  joining: 'מצטרפים…',
   joinFailed: 'ההצטרפות נכשלה — נסו שוב',
   back: 'חזרה',
   next: 'המשך',
-  nameTitle: 'איך קוראים למשפחה שלכם?',
-  nameSub: 'השם הזה יופיע בראש דף ההגדרות ובכל האפליקציה',
-  nameLabel: 'שם המשפחה',
-  namePlaceholder: 'לדוגמה: משפחת כהן',
+  nameTitle: 'שם המשפחה',
   needName: 'נא להזין שם למשפחה',
-  trackTitle: 'איך תרצו לעקוב?',
-  trackSub: 'במחלקות שתפעילו תוכלו לסמן "של מי" כל עסקה — ולראות חלוקה בין בני המשפחה. אפשר לשנות הכל בכל רגע דרך ההגדרות.',
-  track: {
-    expense: { label: 'שיוך הוצאות', note: 'מי הוציא — בן משפחה מסוים או הוצאה משותפת' },
-    income: { label: 'שיוך הכנסות', note: 'משכורת של מי נכנסה' },
-    savings: { label: 'שיוך חיסכון', note: 'רוב המשפחות חוסכות ביחד — כבוי כברירת מחדל' },
-  } satisfies Record<Kind, { label: string; note: string }>,
   categoriesTitle: 'הקטגוריות שלכם',
-  legend: [
-    'כל המסומנות כבר נבחרו',
-    'לא צריכים קטגוריה? לחצו עליה כדי להוריד',
-    'אפשר להוסיף משלכם, ולשנות הכל אחר כך בהגדרות',
-  ],
   tabs: { expense: 'הוצאות', income: 'הכנסות', savings: 'חיסכון' } satisfies Record<Kind, string>,
-  newPlaceholder: 'קטגוריה חדשה',
-  newLabel: 'שם קטגוריה חדשה',
-  iconLabel: 'אייקון',
+  newTitle: 'קטגוריה חדשה',
+  newName: 'שם',
+  newIcon: 'אייקון',
   add: 'הוספה',
   needCategory: 'נא לבחור לפחות קטגוריה אחת',
-  finish: 'סיום והתחלה',
-  saving: 'שומר…',
+  finish: 'סיום',
   saveFailed: 'שמירת הקטגוריות נכשלה — נסו שוב',
   readyTitle: 'הכל מוכן',
-  readySub: 'המשפחה שלכם מוגדרת. אפשר להזמין עכשיו בני משפחה — כל מי שנרשם עם הקוד הזה יצטרף אליכם ויראה את אותם הנתונים — או לעשות זאת מאוחר יותר דרך ההגדרות.',
-  codeYours: 'קוד ההזמנה שלכם',
-  share: 'שליחת ההזמנה',
-  toApp: 'לאפליקציה',
+  readySub: 'הזמינו את בני המשפחה עם הקוד הזה',
+  share: 'שליחה',
+  enter: 'כניסה',
   signOut: 'התנתקות',
   loadFailed: 'לא הצלחנו לטעון — נסו לרענן',
 };
@@ -127,19 +104,26 @@ export const codeReady = (code: string) => code.replace(/[^A-Za-z0-9]/g, '').len
 export const previewText = (found: boolean, name?: string) =>
   found && name ? `מצטרפים ל: ${name}` : ONBOARDING_TEXT.codeMissing;
 
-/** What `POST /api/onboarding/complete` is sent: the name, the chosen categories and whose is whose. */
-export function completeBody(familyName: string, chips: Chip[], attribution: Attribution) {
+/**
+ * What `POST /api/onboarding/complete` is sent: the name and the chosen
+ * categories. Whose is whose is not asked any more; the server turns all three on.
+ */
+export function completeBody(familyName: string, chips: Chip[]) {
   return {
     family_name: familyName.trim(),
     categories: chips.filter((c) => c.on).map(({ name, icon, type }) => ({ name, icon, type })),
-    owner_attribution: { ...attribution },
   };
 }
 
-/** Whose is whose at first, as on the site: expenses and income, not savings. */
-export const FIRST_ATTRIBUTION: Attribution = { expense: true, income: true, savings: false };
-
-/** The three dots of the new family's steps; none for the other screens. */
-export function stepNumber(step: Step): 1 | 2 | 3 | null {
-  return step === 'name' ? 1 : step === 'track' ? 2 : step === 'categories' ? 3 : null;
+/** The two lines of the new family's steps; none for the other screens. */
+export function stepNumber(step: Step): 1 | 2 | null {
+  return step === 'name' ? 1 : step === 'categories' ? 2 : null;
 }
+
+/** Where "חזרה" leads from a screen, or `null` where there is nowhere to go back to. */
+export function backFrom(step: Step): Step | null {
+  return step === 'join' || step === 'name' ? 'choice' : step === 'categories' ? 'name' : null;
+}
+
+/** "התנתקות" shows only where nothing has been started yet, and where there is no other way out. */
+export const canSignOut = (step: Step) => step === 'choice' || step === 'waiting';

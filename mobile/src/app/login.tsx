@@ -53,7 +53,7 @@ export default function Login() {
   const [sent, setSent] = useState(false);
 
   // An invitation link (`app/join/[code].tsx`): opening an account, the code
-  // filled in, as the site's `/signup?invite=`. `at` is new for every link.
+  // carried along, as the site's `/signup?invite=`. `at` is new for every link.
   const { invite, at } = useLocalSearchParams<{ invite?: string; at?: string }>();
   useEffect(() => {
     const code = cleanInvite(invite);
@@ -247,7 +247,7 @@ export default function Login() {
                   style={[inputStyle(theme, Boolean(problems.email)), ltr]}
                 />
               </Field>
-              <Field theme={theme} label={S.phone} required problem={problems.phone} hint={S.phoneHint}>
+              <Field theme={theme} label={S.phone} required problem={problems.phone}>
                 <TextInput
                   ref={(r) => { refs.current.phone = r; }}
                   accessibilityLabel={S.phone} value={form.phone} onChangeText={set('phone')} onBlur={leave('phone')}
@@ -269,22 +269,16 @@ export default function Login() {
                   theme={theme} inputRef={(r) => { refs.current.password_confirm = r; }} label={S.confirm}
                   value={form.password_confirm} onChangeText={set('password_confirm')} onBlur={leave('password_confirm')}
                   shown={shown} onToggle={() => setShown(!shown)} invalid={Boolean(problems.password_confirm)}
-                  autoComplete="new-password" textContentType="newPassword" returnKeyType="next"
-                  onSubmitEditing={() => refs.current.invite_code?.focus()}
+                  autoComplete="new-password" textContentType="newPassword" returnKeyType="go"
+                  onSubmitEditing={submitSignup}
                 />
               </Field>
-              <Field theme={theme} label={S.invite} hint={S.inviteHint}>
-                <TextInput
-                  ref={(r) => { refs.current.invite_code = r; }}
-                  accessibilityLabel={S.invite} value={form.invite_code} onChangeText={(v) => set('invite_code')(v.toUpperCase())}
-                  autoCapitalize="characters" autoCorrect={false} autoComplete="off" maxLength={20}
-                  returnKeyType="go" onSubmitEditing={submitSignup}
-                  style={[inputStyle(theme), hebrewField]}
-                />
-              </Field>
+              {/* No invite-code field (Matan, 6.12.2026): a code is typed on the
+                  screen after this one. A code that came with an invitation
+                  link is in `form.invite_code` and is sent along, unseen. */}
               <ErrorBox theme={theme} text={error} />
-              <Submit theme={theme} busy={busy} label={S.submit} onPress={submitSignup} />
-              <T style={{ color: theme.textMuted, fontSize: 13, marginTop: 14, lineHeight: 20 }}>
+              {/* What signing up agrees to: above the button, in the middle */}
+              <T center style={{ color: theme.textMuted, fontSize: 13, marginTop: 20, marginBottom: -8, lineHeight: 20 }}>
                 {S.legalBefore}
                 <T accessibilityRole="link" style={{ color: theme.goldText, fontSize: 13, textDecorationLine: 'underline' }}
                   onPress={() => Linking.openURL(legalUrl('terms')).catch(() => undefined)}>{S.terms}</T>
@@ -293,6 +287,7 @@ export default function Login() {
                   onPress={() => Linking.openURL(legalUrl('privacy')).catch(() => undefined)}>{S.privacy}</T>
                 {S.legalAfter}
               </T>
+              <Submit theme={theme} busy={busy} label={S.submit} onPress={submitSignup} />
             </>
           ) : null}
 

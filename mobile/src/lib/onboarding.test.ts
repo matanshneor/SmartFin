@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  addChip, codeReady, completeBody, countText, DEFAULT_ICON, FIRST_ATTRIBUTION, firstChips, previewText,
-  stepNumber, toggleChip, waitingText, type StarterCategory,
+  addChip, backFrom, canSignOut, codeReady, completeBody, countText, DEFAULT_ICON, firstChips, ONBOARDING_TEXT, previewText,
+  stepNumber, toggleChip, waitingText, type StarterCategory, type Step,
 } from './onboarding.ts';
 
 const starter: StarterCategory[] = [
@@ -57,27 +57,47 @@ test('a code is looked up once it could be whole', () => {
   assert.equal(previewText(false, 'משפחת כהן'), previewText(false), 'not found is not found, whatever came with it');
 });
 
-test('what is sent: the name, only the chosen categories, and whose is whose', () => {
+test('what is sent: the name and only the chosen categories; whose is whose is the server\'s', () => {
   const chips = toggleChip(firstChips(starter), 'd1');
-  const body = completeBody('  משפחת כהן ', chips, FIRST_ATTRIBUTION);
-  assert.deepEqual(body, {
+  assert.deepEqual(completeBody('  משפחת כהן ', chips), {
     family_name: 'משפחת כהן',
     categories: [
       { name: 'משכורת', icon: '💼', type: 'income' },
       { name: 'בריאות', icon: '🏥', type: 'expense' },
       { name: 'השקעות', icon: '📈', type: 'savings' },
     ],
-    owner_attribution: { expense: true, income: true, savings: false },
   });
-  assert.notEqual(body.owner_attribution, FIRST_ATTRIBUTION, 'a copy, not the shared first choice');
 });
 
-test('the three dots are the new family\'s steps only, and the waiting screen names who', () => {
+test('the two lines are the new family\'s steps only, and the waiting screen names who', () => {
   assert.equal(stepNumber('name'), 1);
-  assert.equal(stepNumber('track'), 2);
-  assert.equal(stepNumber('categories'), 3);
+  assert.equal(stepNumber('categories'), 2);
   assert.equal(stepNumber('choice'), null);
+  assert.equal(stepNumber('join'), null);
   assert.equal(stepNumber('invite'), null);
   assert.equal(waitingText('אור'),
     'אתם במשפחה של אור, ואור עדיין באמצע ההגדרה הראשונית. ברגע שזה יסתיים תראו כאן את התקציב המשותף — אין מה לעשות בינתיים.');
+});
+
+test('"חזרה" leads one screen back, and not from the first or the last', () => {
+  const all: Step[] = ['choice', 'join', 'name', 'categories', 'invite', 'waiting'];
+  assert.deepEqual(all.map(backFrom), [null, 'choice', 'choice', 'name', null, null]);
+});
+
+test('signing out is offered before anything is started, and where there is no other way out', () => {
+  const all: Step[] = ['choice', 'join', 'name', 'categories', 'invite', 'waiting'];
+  assert.deepEqual(all.filter(canSignOut), ['choice', 'waiting']);
+});
+
+test('the wording Matan approved, screen by screen (6.12.2026)', () => {
+  const O = ONBOARDING_TEXT;
+  assert.deepEqual([O.choiceTitle, O.createTitle, O.createSub, O.joinTitle, O.joinSub],
+    ['איך תרצו להתחיל?', 'משפחה חדשה', 'פותחים תקציב ומזמינים את בני המשפחה', 'הצטרפות למשפחה קיימת', 'עם קוד הזמנה שקיבלתם']);
+  assert.deepEqual([O.codeTitle, O.codeSub, O.join], ['קוד ההזמנה', 'הזינו את הקוד שקיבלתם בהזמנה למשפחה', 'הצטרפות']);
+  assert.deepEqual([O.nameTitle, O.next], ['שם המשפחה', 'המשך']);
+  assert.deepEqual([O.categoriesTitle, O.finish, O.newTitle, O.newName, O.newIcon, O.add],
+    ['הקטגוריות שלכם', 'סיום', 'קטגוריה חדשה', 'שם', 'אייקון', 'הוספה']);
+  assert.deepEqual([O.readyTitle, O.readySub, O.enter], ['הכל מוכן', 'הזמינו את בני המשפחה עם הקוד הזה', 'כניסה']);
+  // no example inside a field, and nothing left of the step that asked whose is whose
+  assert.ok(!Object.keys(O).some((k) => /placeholder|track|legend|tagline/i.test(k)));
 });
