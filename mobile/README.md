@@ -107,6 +107,11 @@ which icon a name suggests (`icons.ts`), and which slice of a chart a finger is 
 - `src/lib/recurring.ts`: the settings' recurring transactions and
   installments (what the server sends, the lines under a row);
   `src/settings/Recurring.tsx` draws the group, a tap opening the series
+- `src/lib/importing.ts`: the import from a card company's file
+  (`src/app/import.tsx`): the texts, the columns' checks, the review's
+  lists, choices and button, and what is sent; `src/lib/importLayouts.ts`
+  keeps the layouts of files read before (their column names only) and
+  deletes the picked file once it was read
 - `src/lib/icons.ts`: the grid of icons and the icon a name suggests;
   `src/ui/IconPicker.tsx` draws the field and the grid
 - `src/lib/links.ts`: a site address (`/month#cat-…`, `/projects/<id>`) as a

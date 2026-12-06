@@ -93,7 +93,9 @@ export default function HomeScreen() {
             </T>
             <SearchButton theme={theme} label={SEARCH_TEXT.open} onPress={() => router.push('/search')} />
           </View>
-          {home.new_family ? <Start theme={theme} onAdd={() => { tick(); tx.openAdd({ type: 'expense' }); }} /> : null}
+          {home.new_family ? (
+            <Start theme={theme} onAdd={() => { tick(); tx.openAdd({ type: 'expense' }); }} onImport={() => { tick(); router.push('/import'); }} />
+          ) : null}
           {balance ? (
             <View style={{ alignItems: 'center', marginTop: 14 }}>
               <T style={{ color: theme.heroTextMuted, fontSize: 13 }}>{balance.label}</T>
@@ -251,7 +253,7 @@ function Stat({ theme, label, value, color, onPress }: { theme: Theme; label: st
 }
 
 /** A family that has entered nothing yet: where to begin, in place of a balance of zero. */
-function Start({ theme, onAdd }: { theme: Theme; onAdd: () => void }) {
+function Start({ theme, onAdd, onImport }: { theme: Theme; onAdd: () => void; onImport: () => void }) {
   const text = HOME_TEXT.start;
   return (
     <View accessibilityLabel="ברוכים הבאים" style={{ alignItems: 'center', marginTop: 14 }}>
@@ -267,6 +269,16 @@ function Start({ theme, onAdd }: { theme: Theme; onAdd: () => void }) {
         })}>
         <T weight="semibold" style={{ color: '#1C1509', fontSize: 16 }}>{text.add}</T>
       </Pressable>
+      <Pressable
+        accessibilityRole="button" onPress={onImport}
+        style={({ pressed }) => ({
+          alignSelf: 'stretch', marginTop: 10, marginHorizontal: 12, minHeight: 50, borderRadius: 12,
+          alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.heroTrack,
+          backgroundColor: theme.heroTrack, transform: [{ scale: pressed ? 0.97 : 1 }],
+        })}>
+        <T weight="semibold" style={{ color: theme.heroText, fontSize: 16 }}>{text.import}</T>
+      </Pressable>
+      <T center style={{ color: theme.heroTextMuted, fontSize: 13, marginTop: 10, marginHorizontal: 16, lineHeight: 19 }}>{text.hint}</T>
     </View>
   );
 }

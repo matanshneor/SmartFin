@@ -12,6 +12,7 @@ import { ApiError, failureText } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { BUDGET_TEXT } from '../../lib/budgets';
 import { csvFile, csvPath, EXPORT_TEXT } from '../../lib/export';
+import { IMPORT_TEXT } from '../../lib/importing';
 import { tick } from '../../lib/haptics';
 import { linkTarget } from '../../lib/links';
 import { addMonths, askedMonth, currentMonth, inRange, monthLabel, monthPath, sameMonth, type YearMonth } from '../../lib/month';
@@ -564,6 +565,13 @@ export default function MonthScreen() {
                 <Section
                   theme={theme} title={MONTH_TEXT.all}
                   aside={
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+                    <Pressable
+                      accessibilityRole="button" onPress={() => { tick(); router.push('/import'); }}
+                      hitSlop={{ top: 12, bottom: 12, left: 6, right: 6 }}
+                      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+                      <T weight="semibold" style={{ color: theme.goldText, fontSize: 14 }}>{IMPORT_TEXT.monthLink}</T>
+                    </Pressable>
                     <Pressable
                       accessibilityRole="button" accessibilityState={{ busy: exporting, disabled: exporting }} disabled={exporting}
                       onPress={exportMonth} hitSlop={{ top: 12, bottom: 12, left: 6, right: 6 }}
@@ -573,6 +581,7 @@ export default function MonthScreen() {
                         {exporting ? EXPORT_TEXT.busy : EXPORT_TEXT.open}
                       </T>
                     </Pressable>
+                    </View>
                   }
                   ref={mark('allTx')} onLayout={top('allTx')} flash={ring('allTx')}>
                   <Rows theme={theme} rows={view.all.preview} />
