@@ -76,7 +76,7 @@ test('the two lines are the new family\'s steps only, and the waiting screen nam
   assert.equal(stepNumber('join'), null);
   assert.equal(stepNumber('invite'), null);
   assert.equal(waitingText('אור'),
-    'אתם במשפחה של אור, ואור עדיין באמצע ההגדרה הראשונית. ברגע שזה יסתיים תראו כאן את התקציב המשותף — אין מה לעשות בינתיים.');
+    'אור עדיין בהקמת המשפחה. התקציב המשותף יופיע כאן מיד אחר כך');
 });
 
 test('"חזרה" leads one screen back, and not from the first or the last', () => {
