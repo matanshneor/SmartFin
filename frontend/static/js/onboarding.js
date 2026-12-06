@@ -7,10 +7,10 @@ window.escapeHtml = window.escapeHtml || function (s) {
 };
 (function () {
     const errorBox = document.getElementById('onboardingError');
-    const steps    = { 1: document.getElementById('step1'), 2: document.getElementById('step2'),
-                       3: document.getElementById('step3') };
-    const dots     = { 1: document.getElementById('dotStep1'), 2: document.getElementById('dotStep2'),
-                       3: document.getElementById('dotStep3') };
+    // Two steps to a new family: its name, then its categories
+    const STEPS    = [1, 2];
+    const steps    = { 1: document.getElementById('step1'), 2: document.getElementById('step2') };
+    const dots     = { 1: document.getElementById('dotStep1'), 2: document.getElementById('dotStep2') };
     // The invite screen isn't a wizard step but what is shown after it; see the
     // note in the template: an invite code before the family is set up sent
     // people back to the wizard.
@@ -20,6 +20,18 @@ window.escapeHtml = window.escapeHtml || function (s) {
     const step0    = document.getElementById('step0');
     const stepJoin = document.getElementById('stepJoin');
     const dotsBar  = document.getElementById('onboardingDots');
+    // "חזרה", the pill in the corner: where it leads depends on the screen, and
+    // on the first and the last there is nowhere to go back to. Hidden with
+    // `is-off`, which keeps its place: the logo under it doesn't move.
+    const backBtn  = document.getElementById('onboardingBack');
+    // "התנתקות": only where nothing has been started yet (Matan, 6.12)
+    const foot     = document.getElementById('onboardingFoot');
+    let goBack = null;
+    function setBack(fn) {
+        goBack = fn;
+        if (backBtn) backBtn.classList.toggle('is-off', !fn);
+    }
+    if (backBtn) backBtn.addEventListener('click', function () { if (goBack) goBack(); });
 
     // The waiting screen, and its refresh button. It must be bound **before**
     // the early return below: it is the only element on this screen, and
@@ -56,8 +68,6 @@ window.escapeHtml = window.escapeHtml || function (s) {
                     el.textContent = d.waiting_for;
                 });
                 document.getElementById('stepWaiting').style.display = 'block';
-                const tag = document.getElementById('onboardingTagline');
-                tag.textContent = tag.dataset.waiting;
             }
             const name = document.getElementById('familyName');
             if (name && !name.value && document.activeElement !== name) {
@@ -76,7 +86,7 @@ window.escapeHtml = window.escapeHtml || function (s) {
      * the left: the next comes from the left, and back from the right. Before,
      * the screen switched all at once, and it wasn't clear whether you moved
      * forward or back. `here`: where we are in the order: choice 0, join 1,
-     * steps 1–3, invite 4. `animate` and not CSS: the general reduced-motion
+     * steps 1–2, invite 3. `animate` and not CSS: the general reduced-motion
      * rule doesn't apply to it, hence the check here. */
     let here = 0;
     const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -96,21 +106,23 @@ window.escapeHtml = window.escapeHtml || function (s) {
         stepJoin.style.display = 'none';
         dotsBar.style.display  = 'flex';
         stepInvite.style.display = 'none';
-        [1, 2, 3].forEach(function (i) {
+        foot.hidden = true;
+        STEPS.forEach(function (i) {
             steps[i].style.display = i === n ? 'block' : 'none';
             dots[i].classList.toggle('active', i <= n);
         });
+        setBack(n === 1 ? function () { showChoice('start'); } : function () { goToStep(n - 1); });
         enter(steps[n], n);
         // The button pressed sat in the step just hidden, and focus fell to the
         // page: it goes to the new step's title instead, which a screen reader
-        // reads together with "step n of 3" (design pass, 11.11)
+        // reads together with "step n of 2" (design pass, 11.11)
         const title = steps[n] && steps[n].querySelector('.auth-form-title');
         if (title) {
             title.setAttribute('tabindex', '-1');
             if (!title.querySelector('.sr-only')) {
                 const where = document.createElement('span');
                 where.className = 'sr-only';
-                where.textContent = ' — שלב ' + n + ' מתוך 3';
+                where.textContent = ' — שלב ' + n + ' מתוך ' + STEPS.length;
                 title.appendChild(where);
             }
             title.focus({ preventScroll: true });
@@ -119,11 +131,13 @@ window.escapeHtml = window.escapeHtml || function (s) {
 
     function showChoice(which) {
         errorBox.textContent = '';
-        [1, 2, 3].forEach(function (i) { steps[i].style.display = 'none'; });
+        STEPS.forEach(function (i) { steps[i].style.display = 'none'; });
         stepInvite.style.display = 'none';
         dotsBar.style.display  = 'none';
         step0.style.display    = which === 'start' ? 'block' : 'none';
         stepJoin.style.display = which === 'join'  ? 'block' : 'none';
+        foot.hidden = which !== 'start';
+        setBack(which === 'join' ? function () { showChoice('start'); } : null);
         enter(which === 'join' ? stepJoin : step0, which === 'join' ? 1 : 0);
     }
 
@@ -134,8 +148,6 @@ window.escapeHtml = window.escapeHtml || function (s) {
         showChoice('join');
         document.getElementById('joinCode').focus();
     });
-    document.getElementById('backFromJoinBtn').addEventListener('click', () => showChoice('start'));
-    document.getElementById('backToChoiceBtn').addEventListener('click', () => showChoice('start'));
 
     const joinInput   = document.getElementById('joinCode');
     const joinPreview = document.getElementById('joinPreview');
@@ -216,9 +228,6 @@ window.escapeHtml = window.escapeHtml || function (s) {
         }
         goToStep(2);
     });
-    document.getElementById('backTo1Btn').addEventListener('click', () => goToStep(1));
-    document.getElementById('toStep3Btn').addEventListener('click', () => goToStep(3));
-    document.getElementById('backTo2Btn').addEventListener('click', () => goToStep(2));
 
     // Copy invite code
     document.getElementById('copyInviteBtn').addEventListener('click', function () {
@@ -229,8 +238,8 @@ window.escapeHtml = window.escapeHtml || function (s) {
                                            famEl && famEl.value.trim());
         window.copyToClipboard(msg, el).then(function (copied) {
             if (!copied) return;          // a message was already shown, and the code is marked
-            btn.textContent = '✓ הועתקה הזמנה';
-            setTimeout(function () { btn.textContent = 'העתקת ההזמנה'; }, 1800);
+            btn.textContent = '✓ הועתק';
+            setTimeout(function () { btn.textContent = 'העתקה'; }, 1800);
         });
     });
 
@@ -274,33 +283,98 @@ window.escapeHtml = window.escapeHtml || function (s) {
         });
     });
 
-    // Add a custom category chip per type
-    document.querySelectorAll('.onboarding-add-btn').forEach(function (addBtn) {
-        addBtn.addEventListener('click', function () {
-            const type  = addBtn.dataset.addType;
-            const panel = document.querySelector(`.onboarding-cat-panel[data-panel-type="${type}"]`);
-            const icon  = panel.querySelector('.onboarding-new-icon');
-            const name  = panel.querySelector('.onboarding-new-name');
-            const nameVal = name.value.trim();
-            if (!nameVal) { name.focus(); return; }
+    // ─── A category of your own: the sheet ──────────────────────────────
+    // One sheet for the three types; the tile that opened it says which. A name
+    // and an icon from the grid; the new one joins the list already selected.
 
-            const grid = panel.querySelector('.onboarding-cat-grid');
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = 'cat-btn onboarding-cat-btn active';
-            chip.setAttribute('aria-pressed', 'true');
-            chip.dataset.name = nameVal;
-            chip.dataset.icon = icon.value.trim() || '🏷';
-            chip.dataset.type = type;
-            chip.innerHTML = `<span class="cat-emoji">${window.escapeHtml(chip.dataset.icon)}</span><span>${window.escapeHtml(nameVal)}</span>`;
-            grid.appendChild(chip);
-            updateCount(type);
+    const sheet     = document.getElementById('newCatSheet');
+    const sheetName = document.getElementById('newCatName');
+    const sheetGrid = document.getElementById('newCatIcons');
+    const NO_ICON   = '🏷';
+    let sheetType = 'expense', sheetOpener = null, pickedByHand = false;
 
-            name.value = '';
-            icon.value = '🏷';
-            name.focus();
+    // The icons the settings offer (`icon-picker.js`), in one grid
+    [NO_ICON].concat((window.sfIconGroups || []).reduce(function (all, g) { return all.concat(g[1]); }, []))
+        .forEach(function (icon) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'onboarding-icon-btn';
+            b.textContent = icon;
+            b.dataset.icon = icon;
+            b.setAttribute('aria-label', icon);
+            b.setAttribute('aria-pressed', 'false');
+            sheetGrid.appendChild(b);
         });
+
+    function pickIcon(icon, reveal) {
+        sheetGrid.querySelectorAll('.onboarding-icon-btn').forEach(function (b) {
+            const on = b.dataset.icon === icon;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            if (on && reveal) sheetGrid.scrollTop = Math.max(0, b.offsetTop - sheetGrid.offsetTop - 4);
+        });
+    }
+    function pickedIcon() {
+        const on = sheetGrid.querySelector('.onboarding-icon-btn.active');
+        return on ? on.dataset.icon : NO_ICON;
+    }
+
+    function openSheet(type, opener) {
+        sheetType = type;
+        sheetOpener = opener;
+        pickedByHand = false;
+        sheetName.value = '';
+        sheetName.removeAttribute('aria-invalid');
+        pickIcon(NO_ICON, true);
+        sheet.hidden = false;
+        sheetName.focus({ preventScroll: true });
+    }
+    function closeSheet() {
+        sheet.hidden = true;
+        if (sheetOpener) sheetOpener.focus({ preventScroll: true });
+        sheetOpener = null;
+    }
+
+    document.querySelectorAll('.onboarding-add-tile').forEach(function (tile) {
+        tile.addEventListener('click', function () { openSheet(tile.dataset.addType, tile); });
     });
+    sheet.addEventListener('click', function (e) {
+        if (e.target === sheet) { closeSheet(); return; }
+        const b = e.target.closest('.onboarding-icon-btn');
+        if (b) { pickedByHand = true; pickIcon(b.dataset.icon, false); }
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !sheet.hidden) closeSheet();
+    });
+    // The name suggests an icon ("דלק" → ⛽), until one is picked by hand
+    sheetName.addEventListener('input', function () {
+        sheetName.removeAttribute('aria-invalid');
+        if (pickedByHand || !window.sfIconSuggest) return;
+        pickIcon(window.sfIconSuggest(sheetName.value) || NO_ICON, true);
+    });
+    sheetName.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); addCategory(); }
+    });
+    document.getElementById('newCatAddBtn').addEventListener('click', addCategory);
+
+    function addCategory() {
+        const nameVal = sheetName.value.trim();
+        if (!nameVal) { sheetName.setAttribute('aria-invalid', 'true'); sheetName.focus(); return; }
+
+        const grid = document.querySelector('.onboarding-cat-grid[data-grid-type="' + sheetType + '"]');
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'cat-btn onboarding-cat-btn active';
+        chip.setAttribute('aria-pressed', 'true');
+        chip.dataset.name = nameVal;
+        chip.dataset.icon = pickedIcon();
+        chip.dataset.type = sheetType;
+        chip.innerHTML = `<span class="cat-emoji">${window.escapeHtml(chip.dataset.icon)}</span><span>${window.escapeHtml(nameVal)}</span>`;
+        // Before the "new category" tile, which stays last
+        grid.insertBefore(chip, grid.querySelector('.onboarding-add-tile'));
+        updateCount(sheetType);
+        closeSheet();
+    }
 
     // Finish: collect all active chips across all 3 types, submit
     document.getElementById('finishBtn').addEventListener('click', function () {
@@ -323,11 +397,6 @@ window.escapeHtml = window.escapeHtml || function (s) {
             body:    JSON.stringify({
                 family_name: document.getElementById('familyName').value.trim(),
                 categories:  categories,
-                owner_attribution: {
-                    expense: document.getElementById('obAttrExpense').checked,
-                    income:  document.getElementById('obAttrIncome').checked,
-                    savings: document.getElementById('obAttrSavings').checked,
-                },
             }),
         })
         .then(r => r.json())
@@ -335,22 +404,23 @@ window.escapeHtml = window.escapeHtml || function (s) {
             if (data.error) {
                 errorBox.textContent = data.error;
                 btn.disabled = false;
-                btn.textContent = 'סיום והתחלה';
+                btn.textContent = 'סיום';
                 return;
             }
             // Here, and only here, the family is set up: it has a name,
-            // categories and attribution. Now inviting makes sense: the code is
-            // shown after finishing, not midway.
+            // and categories. Now inviting makes sense: the code is shown after
+            // finishing, not midway. Nowhere to go back to from here.
 
-            [1, 2, 3].forEach(function (i) { steps[i].style.display = 'none'; });
+            STEPS.forEach(function (i) { steps[i].style.display = 'none'; });
             dotsBar.style.display = 'none';
             stepInvite.style.display = 'block';
-            enter(stepInvite, 4);
+            setBack(null);
+            enter(stepInvite, 3);
         })
         .catch(function () {
             errorBox.textContent = window.sfNetError();
             btn.disabled = false;
-            btn.textContent = 'סיום והתחלה';
+            btn.textContent = 'סיום';
         });
     });
 })();

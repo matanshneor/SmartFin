@@ -1836,13 +1836,14 @@ def onboarding_complete():
     if family_name:
         db.update_family_name(user["family_id"], family_name)
 
-    # The "how would you like to track?" step: attributing transactions to
-    # family members, per the family's choice
-    if isinstance(body.get("owner_attribution"), dict):
-        oa = body["owner_attribution"]
-        db.update_family_settings(user["family_id"], {"owner_attribution": {
-            k: bool(oa.get(k, False)) for k in ("expense", "income", "savings")
-        }})
+    # Whose a transaction is: a new family starts with all three on (Matan,
+    # 6.12: the "how would you like to track?" step is gone, and savings used to
+    # start off). Changed later in the settings. A client that still asks
+    # (an older build of the phone app) gets what it asked for.
+    oa = body.get("owner_attribution") if isinstance(body.get("owner_attribution"), dict) else {}
+    db.update_family_settings(user["family_id"], {"owner_attribution": {
+        k: bool(oa.get(k, True)) for k in ("expense", "income", "savings")
+    }})
 
     count, err = db.bulk_add_categories(user["family_id"], categories)
     if err:

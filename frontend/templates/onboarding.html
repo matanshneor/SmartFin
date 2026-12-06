@@ -17,36 +17,43 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
 </head>
-<body class="auth-body">
+<body class="auth-body auth-light">
 
-    <div class="auth-container onboarding-container">
-        <div class="auth-hero">
-            <div class="auth-logo-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-                    <path d="M5 21L12.5 13.5L17.5 18.5L27 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M20 9H27V16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </div>
-            <h1 class="auth-app-name">SmartFin+&lrm;</h1>
-            <p class="auth-tagline" id="onboardingTagline" data-waiting="אתם בפנים">בואו נגדיר את המשפחה שלכם</p>
-        </div>
+    {# The first screens after signing up (Matan, 6.12): the same light frame as
+       the sign-in page, with the logo and the name at the same place and size
+       (`data-view="setup"` shares the large header's rules in the CSS). One
+       heading and one main button per screen; "חזרה" is the small pill in the
+       corner, shown by `onboarding.js` where there is somewhere to go back to.
+       It keeps its place when hidden, so the logo doesn't move between screens. #}
+    <div class="auth-container auth-shell onboarding-shell" data-view="setup">
+        <button type="button" class="auth-back onboarding-back is-off" id="onboardingBack">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            חזרה
+        </button>
 
-        <div class="auth-form-card onboarding-card">
+        <main class="auth-main">
+            <header class="auth-head">
+                <div class="auth-logo-icon" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+                        <path d="M5 21L12.5 13.5L17.5 18.5L27 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M20 9H27V16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <p class="auth-wordmark" dir="ltr">SmartFin+&lrm;</p>
+            </header>
 
+            {# Two steps to a new family: its name, its categories. Thin lines,
+               gold up to the current one (Matan, 6.12: no numbered circles). #}
             <div class="onboarding-steps" id="onboardingDots" style="display:none;" aria-hidden="true">
-                <span class="step-dot active" id="dotStep1">1</span>
-                <span class="step-line"></span>
-                <span class="step-dot" id="dotStep2">2</span>
-                <span class="step-line"></span>
-                <span class="step-dot" id="dotStep3">3</span>
+                <span class="step-bar active" id="dotStep1"></span>
+                <span class="step-bar" id="dotStep2"></span>
             </div>
 
             <div class="form-error" id="onboardingError" role="alert"></div>
 
-            <!-- Step 0: the fork: a new family or joining an existing one.
-                 Without this screen there was a single narrative ("you own a new
-                 family"), and whoever got an invite code found no way to use it
-                 and opened a duplicate family without knowing. -->
             {# You joined a family that is still mid-setup. The join succeeded: there
                just aren't any categories yet, and that is what the app
                measures. Without this screen the welcome screen showed here,
@@ -55,170 +62,83 @@
             {# Both are in the page, the same for everyone; `onboarding.js` shows
                the waiting screen when `/api/screens/onboarding` says so #}
             <section class="onboarding-step" id="stepWaiting">
-                <h2 class="auth-form-title">הצטרפתם בהצלחה</h2>
+                <h1 class="auth-form-title">הצטרפתם בהצלחה</h1>
                 <p class="onboarding-sub">
                     אתם במשפחה של <span data-slot="waiting"></span>, ו<span data-slot="waiting"></span> עדיין באמצע ההגדרה
                     הראשונית. ברגע שזה יסתיים תראו כאן את התקציב המשותף — אין מה
                     לעשות בינתיים.
                 </p>
-                <div class="onboarding-actions">
-                    {# `onclick` used to be here, and the CSP (`script-src 'self'` without
-                       `unsafe-inline`) silently blocked it: the only button on
-                       the only screen with no way out. The listener sits in
-                       onboarding.js, before the early return. #}
-                    <button type="button" class="submit-btn" id="waitingRefreshBtn">רענון</button>
-                </div>
+                {# `onclick` used to be here, and the CSP (`script-src 'self'` without
+                   `unsafe-inline`) silently blocked it: the only button on
+                   the only screen with no way out. The listener sits in
+                   onboarding.js, before the early return. #}
+                <button type="button" class="submit-btn" id="waitingRefreshBtn">רענון</button>
             </section>
+
+            {# The fork: a new family or joining an existing one. Without this
+               screen there was a single narrative ("you own a new family"), and
+               whoever got an invite code found no way to use it and opened a
+               duplicate family without knowing. #}
             <section class="onboarding-step" id="step0">
-                <h2 class="auth-form-title">ברוכים הבאים ל-SmartFin+&lrm;</h2>
-                <p class="onboarding-sub">איך תרצו להתחיל?</p>
+                <h1 class="auth-form-title">איך תרצו להתחיל?</h1>
 
                 <div class="onboarding-choice-list">
                     <button type="button" class="onboarding-choice" id="chooseCreateBtn">
                         <span class="onboarding-choice-icon" aria-hidden="true">{{ ui_icon("plus-circle") }}</span>
                         <span class="onboarding-choice-text">
-                            <span class="onboarding-choice-title">פותחים משפחה חדשה</span>
-                            <span class="onboarding-choice-sub">נגדיר שם, קטגוריות, ונקבל קוד להזמנת בני המשפחה</span>
+                            <span class="onboarding-choice-title">משפחה חדשה</span>
+                            <span class="onboarding-choice-sub">פותחים תקציב ומזמינים את בני המשפחה</span>
                         </span>
                     </button>
 
                     <button type="button" class="onboarding-choice" id="chooseJoinBtn">
                         <span class="onboarding-choice-icon" aria-hidden="true">{{ ui_icon("users") }}</span>
                         <span class="onboarding-choice-text">
-                            <span class="onboarding-choice-title">מצטרפים למשפחה קיימת</span>
-                            <span class="onboarding-choice-sub">קיבלתם קוד הזמנה מבן משפחה? זה המקום</span>
+                            <span class="onboarding-choice-title">הצטרפות למשפחה קיימת</span>
+                            <span class="onboarding-choice-sub">עם קוד הזמנה שקיבלתם</span>
                         </span>
                     </button>
                 </div>
             </section>
 
-            <!-- Step join: entering an invite code -->
+            <!-- Joining: the invite code -->
             <section class="onboarding-step" id="stepJoin" style="display:none;">
-                <h2 class="auth-form-title">מה הקוד שקיבלתם?</h2>
-                <p class="onboarding-sub">
-                    קוד בן 6 תווים שמופיע אצל בן המשפחה שהזמין אתכם, תחת הגדרות ← המשפחה שלי.
-                </p>
+                <h1 class="auth-form-title" id="joinTitle">קוד ההזמנה</h1>
+                <p class="onboarding-sub">הזינו את הקוד שקיבלתם בהזמנה למשפחה</p>
 
                 <div class="form-group">
-                    <label class="form-label" for="joinCode">קוד הזמנה</label>
                     <input class="form-input invite-code-input" type="text" id="joinCode"
-                           maxlength="12" placeholder="לדוגמה: K4F2QX" autocomplete="off"
+                           maxlength="12" autocomplete="off" aria-labelledby="joinTitle"
                            autocapitalize="characters" autocorrect="off" spellcheck="false" dir="ltr">
                     <p class="field-hint" id="joinPreview"></p>
                 </div>
 
-                <div class="onboarding-actions">
-                    <button type="button" class="btn-sm btn-ghost" id="backFromJoinBtn">חזרה</button>
-                    <button type="button" class="submit-btn" id="joinFamilyBtn">הצטרפות</button>
-                </div>
+                <button type="button" class="submit-btn" id="joinFamilyBtn">הצטרפות</button>
             </section>
 
             <!-- Step 1: the family name -->
-
             <section class="onboarding-step" id="step1" style="display:none;">
-                <h2 class="auth-form-title">איך קוראים למשפחה שלכם?</h2>
-                <p class="onboarding-sub">השם הזה יופיע בראש דף ההגדרות ובכל האפליקציה</p>
+                <h1 class="auth-form-title" id="familyNameTitle">שם המשפחה</h1>
 
                 <div class="form-group">
-                    <label class="form-label" for="familyName">שם המשפחה</label>
                     <input class="form-input" type="text" id="familyName" maxlength="50"
-                           value="" placeholder="לדוגמה: משפחת כהן">
+                           value="" aria-labelledby="familyNameTitle">
                 </div>
 
-                <div class="onboarding-actions">
-                    <button type="button" class="btn-sm btn-ghost" id="backToChoiceBtn">חזרה</button>
-                    <button type="button" class="submit-btn" id="toStep2Btn">המשך</button>
-                </div>
+                <button type="button" class="submit-btn" id="toStep2Btn">המשך</button>
             </section>
 
-            <!-- Step 2: invite code -->
-            {# The invitation is the last screen, not step 2 as before.
-               The code was shown in the middle of the wizard, before the
-               categories were created, and whoever got it and joined right
-               away landed on the wizard themselves (the app recognises "a family
-               not set up" by the absence of categories), with no explanation.
-               It looked like a failure, and the obvious way out ("open a new
-               family") split the family in two. No invitation before there is
-               something to invite to. #}
-            <section class="onboarding-step" id="stepInvite" style="display:none;">
-                <h2 class="auth-form-title">הכל מוכן</h2>
-                <p class="onboarding-sub">
-                    המשפחה שלכם מוגדרת. אפשר להזמין עכשיו בני משפחה — כל מי שנרשם עם
-                    הקוד הזה יצטרף אליכם ויראה את אותם הנתונים — או לעשות זאת מאוחר
-                    יותר דרך ההגדרות.
-                </p>
+            {# Step 2: the categories. Two people deselected all of them here
+               instead of choosing them (Matan, 31.10): they are all already
+               selected, so "choosing" one means tapping it, and that is exactly
+               what deselects it. Hence the heading that says they are already
+               yours, a ✓ on every selected one, and a live counter.
 
-                <div class="settings-card invite-code-card">
-                    <p class="invite-code-label">קוד ההזמנה שלכם</p>
-                    <p class="invite-code-value" id="onboardingInviteCode"></p>
-                    <button type="button" class="btn-sm btn-ghost" id="copyInviteBtn">העתקת ההזמנה</button>
-                </div>
-
-                <div class="onboarding-actions">
-                    <button type="button" class="submit-btn" id="finishOnboardingBtn">לאפליקציה</button>
-                </div>
-            </section>
-
-            <!-- Step 3: how would you like to track? (attributing transactions to family members) -->
+               Whose a transaction is ("איך תרצו לעקוב?") used to be a step
+               between the two; it is gone (Matan, 6.12) and all three are on,
+               changed later in the settings. #}
             <section class="onboarding-step" id="step2" style="display:none;">
-                <h2 class="auth-form-title">איך תרצו לעקוב?</h2>
-                <p class="onboarding-sub">
-                    במחלקות שתפעילו תוכלו לסמן "של מי" כל עסקה — ולראות חלוקה בין בני
-                    המשפחה. אפשר לשנות הכל בכל רגע דרך ההגדרות.
-                </p>
-
-                <ul class="pref-list onboarding-pref-list">
-                    <li class="pref-row">
-                        <span class="pref-label">שיוך הוצאות
-                            <span class="pref-note">מי הוציא — בן משפחה מסוים או הוצאה משותפת</span>
-                        </span>
-                        <label class="pref-switch">
-                            <input type="checkbox" aria-label="שיוך הוצאות" id="obAttrExpense" checked>
-                            <span class="pref-slider"></span>
-                        </label>
-                    </li>
-                    <li class="pref-row">
-                        <span class="pref-label">שיוך הכנסות
-                            <span class="pref-note">משכורת של מי נכנסה</span>
-                        </span>
-                        <label class="pref-switch">
-                            <input type="checkbox" aria-label="שיוך הכנסות" id="obAttrIncome" checked>
-                            <span class="pref-slider"></span>
-                        </label>
-                    </li>
-                    <li class="pref-row">
-                        <span class="pref-label">שיוך חיסכון
-                            <span class="pref-note">רוב המשפחות חוסכות ביחד — כבוי כברירת מחדל</span>
-                        </span>
-                        <label class="pref-switch">
-                            <input type="checkbox" aria-label="שיוך חיסכון" id="obAttrSavings">
-                            <span class="pref-slider"></span>
-                        </label>
-                    </li>
-                </ul>
-
-                <div class="onboarding-actions">
-                    <button type="button" class="btn-sm btn-ghost" id="backTo1Btn">חזרה</button>
-                    <button type="button" class="submit-btn" id="toStep3Btn">המשך</button>
-                </div>
-            </section>
-
-            <!-- Step 4: categories -->
-            <section class="onboarding-step" id="step3" style="display:none;">
-                {# Two people deselected all the categories here instead of choosing them
-                   (Matan, 31.10): the heading was "choose the categories", but
-                   they are all already selected, so "choosing" one means tapping
-                   it, and that is exactly what deselects it. Now the heading says
-                   they are already yours, a ✓ on every selected one, and a live
-                   counter. #}
-                <h2 class="auth-form-title">הקטגוריות שלכם</h2>
-                {# Three lines, one per action, with no symbols next to them (Matan, 31.10,
-   wording C) #}
-                <ul class="onboarding-legend">
-                    <li>כל המסומנות כבר נבחרו</li>
-                    <li>לא צריכים קטגוריה? לחצו עליה כדי להוריד</li>
-                    <li>אפשר להוסיף משלכם, ולשנות הכל אחר כך בהגדרות</li>
-                </ul>
+                <h1 class="auth-form-title">הקטגוריות שלכם</h1>
 
                 <div class="type-toggle type-toggle-3 onboarding-type-tabs" role="group" aria-label="מחלקה">
                     <button type="button" class="toggle-btn active" data-cat-type="expense">הוצאות</button>
@@ -237,38 +157,77 @@
                             <span>{{ cat.name }}</span>
                         </button>
                         {% endfor %}
-                    </div>
-
-                    <div class="onboarding-add-row">
-                        <input class="form-input emoji-input onboarding-new-icon" type="text" maxlength="2" placeholder="🏷" value="🏷" aria-label="אייקון">
-                        <input class="form-input onboarding-new-name" type="text" placeholder="קטגוריה חדשה" aria-label="שם קטגוריה חדשה">
-                        <button type="button" class="btn-sm btn-primary onboarding-add-btn" data-add-type="{{ type_key }}">הוספה</button>
+                        {# The way to one of your own: opens the sheet below #}
+                        <button type="button" class="onboarding-add-tile" data-add-type="{{ type_key }}">
+                            <span aria-hidden="true">＋</span> קטגוריה חדשה
+                        </button>
                     </div>
                 </div>
                 {% endfor %}
 
-                <div class="onboarding-actions">
-                    <button type="button" class="btn-sm btn-ghost" id="backTo2Btn">חזרה</button>
-                    <button type="button" class="submit-btn" id="finishBtn">סיום והתחלה</button>
-                </div>
+                <button type="button" class="submit-btn" id="finishBtn">סיום</button>
             </section>
 
-            {# The only way out. Without it, whoever signed up with a wrong email, or
-               joined the wrong family with a code they got by mistake, is
-               completely stuck here: the wizard has no navigation, no menu and
-               not a single link. #}
-            <form class="onboarding-escape" method="post" action="{{ url_for('logout') }}">
-                <button type="submit" class="btn-link-quiet">התנתקות</button>
-            </form>
+            {# After the last step, not before it. The code used to be shown in
+               the middle of the wizard, before the categories were created, and
+               whoever got it and joined right away landed on the wizard
+               themselves (the app recognises "a family not set up" by the
+               absence of categories), with no explanation. It looked like a
+               failure, and the obvious way out ("open a new family") split the
+               family in two. No invitation before there is something to invite
+               to. #}
+            <section class="onboarding-step" id="stepInvite" style="display:none;">
+                <h1 class="auth-form-title">הכל מוכן</h1>
+                <p class="onboarding-sub">הזמינו את בני המשפחה עם הקוד הזה</p>
 
+                <div class="settings-card invite-code-card">
+                    <p class="invite-code-value" id="onboardingInviteCode"></p>
+                    <button type="button" class="btn-sm btn-ghost" id="copyInviteBtn">העתקה</button>
+                </div>
+
+                <button type="button" class="submit-btn" id="finishOnboardingBtn">כניסה</button>
+            </section>
+        </main>
+
+        {# The way out, where the sign-in page has its way to the other form.
+           Only where nothing has been started yet: the choice, and the waiting
+           screen (which has no other exit). From the screens in between, "חזרה"
+           leads back here. Without it, whoever signed up with a wrong email is
+           stuck: there is no navigation and no menu here. #}
+        <footer class="auth-foot" id="onboardingFoot">
+            <form class="onboarding-escape" method="post" action="{{ url_for('logout') }}">
+                <button type="submit" class="auth-link">התנתקות</button>
+            </form>
+        </footer>
+    </div>
+
+    {# A category of your own: a name and an icon, in a sheet from the bottom.
+       One sheet for the three types; the tile that opened it says which. The
+       icons are the ones the settings offer (`icon-picker.js`). #}
+    <div class="icon-picker onboarding-sheet" id="newCatSheet" hidden
+         role="dialog" aria-modal="true" aria-labelledby="newCatTitle">
+        <div class="icon-picker-card onboarding-sheet-card">
+            <span class="onboarding-sheet-grab" aria-hidden="true"></span>
+            <h2 class="onboarding-sheet-title" id="newCatTitle">קטגוריה חדשה</h2>
+
+            <div class="form-group">
+                <label class="form-label" for="newCatName">שם</label>
+                <input class="form-input" type="text" id="newCatName" maxlength="40" autocomplete="off"
+                       enterkeyhint="done">
+            </div>
+
+            <p class="form-label" id="newCatIconLabel">אייקון</p>
+            <div class="onboarding-icon-grid" id="newCatIcons" role="group" aria-labelledby="newCatIconLabel"></div>
+
+            <button type="button" class="submit-btn" id="newCatAddBtn">הוספה</button>
         </div>
     </div>
 
 <script src="{{ url_for('static', filename='js/net.js') }}"></script>
 <script src="{{ url_for('static', filename='js/auth-guard.js') }}"></script>
 <script src="{{ url_for('static', filename='js/clipboard.js') }}" data-public-url="{{ public_url }}"></script>
-<script src="{{ url_for('static', filename='js/onboarding.js') }}"></script>
 <script src="{{ url_for('static', filename='js/icon-picker.js') }}"></script>
+<script src="{{ url_for('static', filename='js/onboarding.js') }}"></script>
 
 </body>
 </html>

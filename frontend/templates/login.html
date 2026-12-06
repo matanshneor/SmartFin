@@ -180,7 +180,6 @@
                            value="{{ signup.phone if signup else '' }}"
                            autocomplete="tel" dir="ltr" style="text-align:right;">
                     <p class="field-error" id="phone_error" role="alert" hidden></p>
-                    <p class="field-hint">ישמש גם ככניסה חלופית להתחברות, לצד המייל</p>
                 </div>
 
                 <div class="form-group">
@@ -202,21 +201,21 @@
                     <p class="field-error" id="signup_password_confirm_error" role="alert" hidden></p>
                 </div>
 
-                <div class="form-group">
-                    <label class="form-label" for="invite_code">קוד הזמנה (אופציונלי)</label>
-                    <input class="form-input" type="text" id="invite_code" name="invite_code"
-                           value="{{ signup.invite_code if signup else '' }}"
-                           autocomplete="off"
-                           autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr">
-                    <p class="field-hint">בלי קוד — תיפתח לכם משפחה חדשה</p>
-                </div>
+                {# The invite code is not asked for here any more (Matan, 6.12):
+                   whoever has one types it on the screen right after signing up.
+                   A code that came with the address (`/join/<code>` →
+                   `?invite=`) still rides along, unseen: `login.js` puts it
+                   here, and the server joins that family at sign-up. #}
+                <input type="hidden" id="invite_code" name="invite_code"
+                       value="{{ signup.invite_code if signup else '' }}">
 
-                <button type="submit" class="submit-btn">הרשמה</button>
+                {# Above the button, not under it (Matan, 6.12) #}
                 <p class="field-hint auth-legal-note">
                     בהרשמה אתם מאשרים את
                     <a href="{{ url_for('terms') }}">תנאי השימוש</a>
                     ואת <a href="{{ url_for('privacy') }}">מדיניות הפרטיות</a>.
                 </p>
+                <button type="submit" class="submit-btn">הרשמה</button>
             </form>
         </main>
 

@@ -179,7 +179,7 @@ def test_the_invite_sheet_takes_focus_and_lets_go_of_escape():
 def test_onboarding_moves_focus_to_the_new_step():
     js = _js("onboarding.js")
     assert "title.focus({ preventScroll: true })" in js
-    assert "' מתוך 3'" in js
+    assert "' מתוך ' + STEPS.length" in js and "const STEPS    = [1, 2];" in js
 
 
 def test_the_home_row_says_what_the_eye_sees():
