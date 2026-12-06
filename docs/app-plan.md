@@ -371,12 +371,6 @@ TestFlight build.
   keyboard for the parts that are his alone: signing in to Apple and to Expo's
   build service, and accepting Apple's agreements. Guide him one small step at
   a time; his password and codes are never typed for him.
-- **Database change, needs approval**: Sentry issue `PYTHON-FLASK-6`,
-  "permission denied for table push_subscriptions" in `logout`. When someone
-  signs out with a session whose token has already run out, the request runs
-  with no user and `db.push_unsubscribe` is refused, so that device keeps
-  getting the family's notifications. The fix is a database function that
-  removes a subscription by its endpoint and may be called without a user.
 - The notifications table for Apple devices (stage after TestFlight).
 
 ## Known and accepted

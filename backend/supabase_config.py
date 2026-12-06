@@ -2201,6 +2201,27 @@ def push_unsubscribe(endpoint: str) -> None:
         logger.exception("push_unsubscribe")
 
 
+def push_unsubscribe_on_signout(endpoint: str) -> None:
+    """Forgets this device when its owner signs out, even when the session has
+    already expired (Sentry PYTHON-FLASK-6): then the request runs as anon,
+    and RLS refuses the plain delete. The database function deletes by the
+    endpoint without a user, and only with `LOGIN_LOOKUP_SECRET`. Without the
+    secret, falls back to the plain delete, which works while the session is
+    still alive."""
+    client = get_client()
+    if not client or not endpoint:
+        return
+    secret = os.environ.get("LOGIN_LOOKUP_SECRET", "")
+    if not secret:
+        logger.error("push_unsubscribe_on_signout: LOGIN_LOOKUP_SECRET is missing")
+        push_unsubscribe(endpoint)
+        return
+    try:
+        client.rpc("push_unsubscribe_endpoint", {"p_endpoint": endpoint, "p_secret": secret}).execute()
+    except Exception:
+        logger.exception("push_unsubscribe_on_signout")
+
+
 def push_family_targets(kind: str = None, period: str = None) -> list:
     """The devices of the signed-in user's other family members. With
     `kind/period`: only the first time for the period (the database records

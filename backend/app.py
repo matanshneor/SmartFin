@@ -1527,10 +1527,10 @@ def _close_session(held):
     token runs out, an hour at most, and can't be renewed."""
     held = held or {}
     # A shared phone: whoever signed out stops getting the family's
-    # notifications (Matan, 31.10). First, while the request still runs as
-    # that person: the row is theirs to delete, and nobody else's.
+    # notifications (Matan, 31.10). By the endpoint, which only this device
+    # holds, and without the user: the session may have expired already.
     if held.get("push_endpoint"):
-        db.push_unsubscribe(held["push_endpoint"])
+        db.push_unsubscribe_on_signout(held["push_endpoint"])
     if held.get("sid"):
         db.web_session_close(held["sid"])
     if held.get("refresh_token"):

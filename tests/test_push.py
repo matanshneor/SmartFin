@@ -188,7 +188,7 @@ def test_subscribe_validates_and_remembers_the_device(client, monkeypatch):
 def test_logout_forgets_this_device(client, monkeypatch):
     gone = []
     monkeypatch.setattr(app_module.db, "push_subscribe", lambda *a: True)
-    monkeypatch.setattr(app_module.db, "push_unsubscribe", gone.append)
+    monkeypatch.setattr(app_module.db, "push_unsubscribe_on_signout", gone.append)
     client.post("/api/push/subscribe", json={"endpoint": "https://fcm.googleapis.com/x", "keys": _KEYS})
     client.post("/logout")
     assert gone == ["https://fcm.googleapis.com/x"]
