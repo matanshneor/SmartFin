@@ -87,10 +87,14 @@
     ],
     "scheme": "smartfin",
     "extra": {
-      "supportsRTL": true
+      "supportsRTL": true,
+      "eas": {
+        "projectId": "dbde3a17-d708-43b4-a79e-91a0f3ea7934"
+      }
     },
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "owner": "matanshneor"
   }
 }
