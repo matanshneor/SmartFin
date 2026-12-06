@@ -2,13 +2,16 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
-  Animated, Easing, PanResponder, Pressable, RefreshControl, ScrollView, useWindowDimensions, View,
+  ActivityIndicator, Animated, Easing, PanResponder, Pressable, RefreshControl, ScrollView, useWindowDimensions, View,
   type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ALL_TX_TEXT } from '../../lib/alltx';
+import { ApiError, failureText } from '../../lib/api';
+import { useAuth } from '../../lib/auth';
 import { BUDGET_TEXT } from '../../lib/budgets';
+import { csvFile, csvPath, EXPORT_TEXT } from '../../lib/export';
 import { tick } from '../../lib/haptics';
 import { linkTarget } from '../../lib/links';
 import { addMonths, askedMonth, currentMonth, inRange, monthLabel, monthPath, sameMonth, type YearMonth } from '../../lib/month';
@@ -16,6 +19,7 @@ import {
   currentJump, emptyOther, jumpsOf, landing, MONTH_TEXT, partsOf, sliceLanding, swipeTo, type Kind, type Month,
 } from '../../lib/monthview';
 import { SEARCH_TEXT } from '../../lib/search';
+import { shareFile } from '../../lib/share';
 import { usePrefetch, useScreen } from '../../lib/useScreen';
 import {
   Arrow, EmptyRow, LegendRow, MemberRow, Nothing, Pair, Project, Section, stickyHeight, StickyBar, Zero,
@@ -24,6 +28,7 @@ import { CHART_COLORS, useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { Donut } from '../../ui/Donut';
 import { card, ErrorState, OfflineNote, ScreenSkeleton, SearchButton, useDockSpace, useReducedMotion } from '../../ui/kit';
+import { useOverlays } from '../../ui/overlays';
 import { Rows } from '../../ui/Rows';
 import { T } from '../../ui/T';
 
@@ -108,6 +113,29 @@ export default function MonthScreen() {
     // Asked for once, when the month's data is here
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantBudgets, view]);
+
+  // The month as a spreadsheet file (the site's "ייצוא לאקסל"): the server
+  // makes it, the phone's share window takes it from here
+  const { api } = useAuth();
+  const overlays = useOverlays();
+  const [exporting, setExporting] = useState(false);
+  const exportMonth = async () => {
+    if (exporting) return;
+    tick();
+    setExporting(true);
+    try {
+      const file = csvFile(await api.get(csvPath(shown)), shown);
+      if (!file) overlays.toast(EXPORT_TEXT.failed);
+      else if (!(await shareFile(file.name, file.text, EXPORT_TEXT.title))) overlays.toast(EXPORT_TEXT.unavailable);
+    } catch (e) {
+      // A session that ended moves to the sign-in screen by itself
+      if (!(e instanceof ApiError && e.kind === 'signed-out')) {
+        overlays.toast(failureText(e instanceof ApiError ? e : null, EXPORT_TEXT.failed));
+      }
+    } finally {
+      setExporting(false);
+    }
+  };
 
   // …and the screen moves there. A frame later: a category that was just
   // opened has pushed nothing above it, but the screen it is on may be new
@@ -519,7 +547,20 @@ export default function MonthScreen() {
               ))}
 
               {!view.empty && view.all ? (
-                <Section theme={theme} title={MONTH_TEXT.all} ref={mark('allTx')} onLayout={top('allTx')} flash={ring('allTx')}>
+                <Section
+                  theme={theme} title={MONTH_TEXT.all}
+                  aside={
+                    <Pressable
+                      accessibilityRole="button" accessibilityState={{ busy: exporting, disabled: exporting }} disabled={exporting}
+                      onPress={exportMonth} hitSlop={{ top: 12, bottom: 12, left: 6, right: 6 }}
+                      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}>
+                      {exporting ? <ActivityIndicator size="small" color={theme.goldText} /> : null}
+                      <T weight="semibold" style={{ color: theme.goldText, fontSize: 14 }}>
+                        {exporting ? EXPORT_TEXT.busy : EXPORT_TEXT.open}
+                      </T>
+                    </Pressable>
+                  }
+                  ref={mark('allTx')} onLayout={top('allTx')} flash={ring('allTx')}>
                   <Rows theme={theme} rows={view.all.preview} />
                   {view.all.screen ? (
                     <AllButton

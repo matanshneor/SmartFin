@@ -3,6 +3,7 @@
  * for every expense category, and one save that sends only what changed.
  * Nothing here draws or talks to the server.
  */
+import { failureText, type ApiError } from './api.ts';
 import { money } from './tx.ts';
 
 /**
@@ -50,16 +51,8 @@ export function typedBudget(raw: string): string {
 /** What a field starts with: the budget in whole shekels, or nothing. */
 export const startValue = (row: BudgetRow) => (row.budget ? typedBudget(String(Math.round(row.budget))) : '');
 
-/**
- * What to say when a save failed: the server's own sentence when it sent one
- * (a refusal, with its reason), the app's when there was no connection, and
- * otherwise that the budgets were not saved.
- */
-export function saveFailure(e: { kind: string; message: string; data: unknown } | null): string {
-  if (e?.kind === 'network') return e.message;
-  const said = (e?.data as { error?: unknown } | null | undefined)?.error;
-  return typeof said === 'string' && said ? said : BUDGET_TEXT.failed;
-}
+/** What to say when a save failed (`failureText`): the reason when there is one, otherwise that the budgets were not saved. */
+export const saveFailure = (e: Pick<ApiError, 'kind' | 'message' | 'data'> | null) => failureText(e, BUDGET_TEXT.failed);
 
 export type Limits = Record<string, { amount: number; alert: boolean } | null>;
 

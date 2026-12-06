@@ -36,7 +36,7 @@ stage by stage without stopping for his review, and will look at the end.
 | 0 | Security fixes from the review (sign-out revokes the session at Supabase, nothing crosses between users on a shared phone, sign-out race in the app, Sentry scrub) | merged (PR 126) |
 | 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (PR 128) | merged |
 | 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it); scanning a receipt into a new expense, and showing the receipt of a saved one | merged (PR 129, and the receipts' pull request) |
-| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen is done, and the month screen except for its export (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months); the list of what is left is below |
+| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen and the month screen are done (the month's parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet); the list of what is left is below |
 | 4 | Signup, forgot and reset password, onboarding, joining with an invite code | |
 | 5 | Terms and privacy updated for a store app | |
 | 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | |
@@ -98,8 +98,8 @@ end-to-end run of stage 7.
    buttons. What the site keeps in `localStorage` the phone keeps in the
    Keychain as short marks (`lib/prefs.ts`, `shortKey`): which notes were
    closed, who was in the family at the last visit.
-2. **Month**, in three pull requests.
-   *Done:* the screen opens on the part an address names (`landing` in
+2. **Month** (done, in three pull requests).
+   The screen opens on the part an address names (`landing` in
    `lib/monthview.ts`: `#income-breakdown`, `#allTx`; `#cat-<id>` opens the
    category inside the expenses; `#members-<type>` falls back to the type's
    own breakdown), with the site's gold ring around it for a moment. The
@@ -129,9 +129,16 @@ end-to-end run of stage 7.
    asked for. The server finds (`GET /api/search`), a result is a row like
    any other, and after an edit made from the results the search is asked
    again (`screens.saves()` in `lib/cache.ts` counts the saves).
-   *Left:* the export: a route under `/api/` that mirrors `/month.csv`, and
-   sharing the file from the phone ("ייצוא לאקסל" in the card of all the
-   transactions).
+   "ייצוא לאקסל", beside the title of "כל העסקאות", asks
+   `GET /api/month-csv` for the very file the site downloads from
+   `/month.csv` (one function makes both, `_month_csv_file`), writes it to
+   the phone and opens the share window on it (`lib/share.ts`; the name and
+   the text to write are decided in `lib/export.ts`). The file is a family's
+   money: it sits in a folder of its own in the app's cache and is removed
+   when the share window closes, before the next file, and at every sign-in
+   and sign-out. `expo-sharing` put itself in `app.json`'s plugins when it
+   was installed; the plugin only matters for receiving what other apps
+   share, so it was taken out.
    *Left for the part each belongs to:* "השוואה לחודשים קודמים ←" under the
    expenses and "סיכום החודש" (part 3); a project's row leading to its screen,
    from the breakdowns, the chart and "פרויקטים החודש" (part 4); "ייבוא
@@ -151,8 +158,10 @@ end-to-end run of stage 7.
    "ייבוא החודש מחברת האשראי", and the hint under it (the texts wait in
    `HOME_TEXT.start`).
 
-Still owed by the server: the month CSV and the full export (`/month.csv`,
-`/account.json`) under `/api/`.
+Still owed by the server: the full export (`/account.json`) under `/api/`,
+for the settings (part 5). It can go the way the month's file went
+(`/api/month-csv`): the file as data, shared from the phone with
+`shareFile`.
 
 Not brought to the app, on purpose: the site's "what's new" sheet. It tells
 of changes to the site's version, and the app's versions have the store's own
@@ -280,7 +289,8 @@ Found while building, to be told to the owner at the end:
 
 - `backend/app.py`, "The phone app": the session in headers, the app's auth
   routes, the version gate. `docs/app-api.md` is the contract.
-- `mobile/src/lib/`: `api.ts` (the one place that talks to the server),
+- `mobile/src/lib/`: `api.ts` (the one place that talks to the server;
+  `failureText` is how a failure is told),
   `auth.tsx`, `session.ts` (Keychain), `cache.ts` + `useScreen.ts` (screens
   load through the cache), `month.ts` (which month, and its address),
   `monthview.ts` (what the month screen is sent, which parts it has, where an
@@ -288,7 +298,9 @@ Found while building, to be told to the owner at the end:
   (the search, the chips and the order of the screen of all the
   transactions), `budgets.ts` (the budgets sheet: what a field holds and
   what a save sends), `search.ts` (the search across all the months: what is
-  asked, and how an answer is said and listed), `donut.ts` (which slice of a
+  asked, and how an answer is said and listed), `export.ts` + `share.ts`
+  (the month as a spreadsheet file: what is written, and handing it to the
+  phone's share window), `donut.ts` (which slice of a
   chart was touched), `haptics.ts`, `prefs.ts` (what this
   phone remembers: the category used last, the notes that were closed, who
   was in the family), `home.ts` (what the home screen decides, as plain code
