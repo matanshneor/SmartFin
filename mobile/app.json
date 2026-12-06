@@ -9,6 +9,9 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.matanshneor.smartfin",
+      "associatedDomains": [
+        "applinks:smartfinplus.com"
+      ],
       "config": {
         "usesNonExemptEncryption": false
       },

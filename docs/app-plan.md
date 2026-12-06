@@ -274,9 +274,14 @@ end-to-end run of stage 7.
    the same notifications the site gets, through Expo's push service.
    Tapping one opens the screen its address names. Signing out forgets the
    device. A token that does not arrive in 15 seconds (a simulator, no
-   reception) is said under the switch. Not yet seen on a real phone: that
-   needs a new build, whose first run creates Apple's push key (the owner
-   signs in to Apple for it).
+   reception) is said under the switch. Seen on the owner's iPhone on
+   6.12.2026 (build 2): the switch registered the device, and a test
+   notification arrived.
+   Done, the invite link (`app/join/[code].tsx`, `lib/invite.ts`):
+   `/join/<code>` opens the app with the code filled in, for someone with
+   no account, with one, or with no family yet (`docs/app-api.md`, "Links
+   that open the app"). Not yet seen on a real phone: that needs a build
+   with the domain in it.
    Done, recurring transactions and installments ("עסקאות קבועות
    ותשלומים", `lib/recurring.ts` and `settings/Recurring.tsx`): what comes
    in, goes out and is saved every month, then the recurring ones and the

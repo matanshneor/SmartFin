@@ -61,6 +61,8 @@ import { IMPORT_TEXT } from '../../lib/importing';
 import { RECURRING_TEXT } from '../../lib/recurring';
 import { Categories } from '../../settings/Categories';
 import { Recurring } from '../../settings/Recurring';
+import { useInvite } from '../../lib/invite';
+import { useGo } from '../../ui/go';
 import { PushProblem, pushIsOn, pushSupported, turnPushOff, turnPushOn } from '../../lib/notifications';
 import { PUSH_TEXT } from '../../lib/push';
 import { Segments, SwitchRow } from '../../tx/fields';
@@ -75,6 +77,7 @@ const NO_PASSWORD: PasswordForm = { current: '', next: '', confirm: '' };
 
 export default function SettingsScreen() {
   const theme = useTheme();
+  const go = useGo();
   const insets = useSafeAreaInsets();
   const dock = useDockSpace();
   const { api, signOut } = useAuth();
@@ -136,6 +139,23 @@ export default function SettingsScreen() {
 
   // What the server sent is the truth again once it arrives
   useEffect(() => setMoved({}), [view]);
+
+  // An invitation link: "join another family" open, the code filled in; the tap is theirs
+  useInvite(Boolean(view), (code) => {
+    setFamilyOpen(true);
+    setError('');
+    setDone('');
+    setJoinCode(code);
+    setOpen('move');
+  });
+
+  // No family yet (a new account that opened a link): its first screen, which takes the code
+  const redirect = state.kind === 'error' ? state.redirect : null;
+  useEffect(() => {
+    if (redirect) go(redirect);
+    // `go` only navigates
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [redirect]);
 
   if (!view) {
     return (

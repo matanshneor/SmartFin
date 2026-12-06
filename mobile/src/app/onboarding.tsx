@@ -19,6 +19,7 @@ import { ApiError, failureText } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { screens } from '../lib/cache';
 import { tick } from '../lib/haptics';
+import { useInvite } from '../lib/invite';
 import {
   addChip, codeReady, completeBody, countText, DEFAULT_ICON, FIRST_ATTRIBUTION, firstChips, ONBOARDING_TEXT as O,
   previewText, stepNumber, toggleChip, waitingText, type Attribution, type Chip, type OnboardingView, type Step,
@@ -53,6 +54,13 @@ export default function Onboarding() {
   const [newIcon, setNewIcon] = useState(DEFAULT_ICON);
   const [code, setCode] = useState('');
   const [preview, setPreview] = useState<{ text: string; ok: boolean } | null>(null);
+
+  // An invitation link opened by someone with no family yet: the code step, filled in
+  useInvite(true, (invited) => {
+    setCode(invited);
+    setError('');
+    setStep((held) => (held === 'choice' || held === 'join' ? 'join' : held));
+  });
 
   // What the server says, once: the name to begin with and the starter set
   useEffect(() => {

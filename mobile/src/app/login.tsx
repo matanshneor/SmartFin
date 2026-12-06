@@ -5,14 +5,16 @@
  * check of the other two views is `lib/signup.ts`.
  */
 import * as Linking from 'expo-linking';
+import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Polyline } from 'react-native-svg';
 
 import { ApiError, failureText, MESSAGES } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { cleanInvite } from '../lib/invite';
 import { legalUrl } from '../lib/settings';
 import { LegalLinks } from '../ui/LegalLinks';
 import {
@@ -49,6 +51,18 @@ export default function Login() {
   // Forgot
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+
+  // An invitation link (`app/join/[code].tsx`): opening an account, the code
+  // filled in, as the site's `/signup?invite=`. `at` is new for every link.
+  const { invite, at } = useLocalSearchParams<{ invite?: string; at?: string }>();
+  useEffect(() => {
+    const code = cleanInvite(invite);
+    if (!code) return;
+    setForm((held) => ({ ...held, invite_code: code }));
+    setView('signup');
+    setError(null);
+    setNotice(null);
+  }, [invite, at]);
 
   function show(next: View_) {
     setView(next);
