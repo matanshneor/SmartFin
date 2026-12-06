@@ -164,6 +164,12 @@ The settings screen (`mobile/src/app/(tabs)/settings.tsx`) reads `GET /api/scree
 | `PUT /api/profile/password` | `{"current_password", "password", "password_confirm"}`: the rules are the site's (8 characters, a letter and a digit) |
 | `PUT /api/family/member-color` | `{"member_id", "color"}`: my colour (`mobile/src/app/member-color.tsx`); one another member has is refused |
 | `DELETE /api/account` | with a body, `{"password"}`: deletes the account; a wrong password is refused with a sentence. The app then signs out |
+| `PUT /api/family` | `{"name"}`: the family's name. Answers `200` with `status` (`ok`, or `error` and a sentence) |
+| `POST /api/family/invite-code` | a new invite code; the old one stops working |
+| `POST /api/family/join` | `{"code", "confirm"}`: first with `confirm: false`; when I have transactions of my own, `409` with `needs_confirm` and `transaction_count`, and the app asks before sending again with `confirm: true`. An unknown code is refused with a sentence |
+| `POST /api/family/leave` | `{"keep_transactions"}`: leaving for a family of my own. When I have projects, `409` with `needs_choice` and `project_count`; the app asks and sends again with `projects` (`delete` or `share`) |
+| `DELETE /api/family/members/<id>` | with a body, `{"keep_transactions"}`: the family's manager removes a member |
+| `POST /api/account/reset` | `{"password", "scope"}`: deletes the transactions, the family's (`family`, the manager only) or mine (`mine`) |
 
 ## Retiring a version
 

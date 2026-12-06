@@ -93,6 +93,30 @@ db.request_email_change = _request_email_change
 # harness can be signed in to again after a restart
 db.delete_my_account = lambda: (True, None)
 
+# ── The family (settings): the database functions answer as they would, and
+# change nothing a later screen depends on. A code that is not "JOIN01" is
+# not found; joining, leaving and resetting keep the family as it is ──
+
+
+def _rotate_invite_code():
+    code = uuid.uuid4().hex[:6].upper()
+    for fam in FAKE.tables.get("families", []):
+        if fam.get("id") == me.get("family_id"):
+            fam["invite_code"] = code
+    return code, None
+
+
+def _remove_member(member_id, *a, **k):
+    FAKE.tables["profiles"][:] = [p for p in FAKE.tables["profiles"] if p["id"] != member_id]
+    return True, None
+
+
+db.rotate_invite_code = _rotate_invite_code
+db.join_family_by_code = lambda code: (me.get("family_id"), None) if code == "JOIN01" else (None, "קוד ההזמנה לא נמצא")
+db.leave_family = lambda *a, **k: (me.get("family_id"), None)
+db.remove_family_member = _remove_member
+db.reset_transactions = lambda *a, **k: (0, None)
+
 # ── Receipts ──
 
 _photos = {}

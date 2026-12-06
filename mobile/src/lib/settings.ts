@@ -6,12 +6,31 @@
  * The server checks everything again; these only say it before the round trip.
  */
 
+import { count } from './tx.ts';
+
 export const SETTINGS_PATH = '/api/screens/settings';
 
 export type MemberColor = { idx: number; name: string; note: string; taken: boolean; current: boolean };
 
+export type FamilyMember = { initial: string; name: string; email: string; me: boolean; manager: boolean };
+
+export type FamilyView = {
+  name: string;
+  members: FamilyMember[];
+  /** The invite code; `rotate` only for the family's manager. */
+  invite: { code: string; expiry: { text?: string; strong?: string } | null; rotate: boolean } | null;
+  /** Alone in the family: nothing to leave, only joining another. */
+  alone: boolean;
+  manager: boolean;
+  /** The family's transactions, for the reset's question; `null` when counting failed. */
+  tx_count: number | null;
+  /** Who the manager may remove; `null` for anyone else, or a family of one. */
+  removable: { id: string; name: string }[] | null;
+};
+
 export type SettingsView = {
   hero: { name: string; email: string; family: string; initial: string };
+  family: FamilyView;
   account: {
     first_name: string; last_name: string; full_name: string; workplace: string;
     email: string; pending_email: string | null; phone: string;
@@ -138,4 +157,131 @@ export function passwordFormProblem(form: PasswordForm): string {
 export function emailFormProblem(email: string, current: string): string {
   if (!email.trim()) return SETTINGS_TEXT.needEmail;
   return current ? '' : SETTINGS_TEXT.needPassword;
+}
+
+// ── My family ──
+
+/** The site's address, for the invite link: the API may be a local harness. */
+export const SITE_URL = 'https://smartfin.up.railway.app';
+
+export const FAMILY_TEXT = {
+  title: 'המשפחה שלי',
+  name: 'שם המשפחה',
+  nameEdit: 'עדכון',
+  nameFailed: 'השמירה נכשלה — נסו שוב',
+  needName: 'נא להזין שם',
+  members: 'בני המשפחה',
+  me: 'אני',
+  manager: 'מנהל המשפחה',
+  invite: 'הזמנת בן משפחה',
+  inviteHint: 'מוסרים את הקוד, והוא מצטרף למשפחה — בהרשמה או דרך המסך הזה.',
+  share: 'שליחה',
+  rotate: 'קוד חדש',
+  rotateTitle: 'ליצור קוד הזמנה חדש?',
+  rotateMessage: 'הקוד הנוכחי יפסיק לעבוד מיד. מי שכבר הצטרף נשאר במשפחה.',
+  rotateYes: 'יצירת קוד חדש',
+  rotated: 'נוצר קוד חדש',
+  rotateFailed: 'ההחלפה נכשלה — נסו שוב',
+  joinCode: 'קוד הזמנה',
+  join: 'הצטרפות',
+  joining: 'מצטרפים…',
+  needCode: 'נא להזין קוד הזמנה',
+  joinFailed: 'ההצטרפות נכשלה — נסו שוב',
+  joinTitle: 'לעבור למשפחה אחרת?',
+  joinYes: 'מעבר למשפחה החדשה',
+  or: 'או',
+  newFamilyHint: 'תיפתח לכם משפחה חדשה וריקה, והחשבון נשאר.',
+  newFamily: 'פתיחת משפחה חדשה',
+  leaveTitle: 'לעזוב את המשפחה?',
+  leaveMessage: 'תאבדו גישה לתקציב המשפחתי. תיפתח לכם משפחה חדשה וריקה, והחשבון נשאר. אפשר לחזור בקוד הזמנה.',
+  leaveYes: 'המשך לעזיבה',
+  leaveTxTitle: 'העסקאות שלכם',
+  leaveTxMessage: 'העסקאות שרשמתם נרשמו מהתקציב המשותף ויישארו אצל המשפחה.',
+  leaveProjectsTitle: 'הפרויקטים האישיים שלך',
+  leaveFailed: 'העזיבה נכשלה — נסו שוב',
+  txQuestion: 'מה לעשות עם העסקאות שכבר נרשמו?',
+  txDelete: 'למחוק אותן',
+  txKeep: 'להשאיר כמשותפות',
+  projectsDelete: 'למחוק אותם',
+  projectsKeep: 'להשאיר כמשותפים',
+  advanced: 'אפשרויות מתקדמות',
+  reset: 'איפוס עסקאות',
+  resetHint: 'מחיקת כל העסקאות — החשבונות, הקטגוריות וההגדרות נשמרים',
+  resetButton: 'איפוס',
+  resetWarning: 'האיפוס מוחק לצמיתות את כל העסקאות — הכנסות, הוצאות וחיסכון, כולל עסקאות קבועות. הקטגוריות, הפרויקטים וההגדרות נשמרים.',
+  resetWhat: 'מה לאפס?',
+  resetFamily: 'כל עסקאות המשפחה',
+  resetMine: 'רק העסקאות שלי',
+  resetMineHint: '"רק העסקאות שלי" מוחק עסקאות שמשויכות אישית אליכם — עסקאות משותפות ושל בני משפחה אחרים נשארות',
+  resetYes: 'איפוס העסקאות',
+  resetting: 'מאפס…',
+  resetDone: 'כל העסקאות נמחקו',
+  resetFailed: 'האיפוס נכשל — נסו שוב',
+  remove: 'הסרת בן משפחה',
+  removeHint: 'למקרה חירום — למשל אם מישהו שלא אמור לראות את התקציב נכנס למשפחה. בדרך כלל עדיף שבן המשפחה יצא בעצמו.',
+  removeButton: 'הסרה',
+  removeWho: 'את מי להסיר?',
+  removeYes: 'המשך להסרה',
+  lastTitle: 'אישור אחרון',
+  removeFailed: 'ההסרה נכשלה — נסו שוב',
+} as const;
+
+/** The site's `sfInviteMessage`: what is sent to whoever is invited. */
+export function inviteMessage(code: string, familyName: string): string {
+  const who = familyName ? `‏"${familyName}"` : '‏המשפחה שלנו';
+  return `הצטרפו אליי ל-SmartFin — התקציב המשותף של ${who}.\n\n`
+    + `להצטרפות בלחיצה:\n${SITE_URL}/join/${encodeURIComponent(code)}\n\n`
+    + `או קוד ההזמנה:\n${code}`;
+}
+
+/** Under "invite": how to use the code, and how long it still works (bold when it no longer does). */
+export function inviteHint(invite: NonNullable<FamilyView['invite']>): { text: string; strong: string } {
+  const expiry = invite.expiry ?? {};
+  if (expiry.text) return { text: `${FAMILY_TEXT.inviteHint} ${expiry.text}`, strong: '' };
+  return { text: FAMILY_TEXT.inviteHint, strong: expiry.strong ?? '' };
+}
+
+/** Someone alone in the family doesn't "leave": for them the row is only joining. */
+export function moveRow(alone: boolean) {
+  return alone
+    ? { label: 'הצטרפות למשפחה אחרת', hint: 'קיבלתם קוד הזמנה? מצטרפים איתו כאן', button: 'הצטרפות', danger: false }
+    : { label: 'עזיבת המשפחה', hint: 'עוברים למשפחה אחרת עם קוד הזמנה, או פותחים משפחה חדשה וריקה', button: 'עזיבה', danger: true };
+}
+
+/** Joining when the current family has transactions: the number, or no made-up one. */
+export function joinMessage(count: unknown): string {
+  const howMany = typeof count === 'number' ? `יש ${count} עסקאות` : 'יש עסקאות קיימות';
+  return `למשפחה הנוכחית שלכם ${howMany}. מעבר למשפחה אחרת מנתק אתכם מהן — הן יישארו במשפחה הישנה ולא תוכלו לראות אותן יותר.`;
+}
+
+export type ResetScope = 'family' | 'mine';
+
+/** The reset's last question: the whole family's count only for the family's reset. */
+export function resetQuestion(scope: ResetScope, txCount: number | null): { title: string; message: string } {
+  const n = scope === 'family' && typeof txCount === 'number'
+    ? ' ' + count(txCount, 'עסקה אחת תימחק.', 'עסקאות יימחקו.')
+    : '';
+  return {
+    title: scope === 'family' ? 'לאפס את כל עסקאות המשפחה?' : 'למחוק את כל העסקאות שלך?',
+    message: `${n} פעולה זו סופית ולא ניתנת לביטול.`.trim(),
+  };
+}
+
+/** Personal projects of whoever leaves: asked only when the server says there are some. */
+export function projectsMessage(n: number): string {
+  const what = n === 1 ? 'פרויקט אישי אחד' : `${n} פרויקטים אישיים`;
+  return `יש ${what}. אם תמחקו, יימחקו גם העסקאות שבהם. אם תשאירו, כל המשפחה תראה אותם.`;
+}
+
+/** The three questions before removing a member (gender-neutral, as the site's). */
+export function removeTexts(name: string) {
+  return {
+    title: `להסיר את ${name} מהמשפחה?`,
+    message: `הגישה של ${name} לתקציב המשפחתי תיפסק מיד, ותיפתח משפחה חדשה וריקה. אפשר לצרף שוב בקוד הזמנה.\n\n`
+      + `פרויקטים אישיים של ${name}, אם יש, יימחקו יחד עם העסקאות שבהם.`,
+    txTitle: `העסקאות של ${name}`,
+    txMessage: `העסקאות של ${name} נרשמו מהתקציב המשותף.`,
+    last: (wipe: boolean) => `להסיר את ${name} עכשיו? ${wipe ? `העסקאות של ${name} יימחקו. ` : ''}את זה אי אפשר לבטל.`,
+    done: `${name} כבר לא במשפחה`,
+  };
 }

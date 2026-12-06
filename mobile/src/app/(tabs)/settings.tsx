@@ -3,6 +3,13 @@
  * who is signed in and to which family; under it the groups, each opening in
  * place, as on the site.
  *
+ * "המשפחה שלי": the family's name, its members, the invite code (sent through
+ * the phone's share window, a new one by the manager), joining another family
+ * or leaving this one, and under "advanced" resetting the transactions and
+ * (the manager) removing a member. Every step asks what the site asks, and a
+ * retreat from any question sends nothing. Moving family, or a reset, goes
+ * back to the home screen with everything asked again.
+ *
  * "החשבון שלי": name and workplace (a changed workplace asks whether the
  * salary history changes too), my colour, the email (a confirmation link, the
  * change waits for it), the phone, the password, and deleting the account
@@ -16,7 +23,7 @@ import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
-  KeyboardAvoidingView, Linking, Platform, Pressable, RefreshControl, ScrollView, TextInput, View,
+  KeyboardAvoidingView, Linking, Platform, Pressable, RefreshControl, ScrollView, Share, TextInput, View,
   type TextInputProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,7 +34,8 @@ import { useAuth } from '../../lib/auth';
 import { screens } from '../../lib/cache';
 import { tick } from '../../lib/haptics';
 import {
-  emailFormProblem, passwordFormProblem, profileBody, profileChanged, profileForm, profileProblem,
+  emailFormProblem, FAMILY_TEXT as F, inviteHint, inviteMessage, joinMessage, moveRow, projectsMessage,
+  removeTexts, resetQuestion, type ResetScope, passwordFormProblem, profileBody, profileChanged, profileForm, profileProblem,
   SETTINGS_PATH, SETTINGS_TEXT as S, workplaceChanged, type PasswordForm, type ProfileForm, type SettingsView,
 } from '../../lib/settings';
 import { useScreen } from '../../lib/useScreen';
@@ -36,7 +44,7 @@ import { Chevron, ErrorState, hebrewField, OfflineNote, Onward, ScreenSkeleton, 
 import { useOverlays } from '../../ui/overlays';
 import { T } from '../../ui/T';
 
-type Open = 'profile' | 'email' | 'phone' | 'password' | 'delete' | null;
+type Open = 'familyName' | 'move' | 'reset' | 'profile' | 'email' | 'phone' | 'password' | 'delete' | null;
 const NO_PASSWORD: PasswordForm = { current: '', next: '', confirm: '' };
 
 export default function SettingsScreen() {
@@ -49,6 +57,8 @@ export default function SettingsScreen() {
   const { state, refreshing, refresh, retry, offline } = useScreen<SettingsView>(SETTINGS_PATH);
   const view = state.kind === 'ready' ? state.data : null;
 
+  const [familyOpen, setFamilyOpen] = useState(false);
+  const [familyAdvanced, setFamilyAdvanced] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [open, setOpen] = useState<Open>(null);
@@ -62,6 +72,10 @@ export default function SettingsScreen() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState<PasswordForm>(NO_PASSWORD);
   const [deletePassword, setDeletePassword] = useState('');
+  const [familyName, setFamilyName] = useState('');
+  const [joinCode, setJoinCode] = useState('');
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetScope, setResetScope] = useState<ResetScope>('family');
 
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const content = useRef<ComponentRef<typeof View>>(null);
@@ -99,6 +113,11 @@ export default function SettingsScreen() {
     setEmail('');
     setEmailPassword('');
     setDeletePassword('');
+    setFamilyName(view.family.name);
+    setJoinCode('');
+    setResetPassword('');
+    // Deleting the whole family's history is the manager's only
+    setResetScope(view.family.manager ? 'family' : 'mine');
     setProfile(saved);
     setPhone(view.account.phone);
     setOpen((held) => (held === which ? null : which));
@@ -179,6 +198,157 @@ export default function SettingsScreen() {
     await signOut();
   };
 
+  const family = view.family;
+  const move = moveRow(family.alone);
+  const hint = family.invite ? inviteHint(family.invite) : null;
+
+  /** Another family, or this family emptied: every screen is asked again, from home. */
+  const movedFamily = () => {
+    screens.invalidate();
+    close();
+    router.replace('/');
+  };
+
+  /** "What to do with the transactions already recorded?" Deleting is the button; a retreat removes nothing. */
+  const askTransactions = async (title: string, message: string) => {
+    const choice = await overlays.choose({
+      title, message: `${message}\n\n${F.txQuestion}`,
+      choices: [{ key: 'delete', label: F.txDelete, danger: true }, { key: 'keep', label: F.txKeep }],
+    });
+    return choice === null ? null : { keep: choice === 'keep' };
+  };
+
+  const saveFamilyName = async () => {
+    const name = familyName.trim();
+    if (!name) { setError(F.needName); return; }
+    await send(async () => {
+      const answer = await api.put<{ status?: string }>('/api/family', { name });
+      // The route answers 200 with "error" when the database refused
+      if (answer?.status !== 'ok') throw new Error('not saved');
+    }, F.nameFailed, close);
+  };
+
+  const shareInvite = (code: string) => {
+    tick();
+    Share.share({ message: inviteMessage(code, family.name) }).catch(() => undefined);
+  };
+
+  const rotateCode = async () => {
+    tick();
+    const sure = await overlays.confirm({ title: F.rotateTitle, message: F.rotateMessage, yes: F.rotateYes });
+    if (!sure || busy) return;
+    setBusy(true);
+    try {
+      await api.post('/api/family/invite-code');
+      screens.invalidate();
+      overlays.toast(F.rotated);
+      refresh();
+    } catch (e) {
+      overlays.toast(failureText(e instanceof ApiError ? e : null, F.rotateFailed), { error: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const join = async () => {
+    setError('');
+    const code = joinCode.trim();
+    if (!code) { setError(F.needCode); return; }
+    if (busy) return;
+    tick();
+    setBusy(true);
+    try {
+      try {
+        await api.post('/api/family/join', { code, confirm: false });
+      } catch (e) {
+        // The current family has transactions: moving cuts them off, so it is asked, with the number
+        if (!(e instanceof ApiError && e.status === 409 && e.data?.needs_confirm)) throw e;
+        const sure = await overlays.confirm({ title: F.joinTitle, message: joinMessage(e.data.transaction_count), yes: F.joinYes, danger: true });
+        if (!sure) return;
+        await api.post('/api/family/join', { code, confirm: true });
+      }
+      movedFamily();
+    } catch (e) {
+      setError(failureText(e instanceof ApiError ? e : null, F.joinFailed));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const leave = async () => {
+    tick();
+    const sure = await overlays.confirm({ title: F.leaveTitle, message: F.leaveMessage, yes: F.leaveYes, danger: true });
+    if (!sure) return;
+    const answer = await askTransactions(F.leaveTxTitle, F.leaveTxMessage);
+    if (!answer || busy) return;
+    const body = { keep_transactions: answer.keep };
+    setBusy(true);
+    try {
+      try {
+        await api.post('/api/family/leave', body);
+      } catch (e) {
+        // Personal projects: only the server knows whether there are any, and asks
+        if (!(e instanceof ApiError && e.status === 409 && e.data?.needs_choice)) throw e;
+        const projects = await overlays.choose({
+          title: F.leaveProjectsTitle, message: projectsMessage(Number(e.data.project_count)),
+          choices: [{ key: 'delete', label: F.projectsDelete, danger: true }, { key: 'share', label: F.projectsKeep }],
+        });
+        if (!projects) return;
+        await api.post('/api/family/leave', { ...body, projects });
+      }
+      movedFamily();
+    } catch (e) {
+      overlays.toast(failureText(e instanceof ApiError ? e : null, F.leaveFailed), { error: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reset = async () => {
+    setError('');
+    if (!resetPassword) { setError(S.needPassword); return; }
+    const q = resetQuestion(resetScope, family.tx_count);
+    const sure = await overlays.confirm({ title: q.title, message: q.message, yes: F.resetYes, danger: true });
+    if (!sure || busy) return;
+    setBusy(true);
+    try {
+      await api.post('/api/account/reset', { password: resetPassword, scope: resetScope });
+      overlays.toast(F.resetDone);
+      movedFamily();
+    } catch (e) {
+      setError(failureText(e instanceof ApiError ? e : null, F.resetFailed));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeMember = async () => {
+    const list = family.removable ?? [];
+    tick();
+    // One to choose from is not a question
+    const id = list.length === 1 ? list[0].id
+      : await overlays.pick({ title: F.removeWho, options: list.map((m) => ({ key: m.id, label: m.name })), selected: '' });
+    const who = list.find((m) => m.id === id);
+    if (!who) return;
+    const t = removeTexts(who.name);
+    if (!(await overlays.confirm({ title: t.title, message: t.message, yes: F.removeYes, danger: true }))) return;
+    const answer = await askTransactions(t.txTitle, t.txMessage);
+    if (!answer) return;
+    if (!(await overlays.confirm({ title: F.lastTitle, message: t.last(!answer.keep), yes: F.removeButton, danger: true }))) return;
+    if (busy) return;
+    setBusy(true);
+    try {
+      await api.delete(`/api/family/members/${encodeURIComponent(who.id)}`, { keep_transactions: answer.keep });
+      screens.invalidate();
+      overlays.toast(t.done);
+      refresh();
+    } catch (e) {
+      overlays.toast(failureText(e instanceof ApiError ? e : null, F.removeFailed), { error: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const formProps = { theme, error, busy, onCancel: close };
 
   return (
@@ -192,6 +362,130 @@ export default function SettingsScreen() {
           <Hero theme={theme} top={insets.top} view={view} />
           {offline ? <OfflineNote theme={theme} /> : null}
           <View ref={content} style={{ padding: 16, gap: 12 }}>
+            <Group theme={theme} title={F.title} icon="users" open={familyOpen} onToggle={() => { tick(); setFamilyOpen((o) => !o); }}>
+              <Row theme={theme} icon="home" label={F.name} value={family.name} open={open === 'familyName'} onPress={() => toggle('familyName')} />
+              {open === 'familyName' ? (
+                <Form {...formProps} formRef={form} saveLabel={S.save} onSave={saveFamilyName} canSave={familyName.trim() !== '' && familyName.trim() !== family.name}>
+                  <Field theme={theme} label={F.name} value={familyName} maxLength={50} onChangeText={setFamilyName} />
+                </Form>
+              ) : null}
+
+              {family.members.length ? (
+                <>
+                  <Subtitle theme={theme} text={F.members} />
+                  {family.members.map((m) => (
+                    <View key={`${m.email}-${m.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
+                      <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: m.me ? theme.goldDim : theme.track }}>
+                        <T weight="bold" style={{ color: m.me ? theme.goldText : theme.textSoft, fontSize: 15 }}>{m.initial}</T>
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                          <T weight="semibold" style={{ fontSize: 15 }}>{m.name}</T>
+                          {m.me ? <Badge theme={theme} text={F.me} /> : null}
+                          {m.manager ? <Badge theme={theme} text={F.manager} gold /> : null}
+                        </View>
+                        {m.email ? <T ltr numberOfLines={1} style={{ color: theme.textMuted, fontSize: 13, marginTop: 1 }}>{m.email}</T> : null}
+                      </View>
+                    </View>
+                  ))}
+                </>
+              ) : null}
+
+              {family.invite && hint ? (
+                <>
+                  <Divider theme={theme} />
+                  <T weight="semibold" style={{ fontSize: 15 }}>{F.invite}</T>
+                  <T style={{ color: theme.textMuted, fontSize: 13, lineHeight: 19, marginTop: 2 }}>
+                    {hint.text}{hint.strong ? <T weight="bold" style={{ color: theme.expense, fontSize: 13 }}>{` ${hint.strong}`}</T> : null}
+                  </T>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                    <T ltr weight="bold" selectable accessibilityLabel={`${F.joinCode}: ${family.invite.code.split('').join(' ')}`} style={{ fontSize: 20, letterSpacing: 2, color: theme.goldText, marginEnd: 'auto' }}>{family.invite.code}</T>
+                    <SmallButton theme={theme} label={F.share} primary onPress={() => shareInvite(family.invite!.code)} />
+                    {family.invite.rotate ? <SmallButton theme={theme} label={F.rotate} disabled={busy} onPress={rotateCode} /> : null}
+                  </View>
+                </>
+              ) : null}
+
+              <Divider theme={theme} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <View style={{ flex: 1 }}>
+                  <T weight="semibold" style={{ fontSize: 15 }}>{move.label}</T>
+                  <T style={{ color: theme.textMuted, fontSize: 13, marginTop: 2 }}>{move.hint}</T>
+                </View>
+                <SmallButton theme={theme} label={move.button} danger={move.danger} outline onPress={() => toggle('move')} />
+              </View>
+              {open === 'move' ? (
+                <View ref={form} style={{ gap: 10, paddingTop: 12 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+                    <Field
+                      theme={theme} label={F.joinCode} value={joinCode} ltr maxLength={12} placeholder={F.joinCode}
+                      autoCapitalize="characters" autoComplete="off" onChangeText={setJoinCode} onSubmitEditing={join} returnKeyType="go"
+                    />
+                    <SmallButton theme={theme} label={busy ? F.joining : F.join} primary disabled={busy} onPress={join} />
+                  </View>
+                  {error ? <T accessibilityRole="alert" style={{ color: theme.expense, fontSize: 13 }}>{error}</T> : null}
+                  {family.alone ? null : (
+                    <>
+                      <T style={{ color: theme.textMuted, fontSize: 13, textAlign: 'center' }}>{F.or}</T>
+                      <T style={{ color: theme.textMuted, fontSize: 13 }}>{F.newFamilyHint}</T>
+                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                        <SmallButton theme={theme} label={F.newFamily} danger outline disabled={busy} onPress={leave} />
+                        <SmallButton theme={theme} label={S.cancel} onPress={close} />
+                      </View>
+                    </>
+                  )}
+                </View>
+              ) : null}
+
+              <Advanced theme={theme} label={F.advanced} open={familyAdvanced} onPress={() => { tick(); setFamilyAdvanced((a) => !a); if (open === 'reset') close(); }} />
+              {familyAdvanced ? (
+                <View style={{ gap: 10 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <View style={{ flex: 1 }}>
+                      <T weight="semibold" style={{ fontSize: 15 }}>{F.reset}</T>
+                      <T style={{ color: theme.textMuted, fontSize: 13, marginTop: 2 }}>{F.resetHint}</T>
+                    </View>
+                    <SmallButton theme={theme} label={F.resetButton} danger outline onPress={() => toggle('reset')} />
+                  </View>
+                  {open === 'reset' ? (
+                    <View ref={form} style={{ gap: 10 }}>
+                      <T style={{ color: theme.expense, fontSize: 14, lineHeight: 21 }}>{F.resetWarning}</T>
+                      <T weight="semibold" style={{ color: theme.textSoft, fontSize: 13 }}>{F.resetWhat}</T>
+                      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6, padding: 4, borderRadius: 12, backgroundColor: theme.track }}>
+                        {(family.manager ? (['family', 'mine'] as const) : (['mine'] as const)).map((scope) => (
+                          <Pressable
+                            key={scope} accessibilityRole="radio" accessibilityState={{ checked: resetScope === scope }}
+                            onPress={() => { tick(); setResetScope(scope); }}
+                            style={{ flex: 1, minHeight: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: resetScope === scope ? theme.card : 'transparent' }}>
+                            <T weight="semibold" style={{ fontSize: 14, color: resetScope === scope ? theme.text : theme.textMuted }}>{scope === 'family' ? F.resetFamily : F.resetMine}</T>
+                          </Pressable>
+                        ))}
+                      </View>
+                      <T style={{ color: theme.textMuted, fontSize: 12, lineHeight: 18 }}>{F.resetMineHint}</T>
+                      <Field theme={theme} label={S.deletePasswordLabel} value={resetPassword} secret textContentType="password" autoComplete="current-password" onChangeText={setResetPassword} />
+                      {error ? <T accessibilityRole="alert" style={{ color: theme.expense, fontSize: 13 }}>{error}</T> : null}
+                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                        <SmallButton theme={theme} label={busy ? F.resetting : F.resetYes} danger disabled={busy} onPress={reset} />
+                        <SmallButton theme={theme} label={S.cancel} onPress={close} />
+                      </View>
+                    </View>
+                  ) : null}
+                  {family.removable?.length ? (
+                    <>
+                      <Divider theme={theme} />
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                        <View style={{ flex: 1 }}>
+                          <T weight="semibold" style={{ fontSize: 15 }}>{F.remove}</T>
+                          <T style={{ color: theme.textMuted, fontSize: 13, lineHeight: 19, marginTop: 2 }}>{F.removeHint}</T>
+                        </View>
+                        <SmallButton theme={theme} label={F.removeButton} danger outline disabled={busy} onPress={removeMember} />
+                      </View>
+                    </>
+                  ) : null}
+                </View>
+              ) : null}
+            </Group>
+
             <Group theme={theme} title={S.account} icon="user" open={accountOpen} onToggle={() => { tick(); setAccountOpen((o) => !o); }}>
               <Subtitle theme={theme} text={S.details} />
               <Row
@@ -245,14 +539,7 @@ export default function SettingsScreen() {
                 </Form>
               ) : null}
 
-              <View style={{ height: 1, backgroundColor: theme.divider, marginVertical: 8 }} />
-              <Pressable
-                accessibilityRole="button" accessibilityState={{ expanded: advanced }}
-                onPress={() => { tick(); setAdvanced((a) => !a); if (open === 'delete') close(); }}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 }}>
-                <T weight="semibold" style={{ flex: 1, color: theme.textMuted, fontSize: 14 }}>{S.advanced}</T>
-                <Chevron color={theme.textMuted} open={advanced} />
-              </Pressable>
+              <Advanced theme={theme} label={S.advanced} open={advanced} onPress={() => { tick(); setAdvanced((a) => !a); if (open === 'delete') close(); }} />
               {advanced ? (
                 <View style={{ gap: 10 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -321,13 +608,15 @@ function Hero({ theme, top, view }: { theme: Theme; top: number; view: SettingsV
   );
 }
 
-type IconName = 'user' | 'palette' | 'mail' | 'phone' | 'lock';
+type IconName = 'user' | 'users' | 'home' | 'palette' | 'mail' | 'phone' | 'lock';
 
 /** The site's line icons (`ui_icon`), in the size of a row. */
 function Icon({ name, color }: { name: IconName; color: string }) {
   return (
     <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       {name === 'user' ? <><Path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><Circle cx={12} cy={7} r={4} /></> : null}
+      {name === 'users' ? <><Path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><Circle cx={9} cy={7} r={4} /><Path d="M23 21v-2a4 4 0 0 0-3-3.87" /><Path d="M16 3.13a4 4 0 0 1 0 7.75" /></> : null}
+      {name === 'home' ? <><Path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><Path d="M9 22V12h6v10" /></> : null}
       {name === 'palette' ? <><Path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-1.5a1.5 1.5 0 0 0-1.1 2.5A1.5 1.5 0 0 1 14.3 21 10 10 0 0 1 12 22z" /><Circle cx={7.5} cy={11} r={1} /><Circle cx={11} cy={7} r={1} /><Circle cx={16} cy={8.5} r={1} /></> : null}
       {name === 'mail' ? <><Rect x={3} y={5} width={18} height={14} rx={2} /><Path d="M3 7l9 6 9-6" /></> : null}
       {name === 'phone' ? <><Rect x={7} y={2} width={10} height={20} rx={2} /><Path d="M11 18h2" /></> : null}
@@ -351,6 +640,33 @@ function Group({ theme, title, icon, open, onToggle, children }: {
         <Chevron color={theme.textMuted} open={open} />
       </Pressable>
       {open ? <View style={{ paddingHorizontal: 16, paddingBottom: 16 }}>{children}</View> : null}
+    </View>
+  );
+}
+
+function Divider({ theme }: { theme: Theme }) {
+  return <View style={{ height: 1, backgroundColor: theme.divider, marginVertical: 12 }} />;
+}
+
+/** "אפשרויות מתקדמות": the group's rare actions, folded (the site's `<details>`). */
+function Advanced({ theme, label, open, onPress }: { theme: Theme; label: string; open: boolean; onPress: () => void }) {
+  return (
+    <>
+      <View style={{ height: 1, backgroundColor: theme.divider, marginVertical: 8 }} />
+      <Pressable
+        accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onPress}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 }}>
+        <T weight="semibold" style={{ flex: 1, color: theme.textMuted, fontSize: 14 }}>{label}</T>
+        <Chevron color={theme.textMuted} open={open} />
+      </Pressable>
+    </>
+  );
+}
+
+function Badge({ theme, text, gold }: { theme: Theme; text: string; gold?: boolean }) {
+  return (
+    <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: gold ? theme.goldDim : theme.track }}>
+      <T weight="semibold" style={{ fontSize: 11, color: gold ? theme.goldText : theme.textSoft }}>{text}</T>
     </View>
   );
 }
