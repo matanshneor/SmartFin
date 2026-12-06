@@ -179,6 +179,18 @@ def test_a_confirmed_layout_reads_the_same_file_next_time():
     assert used == [layout]
 
 
+def test_a_column_with_no_header_can_be_chosen():
+    """The header row is shorter than the rows under it. The picker offers the
+    widest row's columns ("עמודה 3"), so the reading must take that width too,
+    or the choice is refused and the picker comes back empty, again and again."""
+    short_head = [["יום", "עסק"], ["01/10/2026", "קפה", "12"], ["02/10/2026", "דלק", "200"]]
+    cand = ci.find_header_candidate([short_head])
+    assert len(cand["headers"]) == 3
+    layout = {"signature": cand["signature"], "mapping": {"date": 0, "merchant": 1, "charge": 2}}
+    txs, _ = ci.extract([short_head], [layout])
+    assert [(t["merchant"], t["amount"]) for t in txs] == [("קפה", 12.0), ("דלק", 200.0)]
+
+
 @pytest.mark.parametrize("mapping", [
     {"date": 0, "merchant": 0, "amount": 2},       # the same column twice
     {"date": 0, "merchant": 1},                    # no amount

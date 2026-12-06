@@ -3,8 +3,9 @@
     python -B serve.py <scenario> <port> [YYYY-MM-DD]
 
 Nothing here touches the network or the repository: the Supabase client is
-replaced by tests/_fake_db.FakeSupabase (subclassed below), httpx verbs refuse
-to run, the clock is pinned, and the login route is registered from here.
+replaced by tests/_fake_db.FakeSupabase (subclassed below), the service keys
+are removed and .env is not read, httpx verbs refuse to run, the clock is
+pinned, and the login route is registered from here.
 """
 import itertools
 import os
@@ -19,6 +20,13 @@ os.environ["FLASK_ENV"] = "development"
 for k in ("SUPABASE_URL", "SUPABASE_KEY", "OPENAI_API_KEY", "SENTRY_DSN", "VAPID_PRIVATE_KEY",
           "RESEND_API_KEY", "RATELIMIT_STORAGE_URI"):
     os.environ.pop(k, None)
+# The backend calls load_dotenv() on import, which would bring the keys just
+# removed back from the repository's .env. OpenAI's client builds its own
+# httpx.Client, so the refused httpx verbs below don't stop it: without this,
+# the import screen's column guess went out to OpenAI.
+import dotenv  # noqa: E402
+
+dotenv.load_dotenv = lambda *a, **k: False
 sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.join(REPO, "tests"))
 sys.path.insert(0, HERE)

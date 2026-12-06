@@ -133,6 +133,8 @@ def _remove_member(member_id, *a, **k):
 
 db.rotate_invite_code = _rotate_invite_code
 db.join_family_by_code = lambda code: (me.get("family_id"), None) if code == "JOIN01" else (None, "קוד ההזמנה לא נמצא")
+# The name shown while the code is typed, before joining
+db.family_name_for_code = lambda code: "משפחת כהן" if code == "JOIN01" else None
 db.leave_family = lambda *a, **k: (me.get("family_id"), None)
 db.remove_family_member = _remove_member
 db.reset_transactions = lambda *a, **k: (0, None)
