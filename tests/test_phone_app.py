@@ -55,7 +55,7 @@ def server(monkeypatch):
     monkeypatch.setattr(db, "web_session_open", lambda sid, *a: calls.append(("open", sid)))
     monkeypatch.setattr(db, "web_session_close", lambda sid: calls.append(("close", sid)))
     monkeypatch.setattr(db, "web_session_get", lambda _sid: None)
-    monkeypatch.setattr(db, "push_unsubscribe", lambda e: calls.append(("unsubscribe", e)))
+    monkeypatch.setattr(db, "push_unsubscribe_on_signout", lambda e: calls.append(("unsubscribe", e)))
     monkeypatch.setattr(db, "sign_out_session",
                         lambda access, refresh: calls.append(("revoke", access, refresh)))
     app.config["TESTING"] = True
