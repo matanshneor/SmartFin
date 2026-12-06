@@ -1,0 +1,108 @@
+# SmartFin in the App Store
+
+What the store asks for, ready to paste, and the answers to Apple's privacy
+questions. The app's own settings are in `mobile/app.json` and
+`mobile/eas.json`; the plan is `docs/app-plan.md`.
+
+## The app
+
+| Field | Value |
+|---|---|
+| Bundle ID (iOS) and package (Android) | `com.matanshneor.smartfin`. Final once the first build is uploaded; until then it can still be changed in `mobile/app.json` |
+| Version | `1.0.0`; the build number is kept by Expo's build service (`appVersionSource: remote`, `autoIncrement`) |
+| Server | `https://smartfin.up.railway.app` (`EXPO_PUBLIC_API_URL` in `eas.json`) |
+| Encryption | HTTPS only: `usesNonExemptEncryption: false`, so no export questions at upload |
+| Privacy manifest | in `app.json` (`ios.privacyManifests`): no tracking, and the reasons for the system APIs React Native and Expo use (UserDefaults, file timestamps, boot time, disk space) |
+| Language | Hebrew (`CFBundleDevelopmentRegion: he`), so the system's own windows (camera, photos) speak Hebrew on a Hebrew phone |
+| iPad | not supported (`supportsTablet: false`) |
+| Account deletion | in the app: settings, "החשבון שלי", "מחיקת חשבון" (Apple requires it of every app with signup) |
+
+## The listing (Hebrew, paste as is)
+
+- **Name** (30 characters at most): `SmartFin – תקציב משפחתי`
+- **Subtitle** (30 at most): `כל ההוצאות של המשפחה במקום אחד`
+- **Category**: Finance. Secondary: Productivity
+- **Age rating**: 4+ (no objectionable content). The terms say 18, or with a parent's consent
+- **Support URL**: `https://smartfin.up.railway.app/`
+- **Privacy policy URL**: `https://smartfin.up.railway.app/privacy`
+- **Terms (custom EULA)**: `https://smartfin.up.railway.app/terms`. Its store section holds the clauses Apple requires of a custom agreement
+- **Keywords** (100 at most, comma-separated, no spaces after commas):
+  `תקציב,הוצאות,הכנסות,משפחה,חיסכון,כסף,קבלות,ניהול כספים,משכורת,חודש`
+- **Promotional text** (170 at most):
+  `התקציב של כל המשפחה, משותף ומעודכן: רושמים הוצאה בשניות, מצלמים קבלה, ורואים בכל רגע כמה נשאר לחודש.`
+- **Description**:
+
+```
+SmartFin היא הדרך הפשוטה לנהל את התקציב של המשפחה — ביחד.
+
+כל בני המשפחה רושמים הכנסות והוצאות באותו מקום, ורואים את אותה תמונה:
+כמה נכנס החודש, כמה יצא, וכמה נשאר.
+
+• הוספת עסקה בשניות, עם קטגוריות שאתם מגדירים
+• צילום קבלה — הסכום, בית העסק והתאריך מתמלאים לבד
+• ייבוא קובץ מחברת האשראי
+• עסקאות קבועות ותשלומים, שנרשמים בכל חודש מעצמם
+• תקציב לכל קטגוריה, והודעה כשעוברים אותו
+• השוואה בין חודשים, ופרויקטים כמו שיפוץ או חופשה בנפרד מהבית
+• הזמנת בני המשפחה בקוד, ושיוך כל עסקה למי שעשה אותה
+
+בלי פרסומות, בלי חיבור לחשבון הבנק, ובלי מכירת מידע. כל נתון מגיע ממה
+שהזנתם בעצמכם, ורק המשפחה שלכם רואה אותו.
+```
+
+Every line names something the app does today; check them again before
+submitting if a feature changed.
+
+## Screenshots
+
+Apple needs screenshots of a 6.9" iPhone (1320 × 2868, or 1290 × 2796). The
+simulator's iPhone 18 Pro gives 1206 × 2622, which is the 6.3" size, also
+accepted as one set. Take them from the local server's demo family
+(`tests/visual/app_serve.py`, not real data): home, month, add transaction,
+receipt, compare, settings.
+
+## App privacy (the questionnaire in App Store Connect)
+
+Tracking: **No**. Nothing is used for advertising or shared with data brokers.
+
+| Data type | Collected | Linked to the user | Used for |
+|---|---|---|---|
+| Contact info: name | yes | yes | App functionality |
+| Contact info: email address | yes | yes | App functionality |
+| Contact info: phone number | yes | yes | App functionality |
+| Financial info: other financial info (amounts, categories, descriptions the user types) | yes | yes | App functionality |
+| User content: photos (receipts, only when one is photographed or chosen) | yes | yes | App functionality |
+| User content: other user content (the card company's file, read and not kept) | yes | yes | App functionality |
+| Identifiers: user ID | yes | yes | App functionality |
+| Usage data: product interaction (when the app is opened, nothing about what was done) | yes | yes | Analytics |
+| Diagnostics | no: the app sends no crash reports (Sentry is on the server only) | | |
+| Location, contacts, health, browsing, search, purchases | no | | |
+
+The answers follow `frontend/templates/privacy.html`; when one changes, the
+other changes with it.
+
+## App Review
+
+- **Sign-in for the reviewer**: Apple needs a working account. Make a
+  temporary account with a small demo family, give its email and password in
+  "App Review Information", and delete it once the app is approved
+  (`smartfin-test-accounts` rules: marked through `app_metadata`).
+- **Notes for the reviewer** (English):
+  `SmartFin is a shared family budget. Sign in with the demo account above. To see a receipt scan, tap + and the camera icon; any photo of a receipt works. The app does not move money or connect to banks.`
+
+## What only the owner can do
+
+Each needs the owner at the keyboard: signing in and accepting agreements are
+never done for them.
+
+1. Sign in to Expo (`npx eas login`) and link the project (`npx eas init`,
+   which writes the project id into `app.json`).
+2. In App Store Connect: create the app with the bundle ID above, accept the
+   agreements, fill the listing and the privacy questionnaire from this page.
+3. Build and send to TestFlight: `npx eas build -p ios --profile production`,
+   then `npx eas submit -p ios`. The first build asks to sign in to Apple and
+   creates the certificates.
+4. Try the TestFlight build on a real iPhone: the camera, the photo picker,
+   sharing the invite, and the keyboard over forms near the bottom were never
+   seen on a real device.
+5. Have a lawyer read the terms and the privacy policy.

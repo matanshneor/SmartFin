@@ -10,7 +10,9 @@ across all the months, the comparison between months, the summary of a month
 and of a year, the projects, one project's screen, a new project and editing one, and the transaction
 window (add, edit, delete, scanning a
 receipt and showing one).
-The plan and what is left are in [`docs/app-plan.md`](../docs/app-plan.md).
+The plan and what is left are in [`docs/app-plan.md`](../docs/app-plan.md);
+what the store asks for, and the owner's steps to TestFlight, in
+[`docs/app-store.md`](../docs/app-store.md).
 
 ## Running it on a Mac
 
