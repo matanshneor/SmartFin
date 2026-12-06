@@ -1781,11 +1781,15 @@ def onboarding():
 @login_required
 def api_screen_onboarding():
     """The onboarding page's data. Nothing to set up any more (finished on
-    another device, a family changed): 409, with where to go."""
+    another device, a family changed): 409, with where to go.
+
+    `default_categories` is the starter set the wizard offers: the site writes
+    it into its page (`onboarding.html`), the phone app has no page and reads
+    it from here."""
     state = _onboarding_state(get_current_user())
     if state is None:
         return jsonify({"error": "ההגדרה הראשונית כבר הושלמה", "redirect": url_for("dashboard")}), 409
-    return jsonify(state)
+    return jsonify({**state, "default_categories": _DEFAULT_CATEGORIES})
 
 
 @app.route("/api/onboarding/complete", methods=["POST"])
