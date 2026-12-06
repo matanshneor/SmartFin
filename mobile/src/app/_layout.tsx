@@ -56,6 +56,7 @@ function Screens({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="search" options={{ animation: 'fade_from_bottom' }} />
           <Stack.Screen name="project/[id]" options={{ animation: 'fade_from_bottom' }} />
           <Stack.Screen name="project-new" options={{ animation: 'fade_from_bottom' }} />
+          <Stack.Screen name="import" options={{ animation: 'fade_from_bottom' }} />
           {/* No swipe back: leaving with changes not saved asks first, from its own buttons */}
           <Stack.Screen name="project-edit/[id]" options={{ animation: 'fade_from_bottom', gestureEnabled: false }} />
           {/* A sheet over the month screen, which stays in sight behind it; the sheet slides by itself */}

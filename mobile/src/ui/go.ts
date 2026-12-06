@@ -59,6 +59,9 @@ export function useGo() {
         case 'settings':
           router.navigate('/settings');
           return true;
+        case 'import':
+          router.push('/import');
+          return true;
         case 'series':
           openSeries(target.id);
           return true;

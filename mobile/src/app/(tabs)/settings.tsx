@@ -57,6 +57,7 @@ import { CATEGORY_TEXT } from '../../lib/categories';
 import { DISPLAY_TEXT as D } from '../../lib/display';
 import { chooseTextSize, chooseTheme, useDisplay } from '../../lib/useDisplay';
 import { useScreen } from '../../lib/useScreen';
+import { IMPORT_TEXT } from '../../lib/importing';
 import { RECURRING_TEXT } from '../../lib/recurring';
 import { Categories } from '../../settings/Categories';
 import { Recurring } from '../../settings/Recurring';
@@ -644,6 +645,11 @@ export default function SettingsScreen() {
               ) : null}
             </Group>
 
+            <Pressable
+              accessibilityRole="link" onPress={() => { tick(); router.push('/import'); }} hitSlop={8}
+              style={({ pressed }) => ({ marginTop: 10, alignSelf: 'center', opacity: pressed ? 0.6 : 1 })}>
+              <T weight="semibold" style={{ color: theme.goldText, fontSize: 14, textDecorationLine: 'underline' }}>{IMPORT_TEXT.settingsLink}</T>
+            </Pressable>
             <Pressable
               accessibilityRole="button" onPress={() => { tick(); signOut(); }}
               style={({ pressed }) => ({

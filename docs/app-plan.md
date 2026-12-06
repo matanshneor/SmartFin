@@ -36,7 +36,7 @@ stage by stage without stopping for his review, and will look at the end.
 | 0 | Security fixes from the review (sign-out revokes the session at Supabase, nothing crosses between users on a shared phone, sign-out race in the app, Sentry scrub) | merged (PR 126) |
 | 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (PR 128) | merged |
 | 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it); scanning a receipt into a new expense, and showing the receipt of a saved one | merged (PR 129, and the receipts' pull request) |
-| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, **account deletion**), import | in progress: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen, the two summaries (a month's and a year's), the projects list with one project's screen, a new project and editing a project, and the whole of the settings (the account, the family, categories, recurring transactions, transaction attribution, display; notifications wait for the push stage) are done; the list of what is left is below |
+| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, **account deletion**), import | done: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen, the two summaries (a month's and a year's), the projects list with one project's screen, a new project and editing a project, the whole of the settings (the account, the family, categories, recurring transactions, transaction attribution, display; notifications wait for the push stage) and the import from a card company's file. Stage 3 is complete |
 | 4 | Signup, forgot and reset password, onboarding, joining with an invite code | |
 | 5 | Terms and privacy updated for a store app | |
 | 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | |
@@ -280,9 +280,25 @@ end-to-end run of stage 7.
    The site took it out of the settings (Matan, 1.10;
    `tests/test_data_export.py`); a request for the data comes by email and
    is answered from `/account.json`. Part 5 is complete.
-6. **Import**. Then the first screen of a new family gets its second button,
-   "ייבוא החודש מחברת האשראי", and the hint under it (the texts wait in
-   `HOME_TEXT.start`).
+6. **Import** (done, `app/import.tsx`, `lib/importing.ts`,
+   `lib/importLayouts.ts`). The site's `import.html`: a file of the card
+   company (a spreadsheet, a CSV or the monthly PDF) is picked with the
+   phone's own picker and sent to `/api/import/preview`; the review shows
+   the new rows and the ones to check, each with its category (a category
+   chosen for one row goes to the same business where none was chosen), the
+   offer to make a standing order recurring, and folds for what is already
+   there and for refunds; whose the card is when the family has more than
+   one; `/api/import/commit` saves, and the done card leads to the month
+   most of it is in. A file of an unknown shape asks which column is what;
+   the layouts a file was read by (its column names and their roles, never
+   a transaction) are kept in a file of the app, as the site keeps them in
+   `localStorage`, and sent with the next file. The picked file is deleted
+   once it was read. It is opened from the first screen of a new family (its
+   second button, "ייבוא החודש מחברת האשראי", and the hint under it), from
+   the month's list of transactions ("ייבוא מהאשראי") and from the settings.
+   *Not seen in the simulator:* the step that asks which column is what,
+   since the local server's AI read every test file by itself; its logic is
+   in the unit tests.
 
 Not brought to the app, on purpose: the site's "what's new" sheet. It tells
 of changes to the site's version, and the app's versions have the store's own
