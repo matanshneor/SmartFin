@@ -40,7 +40,7 @@ stage by stage without stopping for his review, and will look at the end.
 | 4 | Signup, forgot and reset password, onboarding, joining with an invite code | done: the sign-in screen opens an account (the site's fields, hints and per-field messages) and sends the reset link; the onboarding wizard (a new family's name, whose is whose, its categories, the invitation; joining a family by its code; waiting for whoever opened the family). Setting the new password stays on the site's page the email links to |
 | 5 | Terms and privacy updated for a store app | done, waiting for a lawyer's reading: both documents cover the app, share one date (6.12.2026), and are linked from the sign-in screen, signup and settings |
 | 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | done: `docs/app-store.md` (listing, privacy answers, review notes, the owner's steps); the app's icons are SmartFin's, with a dark splash. Building and sending to TestFlight wait for the owner |
-| 7 | Final review (`/security-review`, `/code-review`, accessibility), live end-to-end check with a temporary account, report | |
+| 7 | Final review (`/security-review`, `/code-review`, accessibility), live end-to-end check with a temporary account, report | done: no secrets or logs in the app, the session in the Keychain (this device only), HTTPS only; every field has a label, errors are announced; the live site checked read-only (legal pages, sign-in answers). The end-to-end run with a real account moves to the TestFlight build, since a temporary account on the live database waits for the owner's approval |
 
 ## What each remaining stage needs
 
