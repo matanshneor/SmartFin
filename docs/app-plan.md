@@ -36,7 +36,7 @@ stage by stage without stopping for his review, and will look at the end.
 | 0 | Security fixes from the review (sign-out revokes the session at Supabase, nothing crosses between users on a shared phone, sign-out race in the app, Sentry scrub) | merged (PR 126) |
 | 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (PR 128) | merged |
 | 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it); scanning a receipt into a new expense, and showing the receipt of a saved one | merged (PR 129, and the receipts' pull request) |
-| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen, the two summaries (a month's and a year's), the projects list with one project's screen, a new project and editing a project, and the settings' account part (details, colour, email, phone, password, deleting the account) are done; the list of what is left is below |
+| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen, the two summaries (a month's and a year's), the projects list with one project's screen, a new project and editing a project, and the settings' account part (details, colour, email, phone, password, deleting the account) and family part (name, members, invite code, join, leave, remove, reset) are done; the list of what is left is below |
 | 4 | Signup, forgot and reset password, onboarding, joining with an invite code | |
 | 5 | Terms and privacy updated for a store app | |
 | 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | |
@@ -239,8 +239,14 @@ end-to-end run of stage 7.
    address; the pending one is said), phone, password, and under "אפשרויות
    מתקדמות" deleting the account (the warning, the password, a last
    question, then signed out). Sign out and "כתבו לנו" at the bottom.
-   Still to come: the family (members, invite code, leave and join, remove,
-   reset), the transactions' attribution, display, notifications,
+   Done, the family part ("המשפחה שלי", above the account): the family's
+   name, the members with their badges, the invite code (shared with the
+   phone's share window, a new code on request), joining another family by
+   code or leaving for a new one (each asks about my transactions, and the
+   server's question about projects), and under "אפשרויות מתקדמות"
+   resetting the transactions (with the password) and, for the manager,
+   removing a member (three questions).
+   Still to come: the transactions' attribution, display, notifications,
    categories, recurring transactions and the full export.
 6. **Import**. Then the first screen of a new family gets its second button,
    "ייבוא החודש מחברת האשראי", and the hint under it (the texts wait in

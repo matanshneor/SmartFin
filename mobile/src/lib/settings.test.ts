@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  emailFormProblem, passwordFormProblem, passwordProblem, profileBody, profileChanged, profileForm,
-  profileProblem, SETTINGS_TEXT, workplaceChanged,
+  emailFormProblem, inviteHint, inviteMessage, joinMessage, moveRow, passwordFormProblem, passwordProblem,
+  profileBody, profileChanged, profileForm, profileProblem, projectsMessage, removeTexts, resetQuestion,
+  SETTINGS_TEXT, workplaceChanged,
 } from './settings.ts';
 
 test('a new password follows the site\'s rules, in its order', () => {
@@ -62,4 +63,53 @@ test('what saving the details sends: trimmed, and the scope only when asked', ()
   const form = { first: ' מיכל ', last: 'כהן ', workplace: ' אינטל' };
   assert.deepEqual(profileBody(form, null), { first_name: 'מיכל', last_name: 'כהן', workplace: 'אינטל' });
   assert.deepEqual(profileBody(form, 'future'), { first_name: 'מיכל', last_name: 'כהן', workplace: 'אינטל', workplace_scope: 'future' });
+});
+
+test('the invite: a link to the site and the code, with the family\'s name', () => {
+  assert.equal(
+    inviteMessage('AB CD', 'כהן'),
+    'הצטרפו אליי ל-SmartFin — התקציב המשותף של \u200f"כהן".\n\nלהצטרפות בלחיצה:\n'
+      + 'https://smartfin.up.railway.app/join/AB%20CD\n\nאו קוד ההזמנה:\nAB CD',
+  );
+  assert.match(inviteMessage('X1', ''), /של \u200fהמשפחה שלנו\./);
+});
+
+test('the invite\'s hint says how long the code works, or that it no longer does', () => {
+  const base = 'מוסרים את הקוד, והוא מצטרף למשפחה — בהרשמה או דרך המסך הזה.';
+  assert.deepEqual(inviteHint({ code: 'X', rotate: false, expiry: null }), { text: base, strong: '' });
+  assert.deepEqual(inviteHint({ code: 'X', rotate: false, expiry: { text: 'תקף עוד 3 ימים.' } }), { text: `${base} תקף עוד 3 ימים.`, strong: '' });
+  assert.deepEqual(inviteHint({ code: 'X', rotate: false, expiry: { strong: 'הקוד פג.' } }), { text: base, strong: 'הקוד פג.' });
+});
+
+test('alone in the family the row only joins; otherwise it leaves', () => {
+  assert.equal(moveRow(true).label, 'הצטרפות למשפחה אחרת');
+  assert.equal(moveRow(true).danger, false);
+  assert.equal(moveRow(false).label, 'עזיבת המשפחה');
+  assert.equal(moveRow(false).button, 'עזיבה');
+  assert.equal(moveRow(false).danger, true);
+});
+
+test('moving family says how many transactions are cut off, and makes none up', () => {
+  assert.match(joinMessage(12), /^למשפחה הנוכחית שלכם יש 12 עסקאות\. /);
+  assert.match(joinMessage(null), /^למשפחה הנוכחית שלכם יש עסקאות קיימות\. /);
+});
+
+test('the reset\'s question counts the family\'s transactions only for the family\'s reset', () => {
+  assert.deepEqual(resetQuestion('family', 40), { title: 'לאפס את כל עסקאות המשפחה?', message: '40 עסקאות יימחקו. פעולה זו סופית ולא ניתנת לביטול.' });
+  assert.equal(resetQuestion('family', 1).message, 'עסקה אחת תימחק. פעולה זו סופית ולא ניתנת לביטול.');
+  assert.equal(resetQuestion('family', null).message, 'פעולה זו סופית ולא ניתנת לביטול.');
+  assert.deepEqual(resetQuestion('mine', 40), { title: 'למחוק את כל העסקאות שלך?', message: 'פעולה זו סופית ולא ניתנת לביטול.' });
+});
+
+test('personal projects: one, or how many', () => {
+  assert.match(projectsMessage(1), /^יש פרויקט אישי אחד\. /);
+  assert.match(projectsMessage(3), /^יש 3 פרויקטים אישיים\. /);
+});
+
+test('removing a member: the last question says the transactions go only when chosen', () => {
+  const t = removeTexts('נועה');
+  assert.equal(t.title, 'להסיר את נועה מהמשפחה?');
+  assert.equal(t.last(true), 'להסיר את נועה עכשיו? העסקאות של נועה יימחקו. את זה אי אפשר לבטל.');
+  assert.equal(t.last(false), 'להסיר את נועה עכשיו? את זה אי אפשר לבטל.');
+  assert.equal(t.done, 'נועה כבר לא במשפחה');
 });
