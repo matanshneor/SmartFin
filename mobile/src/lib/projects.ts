@@ -7,6 +7,7 @@
  * whether "project finished?" was put off on this phone. Nothing here draws
  * or talks to the server.
  */
+import type { IconField } from './icons.ts';
 import type { Kind, Row } from './monthview.ts';
 
 /** A project's tile in the list. */
@@ -175,3 +176,82 @@ export function quietShown(quietSince: string | null, putOffAt: number | null, n
 
 /** What + adds into on the projects list: its one active project, or none. */
 export const addTarget = (list: Pick<ProjectsList, 'single_id'> | undefined | null) => list?.single_id ?? null;
+
+// ── A new project (the site's `project_new.html` and `projects.js`) ──────────
+
+export type ProjectKind = 'expense' | 'savings';
+
+/** The new-project form, as it is filled in. `budget` is the field's text ("12,000"). */
+export type ProjectForm = {
+  kind: ProjectKind;
+  icon: IconField;
+  name: string;
+  description: string;
+  budget: string;
+  personal: boolean;
+};
+
+export const NEW_TEXT = {
+  title: 'פרויקט חדש',
+  subtitle: 'תקציב נפרד לדבר אחד גדול — טיול, שיפוץ, אירוע ועוד',
+  kind: 'איזה פרויקט זה?',
+  kinds: {
+    expense: { icon: '🧾', name: 'פרויקט הוצאות', text: 'תקציב נפרד לדבר אחד גדול — טיול, שיפוץ, אירוע.', rule: 'משייכים הוצאות והכנסות' },
+    savings: { icon: '🎯', name: 'פרויקט חיסכון', text: 'חוסכים לקראת יעד — רכב, דירה, קרן.', rule: 'משייכים רק חיסכון' },
+  },
+  iconAndName: 'אייקון ושם',
+  namePlaceholder: { expense: 'לדוגמה: טיול ליפן', savings: 'לדוגמה: קרן לרכב' },
+  description: 'תיאור (אופציונלי)',
+  descriptionPlaceholder: 'למשל: טיול משפחתי ליפן, קיץ 2026',
+  budget: { expense: 'תקציב (אופציונלי)', savings: 'יעד חיסכון (אופציונלי)' },
+  ownership: 'בעלות',
+  shared: 'משותף — כל המשפחה',
+  personal: 'אישי — רק אני',
+  ownershipHint: 'פרויקט אישי גלוי רק למי שיצר אותו — בלי תיוג "של מי", ובלי גישה לשאר בני המשפחה. תמיד אפשר להפוך אותו למשותף מאוחר יותר',
+  create: 'יצירת הפרויקט',
+  creating: 'יוצר…',
+  cancel: 'ביטול',
+  noName: 'נא להזין שם לפרויקט',
+  failed: 'יצירת הפרויקט נכשלה — נסו שוב',
+  /** The list with no active project: an invitation, and ideas to start from. */
+  first: 'הפרויקט הראשון שלכם',
+  another: 'פרויקט חדש',
+  inviteSub: 'תקציב נפרד לדבר אחד גדול — בלי לבלבל את החודש',
+  ideas: 'רעיונות להתחלה',
+  ideaSub: 'התחלה מכאן',
+  newButton: '＋ פרויקט חדש',
+} as const;
+
+/** The four ideas the list offers to start from: the same for everyone. */
+export const IDEAS: [string, string][] = [['✈️', 'טיול'], ['🔨', 'שיפוץ'], ['🎉', 'אירוע'], ['🚗', 'רכב']];
+
+const cut = (text: unknown, n: number) => (typeof text === 'string' ? Array.from(text.trim()).slice(0, n).join('') : '');
+
+/**
+ * An empty form, or one an idea filled ("✈️ טיול"): trimmed and cut to 16
+ * and 50 characters, as the site does. An icon from an idea counts as a
+ * suggestion: renaming the project may replace it.
+ */
+export function newForm(prefill: { icon?: unknown; name?: unknown } = {}): ProjectForm {
+  const icon = cut(prefill.icon, 16);
+  return { kind: 'expense', icon: { value: icon, by: icon ? 'auto' : null }, name: cut(prefill.name, 50), description: '', budget: '', personal: false };
+}
+
+/** What stops the form from being sent, or `null`. */
+export const projectError = (form: Pick<ProjectForm, 'name'>) => (form.name.trim() ? null : NEW_TEXT.noName);
+
+/** What `POST /api/projects` is sent. The kind decides what belongs to the project. */
+export function projectBody(form: ProjectForm) {
+  const budget = form.budget.replace(/,/g, '').trim();
+  return {
+    name: form.name.trim(),
+    icon: form.icon.value.trim(),
+    description: form.description.trim(),
+    budget_target: budget ? parseFloat(budget) : null,
+    is_personal: form.personal,
+    kind: form.kind,
+    track_expense: form.kind === 'expense',
+    track_income: form.kind === 'expense',
+    track_savings: form.kind === 'savings',
+  };
+}

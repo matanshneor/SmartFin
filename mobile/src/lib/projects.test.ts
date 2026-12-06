@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  addTarget, FIRST_SHOWN, hasMore, projectPath, projectRow, QUIET_LATER_MS, quietShown, shownRows, type ProjectRow,
+  addTarget, FIRST_SHOWN, NEW_TEXT, newForm, projectBody, projectError, hasMore, projectPath, projectRow, QUIET_LATER_MS, quietShown, shownRows, type ProjectRow,
 } from './projects.ts';
 import { txFromAttrs } from './tx.ts';
 
@@ -77,4 +77,37 @@ test("a project's address, and what + adds into on the list", () => {
   assert.equal(addTarget({ single_id: 'p-1' }), 'p-1');
   assert.equal(addTarget({ single_id: null }), null);
   assert.equal(addTarget(undefined), null);
+});
+
+test('a new form is empty, a family expense project', () => {
+  assert.deepEqual(newForm(), {
+    kind: 'expense', icon: { value: '', by: null }, name: '', description: '', budget: '', personal: false,
+  });
+});
+
+test('an idea fills the form, trimmed and cut, and its icon may still be replaced', () => {
+  const form = newForm({ icon: ' ✈️ ', name: ` ${'א'.repeat(60)} ` });
+  assert.deepEqual(form.icon, { value: '✈️', by: 'auto' });
+  assert.equal(form.name, 'א'.repeat(50));
+  assert.equal(newForm({ icon: '🐾'.repeat(20) }).icon.value, '🐾'.repeat(16));
+  assert.deepEqual(newForm({ icon: ['✈️'], name: 3 }).icon, { value: '', by: null }); // not text: ignored
+  assert.equal(newForm({ name: 3 }).name, '');
+});
+
+test('a project needs a name, and spaces are not one', () => {
+  assert.equal(projectError({ name: '  ' }), NEW_TEXT.noName);
+  assert.equal(projectError({ name: 'טיול' }), null);
+});
+
+test('an expense project is sent tracking expenses and income, a savings one only savings', () => {
+  const form = { ...newForm(), name: ' טיול ', icon: { value: ' ✈️ ', by: 'hand' as const }, description: ' יוון ', budget: '12,500', personal: true };
+  assert.deepEqual(projectBody(form), {
+    name: 'טיול', icon: '✈️', description: 'יוון', budget_target: 12500, is_personal: true,
+    kind: 'expense', track_expense: true, track_income: true, track_savings: false,
+  });
+  const savings = projectBody({ ...form, kind: 'savings', budget: '', personal: false });
+  assert.equal(savings.budget_target, null);
+  assert.equal(projectBody({ ...form, budget: '1,250,000' }).budget_target, 1250000);
+  assert.equal(savings.is_personal, false);
+  assert.deepEqual([savings.track_expense, savings.track_income, savings.track_savings], [false, false, true]);
 });

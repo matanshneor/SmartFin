@@ -36,7 +36,7 @@ stage by stage without stopping for his review, and will look at the end.
 | 0 | Security fixes from the review (sign-out revokes the session at Supabase, nothing crosses between users on a shared phone, sign-out race in the app, Sentry scrub) | merged (PR 126) |
 | 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (PR 128) | merged |
 | 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it); scanning a receipt into a new expense, and showing the receipt of a saved one | merged (PR 129, and the receipts' pull request) |
-| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen, the two summaries (a month's and a year's), and the projects list with one project's screen are done; the list of what is left is below |
+| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen, the two summaries (a month's and a year's), the projects list with one project's screen, and a new project are done; the list of what is left is below |
 | 4 | Signup, forgot and reset password, onboarding, joining with an invite code | |
 | 5 | Terms and privacy updated for a store app | |
 | 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | |
@@ -191,7 +191,7 @@ end-to-end run of stage 7.
    *Left for its own stage:* a notification that opens the month's summary
    (the site's `/?month_recap=2026-11`). `/recap?month=2026-11` is already
    that address in the app; it waits for notifications to exist.
-4. **Projects**: the list and one project's screen (done); new and edit
+4. **Projects**: the list, one project's screen and a new project (done); edit
    (still to do).
    The list (`(tabs)/projects.tsx`, the site's `projects-list.js`) is a tile
    for every active project, its + adding straight into it, and the finished
@@ -208,10 +208,17 @@ end-to-end run of stage 7.
    and goes back. `ui/go.ts` sends a project's address to its screen.
    The transaction window asks for its lists again before adding into a
    project it does not hold as open (one reopened a moment ago).
-   *Still to do:* "＋ פרויקט חדש", the first screen with no project (the
-   invitation and the four ideas), the new-project screen and the edit
-   screen (with deleting a project and its categories); then the address of
-   a new or an edited project leads to them.
+   A new project (`app/project-new.tsx`, the site's `project_new.html` and
+   `projects.js`): "＋ פרויקט חדש" on the list, or, with no active project,
+   the invitation ("הפרויקט הראשון שלכם", "פרויקט חדש" once one finished) and
+   the four ideas, which open the form filled (`?icon=✈️&name=טיול`). The
+   kind, the icon and the name (the icon follows the name, "שיפוץ" → 🔨,
+   until one is picked by hand; `lib/icons.ts`, the grid in
+   `ui/IconPicker.tsx`), a description, a budget or a goal, family or
+   personal; `POST /api/projects`, then straight into the new project.
+   *Still to do:* the edit screen (the kind locked once it has transactions,
+   sharing, deleting the project, its own categories); then an edited
+   project's address leads to it.
 5. **Settings**: profile, family and invites, categories, colours, password,
    export, account deletion (`DELETE /api/account {password}`: Apple requires
    that an account can be deleted inside the app).
@@ -369,7 +376,9 @@ Found while building, to be told to the owner at the end:
   `recap.ts` (the two summaries: what the top and each card say, which
   summary an address asks for, when the month screen offers one),
   `projects.ts` (the projects: a project's row as the window reads it, how
-  many rows show, whether "project finished?" shows),
+  many rows show, whether "project finished?" shows, the new-project form
+  and what it sends), `icons.ts` (the grid of icons and the icon a name
+  suggests),
   `donut.ts` (which slice of a
   chart was touched), `haptics.ts`, `prefs.ts` (what this
   phone remembers: the category used last, the notes that were closed, who
@@ -401,9 +410,10 @@ Found while building, to be told to the owner at the end:
   transaction window (routes, rules, every string).
 - `mobile/src/app/`: `_layout.tsx` (guards), `login.tsx`,
   `(tabs)/_layout.tsx` (the bar and the +), `(tabs)/index.tsx`, `month.tsx`,
-  `months.tsx` (the comparison), two placeholders (`projects.tsx`,
-  `settings.tsx`), and five screens opened over the tabs: `transactions.tsx`
+  `months.tsx` (the comparison), `projects.tsx` (the projects), a placeholder
+  (`settings.tsx`), and five screens opened over the tabs: `transactions.tsx`
   (all of a month's transactions), `search.tsx` (the search across all the
   months), `budgets.tsx` (the budgets sheet), `category-month.tsx` (a
   category's transactions in one month, from the comparison), `recap.tsx`
-  (a month's or a year's summary) and `project/[id].tsx` (one project).
+  (a month's or a year's summary), `project/[id].tsx` (one project) and
+  `project-new.tsx` (a new project).
