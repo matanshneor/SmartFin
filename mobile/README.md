@@ -7,7 +7,7 @@ in [`docs/app-api.md`](../docs/app-api.md).
 So far: sign-in, the home screen, the month screen with the screen of all its
 transactions, the budgets sheet and the export to a spreadsheet, the search
 across all the months, the comparison between months, the summary of a month
-and of a year, the projects, one project's screen and a new project, and the transaction
+and of a year, the projects, one project's screen, a new project and editing one, and the transaction
 window (add, edit, delete, scanning a
 receipt and showing one).
 The plan and what is left are in [`docs/app-plan.md`](../docs/app-plan.md).
@@ -91,7 +91,8 @@ which icon a name suggests (`icons.ts`), and which slice of a chart a finger is 
   the button and the card that open a summary)
 - `src/lib/projects.ts`: the projects (`src/app/(tabs)/projects.tsx`), one
   project (`src/app/project/[id].tsx`) and a new one
-  (`src/app/project-new.tsx`)
+  (`src/app/project-new.tsx`); editing one (`src/app/project-edit/[id].tsx`)
+  is `src/lib/projectEdit.ts`
 - `src/lib/icons.ts`: the grid of icons and the icon a name suggests;
   `src/ui/IconPicker.tsx` draws the field and the grid
 - `src/lib/links.ts`: a site address (`/month#cat-…`, `/projects/<id>`) as a

@@ -148,6 +148,11 @@ A project's screen uses these, as the site's page does:
 | `PUT /api/projects/<id>/pin` | `{"pinned": true\|false}`: one project per family member on the home screen (`mobile/src/app/project/[id].tsx`) |
 | `PUT /api/projects/<id>/archive` | `{"archived": true\|false}`: "project finished" and "reopen". `404` with a sentence when it is gone |
 | `POST /api/projects` | a new project (`mobile/src/app/project-new.tsx`): `name`, `icon`, `description`, `budget_target` (or `null`), `is_personal`, `kind` and the three `track_*` the kind decides. `201` with the project (its `id`); `422` with a sentence |
+| `PUT /api/projects/<id>` | editing a project (`mobile/src/app/project-edit/[id].tsx`): `name`, `icon`, `description`, `budget_target` and the three `track_*`. The screen's answer is `GET /api/screens/project/<id>/edit` (its fields, whether the kind is locked and why, ownership and the sentences of deleting) |
+| `PUT /api/projects/<id>/share`, `/unshare` | family or personal; only who created it may make it personal again |
+| `POST /api/projects/<id>/categories`, `PUT` and `DELETE /api/projects/<id>/categories/<cat>` | a project's own categories: add, rename or a new icon, delete (`?move_to=<cat>` moves its transactions first) |
+| `GET /api/projects/<id>/categories/<cat>/usage` | before deleting one: how many transactions, where they may move, or why it cannot go |
+| `DELETE /api/projects/<id>` | deleting the project with what it holds; `404` with a sentence when it is gone |
 
 ## Retiring a version
 

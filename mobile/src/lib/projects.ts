@@ -98,6 +98,7 @@ export const PROJECTS_PATH = '/api/screens/projects';
 export const projectPath = (id: string) => `/api/screens/project/${encodeURIComponent(id)}`;
 
 export const PROJECTS_TEXT = {
+  edit: 'עריכת פרויקט',
   title: 'פרויקטים',
   note: 'העסקאות של הפרויקטים לא נכללות במאזן החודש',
   active: 'פרויקטים פעילים',
