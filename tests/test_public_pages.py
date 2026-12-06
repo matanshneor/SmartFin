@@ -114,3 +114,24 @@ def test_the_way_back_leads_to_the_landing_page(anon):
 
     assert landed.status_code == 200, "the back button doesn't reach the page: probably a redirect loop"
     assert "lp-hero" in landed.get_data(as_text=True)
+
+
+def test_the_two_legal_documents_share_one_date(anon):
+    """Updated together, so neither one is left speaking of a service the other
+    no longer describes."""
+    dates = [re.search(r"עודכן לאחרונה: ([^<]+)<", anon.get(path).get_data(as_text=True)).group(1)
+             for path in ("/privacy", "/terms")]
+    assert dates[0] == dates[1], f"the privacy policy says {dates[0]}, the terms {dates[1]}"
+
+
+def test_the_legal_documents_cover_the_phone_app(anon):
+    """What a store app needs said: the phone's permissions and what stays on it,
+    every right and where to complain, children; the store's own clauses and the
+    governing law."""
+    privacy = anon.get("/privacy").get_data(as_text=True)
+    for needed in ("האפליקציה לטלפון", "מצלמה ותמונות", "Keychain", "לקבל עותק", "להתנגד",
+                   "רשות להגנת הפרטיות", "תיקון 13", "מחוץ לישראל", "ילדים", "התראות"):
+        assert needed in privacy, f"the privacy policy doesn't mention {needed}"
+    terms = anon.get("/terms").get_data(as_text=True)
+    for needed in ("צד שלישי מוטב", "אמברגו", "אין חובה לספק תחזוקה", "הדין הישראלי"):
+        assert needed in terms, f"the terms don't mention {needed}"

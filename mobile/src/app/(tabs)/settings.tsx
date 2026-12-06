@@ -64,6 +64,7 @@ import { Recurring } from '../../settings/Recurring';
 import { Segments, SwitchRow } from '../../tx/fields';
 import { font, useTheme, type Theme } from '../../theme';
 import { Chevron, ErrorState, hebrewField, OfflineNote, Onward, ScreenSkeleton, useDockSpace } from '../../ui/kit';
+import { LegalLinks } from '../../ui/LegalLinks';
 import { useOverlays } from '../../ui/overlays';
 import { T } from '../../ui/T';
 
@@ -664,6 +665,7 @@ export default function SettingsScreen() {
                 <T weight="semibold" style={{ color: theme.goldText, fontSize: 13, textDecorationLine: 'underline' }}>{S.contactLink}</T>
               </Pressable>
             </View>
+            <LegalLinks theme={theme} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
