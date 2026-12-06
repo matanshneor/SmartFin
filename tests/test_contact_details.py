@@ -21,7 +21,7 @@ pytestmark = pytest.mark.unit
 _ROOT = Path(__file__).resolve().parent.parent
 _TPL  = _ROOT / "frontend/templates"
 
-_ADDRESS = "info@smartfinplus.com"
+_ADDRESS = "support@smartfinplus.com"
 _USER, _DOMAIN = _ADDRESS.split("@")
 
 
