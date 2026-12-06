@@ -32,16 +32,16 @@ if (window.location.hash.includes('type=recovery')) {
     const loginPanel  = document.getElementById('loginPanel');
     const signupPanel = document.getElementById('signupPanel');
     const title       = document.getElementById('authTitle');
-    const sub         = document.getElementById('authSub');
     const identifier  = document.getElementById('identifier');
     const idRow       = document.getElementById('identifierRow');
     const knownBox    = document.getElementById('knownBox');
     const knownId     = document.getElementById('knownId');
     const loginBtn    = document.getElementById('loginBtn');
     const forgotRow   = document.getElementById('forgotRow');
+    const switchRow   = document.getElementById('switchRow');
 
     // The identifier this device signed in with last, while the "ברוכים השבים"
-    // screen is the one to return to. Empty on a new device, and after "החלפה".
+    // screen is the one to return to. Empty on a new device, and after "החלפת חשבון".
     let remembered = '';
 
     /* The four states of the page: 'login' (the full form), 'known' (a device
@@ -52,15 +52,13 @@ if (window.location.hash.includes('type=recovery')) {
         const known = view === 'known';
         shell.setAttribute('data-view', view);
         title.textContent = title.getAttribute('data-' + view);
-        const line = sub.getAttribute('data-' + view);
-        sub.textContent = line;
-        sub.hidden = !line;
 
         // On a remembered device the identifier is shown in the chip and its
         // row leaves the screen. It is not removed and not `display: none`: the
         // form still submits it, and the phone's password manager reads the
         // user name from it.
         knownBox.hidden = !known;
+        switchRow.hidden = !known;
         idRow.classList.toggle('auth-offscreen', known);
         if (known) {
             idRow.setAttribute('aria-hidden', 'true');
@@ -73,7 +71,7 @@ if (window.location.hash.includes('type=recovery')) {
         // "שכחתי סיסמה" sits above the button on the full form and under it on
         // the short one. Moved in the document itself, so the order the
         // keyboard walks is the order the eye sees.
-        if (known) loginPanel.appendChild(forgotRow);
+        if (known) loginPanel.insertBefore(forgotRow, switchRow);
         else loginPanel.insertBefore(forgotRow, loginBtn);
 
         loginPanel.style.display  = (view === 'login' || known) ? 'block' : 'none';
@@ -121,7 +119,7 @@ if (window.location.hash.includes('type=recovery')) {
     inPlace(tabLogin, 'login');
     inPlace(tabSignup, 'signup');
 
-    // "החלפה": someone else is signing in on this device. The full form, with
+    // "החלפת חשבון": someone else is signing in on this device. The full form, with
     // the field empty and ready for typing.
     document.getElementById('switchIdBtn').addEventListener('click', function () {
         remembered = '';
@@ -144,8 +142,9 @@ if (window.location.hash.includes('type=recovery')) {
     /* The email or phone of the last sign-in on this device (the frontend/backend
      * split, step 3): the sign-in page is the same for everyone, so this device's
      * saved identifier is asked for here (`/api/auth/remembered`) instead of being
-     * written into the page. When there is one, the page becomes "ברוכים השבים":
-     * the identifier in a chip, and only the password to type (Matan, 4.12).
+     * written into the page. When there is one, the page becomes the short form:
+     * the identifier as a line under the name, and only the password to type
+     * (Matan, 4.12; the look, 6.12).
      *
      * Never over what the person is doing: not into a field they are typing in,
      * and not over a different identifier (what was typed before a failed
@@ -302,6 +301,11 @@ if (window.location.hash.includes('type=recovery')) {
             if (v.length < 8) return 8 - v.length === 1 ? 'עוד תו אחד' : 'עוד ' + (8 - v.length) + ' תווים';
             return sfPasswordProblem(v);
         },
+        // Typed twice (Matan, 6.12): compared with the first, as the server does
+        signup_password_confirm: function (v) {
+            if (!v) return 'נא להקליד את הסיסמה שוב';
+            return v === document.getElementById('signup_password').value ? '' : 'הסיסמאות אינן תואמות';
+        },
     };
 
     function signupChecks(form) {
@@ -332,6 +336,10 @@ if (window.location.hash.includes('type=recovery')) {
                 if (touched[id]) check(id);
             });
             input.addEventListener('input', function () { if (touched[id]) check(id); });
+        });
+        // Fixing the first password is also what settles "אינן תואמות" under the second
+        document.getElementById('signup_password').addEventListener('input', function () {
+            if (touched.signup_password_confirm) check('signup_password_confirm');
         });
 
         form.addEventListener('submit', function (e) {

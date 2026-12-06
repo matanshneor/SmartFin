@@ -10,7 +10,7 @@ Three things are pinned here:
   1. which of the two a visitor gets (the rule existed, spread over three test
      files; here it is one table, the same one the README states);
   2. the sign-in page's states: a new device gets the full form, a device that
-     signed in before gets "ברוכים השבים" with only the password, and "החלפה"
+     signed in before gets only the password to type, and "החלפת חשבון"
      brings the full form back. The page stays the same file for everyone;
   3. the landing page's first screen: light, one phone screen tall, with both
      ways in, and clear of the clock.
@@ -148,13 +148,23 @@ def test_a_new_device_gets_the_full_form(guest):
     body = guest.get("/login").get_data(as_text=True)
 
     assert 'data-view="login"' in body
-    assert ">שלום, טוב לראות אתכם</h1>" in body
+    # the logo and the name are the header (Matan, 6.12): no greeting, and the
+    # heading is there for screen readers only
+    head = body[body.index('<header class="auth-head">'):body.index("</header>")]
+    assert '<p class="auth-wordmark" dir="ltr">SmartFin+&lrm;</p>' in head
+    assert ">התחברות</h1>" in head and "טוב לראות" not in body and 'id="authSub"' not in body
+    hidden = _rule('[data-view="login"] .auth-title, [data-view="known"] .auth-title')
+    assert "clip-path: inset(50%);" in hidden and "display: none" not in hidden
+    assert "width: 112px;" in _rule('[data-view="login"] .auth-logo-icon, [data-view="known"] .auth-logo-icon')
     assert re.search(r'<input class="form-input" type="text" id="identifier" name="identifier"', body)
     assert 'autocomplete="username"' in body and 'autocomplete="current-password"' in body
     assert ">התחברות</button>" in body
-    assert "שכחתי סיסמה" in body and "עוד אין לכם חשבון?" in body and "החיבור מוצפן ומאובטח" in body
-    # the chip of a remembered device is in the page, and hidden until JS says so
-    assert re.search(r'<p class="auth-idchip" id="knownBox" hidden>', body)
+    assert "שכחתי סיסמה" in body and "מוצפן" not in body
+    assert re.search(r'>אין לכם חשבון\?\s*<a class="auth-link" id="tabSignup" href="/signup">להרשמה</a>', body)
+    assert re.search(r'>כבר יש לכם חשבון\?\s*<a class="auth-link" id="tabLogin" href="/login">להתחברות</a>', body)
+    # what a remembered device shows is in the page, and hidden until JS says so
+    assert '<p class="auth-known" id="knownBox" hidden><bdi id="knownId" dir="ltr"></bdi></p>' in body
+    assert '<p class="auth-notyou" id="switchRow" hidden>' in body
 
 
 def test_the_page_carries_nothing_of_the_device(guest):
@@ -173,17 +183,22 @@ def test_a_remembered_device_is_asked_only_for_the_password():
     the form, because it is what is submitted and what the phone's password
     manager reads the user name from."""
     known = _JS[_JS.index("function setView(view)"):_JS.index("function announce()")]
-    assert "knownBox.hidden = !known;" in known
+    assert "knownBox.hidden = !known;" in known and "switchRow.hidden = !known;" in known
+    # "שכחתי סיסמה" under the button, and "לא אתם?" after it
+    assert "if (known) loginPanel.insertBefore(forgotRow, switchRow);" in known
+    assert "display: none" in _rule(".auth-known[hidden], .auth-notyou[hidden]")
     assert "idRow.classList.toggle('auth-offscreen', known);" in known
     assert "identifier.tabIndex = -1;" in known, "the hidden field is still a keyboard stop"
     off = _rule(".auth-offscreen")
     assert "position: absolute;" in off and "display: none" not in off
     # the wording of the short form
-    assert 'data-known="ברוכים השבים"' in _LOGIN and 'data-known="כניסה"' in _LOGIN
-    # nothing is invented about the person: the circle shows the logo
+    # the wording of the short form: no greeting (Matan, 6.12); the heading is
+    # for screen readers, as on the full form
+    assert "ברוכים השבים" not in _LOGIN and _LOGIN.count('data-known="כניסה"') == 2
+    assert _rule('[data-view="login"] .auth-title, [data-view="known"] .auth-title').count("clip-path: inset(50%);") == 1
+    # nothing is invented about the person: the logo, as on the full form
     head = _LOGIN[_LOGIN.index('<header class="auth-head">'):_LOGIN.index("</header>")]
     assert head.count("<svg") == 1 and "avatar" not in head
-    assert "border-radius: 50%;" in _rule('[data-view="known"] .auth-logo-icon')
 
 
 def test_the_remembered_state_never_overrides_the_person():
@@ -203,7 +218,7 @@ def test_switching_accounts_brings_the_full_form_back_empty_and_focused():
     assert "remembered = '';" in handler, "going to sign-up and back would bring the old account back"
     assert "identifier.value = '';" in handler
     assert handler.index("setView('login');") < handler.index("identifier.focus();")
-    assert 'id="switchIdBtn">החלפה</button>' in _LOGIN
+    assert re.search(r'>לא אתם\?\s*<button type="button" class="auth-link" id="switchIdBtn">החלפת חשבון</button>', _LOGIN)
     assert '<button type="button" class="auth-link" id="switchIdBtn">' in _LOGIN, "it must not submit the form"
 
 
@@ -221,12 +236,12 @@ def test_the_wrong_form_does_not_flash():
 
 
 def test_both_forms_are_real_links_to_each_other(guest):
-    """No tabs any more: "הרשמה" and "התחברות" are links, so each address works
+    """No tabs any more: "להרשמה" and "להתחברות" are links, so each address works
     without JS; with it the move is in place and the address follows."""
     for path in ("/login", "/signup"):
         body = guest.get(path).get_data(as_text=True)
-        assert '<a class="auth-link" id="tabSignup" href="/signup">הרשמה</a>' in body
-        assert '<a class="auth-link" id="tabLogin" href="/login">התחברות</a>' in body
+        assert '<a class="auth-link" id="tabSignup" href="/signup">להרשמה</a>' in body
+        assert '<a class="auth-link" id="tabLogin" href="/login">להתחברות</a>' in body
     assert 'data-view="signup"' in guest.get("/signup").get_data(as_text=True)
     assert "history.replaceState(" in _JS
     assert "e.metaKey || e.ctrlKey" in _JS, "a tap asking for a new tab is the browser's"

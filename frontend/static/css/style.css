@@ -3546,22 +3546,6 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
     height: 28px;
 }
 
-.auth-trust {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin-top: 14px;
-    font-size: var(--text-xs);
-    color: var(--hero-text-muted);
-}
-
-.auth-trust svg {
-    width: 13px;
-    height: 13px;
-    flex-shrink: 0;
-}
-
 .auth-app-name {
     font-size: 1.9rem;
     font-weight: 700;
@@ -3645,8 +3629,9 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
 /* ─── Sign-in and sign-up: a light screen (Matan, 4.12) ───────────
    The page was a white card on the dark backdrop, the same look as the landing
    page's hero: "it can't be the same page". Now it is a screen of the app: the
-   page's own light background, the logo, a greeting, the fields, and the way
-   to the other form at the bottom. The dark backdrop (`.auth-body`) stays for
+   page's own light background, the logo with the name under it (6.12: a large
+   logo and no greeting), the fields, and the way to the other form at the
+   bottom. The dark backdrop (`.auth-body`) stays for
    the pages that share it: the new password, the wizard, the error page.
 
    Four states, in `data-view` on `.auth-shell` (`login.js`): login, known (a
@@ -3697,32 +3682,56 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
 .auth-main { display: flex; flex-direction: column; transition: opacity 0.18s ease; }
 
 /* Held back until `login.js` knows whether this device is remembered, so the
-   full form doesn't flash before "ברוכים השבים". The animation is the way out
+   full form doesn't flash before the short one. The animation is the way out
    when the script never answers (no JS, a dropped connection): the form shows
    by itself. */
 .auth-pending .auth-main { opacity: 0; animation: auth-reveal 0.2s ease 1.2s forwards; }
 @keyframes auth-reveal { to { opacity: 1; } }
 
-.auth-head { margin: 26px 0 20px; }
+.auth-head { margin: 18px 0 20px; text-align: center; }
 
 .auth-light .auth-logo-icon {
     width: 64px;
     height: 64px;
-    margin: 0;
-    border-radius: var(--radius-lg);
+    margin: 0 auto;
+    border-radius: 18px;
     background: linear-gradient(160deg, var(--hero-bg-2) 0%, var(--hero-bg) 100%);
     border: 1px solid rgba(212, 175, 55, 0.3);
     box-shadow: var(--shadow-lift);
 }
 .auth-light .auth-logo-icon svg { width: 34px; height: 34px; }
 
-.auth-title {
+.auth-wordmark {
+    margin-top: 12px;
     font-family: var(--font-display);
-    font-size: 1.9rem;
+    font-size: var(--text-lg);
     font-weight: 700;
     line-height: 1.2;
-    margin-top: 24px;
     color: var(--color-text);
+}
+
+.auth-title {
+    font-family: var(--font-display);
+    font-size: var(--text-display);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-top: 22px;
+    color: var(--color-text);
+}
+/* Signing in: the large logo and the name are the whole header. The heading
+   stays for screen readers, which is also where the script moves focus. */
+[data-view="login"] .auth-head, [data-view="known"] .auth-head { margin-top: 44px; margin-bottom: 26px; }
+[data-view="login"] .auth-logo-icon, [data-view="known"] .auth-logo-icon { width: 112px; height: 112px; border-radius: 32px; }
+[data-view="login"] .auth-logo-icon svg, [data-view="known"] .auth-logo-icon svg { width: 56px; height: 56px; }
+[data-view="login"] .auth-wordmark, [data-view="known"] .auth-wordmark { margin-top: 16px; font-size: 1.9rem; }
+[data-view="login"] .auth-title, [data-view="known"] .auth-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 /* Focused by the script after a move between the forms, for screen readers */
 .auth-title:focus { outline: none; }
@@ -3733,42 +3742,36 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
     line-height: 1.55;
     color: var(--color-text-muted);
 }
-.auth-sub[hidden] { display: none; }
 .auth-forgot-lede { margin: 0 0 18px; }
 
-/* Who this device remembers, and "החלפה" */
-.auth-idchip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    max-width: 100%;
-    margin-top: 12px;
-    padding-block: 3px;
-    padding-inline: 16px 6px;
-    background: var(--color-card);
-    border: 1px solid rgba(var(--ink-rgb), 0.14);
-    border-radius: var(--radius-pill);
-    font-size: var(--text-md);
-    color: var(--color-text-soft);
+/* Who this device remembers: a quiet line under the name */
+.auth-known {
+    margin-top: 8px;
+    font-size: var(--text-base);
+    color: var(--color-text-muted);
 }
-.auth-idchip[hidden] { display: none; }
-.auth-idchip bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.auth-idchip .auth-link {
-    flex-shrink: 0;
+.auth-known[hidden], .auth-notyou[hidden] { display: none; }
+.auth-known bdi { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* "לא אתם? החלפת חשבון", under the short form */
+.auth-notyou {
+    margin-top: 6px;
+    text-align: center;
+    font-size: var(--text-body);
+    color: var(--color-text-muted);
+}
+.auth-notyou .auth-link {
     min-height: 36px;
-    padding: 0 10px;
+    padding: 0 4px;
     background: none;
     border: 0;
-    border-radius: var(--radius-pill);
     font: inherit;
     font-weight: 600;
     cursor: pointer;
 }
 .auth-light .auth-link:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; border-radius: var(--radius-xs); }
 
-[data-view="known"] .auth-head { margin-top: 44px; text-align: center; }
-[data-view="known"] .auth-logo-icon { width: 84px; height: 84px; margin-inline: auto; border-radius: 50%; }
-[data-view="known"] .auth-logo-icon svg { width: 40px; height: 40px; }
+/* A field that must be filled */
+.form-req { color: var(--color-expense); font-weight: 600; }
 
 .auth-light .form-label { font-size: var(--text-md); }
 .auth-light .form-input { min-height: 54px; padding: 14px 16px; border-radius: var(--radius); }
@@ -3799,7 +3802,6 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
 .auth-switch .auth-link { display: inline-block; padding: 8px 4px; }
 [data-view="signup"] .auth-switch-signup,
 .auth-shell:not([data-view="signup"]) .auth-switch-login { display: none; }
-.auth-light .auth-trust { margin-top: 8px; color: var(--color-text-muted); }
 
 /* A wide screen: the same column, as a card in the middle */
 @media (min-width: 720px) {

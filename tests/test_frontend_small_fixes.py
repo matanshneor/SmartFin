@@ -237,7 +237,7 @@ def test_the_signup_tab_does_not_welcome_you_back():
     html = re.sub(r"\{#.*?#\}", "", _read("frontend/templates/login.html"), flags=re.S)
 
     assert "ברוך הבא" not in html, "the signup tab welcomes someone who is coming back"
-    assert "ברוכים הבאים" in html
+    assert 'data-signup="פתיחת חשבון"' in html
 
 
 def test_every_delete_chain_handles_a_dropped_connection():

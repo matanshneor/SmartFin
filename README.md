@@ -90,8 +90,8 @@ new visitor again; a session that merely expired keeps both.
 
 From the landing page "פתיחת חשבון" goes to `/signup` and "יש לי כבר חשבון" to
 `/login`. The sign-in page itself has two looks: the full form, and on a device
-that signed in before, "ברוכים השבים" with the remembered email or phone in a
-chip and only the password to type ("החלפה" brings the full form back). The
+that signed in before, the remembered email or phone as a line under the name
+and only the password to type ("החלפת חשבון" brings the full form back). The
 page is the same file for everyone; `login.js` asks `/api/auth/remembered` and
 switches. The rule lives in `dashboard()` in `backend/app.py` and is pinned by
 `tests/test_welcome_pages.py`.

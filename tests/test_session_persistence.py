@@ -356,7 +356,7 @@ def test_the_login_form_remembers_who_you_are(guest):
     """The sign-in page is the same for everyone (the frontend/backend split,
     step 3): this device's saved identifier comes from `/api/auth/remembered`,
     and `login.js` fills it into the empty field (and since 4.12 shows it in
-    the "ברוכים השבים" chip; `tests/test_welcome_pages.py`)."""
+    the line under the name; `tests/test_welcome_pages.py`)."""
     guest.set_cookie("sf_last_id", "someone@example.com")
 
     body = guest.get("/login").get_data(as_text=True)
