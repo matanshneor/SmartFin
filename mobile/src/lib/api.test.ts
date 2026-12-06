@@ -296,3 +296,14 @@ test('a failure is told in the server\'s words, the connection\'s, or as what fa
   assert.equal(failureText(await failed(() => json({ error: 500 }, 500)), fallback), fallback);
   assert.equal(failureText(null, fallback), fallback, 'something that was not an answer at all');
 });
+
+test('a delete sends a body only when given one (the account\'s password)', async () => {
+  const { fake, calls } = server(() => json({ status: 'ok' }));
+  const client = api(memoryStore('abc'), fake);
+  await client.delete('/api/transactions/t1');
+  await client.delete('/api/account', { password: 'pw' });
+  assert.equal(calls[0].init.body, undefined);
+  assert.equal(calls[1].init.method, 'DELETE');
+  assert.equal(calls[1].init.body, JSON.stringify({ password: 'pw' }));
+  assert.equal(header(calls[1], 'Content-Type'), 'application/json');
+});
