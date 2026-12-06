@@ -355,14 +355,18 @@ function aheadCard(ahead) {
 
 function fill(view) {
     fillHero(view.hero);
+    // "עוד צפוי החודש" comes right under the expenses (Matan, 7.12): on top it
+    // pushed the expense chart below the fold. An empty month has no sections,
+    // so there it keeps its own place above.
     const ahead = byId('monthAhead');
-    ahead.replaceChildren.apply(ahead, view.ahead ? [aheadCard(view.ahead)] : []);
+    ahead.replaceChildren.apply(ahead, view.ahead && view.empty ? [aheadCard(view.ahead)] : []);
     const body = byId('monthBody');
     byId('monthEmpty').hidden = !view.empty;
     body.hidden = view.empty;
     if (view.empty) { body.replaceChildren(); return; }
-    const parts = [json('sf-view-data', view.charts), expenseCard(view.expense),
-                   incomeCard(view.income), savingsCard(view.savings)];
+    const parts = [json('sf-view-data', view.charts), expenseCard(view.expense)];
+    if (view.ahead) parts.push(aheadCard(view.ahead));
+    parts.push(incomeCard(view.income), savingsCard(view.savings));
     view.members.forEach(function (mb) { parts.push(memberCard(mb)); });
     if (view.all) parts.push(allCard(view.all));
     if (view.projects.length) parts.push(projectsCard(view.projects));

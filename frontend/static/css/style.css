@@ -6180,7 +6180,7 @@ body.tx-screen-open { overflow: hidden; }
     -webkit-tap-highlight-color: transparent; transition: transform 120ms ease-out;
 }
 .settings-import-link:active { transform: scale(0.97); }
-.export-links { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.export-links { display: flex; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
 
 /* Restoring the default categories: at the bottom of management mode (Matan, 31.10) */
 .restore-defaults { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--divider-subtle); text-align: center; }
