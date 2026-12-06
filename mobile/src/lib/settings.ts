@@ -109,7 +109,7 @@ export const SETTINGS_TEXT = {
   contact: 'משהו לא עובד, או שאלה על הנתונים שלכם?',
   contactLink: 'כתבו לנו',
   /** The site's support address (`settings_view.html`). */
-  contactHref: 'mailto:matanshneor1@gmail.com?subject=SmartFin%2B',
+  contactHref: 'mailto:info@smartfinplus.com?subject=SmartFin%2B',
   needName: 'נא למלא שם פרטי ושם משפחה',
   needEmail: 'נא להזין מייל חדש',
   needPassword: 'נא להזין את הסיסמה הנוכחית',
