@@ -104,6 +104,9 @@ which icon a name suggests (`icons.ts`), and which slice of a chart a finger is 
   every sentence, the order's arithmetic); `src/settings/Categories.tsx`
   draws the group, and `src/lib/iconPick.ts` with `src/app/icon-pick.tsx`
   opens the icon grid over the tabs and brings its answer back
+- `src/lib/recurring.ts`: the settings' recurring transactions and
+  installments (what the server sends, the lines under a row);
+  `src/settings/Recurring.tsx` draws the group, a tap opening the series
 - `src/lib/icons.ts`: the grid of icons and the icon a name suggests;
   `src/ui/IconPicker.tsx` draws the field and the grid
 - `src/lib/links.ts`: a site address (`/month#cat-…`, `/projects/<id>`) as a
