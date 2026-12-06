@@ -1,5 +1,6 @@
 """Sign-up (Matan, 13.10): go straight in, every problem below its own field, and
 no "אימות סיסמה"."""
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -76,14 +77,38 @@ def test_otherwise_it_is_the_login_screen_like_before(anon, monkeypatch, why):
     assert "נרשמתם בהצלחה. אפשר להתחבר." in html
 
 
-def test_no_confirm_field_but_an_old_form_is_still_checked(anon, monkeypatch):
+def test_the_password_is_typed_twice(anon, monkeypatch):
+    """The second field is back (Matan, 6.12): the server compares the two, and
+    the page says so under the field before anything is sent."""
     monkeypatch.setattr(app_module.db, "sign_up", lambda *a, **k: pytest.fail("signed up"))
 
     html = anon.post("/signup", data=_form(password_confirm="different")).get_data(as_text=True)
 
     assert "הסיסמאות אינן תואמות" in html
     tpl = (_ROOT / "frontend/templates/login.html").read_text(encoding="utf-8")
-    assert 'name="password_confirm"' not in tpl
+    assert re.search(r'<input class="form-input" type="password" id="signup_password_confirm" name="password_confirm"\s+'
+                     r'required autocomplete="new-password">', tpl)
+    assert '<p class="field-error" id="signup_password_confirm_error" role="alert" hidden></p>' in tpl
+    js = (_ROOT / "frontend/static/js/login.js").read_text(encoding="utf-8")
+    rule = js[js.index("signup_password_confirm: function (v) {"):js.index("function signupChecks(form)")]
+    assert "if (!v) return 'נא להקליד את הסיסמה שוב';" in rule
+    assert "return v === document.getElementById('signup_password').value ? '' : 'הסיסמאות אינן תואמות';" in rule
+    # fixing the first password clears the message under the second
+    assert "if (touched.signup_password_confirm) check('signup_password_confirm');" in js
+
+
+def test_required_fields_are_marked_and_no_field_comes_filled_with_an_example():
+    """Matan, 6.12: a star beside what must be filled, and empty boxes."""
+    tpl = (_ROOT / "frontend/templates/login.html").read_text(encoding="utf-8")
+    star = '<span class="form-req" aria-hidden="true"> *</span></label>'
+    for fid in ("first_name", "last_name", "signup_email", "phone", "signup_password", "signup_password_confirm"):
+        label = re.search(rf'<label class="form-label" for="{fid}">[^<]+(.*)', tpl).group(1)
+        assert label == star, fid
+        assert re.search(rf'id="{fid}"[^>]*\brequired\b', tpl), f"{fid} is starred and not required"
+    for fid in ("identifier", "password", "invite_code", "forgotEmail"):
+        assert re.search(rf'<label class="form-label" for="{fid}">[^<]+</label>', tpl), fid
+    assert tpl.count(star) == 6
+    assert "placeholder" not in tpl
 
 
 def test_every_field_has_its_own_message_line():

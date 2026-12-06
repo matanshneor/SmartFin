@@ -10,7 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Polyline } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Polyline } from 'react-native-svg';
 
 import { ApiError, failureText, MESSAGES } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -94,7 +94,7 @@ export default function Login() {
     const stop = firstProblem(form);
     if (stop) {
       // Every field is checked from now on, and the first wrong one is where to go
-      setTouched({ first_name: true, last_name: true, email: true, phone: true, password: true });
+      setTouched({ first_name: true, last_name: true, email: true, phone: true, password: true, password_confirm: true });
       refs.current[stop]?.focus();
       return;
     }
@@ -141,30 +141,40 @@ export default function Login() {
   };
   const problems = formProblems(form, touched);
 
-  const title = view === 'signup' ? S.title : view === 'forgot' ? F.title : 'שלום, טוב לראות אתכם';
-  const sub = view === 'signup' ? S.sub : view === 'forgot' ? F.lede : 'התחברות ל-SmartFin+\u200e';
+  // Signing in shows the mark and the name alone (Matan, 6.12.2026); the
+  // other two views say what they are, under a smaller mark.
+  const title = view === 'signup' ? S.title : view === 'forgot' ? F.title : null;
+  const sub = view === 'forgot' ? F.lede : null;
+  const mark = view === 'login' ? 112 : 64;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
       <StatusBar style="auto" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, padding: 22, paddingTop: 48 }} keyboardShouldPersistTaps="handled">
-          <View
-            style={{
-              width: 64, height: 64, borderRadius: 18, backgroundColor: theme.heroBg,
-              alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.goldBorder,
-            }}>
-            {/* The site's mark: a line going up. Drawn, not typed: as a character
-                the iPhone shows it as a blue emoji. */}
-            <Svg width={30} height={30} viewBox="0 0 24 24" fill="none" stroke={theme.goldBright}
-              strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" accessibilityElementsHidden>
-              <Polyline points="3,17 9,11 13,15 21,7" />
-              <Polyline points="15,7 21,7 21,13" />
-            </Svg>
+        <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, padding: 22, paddingTop: 28 }} keyboardShouldPersistTaps="handled">
+          <View style={{ alignItems: 'center', marginTop: view === 'login' ? 56 : 0 }}>
+            <View
+              style={{
+                width: mark, height: mark, borderRadius: mark * 0.285, backgroundColor: theme.heroBg,
+                alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.goldBorder,
+              }}>
+              {/* The site's mark: a line going up. Drawn, not typed: as a character
+                  the iPhone shows it as a blue emoji. */}
+              <Svg width={mark * 0.48} height={mark * 0.48} viewBox="0 0 24 24" fill="none" stroke={theme.goldBright}
+                strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" accessibilityElementsHidden>
+                <Polyline points="3,17 9,11 13,15 21,7" />
+                <Polyline points="15,7 21,7 21,13" />
+              </Svg>
+            </View>
+            <T weight="bold" accessibilityRole={title ? undefined : 'header'}
+              style={{ fontSize: view === 'login' ? 30 : 20, marginTop: view === 'login' ? 18 : 10, writingDirection: 'ltr' }}>
+              SmartFin+
+            </T>
           </View>
 
-          <T weight="bold" accessibilityRole="header" style={{ fontSize: 30, marginTop: 22 }}>{title}</T>
-          <T style={{ color: theme.textMuted, marginTop: 6 }}>{sub}</T>
+          {title ? <T weight="bold" accessibilityRole="header" style={{ fontSize: 26, marginTop: 22 }}>{title}</T> : null}
+          {sub ? <T style={{ color: theme.textMuted, marginTop: 6 }}>{sub}</T> : null}
+          {view === 'login' ? <View style={{ height: 8 }} /> : null}
 
           {notice && view === 'login' ? (
             <View accessibilityRole="alert" style={{ backgroundColor: theme.track, borderRadius: 12, padding: 12, marginTop: 16 }}>
@@ -179,8 +189,6 @@ export default function Login() {
                   accessibilityLabel="מייל או טלפון"
                   value={identifier}
                   onChangeText={setIdentifier}
-                  placeholder="050-1234567 / your@email.com"
-                  placeholderTextColor={theme.textMuted}
                   autoCapitalize="none"
                   autoCorrect={false}
                   autoComplete="username"
@@ -208,11 +216,10 @@ export default function Login() {
             <>
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <View style={{ flex: 1 }}>
-                  <Field theme={theme} label={S.first} problem={problems.first_name}>
+                  <Field theme={theme} label={S.first} required problem={problems.first_name}>
                     <TextInput
                       ref={(r) => { refs.current.first_name = r; }}
                       accessibilityLabel={S.first} value={form.first_name} onChangeText={set('first_name')} onBlur={leave('first_name')}
-                      placeholder={S.firstPlaceholder} placeholderTextColor={theme.textMuted}
                       autoComplete="given-name" textContentType="givenName" returnKeyType="next"
                       onSubmitEditing={() => refs.current.last_name?.focus()}
                       style={[inputStyle(theme, Boolean(problems.first_name)), hebrewField]}
@@ -220,11 +227,10 @@ export default function Login() {
                   </Field>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Field theme={theme} label={S.last} problem={problems.last_name}>
+                  <Field theme={theme} label={S.last} required problem={problems.last_name}>
                     <TextInput
                       ref={(r) => { refs.current.last_name = r; }}
                       accessibilityLabel={S.last} value={form.last_name} onChangeText={set('last_name')} onBlur={leave('last_name')}
-                      placeholder={S.lastPlaceholder} placeholderTextColor={theme.textMuted}
                       autoComplete="family-name" textContentType="familyName" returnKeyType="next"
                       onSubmitEditing={() => refs.current.email?.focus()}
                       style={[inputStyle(theme, Boolean(problems.last_name)), hebrewField]}
@@ -232,30 +238,37 @@ export default function Login() {
                   </Field>
                 </View>
               </View>
-              <Field theme={theme} label={S.email} problem={problems.email}>
+              <Field theme={theme} label={S.email} required problem={problems.email}>
                 <TextInput
                   ref={(r) => { refs.current.email = r; }}
                   accessibilityLabel={S.email} value={form.email} onChangeText={set('email')} onBlur={leave('email')}
-                  placeholder={S.emailPlaceholder} placeholderTextColor={theme.textMuted}
                   autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress"
                   keyboardType="email-address" returnKeyType="next" onSubmitEditing={() => refs.current.phone?.focus()}
                   style={[inputStyle(theme, Boolean(problems.email)), ltr]}
                 />
               </Field>
-              <Field theme={theme} label={S.phone} problem={problems.phone} hint={S.phoneHint}>
+              <Field theme={theme} label={S.phone} required problem={problems.phone} hint={S.phoneHint}>
                 <TextInput
                   ref={(r) => { refs.current.phone = r; }}
                   accessibilityLabel={S.phone} value={form.phone} onChangeText={set('phone')} onBlur={leave('phone')}
-                  placeholder={S.phonePlaceholder} placeholderTextColor={theme.textMuted}
                   autoComplete="tel" textContentType="telephoneNumber" keyboardType="phone-pad"
                   style={[inputStyle(theme, Boolean(problems.phone)), ltr]}
                 />
               </Field>
-              <Field theme={theme} label={S.password} problem={problems.password} hint={S.passwordHint}>
+              <Field theme={theme} label={S.password} required problem={problems.password} hint={S.passwordHint}>
                 <Secret
                   theme={theme} inputRef={(r) => { refs.current.password = r; }} label={S.password}
                   value={form.password} onChangeText={set('password')} onBlur={leave('password')}
                   shown={shown} onToggle={() => setShown(!shown)} invalid={Boolean(problems.password)}
+                  autoComplete="new-password" textContentType="newPassword" returnKeyType="next"
+                  onSubmitEditing={() => refs.current.password_confirm?.focus()}
+                />
+              </Field>
+              <Field theme={theme} label={S.confirm} required problem={problems.password_confirm}>
+                <Secret
+                  theme={theme} inputRef={(r) => { refs.current.password_confirm = r; }} label={S.confirm}
+                  value={form.password_confirm} onChangeText={set('password_confirm')} onBlur={leave('password_confirm')}
+                  shown={shown} onToggle={() => setShown(!shown)} invalid={Boolean(problems.password_confirm)}
                   autoComplete="new-password" textContentType="newPassword" returnKeyType="next"
                   onSubmitEditing={() => refs.current.invite_code?.focus()}
                 />
@@ -264,7 +277,6 @@ export default function Login() {
                 <TextInput
                   ref={(r) => { refs.current.invite_code = r; }}
                   accessibilityLabel={S.invite} value={form.invite_code} onChangeText={(v) => set('invite_code')(v.toUpperCase())}
-                  placeholder={S.invitePlaceholder} placeholderTextColor={theme.textMuted}
                   autoCapitalize="characters" autoCorrect={false} autoComplete="off" maxLength={20}
                   returnKeyType="go" onSubmitEditing={submitSignup}
                   style={[inputStyle(theme), hebrewField]}
@@ -289,7 +301,6 @@ export default function Login() {
               <Field theme={theme} label={F.email}>
                 <TextInput
                   accessibilityLabel={F.email} value={email} onChangeText={setEmail}
-                  placeholder="your@email.com" placeholderTextColor={theme.textMuted}
                   autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress"
                   keyboardType="email-address" returnKeyType="send" onSubmitEditing={submitForgot}
                   style={[inputStyle(theme), ltr]}
@@ -316,9 +327,6 @@ export default function Login() {
               />
             </View>
           ) : null}
-          <T center style={{ color: theme.textMuted, fontSize: 13, marginTop: 16 }}>
-            החיבור מוצפן ומאובטח
-          </T>
           <LegalLinks theme={theme} />
         </ScrollView>
       </KeyboardAvoidingView>
@@ -342,13 +350,17 @@ function inputStyle(theme: Theme, invalid = false) {
   } as const;
 }
 
-/** A label, the field, and under it what is wrong with it, or else its hint. */
-function Field({ theme, label, problem, hint, children }: {
-  theme: Theme; label: string; problem?: string; hint?: string; children: ReactNode;
+/** A label (with a star when the field is a must), the field, and under it what is wrong with it, or else its hint. */
+function Field({ theme, label, required, problem, hint, children }: {
+  theme: Theme; label: string; required?: boolean; problem?: string; hint?: string; children: ReactNode;
 }) {
   return (
     <View style={{ marginTop: 18 }}>
-      <T weight="semibold" style={{ fontSize: 14, marginBottom: 8 }}>{label}</T>
+      <T weight="semibold" style={{ fontSize: 14, marginBottom: 8 }}>
+        {label}
+        {/* A field that must be filled (Matan, 6.12.2026). The field's own label says it to a screen reader. */}
+        {required ? <T weight="semibold" accessibilityElementsHidden importantForAccessibility="no" style={{ fontSize: 14, color: theme.expense }}> *</T> : null}
+      </T>
       {children}
       {problem ? (
         <T accessibilityRole="alert" style={{ color: theme.expense, fontSize: 13, marginTop: 6 }}>{problem}</T>
@@ -368,15 +380,21 @@ function Secret({ theme, inputRef, label, shown, onToggle, invalid, ...props }: 
       <TextInput
         ref={inputRef} accessibilityLabel={label} secureTextEntry={!shown} autoCapitalize="none" autoCorrect={false}
         {...props}
-        style={[inputStyle(theme, invalid), ltr, { paddingEnd: 76 }]}
+        style={[inputStyle(theme, invalid), ltr, { paddingEnd: 56 }]}
       />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={shown ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'}
         onPress={onToggle}
         hitSlop={8}
-        style={{ position: 'absolute', end: 6, top: 5, height: 44, minWidth: 60, alignItems: 'center', justifyContent: 'center' }}>
-        <T weight="semibold" style={{ color: theme.goldText, fontSize: 14 }}>{shown ? 'הסתרה' : 'הצגה'}</T>
+        style={{ position: 'absolute', end: 6, top: 5, height: 44, width: 44, alignItems: 'center', justifyContent: 'center' }}>
+        {/* An eye, and an eye with a line through it while the password shows */}
+        <Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke={theme.textMuted}
+          strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+          <Path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />
+          <Circle cx={12} cy={12} r={3} />
+          {shown ? <Line x1={4} y1={4} x2={20} y2={20} /> : null}
+        </Svg>
       </Pressable>
     </View>
   );

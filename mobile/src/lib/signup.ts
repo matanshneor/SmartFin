@@ -9,21 +9,18 @@
 import { passwordProblem } from './settings.ts';
 
 export const SIGNUP_TEXT = {
-  title: 'ברוכים הבאים',
-  sub: 'פתיחת חשבון ב-SmartFin+\u200e',
+  title: 'פתיחת חשבון',
   first: 'שם פרטי',
-  firstPlaceholder: 'ישראל',
   last: 'שם משפחה',
-  lastPlaceholder: 'ישראלי',
   email: 'מייל',
-  emailPlaceholder: 'your@email.com',
   phone: 'טלפון',
-  phonePlaceholder: '050-1234567',
   phoneHint: 'ישמש גם ככניסה חלופית להתחברות, לצד המייל',
   password: 'סיסמה',
   passwordHint: 'לפחות 8 תווים, עם אותיות וספרות',
+  confirm: 'אימות סיסמה',
+  needConfirm: 'נא להקליד את הסיסמה שוב',
+  mismatch: 'הסיסמאות אינן תואמות',
   invite: 'קוד הזמנה (אופציונלי)',
-  invitePlaceholder: 'הדביקו קוד אם קיבלתם מבן משפחה',
   inviteHint: 'בלי קוד — תיפתח לכם משפחה חדשה',
   submit: 'הרשמה',
   busy: 'נרשמים…',
@@ -32,10 +29,10 @@ export const SIGNUP_TEXT = {
   legalMiddle: ' ואת ',
   privacy: 'מדיניות הפרטיות',
   legalAfter: '.',
-  toSignup: 'עוד אין לכם חשבון?',
-  toSignupLink: 'הרשמה',
+  toSignup: 'אין לכם חשבון?',
+  toSignupLink: 'להרשמה',
   toLogin: 'כבר יש לכם חשבון?',
-  toLoginLink: 'התחברות',
+  toLoginLink: 'להתחברות',
 };
 
 export const FORGOT_TEXT = {
@@ -57,15 +54,17 @@ export type SignupForm = {
   email: string;
   phone: string;
   password: string;
+  /** The password typed again. Checked here, never sent. */
+  password_confirm: string;
   invite_code: string;
 };
 
 export type SignupField = Exclude<keyof SignupForm, 'invite_code'>;
 
-export const EMPTY_SIGNUP: SignupForm = { first_name: '', last_name: '', email: '', phone: '', password: '', invite_code: '' };
+export const EMPTY_SIGNUP: SignupForm = { first_name: '', last_name: '', email: '', phone: '', password: '', password_confirm: '', invite_code: '' };
 
 /** The fields that are checked, in the order of the form. */
-export const SIGNUP_FIELDS: SignupField[] = ['first_name', 'last_name', 'email', 'phone', 'password'];
+export const SIGNUP_FIELDS: SignupField[] = ['first_name', 'last_name', 'email', 'phone', 'password', 'password_confirm'];
 
 // The server's own rules (`_EMAIL_RE`, `_PHONE_RE` in app.py), which stays the final check
 const EMAIL_RE = /^[^@\s]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
@@ -77,8 +76,8 @@ export function phoneDigits(raw: string): string {
   return d.startsWith('972') ? `0${d.slice(3)}` : d;
 }
 
-/** What is wrong with one field, under it; `''` when nothing is. */
-export function fieldProblem(field: SignupField, value: string): string {
+/** What is wrong with one field, under it; `''` when nothing is. `password` is what the second typing is held against. */
+export function fieldProblem(field: SignupField, value: string, password = ''): string {
   switch (field) {
     case 'first_name':
       return value.trim() ? '' : 'נא למלא שם פרטי';
@@ -98,6 +97,9 @@ export function fieldProblem(field: SignupField, value: string): string {
       if (!value) return 'נא לבחור סיסמה';
       if (value.length < 8) return 8 - value.length === 1 ? 'עוד תו אחד' : `עוד ${8 - value.length} תווים`;
       return passwordProblem(value);
+    case 'password_confirm':
+      if (!value) return SIGNUP_TEXT.needConfirm;
+      return value === password ? '' : SIGNUP_TEXT.mismatch;
   }
 }
 
@@ -106,7 +108,7 @@ export function formProblems(form: SignupForm, touched: Partial<Record<SignupFie
   const out: Partial<Record<SignupField, string>> = {};
   for (const field of SIGNUP_FIELDS) {
     if (!touched[field]) continue;
-    const problem = fieldProblem(field, form[field]);
+    const problem = fieldProblem(field, form[field], form.password);
     if (problem) out[field] = problem;
   }
   return out;
@@ -114,7 +116,7 @@ export function formProblems(form: SignupForm, touched: Partial<Record<SignupFie
 
 /** The first field that stops the form being sent, or `null`. */
 export function firstProblem(form: SignupForm): SignupField | null {
-  return SIGNUP_FIELDS.find((field) => fieldProblem(field, form[field])) ?? null;
+  return SIGNUP_FIELDS.find((field) => fieldProblem(field, form[field], form.password)) ?? null;
 }
 
 /** An invite code as the server keeps it: letters and digits only, up to 12, upper-case. */

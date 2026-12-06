@@ -43,7 +43,7 @@
        moves between them. Without JS the page is the plain form of its address.
 
        `auth-pending`: the page is the same file for every device, so whether
-       this device is remembered ("ברוכים השבים") is only known once `login.js`
+       this device is remembered (the short form) is only known once `login.js`
        has asked. Until then the form is held back, so the wrong one doesn't
        flash; the CSS shows it by itself after a moment if the answer never
        comes (no JS, no network). #}
@@ -68,21 +68,17 @@
                         <path d="M20 9H27V16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 </div>
-                {# One heading, four wordings; `login.js` picks by `data-view`. The
-                   sign-up one stays in the plural: "ברוך הבא", masculine singular,
-                   for someone who was never here, is what it replaced. #}
+                <p class="auth-wordmark" dir="ltr">SmartFin+&lrm;</p>
+                {# One heading, four wordings; `login.js` picks by `data-view`. On
+                   the plain sign-in screen it is for screen readers only: the
+                   logo and the name are the whole header there (Matan, 6.12). #}
                 <h1 class="auth-title" id="authTitle" tabindex="-1"
-                    data-login="שלום, טוב לראות אתכם" data-known="ברוכים השבים"
-                    data-signup="ברוכים הבאים" data-forgot="איפוס סיסמה">{{ 'ברוכים הבאים' if active_tab == 'signup' else 'שלום, טוב לראות אתכם' }}</h1>
-                <p class="auth-sub" id="authSub"
-                   data-login="התחברות ל-SmartFin+&lrm;" data-known=""
-                   data-signup="פתיחת חשבון ב-SmartFin+&lrm;" data-forgot="">{{ 'פתיחת חשבון ב-SmartFin+\u200e' if active_tab == 'signup' else 'התחברות ל-SmartFin+\u200e' }}</p>
-                {# A device that signed in before: who it remembers, and a way to be
-                   someone else. Filled and shown by `login.js`. #}
-                <p class="auth-idchip" id="knownBox" hidden>
-                    <bdi id="knownId" dir="ltr"></bdi>
-                    <button type="button" class="auth-link" id="switchIdBtn">החלפה</button>
-                </p>
+                    data-login="התחברות" data-known="כניסה"
+                    data-signup="פתיחת חשבון" data-forgot="איפוס סיסמה">{{ 'פתיחת חשבון' if active_tab == 'signup' else 'התחברות' }}</h1>
+                {# A device that signed in before: who it remembers, as a quiet
+                   line under the name (Matan, 6.12). Filled and shown by
+                   `login.js`; the way to be someone else is under the form. #}
+                <p class="auth-known" id="knownBox" hidden><bdi id="knownId" dir="ltr"></bdi></p>
             </header>
 
             {% if success %}
@@ -108,7 +104,7 @@
                     <label class="form-label" for="identifier">מייל או טלפון</label>
                     <input class="form-input" type="text" id="identifier" name="identifier"
                            value="{{ remembered_identifier or '' }}"
-                           placeholder="your@email.com / 050-1234567" required autocomplete="username"
+                           required autocomplete="username"
                            autocapitalize="none" autocorrect="off" spellcheck="false"
                            enterkeyhint="go" dir="ltr" style="text-align:right;">
                 </div>
@@ -116,7 +112,7 @@
                 <div class="form-group">
                     <label class="form-label" for="password">סיסמה</label>
                     <input class="form-input" type="password" id="password" name="password"
-                           placeholder="••••••••" required autocomplete="current-password">
+                           required autocomplete="current-password">
                 </div>
 
                 <p class="auth-forgot" id="forgotRow">
@@ -125,6 +121,10 @@
 
                 <button type="submit" class="submit-btn" id="loginBtn"
                         data-login="התחברות" data-known="כניסה">התחברות</button>
+
+                {# Only on a remembered device: the full form, for someone else #}
+                <p class="auth-notyou" id="switchRow" hidden>לא אתם?
+                    <button type="button" class="auth-link" id="switchIdBtn">החלפת חשבון</button></p>
             </form>
 
             <!-- Forgot password -->
@@ -135,7 +135,7 @@
                 <div class="form-group">
                     <label class="form-label" for="forgotEmail">מייל</label>
                     <input class="form-input" type="email" id="forgotEmail"
-                           placeholder="your@email.com" autocomplete="email" inputmode="email">
+                           autocomplete="email" inputmode="email">
                 </div>
                 <p class="form-error" id="forgotError" role="alert"></p>
                 <p class="form-success" id="forgotSuccess"></p>
@@ -150,53 +150,63 @@
                   {% if active_tab != 'signup' %}style="display:none;"{% endif %}>
                 <div class="form-row">
                     <div class="form-group">
-                        <label class="form-label" for="first_name">שם פרטי</label>
+                        <label class="form-label" for="first_name">שם פרטי<span class="form-req" aria-hidden="true"> *</span></label>
                         <input class="form-input" type="text" id="first_name" name="first_name"
                                value="{{ signup.first_name if signup else '' }}"
-                               placeholder="ישראל" required autocomplete="given-name">
+                               required autocomplete="given-name">
                         <p class="field-error" id="first_name_error" role="alert" hidden></p>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="last_name">שם משפחה</label>
+                        <label class="form-label" for="last_name">שם משפחה<span class="form-req" aria-hidden="true"> *</span></label>
                         <input class="form-input" type="text" id="last_name" name="last_name"
                                value="{{ signup.last_name if signup else '' }}"
-                               placeholder="ישראלי" required autocomplete="family-name">
+                               required autocomplete="family-name">
                         <p class="field-error" id="last_name_error" role="alert" hidden></p>
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="signup_email">מייל</label>
+                    <label class="form-label" for="signup_email">מייל<span class="form-req" aria-hidden="true"> *</span></label>
                     <input class="form-input" type="email" id="signup_email" name="email"
                            value="{{ signup.email if signup else '' }}"
-                           placeholder="your@email.com" required autocomplete="email" inputmode="email"
+                           required autocomplete="email" inputmode="email"
                            autocapitalize="none" autocorrect="off" spellcheck="false">
                     <p class="field-error" id="signup_email_error" role="alert" hidden></p>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="phone">טלפון</label>
+                    <label class="form-label" for="phone">טלפון<span class="form-req" aria-hidden="true"> *</span></label>
                     <input class="form-input" type="tel" id="phone" name="phone" required
                            value="{{ signup.phone if signup else '' }}"
-                           placeholder="050-1234567" autocomplete="tel" dir="ltr" style="text-align:right;">
+                           autocomplete="tel" dir="ltr" style="text-align:right;">
                     <p class="field-error" id="phone_error" role="alert" hidden></p>
                     <p class="field-hint">ישמש גם ככניסה חלופית להתחברות, לצד המייל</p>
                 </div>
 
                 <div class="form-group">
-                    <label class="form-label" for="signup_password">סיסמה</label>
+                    <label class="form-label" for="signup_password">סיסמה<span class="form-req" aria-hidden="true"> *</span></label>
                     <input class="form-input" type="password" id="signup_password" name="password"
-                           placeholder="••••••••" required autocomplete="new-password" minlength="8"
+                           required autocomplete="new-password" minlength="8"
                            aria-describedby="signup_password_hint">
                     <p class="field-error" id="signup_password_error" role="alert" hidden></p>
                     <p class="field-hint" id="signup_password_hint">לפחות 8 תווים, עם אותיות וספרות</p>
+                </div>
+
+                {# Typed twice (Matan, 6.12). The server compares the two when
+                   this field arrives (`_sign_up`); `login.js` says so under the
+                   field before the form is sent. #}
+                <div class="form-group">
+                    <label class="form-label" for="signup_password_confirm">אימות סיסמה<span class="form-req" aria-hidden="true"> *</span></label>
+                    <input class="form-input" type="password" id="signup_password_confirm" name="password_confirm"
+                           required autocomplete="new-password">
+                    <p class="field-error" id="signup_password_confirm_error" role="alert" hidden></p>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label" for="invite_code">קוד הזמנה (אופציונלי)</label>
                     <input class="form-input" type="text" id="invite_code" name="invite_code"
                            value="{{ signup.invite_code if signup else '' }}"
-                           placeholder="הדביקו קוד אם קיבלתם מבן משפחה" autocomplete="off"
+                           autocomplete="off"
                            autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr">
                     <p class="field-hint">בלי קוד — תיפתח לכם משפחה חדשה</p>
                 </div>
@@ -213,17 +223,10 @@
         {# The two addresses are real links, so each works without JS; with it the
            move happens in place and nothing typed is lost. #}
         <footer class="auth-foot">
-            <p class="auth-switch auth-switch-signup">עוד אין לכם חשבון?
-                <a class="auth-link" id="tabSignup" href="{{ url_for('signup') }}">הרשמה</a></p>
+            <p class="auth-switch auth-switch-signup">אין לכם חשבון?
+                <a class="auth-link" id="tabSignup" href="{{ url_for('signup') }}">להרשמה</a></p>
             <p class="auth-switch auth-switch-login">כבר יש לכם חשבון?
-                <a class="auth-link" id="tabLogin" href="{{ url_for('login') }}">התחברות</a></p>
-            <p class="auth-trust">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="5" y="11" width="14" height="9" rx="2"/>
-                    <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
-                </svg>
-                החיבור מוצפן ומאובטח
-            </p>
+                <a class="auth-link" id="tabLogin" href="{{ url_for('login') }}">להתחברות</a></p>
         </footer>
     </div>
 

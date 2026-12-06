@@ -8,7 +8,7 @@ import {
 } from './signup.ts';
 
 const good: SignupForm = {
-  first_name: 'מיכל', last_name: 'כהן', email: 'michal@example.com', phone: '050-1234567', password: 'abcd1234', invite_code: '',
+  first_name: 'מיכל', last_name: 'כהן', email: 'michal@example.com', phone: '050-1234567', password: 'abcd1234', password_confirm: 'abcd1234', invite_code: '',
 };
 
 test('names: anything but blank', () => {
@@ -71,4 +71,17 @@ test('"forgot" begins with the email typed to sign in, not with a phone', () => 
   assert.equal(forgotEmailFrom(' michal@example.com '), 'michal@example.com');
   assert.equal(forgotEmailFrom('050-1234567'), '');
   assert.equal(forgotEmailFrom('@example.com'), '', 'an @ first is no address');
+});
+
+test('the password is typed twice, and the second typing is never sent', () => {
+  assert.equal(fieldProblem('password_confirm', '', 'abcd1234'), 'נא להקליד את הסיסמה שוב');
+  assert.equal(fieldProblem('password_confirm', 'abcd1235', 'abcd1234'), 'הסיסמאות אינן תואמות');
+  assert.equal(fieldProblem('password_confirm', 'abcd1234', 'abcd1234'), '');
+  // The form stops on it, and says so under the field once it was left
+  assert.equal(firstProblem({ ...good, password_confirm: 'abcd1235' }), 'password_confirm');
+  assert.equal(firstProblem({ ...good, password_confirm: '' }), 'password_confirm');
+  assert.deepEqual(formProblems({ ...good, password_confirm: 'x' }, { password_confirm: true }), { password_confirm: 'הסיסמאות אינן תואמות' });
+  assert.deepEqual(formProblems(good, { password_confirm: true }), {});
+  assert.equal(firstProblem(good), null);
+  assert.equal('password_confirm' in signupBody(good), false);
 });

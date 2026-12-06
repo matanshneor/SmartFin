@@ -113,7 +113,7 @@ never done for them.
    the app's permissions at Apple. Build from a clean clone outside the cloud-synced
    folder: the sync empties files in `mobile/node_modules` and the tools
    fail on them ("Unexpected end of JSON input"). In App Store Connect the
-   app is named "SmartFin (98584b)" for now, since "SmartFin" was taken.
+   app is named "SmartFin+" for now, since "SmartFin" was taken.
 4. Try the TestFlight build on a real iPhone: the camera, the photo picker,
    sharing the invite, and the keyboard over forms near the bottom were never
    seen on a real device.

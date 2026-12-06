@@ -3,6 +3,7 @@
 Emoji stay only where the user picks them (categories, projects, the icon
 picker); decorative ones became the app's line icons (`backend/icons.py`).
 """
+import re
 from pathlib import Path
 
 import pytest
@@ -99,5 +100,5 @@ def test_the_landing_page_does_not_repeat_free():
 
 def test_the_password_rule_is_a_hint_not_the_label():
     tpl = _tpl("login.html")
-    assert '<label class="form-label" for="signup_password">סיסמה</label>' in tpl
+    assert re.search(r'<label class="form-label" for="signup_password">סיסמה<span[^>]*> \*</span></label>', tpl)
     assert 'id="signup_password_hint"' in tpl and 'aria-describedby="signup_password_hint"' in tpl
