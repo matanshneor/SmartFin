@@ -53,11 +53,12 @@ change) is carried into the new one (`_replace_session`).
 | `POST /api/auth/logout` | none | `200 {"status": "ok"}` and an empty `X-SF-Session` |
 | `GET /api/app/config` | none | `{"ios": {"min_version", "latest_version", "store_url"}, "android": {…}}`; needs no session, and is never blocked by the version check |
 | `GET /api/transactions/<id>/receipt` | none | `200 {"url"}`: where the attached receipt can be shown from, for five minutes; `404` when there is none. The site's `/receipts/<id>` redirects a browser to the same address |
+| `GET /api/month-csv?year=&month=` | none | `200 {"filename", "content"}`: the month's transactions as a spreadsheet file, for the app to write and share. `content` is, byte for byte, the file the site downloads from `/month.csv` (a BOM first, lines ending in `\r\n`); `filename` is `smartfin-YYYY-MM.csv`. A year or a month that makes no sense is the current one. Ten a minute, as the site's |
 | `GET /api/screens/week?offset=N` | none | the home screen's week card, `N` weeks back (0 to 1040), as data: the title, the range, the total, the comparison, and the seven days with their rows. The same card arrives as `week` in `/api/screens/home`; the site's `/api/week` sends it as HTML. `422` for an offset out of range, `503` with a sentence when the week cannot be read |
 
 The three `auth` routes answer `400` to anything that is not the app. The
 receipt's address is given to the site too: it is the same receipt, behind
-the same checks.
+the same checks. So is the month's file as data.
 
 Sign-in and signup run the same code as the site's forms (`_sign_in`,
 `_sign_up`): the same checks, the same messages, the same limits (10 and 5 a

@@ -56,6 +56,18 @@ export const MESSAGES = {
   signedOut: 'ההתחברות הסתיימה — יש להתחבר מחדש',
 };
 
+/**
+ * What to say when something asked of the server failed: the server's own
+ * sentence when it sent one (a refusal, with its reason), the app's when
+ * there was no connection, and otherwise `fallback`, which names what failed.
+ * The general "אירעה שגיאה בשרת" says less than the fallback does.
+ */
+export function failureText(e: Pick<ApiError, 'kind' | 'message' | 'data'> | null, fallback: string): string {
+  if (e?.kind === 'network') return e.message;
+  const said = e?.data?.error;
+  return typeof said === 'string' && said ? said : fallback;
+}
+
 export type Api = ReturnType<typeof createApi>;
 
 export function createApi(options: ApiOptions) {

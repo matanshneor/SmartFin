@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ApiError, createApi, MESSAGES, type SessionStore } from './api.ts';
+import { ApiError, createApi, failureText, MESSAGES, type SessionStore } from './api.ts';
 
 function memoryStore(initial: string | null = null) {
   let value = initial;
@@ -269,4 +269,30 @@ test('a body that is not a file still goes as JSON', async () => {
 
   assert.equal(header(calls[0], 'Content-Type'), 'application/json');
   assert.equal(calls[0].init.body, '{"path":"fam/a.jpg"}');
+});
+
+test('a failure is told in the server\'s words, the connection\'s, or as what failed', async () => {
+  const fallback = 'לא הצלחנו לייצא את החודש — נסו שוב';
+  const failed = async (answer: () => Response | Promise<Response>) => {
+    try {
+      await api(memoryStore('abc'), server(answer).fake).get('/api/month-csv');
+    } catch (e) {
+      return e as ApiError;
+    }
+    throw new Error('the request was answered');
+  };
+
+  // A refusal with its reason: the reason is what the person can act on
+  const limited = await failed(() => json({ error: 'יותר מדי ניסיונות בזמן קצר — נסו שוב בעוד דקה' }, 429));
+  assert.equal(failureText(limited, fallback), 'יותר מדי ניסיונות בזמן קצר — נסו שוב בעוד דקה');
+  // No connection: the app's own sentence about the connection
+  const offline = await failed(() => Promise.reject(new TypeError('Network request failed')));
+  assert.equal(failureText(offline, fallback), MESSAGES.network);
+  // An answer with no sentence in it: "אירעה שגיאה בשרת" says less than what failed
+  const page = await failed(() => new Response('<html>Bad Gateway</html>', { status: 502 }));
+  assert.equal(page.message, MESSAGES.server);
+  assert.equal(failureText(page, fallback), fallback);
+  assert.equal(failureText(await failed(() => json({ error: '' }, 500)), fallback), fallback);
+  assert.equal(failureText(await failed(() => json({ error: 500 }, 500)), fallback), fallback);
+  assert.equal(failureText(null, fallback), fallback, 'something that was not an answer at all');
 });

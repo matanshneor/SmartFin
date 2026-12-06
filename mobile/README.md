@@ -5,8 +5,9 @@ Native, TypeScript). It talks to the same server as the site; the contract is
 in [`docs/app-api.md`](../docs/app-api.md).
 
 So far: sign-in, the home screen, the month screen with the screen of all its
-transactions and the budgets sheet, the search across all the months, and the
-transaction window (add, edit, delete, scanning a receipt and showing one).
+transactions, the budgets sheet and the export to a spreadsheet, the search
+across all the months, and the transaction window (add, edit, delete,
+scanning a receipt and showing one).
 The plan and what is left are in [`docs/app-plan.md`](../docs/app-plan.md).
 
 ## Running it on a Mac
@@ -43,7 +44,8 @@ month screen decides (`monthview.ts`: its parts, where an address lands, the
 marked shortcut, a drag that pages), the search and filters of the screen of
 all the transactions (`alltx.ts`), what a field of the budgets sheet holds
 and what a save sends (`budgets.ts`), what the search asks and how it says
-and lists an answer (`search.ts`), and which slice of a chart a finger is on
+and lists an answer (`search.ts`), what is written to the phone when a month
+is exported (`export.ts`), and which slice of a chart a finger is on
 (`donut.ts`).
 
 ## Where things are
@@ -68,6 +70,9 @@ and lists an answer (`search.ts`), and which slice of a chart a finger is on
 - `src/lib/search.ts`: the search across all the months
   (`src/app/search.tsx`): when there is something to ask, the address that
   asks it, and how an answer is said and listed
+- `src/lib/export.ts`: the month as a spreadsheet file: where it is asked
+  from and what is written; `src/lib/share.ts` writes it and opens the
+  phone's share window, and removes it afterwards
 - `src/lib/links.ts`: a site address (`/month#cat-…`, `/projects/<id>`) as a
   place in the app; `src/ui/go.ts` (`useGo()`) goes there
 - `src/lib/prefs.ts`: the little this phone remembers between openings, in

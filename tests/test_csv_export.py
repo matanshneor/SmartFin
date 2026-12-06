@@ -153,3 +153,73 @@ def test_it_needs_a_session():
     response = app.test_client().get("/month.csv")
 
     assert response.status_code == 302
+
+
+# ─── The same file for the phone app ────────────────────────────────────────
+#
+# A download needs a browser: the cookie, and something that saves the file.
+# The app holds its session in a header, which only `/api/` paths accept, so
+# it asks `/api/month-csv` and gets the file as data: its name and its text.
+
+def _as_data(client, **params):
+    return client.get("/api/month-csv", query_string=params or {"year": 2026, "month": 9})
+
+
+def test_the_app_gets_the_very_file_the_site_downloads(client):
+    """Byte for byte: one of them drifting from the other is two exports."""
+    answer = _as_data(client, year=2026, month=3)
+
+    assert answer.status_code == 200
+    assert answer.get_json()["content"].encode("utf-8") == _fetch(client, year=2026, month=3).get_data()
+
+
+def test_the_apps_file_keeps_its_bom_and_its_line_endings(client):
+    """The app writes `content` to a file as it is; what Excel needs has to be in it."""
+    content = _as_data(client).get_json()["content"]
+
+    assert content.startswith("\ufeff")
+    assert content.count("\r\n") == 1 + len(_ROWS)
+
+
+def test_the_apps_file_is_named_by_its_month(client):
+    assert _as_data(client, year=2026, month=3).get_json()["filename"] == "smartfin-2026-03.csv"
+
+
+def test_a_month_that_makes_no_sense_is_this_month_for_the_app_as_for_the_site(client):
+    answer = _as_data(client, year=1, month=13).get_json()
+    site = _fetch(client, year=1, month=13)
+
+    assert f'filename="{answer["filename"]}"' in site.headers["Content-Disposition"]
+    assert "smartfin-1-" not in answer["filename"] and "-13.csv" not in answer["filename"]
+
+
+def test_the_apps_export_hides_what_the_screen_hides(client, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(app_module.db, "get_month_transactions",
+                        lambda fid, y, m, settings=None, viewer_user_id=None:
+                            (seen.update(viewer=viewer_user_id, family=fid, month=(y, m)) or []))
+
+    _as_data(client, year=2026, month=3)
+
+    assert seen == {"viewer": "11111111-1111-1111-1111-111111111111",
+                    "family": "22222222-2222-2222-2222-222222222222", "month": (2026, 3)}
+
+
+def test_the_apps_export_is_never_kept(client):
+    assert _as_data(client).headers["Cache-Control"] == "no-store"
+
+
+def test_the_apps_export_needs_a_session():
+    """Refused as data, not sent to a sign-in page: the app has no pages."""
+    app.config["TESTING"] = True
+    answer = app.test_client().get("/api/month-csv", headers={"X-SF-Client": "ios/1.0.0"})
+
+    assert answer.status_code == 401
+    assert "content" not in (answer.get_json() or {})
+
+
+def test_the_apps_export_is_limited(client):
+    """The same heavy query as the site's, so the same ceiling: ten a minute."""
+    answers = [_as_data(client).status_code for _ in range(11)]
+
+    assert answers == [200] * 10 + [429]

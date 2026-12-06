@@ -3027,15 +3027,9 @@ def _csv_text(value) -> str:
     return "'" + text if text.startswith(_CSV_FORMULA_START) else text
 
 
-@app.route("/month.csv")
-@limiter.limit("10 per minute")
-@login_required
-def month_csv():
-    """Exports the month's transactions as CSV.
-
-    Data you can take out is data you can trust, and this is the cheapest
-    answer to "what happens if I want to leave". Every conversation with an
-    accountant starts here too.
+def _month_csv_file() -> tuple:
+    """The month's transactions as a CSV file: its name and its text. The month
+    is the request's `year` and `month`, or the current one.
 
     Two details decide whether the file really opens correctly in Hebrew:
     · A BOM at the start of the file: without it Excel reads UTF-8 as a local
@@ -3079,12 +3073,39 @@ def month_csv():
             "כן" if tx.get("is_recurring") or tx.get("recurring_parent_id") else "",
         ])
 
-    response = make_response("\ufeff" + buffer.getvalue())
+    return f"smartfin-{year}-{month:02d}.csv", "\ufeff" + buffer.getvalue()
+
+
+@app.route("/month.csv")
+@limiter.limit("10 per minute")
+@login_required
+def month_csv():
+    """Exports the month's transactions as CSV.
+
+    Data you can take out is data you can trust, and this is the cheapest
+    answer to "what happens if I want to leave". Every conversation with an
+    accountant starts here too."""
+    filename, text = _month_csv_file()
+    response = make_response(text)
     response.headers["Content-Type"] = "text/csv; charset=utf-8"
-    response.headers["Content-Disposition"] = (
-        f'attachment; filename="smartfin-{year}-{month:02d}.csv"')
+    response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
     response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@app.route("/api/month-csv")
+@limiter.limit("10 per minute")
+@login_required
+def api_month_csv():
+    """The same file as data, for the phone app: `{"filename", "content"}`.
+
+    A download is a browser's thing: it needs the cookie, and the browser
+    saves the file. The app holds its session in a header, which only `/api/`
+    paths accept, and it is the app that writes the file and hands it to the
+    phone's share sheet. Every byte of `content` is the file `/month.csv`
+    sends, the BOM first."""
+    filename, text = _month_csv_file()
+    return jsonify({"filename": filename, "content": text})
 
 
 # ─── Screens that load their own data (the frontend/backend split) ──────────
