@@ -36,7 +36,7 @@ stage by stage without stopping for his review, and will look at the end.
 | 0 | Security fixes from the review (sign-out revokes the session at Supabase, nothing crosses between users on a shared phone, sign-out race in the app, Sentry scrub) | merged (PR 126) |
 | 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (PR 128) | merged |
 | 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it); scanning a receipt into a new expense, and showing the receipt of a saved one | merged (PR 129, and the receipts' pull request) |
-| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen, the two summaries (a month's and a year's), the projects list with one project's screen, and a new project are done; the list of what is left is below |
+| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen, the two summaries (a month's and a year's), the projects list with one project's screen, a new project and editing a project are done; the list of what is left is below |
 | 4 | Signup, forgot and reset password, onboarding, joining with an invite code | |
 | 5 | Terms and privacy updated for a store app | |
 | 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | |
@@ -191,8 +191,7 @@ end-to-end run of stage 7.
    *Left for its own stage:* a notification that opens the month's summary
    (the site's `/?month_recap=2026-11`). `/recap?month=2026-11` is already
    that address in the app; it waits for notifications to exist.
-4. **Projects**: the list, one project's screen and a new project (done); edit
-   (still to do).
+4. **Projects**: the list, one project's screen, a new project and editing one (done).
    The list (`(tabs)/projects.tsx`, the site's `projects-list.js`) is a tile
    for every active project, its + adding straight into it, and the finished
    ones under them; on the list with one active project the + of the bar adds
@@ -216,9 +215,18 @@ end-to-end run of stage 7.
    until one is picked by hand; `lib/icons.ts`, the grid in
    `ui/IconPicker.tsx`), a description, a budget or a goal, family or
    personal; `POST /api/projects`, then straight into the new project.
-   *Still to do:* the edit screen (the kind locked once it has transactions,
-   sharing, deleting the project, its own categories); then an edited
-   project's address leads to it.
+   Editing a project (`app/project-edit/[id].tsx`, the site's
+   `project_edit_view.html` and `project-edit.js`; the pencil on a project's
+   top): its details, the kind (locked once it has transactions, with the
+   server's sentence), family or personal (each with the site's question,
+   undone before saving), its own categories (add, rename, a new icon,
+   delete with "move them to" offered as buttons, all held until saving)
+   and deleting the project (the warning opens in place). Saving sends the
+   steps one after another, as the site does (`saveSteps` in
+   `lib/projectEdit.ts`): details, ownership, new categories, renames,
+   deletions; a step that fails keeps the rest on the screen. Leaving with
+   changes asks first. The tracked kinds an older project has are kept as
+   they are unless its kind changes (`editBody`).
 5. **Settings**: profile, family and invites, categories, colours, password,
    export, account deletion (`DELETE /api/account {password}`: Apple requires
    that an account can be deleted inside the app).
@@ -416,4 +424,5 @@ Found while building, to be told to the owner at the end:
   months), `budgets.tsx` (the budgets sheet), `category-month.tsx` (a
   category's transactions in one month, from the comparison), `recap.tsx`
   (a month's or a year's summary), `project/[id].tsx` (one project) and
-  `project-new.tsx` (a new project).
+  `project-new.tsx` (a new project) and `project-edit/[id].tsx` (editing
+  one).

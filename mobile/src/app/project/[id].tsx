@@ -134,6 +134,13 @@ export default function ProjectScreen() {
                 <Path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
               </HeroButton>
             ) : null}
+            {hero ? (
+              <HeroButton
+                theme={theme} label={PROJECTS_TEXT.edit}
+                onPress={() => { tick(); router.push({ pathname: '/project-edit/[id]', params: { id: view!.id } }); }}>
+                <Path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+              </HeroButton>
+            ) : null}
           </View>
 
           {hero?.net ? (
