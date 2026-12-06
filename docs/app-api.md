@@ -169,6 +169,7 @@ The settings screen (`mobile/src/app/(tabs)/settings.tsx`) reads `GET /api/scree
 | `POST /api/family/join` | `{"code", "confirm"}`: first with `confirm: false`; when I have transactions of my own, `409` with `needs_confirm` and `transaction_count`, and the app asks before sending again with `confirm: true`. An unknown code is refused with a sentence |
 | `POST /api/family/leave` | `{"keep_transactions"}`: leaving for a family of my own. When I have projects, `409` with `needs_choice` and `project_count`; the app asks and sends again with `projects` (`delete` or `share`) |
 | `DELETE /api/family/members/<id>` | with a body, `{"keep_transactions"}`: the family's manager removes a member |
+| `PUT /api/family/settings` | `{"owner_attribution": {"<expense, income or savings>": true or false}}`: the attribution switches ("שיוך עסקאות"), only the one that moved; the server merges it into the rest |
 | `POST /api/account/reset` | `{"password", "scope"}`: deletes the transactions, the family's (`family`, the manager only) or mine (`mine`) |
 
 ## Retiring a version

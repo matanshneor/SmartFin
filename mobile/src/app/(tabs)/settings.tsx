@@ -10,6 +10,10 @@
  * retreat from any question sends nothing. Moving family, or a reset, goes
  * back to the home screen with everything asked again.
  *
+ * "שיוך עסקאות": three switches, whether a transaction of each type asks
+ * whose it is; each saves at once (shown at once, put back if it fails), and
+ * the add window learns it with everything asked again.
+ *
  * "החשבון שלי": name and workplace (a changed workplace asks whether the
  * salary history changes too), my colour, the email (a confirmation link, the
  * change waits for it), the phone, the password, and deleting the account
@@ -34,11 +38,13 @@ import { useAuth } from '../../lib/auth';
 import { screens } from '../../lib/cache';
 import { tick } from '../../lib/haptics';
 import {
+  ATTRIBUTION_TEXT, attributionBody, attributionRows, type AttributionType,
   emailFormProblem, FAMILY_TEXT as F, inviteHint, inviteMessage, joinMessage, moveRow, projectsMessage,
   removeTexts, resetQuestion, type ResetScope, passwordFormProblem, profileBody, profileChanged, profileForm, profileProblem,
   SETTINGS_PATH, SETTINGS_TEXT as S, workplaceChanged, type PasswordForm, type ProfileForm, type SettingsView,
 } from '../../lib/settings';
 import { useScreen } from '../../lib/useScreen';
+import { SwitchRow } from '../../tx/fields';
 import { font, useTheme, type Theme } from '../../theme';
 import { Chevron, ErrorState, hebrewField, OfflineNote, Onward, ScreenSkeleton, useDockSpace } from '../../ui/kit';
 import { useOverlays } from '../../ui/overlays';
@@ -58,6 +64,9 @@ export default function SettingsScreen() {
   const view = state.kind === 'ready' ? state.data : null;
 
   const [familyOpen, setFamilyOpen] = useState(false);
+  const [attributionOpen, setAttributionOpen] = useState(false);
+  // A switch moved and not yet in what the server sent: shown as moved
+  const [moved, setMoved] = useState<Partial<Record<AttributionType, boolean>>>({});
   const [familyAdvanced, setFamilyAdvanced] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [advanced, setAdvanced] = useState(false);
@@ -90,6 +99,9 @@ export default function SettingsScreen() {
     }, 350);
     return () => clearTimeout(timer);
   }, [open]);
+
+  // What the server sent is the truth again once it arrives
+  useEffect(() => setMoved({}), [view]);
 
   if (!view) {
     return (
@@ -304,6 +316,20 @@ export default function SettingsScreen() {
     }
   };
 
+  const setAttribution = async (type: AttributionType, on: boolean) => {
+    tick();
+    setMoved((m) => ({ ...m, [type]: on }));
+    try {
+      await api.put('/api/family/settings', attributionBody(type, on));
+      // The add window's lists (`/api/frame`) carry it: asked again with the rest
+      screens.invalidate();
+      overlays.toast(ATTRIBUTION_TEXT.saved);
+    } catch (e) {
+      setMoved((m) => ({ ...m, [type]: !on }));
+      overlays.toast(failureText(e instanceof ApiError ? e : null, ATTRIBUTION_TEXT.failed), { error: true });
+    }
+  };
+
   const reset = async () => {
     setError('');
     if (!resetPassword) { setError(S.needPassword); return; }
@@ -486,6 +512,19 @@ export default function SettingsScreen() {
               ) : null}
             </Group>
 
+            <Group
+              theme={theme} title={ATTRIBUTION_TEXT.title} icon="sliders" open={attributionOpen}
+              onToggle={() => { tick(); setAttributionOpen((o) => !o); }}>
+              <View style={{ gap: 6 }}>
+                {attributionRows({ ...view.attribution, ...moved }).map((row) => (
+                  <SwitchRow
+                    key={row.type} theme={theme} label={row.label} hint={row.hint} value={row.on}
+                    onChange={(on) => setAttribution(row.type, on)}
+                  />
+                ))}
+              </View>
+            </Group>
+
             <Group theme={theme} title={S.account} icon="user" open={accountOpen} onToggle={() => { tick(); setAccountOpen((o) => !o); }}>
               <Subtitle theme={theme} text={S.details} />
               <Row
@@ -608,13 +647,14 @@ function Hero({ theme, top, view }: { theme: Theme; top: number; view: SettingsV
   );
 }
 
-type IconName = 'user' | 'users' | 'home' | 'palette' | 'mail' | 'phone' | 'lock';
+type IconName = 'user' | 'users' | 'sliders' | 'home' | 'palette' | 'mail' | 'phone' | 'lock';
 
 /** The site's line icons (`ui_icon`), in the size of a row. */
 function Icon({ name, color }: { name: IconName; color: string }) {
   return (
     <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       {name === 'user' ? <><Path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><Circle cx={12} cy={7} r={4} /></> : null}
+      {name === 'sliders' ? <><Path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></> : null}
       {name === 'users' ? <><Path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><Circle cx={9} cy={7} r={4} /><Path d="M23 21v-2a4 4 0 0 0-3-3.87" /><Path d="M16 3.13a4 4 0 0 1 0 7.75" /></> : null}
       {name === 'home' ? <><Path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><Path d="M9 22V12h6v10" /></> : null}
       {name === 'palette' ? <><Path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-1.5a1.5 1.5 0 0 0-1.1 2.5A1.5 1.5 0 0 1 14.3 21 10 10 0 0 1 12 22z" /><Circle cx={7.5} cy={11} r={1} /><Circle cx={11} cy={7} r={1} /><Circle cx={16} cy={8.5} r={1} /></> : null}
