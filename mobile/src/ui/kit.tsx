@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Keyboard, LayoutAnimation, Platform, Pressable, View, type DimensionValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Polyline } from 'react-native-svg';
+import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 
 import { type Theme } from '../theme';
 import { T } from './T';
@@ -221,5 +221,52 @@ export function OfflineNote({ theme }: { theme: Theme }) {
       }}>
       <T weight="medium" style={{ fontSize: 14 }}>אין חיבור לאינטרנט. מוצג המידע האחרון שנטען.</T>
     </View>
+  );
+}
+
+/** A chip of the filters (the site's `.date-chip`): grey, and gold when it is the one chosen. */
+export function Chip({
+  theme, label, amount, on, small, onPress,
+}: { theme: Theme; label: string; amount?: string; on: boolean; small?: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityState={{ selected: on }}
+      accessibilityLabel={amount ? `${label}, ${amount}` : label}
+      onPress={onPress} hitSlop={{ top: 5, bottom: 5 }}
+      style={({ pressed }) => ({
+        flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: small ? 34 : 36,
+        paddingHorizontal: small ? 12 : 16, borderRadius: 18, borderWidth: 1,
+        backgroundColor: on ? theme.goldDim : theme.field, borderColor: on ? theme.goldBorder : 'transparent',
+        opacity: pressed ? 0.6 : 1,
+      })}>
+      <T weight="semibold" style={{ color: on ? theme.goldText : theme.textSoft, fontSize: 14 }}>{label}</T>
+      {amount ? (
+        <T weight="medium" ltr style={{ color: theme.textMuted, fontSize: 14, fontVariant: ['tabular-nums'] }}>{amount}</T>
+      ) : null}
+    </Pressable>
+  );
+}
+
+/** The magnifying glass: the site's icon. */
+export function Glass({ color, size = 20, weight = 2.4 }: { color: string; size?: number; weight?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={weight} strokeLinecap="round" strokeLinejoin="round">
+      <Circle cx={11} cy={11} r={7} />
+      <Line x1={16.5} y1={16.5} x2={21} y2={21} />
+    </Svg>
+  );
+}
+
+/** A round button on a screen's dark top (the site's `.hero-icon-btn`), with the magnifying glass: it opens the search. */
+export function SearchButton({ theme, label, onPress }: { theme: Theme; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6}
+      style={({ pressed }) => ({
+        width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: theme.heroTrack, opacity: pressed ? 0.6 : 1,
+      })}>
+      <Glass color={theme.heroText} weight={2.2} />
+    </Pressable>
   );
 }

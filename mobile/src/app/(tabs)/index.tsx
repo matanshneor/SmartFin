@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -7,13 +8,14 @@ import { AlertCard, JoinedNote, Onward, PinnedCard, RecapCard, UpcomingCard } fr
 import { WeekCard } from '../../home/WeekCard';
 import { tick } from '../../lib/haptics';
 import { alertsShown, announcement, HOME_TEXT, joinedSince, shortKey, type Home, type Member } from '../../lib/home';
+import { SEARCH_TEXT } from '../../lib/search';
 import { dismiss, dismissed, knownMembers, loadPrefs, prefsKnown, prefsRevision, rememberMembers, subscribePrefs } from '../../lib/prefs';
 import { txFromHome } from '../../lib/tx';
 import { useScreen } from '../../lib/useScreen';
 import { useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { useGo } from '../../ui/go';
-import { card, ErrorState, OfflineNote, ScreenSkeleton, useDockSpace } from '../../ui/kit';
+import { card, ErrorState, OfflineNote, ScreenSkeleton, SearchButton, useDockSpace } from '../../ui/kit';
 import { OwnerTag, ReceiptMark } from '../../ui/Rows';
 import { T } from '../../ui/T';
 
@@ -24,6 +26,7 @@ export default function HomeScreen() {
   const { state, refreshing, refresh, retry, offline } = useScreen<Home>('/api/screens/home');
   const tx = useTx();
   const go = useGo();
+  const router = useRouter();
 
   // What this phone remembers: the notes that were closed, and who was in the family
   useSyncExternalStore(subscribePrefs, prefsRevision, prefsRevision);
@@ -82,9 +85,12 @@ export default function HomeScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
         {/* The dark band: the month and its balance */}
         <View style={{ backgroundColor: theme.heroBg, paddingTop: insets.top + 14, paddingHorizontal: 20, paddingBottom: 56 }}>
-          <T weight="bold" accessibilityRole="header" style={{ color: theme.heroText, fontSize: 24 }}>
-            {home.month_label}
-          </T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <T weight="bold" accessibilityRole="header" style={{ flex: 1, color: theme.heroText, fontSize: 24 }}>
+              {home.month_label}
+            </T>
+            <SearchButton theme={theme} label={SEARCH_TEXT.open} onPress={() => router.push('/search')} />
+          </View>
           {home.new_family ? <Start theme={theme} onAdd={() => { tick(); tx.openAdd({ type: 'expense' }); }} /> : null}
           {balance ? (
             <View style={{ alignItems: 'center', marginTop: 14 }}>

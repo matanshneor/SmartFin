@@ -31,6 +31,8 @@ export function useGo() {
             params: {
               year: target.year ? String(target.year) : '', month: target.month ? String(target.month) : '',
               section: target.section ?? '',
+              // The budgets sheet, opened by the month screen once it has its categories
+              budgets: target.budgets ? '1' : '', cat: target.category ?? '',
               // A new value every time: the same address asked for twice is two visits
               at: String(Date.now()),
             },

@@ -7,6 +7,7 @@
  * of a month with nothing in it.
  */
 import type { CatRow } from './alltx.ts';
+import type { BudgetRow } from './budgets.ts';
 
 export type Kind = 'income' | 'expense' | 'savings';
 
@@ -40,6 +41,8 @@ export type Month = {
   empty: boolean;
   ahead: { title: string; parts: { kind: Kind; title: string; total: string; rows: Row[] }[] } | null;
   expense?: {
+    /** The categories of the budgets sheet (`lib/budgets.ts`). The current month only. */
+    budgets?: BudgetRow[] | null;
     chart: { total: string; split: { fixed: string; variable: string } | null } | null;
     items: (Legend & {
       kind: 'category' | 'project';

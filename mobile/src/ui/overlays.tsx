@@ -231,10 +231,14 @@ const SHEET_EASE = Easing.bezier(0.32, 0.72, 0, 1);
  * and a message asked from inside it appear over it.
  */
 export function Sheet({
-  visible, onClose, title, note, aside, children, footer, scroll,
+  visible, onClose, onOutside, onGone, title, note, aside, children, footer, scroll,
 }: {
   visible: boolean;
   onClose: () => void;
+  /** A touch outside the sheet, when that is not simply "close". */
+  onOutside?: () => void;
+  /** The sheet has finished sliding away. */
+  onGone?: () => void;
   title: string;
   /** A small line under the title. */
   note?: string;
@@ -254,6 +258,8 @@ export function Sheet({
   const drag = useRef(new Animated.Value(0)).current;
   const close = useRef(onClose);
   close.current = onClose;
+  const gone = useRef(onGone);
+  gone.current = onGone;
 
   useEffect(() => {
     if (visible) setMounted(true);
@@ -269,7 +275,10 @@ export function Sheet({
       useNativeDriver: true,
     });
     motion.start(({ finished }) => {
-      if (finished && !visible) setMounted(false);
+      if (finished && !visible) {
+        setMounted(false);
+        gone.current?.();
+      }
     });
     return () => motion.stop();
   }, [mounted, visible, reduced, open, drag]);
@@ -307,7 +316,7 @@ export function Sheet({
   return (
     <View pointerEvents={visible ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { direction: 'rtl' }]}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(8, 6, 3, 0.5)', opacity: open }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="סגירה" onPress={onClose} style={{ flex: 1 }} />
+        <Pressable accessibilityRole="button" accessibilityLabel="סגירה" onPress={onOutside ?? onClose} style={{ flex: 1 }} />
       </Animated.View>
       <View pointerEvents="box-none" style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Animated.View

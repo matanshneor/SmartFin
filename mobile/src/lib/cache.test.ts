@@ -85,3 +85,15 @@ test('listeners hear about every change', async () => {
   cache.invalidate();
   assert.equal(heard, 3);
 });
+
+test('a save is counted, and nothing else is', async () => {
+  const { cache, fetch } = setup();
+  assert.equal(cache.saves(), 0);
+  await cache.load('/home', fetch('first'));
+  await cache.load('/home', fetch('second'), true);
+  cache.clear();
+  assert.equal(cache.saves(), 0, 'a load, a refresh and a sign-out are not a save');
+  cache.invalidate();
+  cache.invalidate();
+  assert.equal(cache.saves(), 2);
+});

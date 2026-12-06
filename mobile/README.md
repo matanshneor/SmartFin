@@ -5,10 +5,9 @@ Native, TypeScript). It talks to the same server as the site; the contract is
 in [`docs/app-api.md`](../docs/app-api.md).
 
 So far: sign-in, the home screen, the month screen with the screen of all its
-transactions, and the transaction window (add, edit, delete, scanning a
-receipt and showing one). The plan and
-what is left are in
-[`docs/app-plan.md`](../docs/app-plan.md).
+transactions and the budgets sheet, the search across all the months, and the
+transaction window (add, edit, delete, scanning a receipt and showing one).
+The plan and what is left are in [`docs/app-plan.md`](../docs/app-plan.md).
 
 ## Running it on a Mac
 
@@ -42,7 +41,9 @@ of the transaction window (`tx.ts`), what the home screen decides (`home.ts`),
 where each of the site's addresses leads in the app (`links.ts`), what the
 month screen decides (`monthview.ts`: its parts, where an address lands, the
 marked shortcut, a drag that pages), the search and filters of the screen of
-all the transactions (`alltx.ts`), and which slice of a chart a finger is on
+all the transactions (`alltx.ts`), what a field of the budgets sheet holds
+and what a save sends (`budgets.ts`), what the search asks and how it says
+and lists an answer (`search.ts`), and which slice of a chart a finger is on
 (`donut.ts`).
 
 ## Where things are
@@ -62,6 +63,11 @@ all the transactions (`alltx.ts`), and which slice of a chart a finger is on
 - `src/lib/alltx.ts`: the screen of all of a month's transactions
   (`src/app/transactions.tsx`): what a search, the chips and the order leave
   of the list
+- `src/lib/budgets.ts`: the budgets sheet (`src/app/budgets.tsx`): a field
+  for every expense category, and one save that sends only what changed
+- `src/lib/search.ts`: the search across all the months
+  (`src/app/search.tsx`): when there is something to ask, the address that
+  asks it, and how an answer is said and listed
 - `src/lib/links.ts`: a site address (`/month#cat-…`, `/projects/<id>`) as a
   place in the app; `src/ui/go.ts` (`useGo()`) goes there
 - `src/lib/prefs.ts`: the little this phone remembers between openings, in

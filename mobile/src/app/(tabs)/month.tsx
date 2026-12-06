@@ -8,12 +8,14 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ALL_TX_TEXT } from '../../lib/alltx';
+import { BUDGET_TEXT } from '../../lib/budgets';
 import { tick } from '../../lib/haptics';
 import { linkTarget } from '../../lib/links';
 import { addMonths, askedMonth, currentMonth, inRange, monthLabel, monthPath, sameMonth, type YearMonth } from '../../lib/month';
 import {
   currentJump, emptyOther, jumpsOf, landing, MONTH_TEXT, partsOf, sliceLanding, swipeTo, type Kind, type Month,
 } from '../../lib/monthview';
+import { SEARCH_TEXT } from '../../lib/search';
 import { usePrefetch, useScreen } from '../../lib/useScreen';
 import {
   Arrow, EmptyRow, LegendRow, MemberRow, Nothing, Pair, Project, Section, stickyHeight, StickyBar, Zero,
@@ -21,7 +23,7 @@ import {
 import { CHART_COLORS, useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { Donut } from '../../ui/Donut';
-import { card, ErrorState, OfflineNote, ScreenSkeleton, useDockSpace, useReducedMotion } from '../../ui/kit';
+import { card, ErrorState, OfflineNote, ScreenSkeleton, SearchButton, useDockSpace, useReducedMotion } from '../../ui/kit';
 import { Rows } from '../../ui/Rows';
 import { T } from '../../ui/T';
 
@@ -46,6 +48,8 @@ export default function MonthScreen() {
   const [shown, setShown] = useState<YearMonth>(now);
   const isCurrent = sameMonth(shown, now);
   const [want, setWant] = useState<Want | null>(null);
+  /** The budgets sheet was asked for (from a category's row in the settings): the category to open it on, `''` for none. */
+  const [wantBudgets, setWantBudgets] = useState<string | null>(null);
   const [landed, setLanded] = useState<Land | null>(null);
   // A landing belongs to its month: on the very first frame of another month
   // it is already not there, so nothing of that month opens or is ringed
@@ -63,11 +67,12 @@ export default function MonthScreen() {
 
   // Arriving from an address (`ui/go.ts`): the month it names, or this month,
   // at the part it names, or at the top
-  const asked = useLocalSearchParams<{ year?: string; month?: string; section?: string; at?: string }>();
+  const asked = useLocalSearchParams<{ year?: string; month?: string; section?: string; budgets?: string; cat?: string; at?: string }>();
   useEffect(() => {
     if (!asked.at) return;
     setShown(askedMonth(asked.year, asked.month) ?? currentMonth());
     setWant(asked.section ? { section: asked.section } : null);
+    setWantBudgets(asked.budgets === '1' ? asked.cat ?? '' : null);
     if (!asked.section) scroll.current?.scrollTo({ y: 0, animated: false });
     // `at` changes on every arrival; the month and the part come with it
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -92,6 +97,17 @@ export default function MonthScreen() {
     // `view` is the shown month's own data: the two change together
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [want, view]);
+
+  // The budgets sheet: for the month that has one (this month, with something in it)
+  const canBudget = Boolean(view && !view.empty && view.expense?.budgets?.length);
+  const openBudgets = (cat = '') => router.push({ pathname: '/budgets', params: cat ? { cat } : {} });
+  useEffect(() => {
+    if (wantBudgets === null || !view) return;
+    setWantBudgets(null);
+    if (canBudget) openBudgets(wantBudgets);
+    // Asked for once, when the month's data is here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantBudgets, view]);
 
   // …and the screen moves there. A frame later: a category that was just
   // opened has pushed nothing above it, but the screen it is on may be new
@@ -256,6 +272,7 @@ export default function MonthScreen() {
                   </Pressable>
                 )}
               </View>
+              <SearchButton theme={theme} label={SEARCH_TEXT.open} onPress={() => router.push('/search')} />
               {/* In Hebrew the past is to the right */}
               <Arrow theme={theme} label={MONTH_TEXT.older} points="9 18 15 12 9 6" onPress={() => page(-1)} />
               <Arrow theme={theme} label={MONTH_TEXT.newer} points="15 18 9 12 15 6" onPress={() => page(1)} />
@@ -362,6 +379,13 @@ export default function MonthScreen() {
               {!view.empty && view.expense ? (
                 <Section
                   theme={theme} title={MONTH_TEXT.expenses}
+                  aside={canBudget ? (
+                    <Pressable
+                      accessibilityRole="button" onPress={() => { tick(); openBudgets(); }} hitSlop={{ top: 12, bottom: 12, left: 6, right: 6 }}
+                      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
+                      <T weight="semibold" style={{ color: theme.goldText, fontSize: 14 }}>{BUDGET_TEXT.open}</T>
+                    </Pressable>
+                  ) : null}
                   ref={mark('expense-breakdown')} onLayout={top('expense-breakdown')} flash={ring('expense-breakdown')}>
                   {view.expense.chart ? (
                     <View style={{ alignItems: 'center', marginVertical: 8, gap: 12 }}>

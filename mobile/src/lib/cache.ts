@@ -16,6 +16,7 @@ export function createScreenCache({ freshMs = 15_000, now = Date.now }: { freshM
   const flights = new Map<string, Promise<unknown>>();
   const listeners = new Set<() => void>();
   let revision = 0;
+  let saves = 0;
   // Raised by `clear`: an answer asked for before it belongs to whoever was
   // signed in then, and is dropped
   let epoch = 0;
@@ -66,11 +67,18 @@ export function createScreenCache({ freshMs = 15_000, now = Date.now }: { freshM
 
     /** Something was saved: everything held may be out of date. Still shown, asked again. */
     invalidate() {
+      saves++;
       entries.forEach((entry) => {
         entry.stale = true;
       });
       changed();
     },
+
+    /**
+     * How many times something was saved. For what is shown from outside this
+     * cache (the results of a search): a new number means "ask again".
+     */
+    saves: () => saves,
 
     /** Another person, or nobody, is signed in now: forget everything. */
     clear() {
