@@ -124,13 +124,13 @@ export function TxProvider({ children }: { children: ReactNode }) {
   }, [api]);
 
   const loadFrame = useCallback(
-    () => screens.load<Frame>(FRAME, async () => {
+    (force = false) => screens.load<Frame>(FRAME, async () => {
       const got = await api.get<Frame>(FRAME);
       // A message the server kept for whatever is shown next (`sf_notice`): it
       // is handed over once, with the lists, and said once
       if (got?.notice) overlays.toast(got.notice);
       return got;
-    }),
+    }, force),
     [api, overlays],
   );
 
@@ -141,6 +141,17 @@ export function TxProvider({ children }: { children: ReactNode }) {
     if (!screens.isFresh(FRAME)) loadFrame().catch(() => {});
     return held;
   }, [loadFrame]);
+
+  /**
+   * The lists for adding into a project: the held ones when they have it
+   * open, else asked again first. A project reopened or made a moment ago is
+   * not in what was held, and the window would open without it.
+   */
+  const frameWith = useCallback(async (projectId: string) => {
+    const held = screens.peek<Frame>(FRAME);
+    if (held?.lists.projects.some((p) => p.id === projectId && !p.archived)) return frameNow();
+    return loadFrame(true);
+  }, [frameNow, loadFrame]);
 
   useEffect(() => {
     if (status === 'signed-in') {
@@ -223,7 +234,7 @@ export function TxProvider({ children }: { children: ReactNode }) {
     }
     draftAt.current = 0;
     const mine = ++seq.current;
-    frameNow().then(
+    (preset?.projectId ? frameWith(preset.projectId) : frameNow()).then(
       (frame) => {
         if (mine !== seq.current) return; // a transaction was tapped meanwhile: it decides
         const project = preset?.projectId
@@ -243,7 +254,7 @@ export function TxProvider({ children }: { children: ReactNode }) {
         if (mine === seq.current) overlays.toast(said(e), { error: true });
       },
     );
-  }, [frameNow, overlays, show]);
+  }, [frameNow, frameWith, overlays, show]);
 
   const edit = useCallback((tx: Tx, options: { receipt?: boolean; series?: boolean }) => {
     draftAt.current = 0;

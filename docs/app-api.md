@@ -98,7 +98,12 @@ the charts are numbers because the page chooses a range (three months, six,
 twelve) without asking again: which months are shown, and a category's
 average, dearest month and "this month" within them, are worked out by the
 page, on the site (`months.js`) and in the app (`mobile/src/lib/compare.ts`)
-the same way. On the month screen, an expense category carries `more_href`
+the same way. The projects' answers (`GET /api/screens/projects`,
+`GET /api/screens/project/<id>`) send every sentence ready; a project's rows
+carry `data`, the fields the transaction window opens with (the month's rows
+carry the same as `attrs`). A project that is gone, or another member's
+personal one, answers `404` with `error` and `redirect`.
+On the month screen, an expense category carries `more_href`
 (`/months?cat=<id>#cat-trend`): the comparison, with that category chosen.
 
 The transaction window (`mobile/src/tx/`) uses these, exactly as the site's
@@ -135,6 +140,13 @@ in `hero.chips`, is above zero in one of them).
 | `GET /api/month-recap?year=&month=` | a month's summary (`mobile/src/app/recap.tsx`). With no month, the one that just closed. Numbers only (`income`, `expense`, `savings`, `remaining`, `savings_rate`, `count`, `partial` while the month is not over, `top` with each category's expenses, `biggest`, `members`, `compare`, `projects`): the sentences are put together by the page, on the site (`year-recap.js`) and in the app (`mobile/src/lib/recap.ts`) the same way. `422` with a sentence for a month that has not come. Thirty a minute |
 | `GET /api/year-recap?year=` | a year's summary, the same way (`averages`, `active_months`, `peaks`, and `compare` against the year before). With no year, the one whose summary is due, else this year. `422` for a year that has not come |
 | `PUT /api/family/settings` | the budgets sheet (`mobile/src/app/budgets.tsx`) sends `{"limits": {"<category id>": {"amount", "alert"}}}` with only the categories that changed; `null` in a category's place, or an amount of 0, takes its budget away. `422` with a sentence for a category that is not the family's or an amount that cannot be one. The categories and their budgets arrive as `expense.budgets` in `/api/screens/month`, in the current month only |
+
+A project's screen uses these, as the site's page does:
+
+| Route | For |
+|---|---|
+| `PUT /api/projects/<id>/pin` | `{"pinned": true\|false}`: one project per family member on the home screen (`mobile/src/app/project/[id].tsx`) |
+| `PUT /api/projects/<id>/archive` | `{"archived": true\|false}`: "project finished" and "reopen". `404` with a sentence when it is gone |
 
 ## Retiring a version
 

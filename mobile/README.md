@@ -7,7 +7,8 @@ in [`docs/app-api.md`](../docs/app-api.md).
 So far: sign-in, the home screen, the month screen with the screen of all its
 transactions, the budgets sheet and the export to a spreadsheet, the search
 across all the months, the comparison between months, the summary of a month
-and of a year, and the transaction window (add, edit, delete, scanning a
+and of a year, the projects and one project's screen, and the transaction
+window (add, edit, delete, scanning a
 receipt and showing one).
 The plan and what is left are in [`docs/app-plan.md`](../docs/app-plan.md).
 
@@ -48,7 +49,8 @@ and what a save sends (`budgets.ts`), what the search asks and how it says
 and lists an answer (`search.ts`), what is written to the phone when a month
 is exported (`export.ts`), what the comparison screen works out from the
 twelve months it is sent (`compare.ts`), every sentence and card of the two
-summaries (`recap.ts`), and which slice of a chart a finger is on
+summaries (`recap.ts`), how a project's rows are read and shown and when
+"project finished?" is asked (`projects.ts`), and which slice of a chart a finger is on
 (`donut.ts`).
 
 ## Where things are
@@ -86,6 +88,8 @@ summaries (`recap.ts`), and which slice of a chart a finger is on
   (`src/app/recap.tsx`): what the top and each card say, from the numbers
   the server sends; `src/recap/` draws them (the tall sheet, the cards, and
   the button and the card that open a summary)
+- `src/lib/projects.ts`: the projects (`src/app/(tabs)/projects.tsx`) and one
+  project (`src/app/project/[id].tsx`)
 - `src/lib/links.ts`: a site address (`/month#cat-…`, `/projects/<id>`) as a
   place in the app; `src/ui/go.ts` (`useGo()`) goes there
 - `src/lib/prefs.ts`: the little this phone remembers between openings, in

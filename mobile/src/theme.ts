@@ -61,6 +61,8 @@ const light = {
     { bg: 'rgba(47, 115, 133, 0.12)', fg: '#2F7385' },
   ],
   ownerShared: { bg: 'rgba(28, 25, 23, 0.07)', fg: '#6B645F' },
+  /** Behind a project's icon in the list (`--tint-0` to `--tint-3`). */
+  tint: ['rgba(46, 103, 168, 0.13)', 'rgba(226, 110, 52, 0.13)', 'rgba(200, 40, 70, 0.10)', 'rgba(21, 128, 61, 0.12)'],
 };
 
 const dark: typeof light = {
@@ -107,6 +109,7 @@ const dark: typeof light = {
     { bg: 'rgba(94, 180, 200, 0.16)', fg: '#8FD0E0' },
   ],
   ownerShared: { bg: 'rgba(244, 239, 228, 0.08)', fg: '#A69D8C' },
+  tint: ['rgba(96, 165, 250, 0.16)', 'rgba(251, 146, 90, 0.15)', 'rgba(248, 113, 133, 0.14)', 'rgba(74, 222, 128, 0.13)'],
 };
 
 export type Theme = typeof light;
