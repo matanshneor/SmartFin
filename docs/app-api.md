@@ -90,7 +90,10 @@ category its `values` and its transactions, `items`, in each of those
 months), `members` (a series for each family member, with its colour),
 `verdict` (the sentence under the title, in pieces), `years` (the table: a
 row for every month with its amounts ready as text, and `href`, the month's
-address) and `recap` (the card that opens the year's story). The amounts of
+address) and `recap` (the card that opens the year's summary: `year`, and
+`title` and `sub` ready as text). The home screen's answer names its two
+summaries the same way: `recap.month` ("2026-11", the month that closed) and
+`year.year`. The amounts of
 the charts are numbers because the page chooses a range (three months, six,
 twelve) without asking again: which months are shown, and a category's
 average, dearest month and "this month" within them, are worked out by the
@@ -121,11 +124,16 @@ window does; `docs/app-transaction-window.md` has every rule:
 With no `owner` in the body the server gives a transaction to whoever is
 signed in; a shared one is sent as `owner: "shared"`.
 
-The month screen's two tools use these, as the site's do:
+The month screen's tools use these, as the site's do. Whether the month
+screen offers its summary is decided as on the site: a month that is over,
+with something in it (`countup`, the number behind each of the three totals
+in `hero.chips`, is above zero in one of them).
 
 | Route | For |
 |---|---|
 | `GET /api/search?q=` | the search across all the months (`mobile/src/app/search.tsx`). `q` (up to 80 characters) is looked for in the description, the category, the workplace and the project; a number also finds that exact amount. Filters, each optional: `who` (a member's id, or `shared`), `from` and `to` (dates, `YYYY-MM-DD`), `min` and `max` (amounts). A filter that cannot be read is dropped, not refused. With a filter, `q` may be empty. Answers `results` (the newest hundred, each with the fields a row needs to open for editing), `count` and `totals` (`expense`, `income`, `savings`) over everything found, and `truncated` |
+| `GET /api/month-recap?year=&month=` | a month's summary (`mobile/src/app/recap.tsx`). With no month, the one that just closed. Numbers only (`income`, `expense`, `savings`, `remaining`, `savings_rate`, `count`, `partial` while the month is not over, `top` with each category's expenses, `biggest`, `members`, `compare`, `projects`): the sentences are put together by the page, on the site (`year-recap.js`) and in the app (`mobile/src/lib/recap.ts`) the same way. `422` with a sentence for a month that has not come. Thirty a minute |
+| `GET /api/year-recap?year=` | a year's summary, the same way (`averages`, `active_months`, `peaks`, and `compare` against the year before). With no year, the one whose summary is due, else this year. `422` for a year that has not come |
 | `PUT /api/family/settings` | the budgets sheet (`mobile/src/app/budgets.tsx`) sends `{"limits": {"<category id>": {"amount", "alert"}}}` with only the categories that changed; `null` in a category's place, or an amount of 0, takes its budget away. `422` with a sentence for a category that is not the family's or an amount that cannot be one. The categories and their budgets arrive as `expense.budgets` in `/api/screens/month`, in the current month only |
 
 ## Retiring a version

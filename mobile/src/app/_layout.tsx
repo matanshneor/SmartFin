@@ -60,6 +60,11 @@ function Screens({ fontsReady }: { fontsReady: boolean }) {
             name="category-month"
             options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }}
           />
+          {/* A month's summary or a year's, over whichever screen opened it */}
+          <Stack.Screen
+            name="recap"
+            options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={status === 'guest'}>
           <Stack.Screen name="login" />

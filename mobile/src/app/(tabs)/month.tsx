@@ -18,12 +18,14 @@ import { addMonths, askedMonth, currentMonth, inRange, monthLabel, monthPath, sa
 import {
   currentJump, emptyOther, jumpsOf, landing, MONTH_TEXT, partsOf, sliceLanding, swipeTo, type Kind, type Month,
 } from '../../lib/monthview';
+import { monthKey, RECAP_TEXT, recapOffered } from '../../lib/recap';
 import { SEARCH_TEXT } from '../../lib/search';
 import { shareFile } from '../../lib/share';
 import { usePrefetch, useScreen } from '../../lib/useScreen';
 import {
   Arrow, EmptyRow, LegendRow, MemberRow, Nothing, Pair, Project, Section, stickyHeight, StickyBar, Zero,
 } from '../../month/parts';
+import { RecapButton } from '../../recap/entry';
 import { CHART_COLORS, useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { Donut } from '../../ui/Donut';
@@ -353,6 +355,15 @@ export default function MonthScreen() {
                     );
                   })}
                 </View>
+                {/* On a month that is over and has something in it: the same summary the home screen's card opens */}
+                {recapOffered(shown, view.hero.chips) ? (
+                  <View style={{ marginTop: 12 }}>
+                    <RecapButton
+                      theme={theme} label={RECAP_TEXT.month} onDark
+                      onPress={() => { tick(); router.push({ pathname: '/recap', params: { month: monthKey(shown) } }); }}
+                    />
+                  </View>
+                ) : null}
               </>
             ) : null}
           </Animated.View>

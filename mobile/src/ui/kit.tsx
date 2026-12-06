@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Keyboard, LayoutAnimation, Platform, Pressable, View, type DimensionValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Line, Polyline } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Polyline } from 'react-native-svg';
 
 import { type Theme } from '../theme';
 import { T } from './T';
@@ -91,6 +91,15 @@ export function Chevron({ color, open, size = 16 }: { color: string; open?: bool
       strokeLinecap="round" strokeLinejoin="round"
       style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
       <Polyline points="6 9 12 15 18 9" />
+    </Svg>
+  );
+}
+
+/** The arrow that leads on, at the end of a row: it points the way Hebrew reads. */
+export function Onward({ color, size = 14 }: { color: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M15 18l-6-6 6-6" />
     </Svg>
   );
 }

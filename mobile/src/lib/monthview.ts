@@ -36,7 +36,8 @@ export type AllScreen = { count: number; rows: Row[]; types: [string, string][];
 export type Month = {
   hero: {
     net: { kind: '' | 'deficit' | 'surplus'; text: string };
-    chips: { label: string; kind: Kind; value: string; href?: string | null }[];
+    /** `countup`: the amount as a number, behind the words of `value`. */
+    chips: { label: string; kind: Kind; value: string; countup?: number | null; href?: string | null }[];
   };
   empty: boolean;
   ahead: { title: string; parts: { kind: Kind; title: string; total: string; rows: Row[] }[] } | null;
