@@ -155,7 +155,8 @@ export function createApi(options: ApiOptions) {
     get: <T>(path: string) => request<T>('GET', path),
     post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
     put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body ?? {}),
-    delete: <T>(path: string) => request<T>('DELETE', path),
+    /** `body`: only where the server asks for one (deleting the account sends the password). */
+    delete: <T>(path: string, body?: unknown) => request<T>('DELETE', path, body),
     /** A file, sent as a form (`multipart/form-data`). */
     upload: <T>(path: string, form: FormData) => request<T>('POST', path, form),
 

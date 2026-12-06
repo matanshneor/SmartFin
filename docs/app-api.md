@@ -154,6 +154,17 @@ A project's screen uses these, as the site's page does:
 | `GET /api/projects/<id>/categories/<cat>/usage` | before deleting one: how many transactions, where they may move, or why it cannot go |
 | `DELETE /api/projects/<id>` | deleting the project with what it holds; `404` with a sentence when it is gone |
 
+The settings screen (`mobile/src/app/(tabs)/settings.tsx`) reads `GET /api/screens/settings` and uses these:
+
+| Route | For |
+|---|---|
+| `PUT /api/profile` | `first_name`, `last_name`, `workplace`; `workplace_scope` (`all` or `future`) when the workplace changed, for the salary transactions already entered. `422` with a sentence |
+| `PUT /api/profile/email` | `{"email", "current_password"}`: a link is sent to the new address; until it is clicked the old one stays, and the settings say it is pending (`account.pending_email`) |
+| `PUT /api/profile/phone` | `{"phone"}`: a phone to sign in with instead of the email |
+| `PUT /api/profile/password` | `{"current_password", "password", "password_confirm"}`: the rules are the site's (8 characters, a letter and a digit) |
+| `PUT /api/family/member-color` | `{"member_id", "color"}`: my colour (`mobile/src/app/member-color.tsx`); one another member has is refused |
+| `DELETE /api/account` | with a body, `{"password"}`: deletes the account; a wrong password is refused with a sentence. The app then signs out |
+
 ## Retiring a version
 
 Three variables on the backend service, per platform (`IOS`, `ANDROID`):

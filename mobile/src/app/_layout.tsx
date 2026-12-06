@@ -64,6 +64,11 @@ function Screens({ fontsReady }: { fontsReady: boolean }) {
             name="category-month"
             options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }}
           />
+          {/* "הצבע שלי", over the settings */}
+          <Stack.Screen
+            name="member-color"
+            options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }}
+          />
           {/* A month's summary or a year's, over whichever screen opened it */}
           <Stack.Screen
             name="recap"

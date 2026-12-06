@@ -93,6 +93,10 @@ which icon a name suggests (`icons.ts`), and which slice of a chart a finger is 
   project (`src/app/project/[id].tsx`) and a new one
   (`src/app/project-new.tsx`); editing one (`src/app/project-edit/[id].tsx`)
   is `src/lib/projectEdit.ts`
+- `src/lib/settings.ts`: the settings (`src/app/(tabs)/settings.tsx`): what
+  the server sends, every sentence, and the checks of each form (the
+  password's rules as the site's); `src/app/member-color.tsx` is the sheet
+  of my colour
 - `src/lib/icons.ts`: the grid of icons and the icon a name suggests;
   `src/ui/IconPicker.tsx` draws the field and the grid
 - `src/lib/links.ts`: a site address (`/month#cat-…`, `/projects/<id>`) as a

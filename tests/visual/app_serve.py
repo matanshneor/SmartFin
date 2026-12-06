@@ -64,6 +64,35 @@ db.web_session_close = lambda *a: None
 db.web_session_get = lambda *a: None
 db.sign_out_session = lambda *a: False
 
+# ── The account (settings): the auth service's answers, kept here ──
+
+_account = {"password": "right", "pending": None}
+
+
+def _sign_in_current(email, password):
+    if email == me["email"] and password == _account["password"]:
+        return sign_in(email, "right")
+    return None, "Invalid login credentials"
+
+
+def _update_password(_token, new_password):
+    _account["password"] = new_password
+    return True, None
+
+
+def _request_email_change(_token, new_email, *a, **k):
+    _account["pending"] = new_email
+    return True, None
+
+
+db.sign_in = _sign_in_current
+db.get_auth_email = lambda _token: (me["email"], _account["pending"])
+db.update_password = _update_password
+db.request_email_change = _request_email_change
+# Deleting the account answers as the service would; the data stays, so the
+# harness can be signed in to again after a restart
+db.delete_my_account = lambda: (True, None)
+
 # ── Receipts ──
 
 _photos = {}
