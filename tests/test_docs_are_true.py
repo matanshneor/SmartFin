@@ -124,8 +124,10 @@ def test_no_real_account_details_are_published():
     for name, text in docs.items():
         found = re.findall(r"[A-Za-z0-9._%+-]+@(?!example\.|smartfin\.test)"
                            r"[A-Za-z0-9.-]+\.[A-Za-z]{2,}", text)
-        # The product's contact address is a deliberate publication, not a leak.
-        leaked = [e for e in found if e != "matanshneor1@gmail.com"]
+        # The product's contact address and the address its mail is sent from are
+        # deliberate publications, not leaks.
+        public = {"matanshneor1@gmail.com", "info@smartfinplus.com"}
+        leaked = [e for e in found if e not in public]
         assert not leaked, f"{name} publishes real addresses: {leaked}"
 
     assert "סיסמה משותפת" not in _SPEC

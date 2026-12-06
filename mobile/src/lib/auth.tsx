@@ -31,7 +31,7 @@ type Auth = {
 
 const Context = createContext<Auth | null>(null);
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://smartfin.up.railway.app';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'https://smartfinplus.com';
 const PLATFORM = Platform.OS === 'android' ? 'android' : 'ios';
 const CLIENT = `${PLATFORM}/${Constants.expoConfig?.version ?? '1.0.0'}`;
 

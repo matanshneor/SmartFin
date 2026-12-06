@@ -132,7 +132,7 @@
         const a = monthArgs(search, today);
         const cal = monthCalendar(a.year, a.month, today);
         return {
-            title: 'SmartFin – ' + cal.month_label,
+            title: 'SmartFin+\u200e – ' + cal.month_label,
             label: cal.month_label,
             // `null`: the current month, which is the default and says so
             default_month: cal.is_current ? null : cal.key,

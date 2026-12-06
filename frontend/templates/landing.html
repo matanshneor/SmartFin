@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="theme-color" content="#141007">
-    <meta name="description" content="SmartFin – תקציב אחד לכל המשפחה. כל אחד מזין מהטלפון שלו, וכולם רואים כמה נשאר החודש, לפי קטגוריה ולפי בן משפחה.">
-    <title>SmartFin – תקציב אחד לכל המשפחה</title>
+    <meta name="description" content="SmartFin+&lrm; – תקציב אחד לכל המשפחה. כל אחד מזין מהטלפון שלו, וכולם רואים כמה נשאר החודש, לפי קטגוריה ולפי בן משפחה.">
+    <title>SmartFin+&lrm; – תקציב אחד לכל המשפחה</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.svg') }}" type="image/svg+xml">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-180.png') }}">
@@ -16,14 +16,14 @@
     {# The demo's month (`data-sf-now-month`) is written in by `js/address.js`
        at the end of the page: asked for here, with the stylesheet #}
     <link rel="preload" href="{{ url_for('static', filename='js/address.js') }}" as="script">
-{% set og_title = "SmartFin – תקציב אחד לכל המשפחה" %}
+{% set og_title = "SmartFin+\u200e – תקציב אחד לכל המשפחה" %}
 {% set og_description = "החודש הזה מתחילים אחרת" %}
     {# A preview when shared (WhatsApp, Telegram, Facebook, iMessage).
        Without it a link to a financial app shows as a bare line of text (no
        name, no description and no image), and that looks suspicious exactly
        at the moment people are asked to hand over money data. #}
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="SmartFin">
+    <meta property="og:site_name" content="SmartFin+&lrm;">
     <meta property="og:locale" content="he_IL">
     <meta property="og:title" content="{{ og_title }}">
     <meta property="og:description" content="{{ og_description }}">
@@ -31,7 +31,7 @@
     <meta property="og:image" content="{{ public_url }}{{ url_for('static', filename='icons/og-image.png') }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="SmartFin — תקציב אחד לכל המשפחה">
+    <meta property="og:image:alt" content="SmartFin+&lrm; — תקציב אחד לכל המשפחה">
     <meta name="twitter:card" content="summary_large_image">
 </head>
 <body class="lp">
@@ -43,7 +43,7 @@
                 <path d="M5 21L12.5 13.5L17.5 18.5L27 9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
                 <path d="M20 9H27V16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            SmartFin
+            SmartFin+&lrm;
         </span>
         <a class="lp-nav-link" href="{{ url_for('login') }}">התחברות</a>
     </nav>

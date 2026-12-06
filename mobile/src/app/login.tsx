@@ -128,7 +128,7 @@ export default function Login() {
   const problems = formProblems(form, touched);
 
   const title = view === 'signup' ? S.title : view === 'forgot' ? F.title : 'שלום, טוב לראות אתכם';
-  const sub = view === 'signup' ? S.sub : view === 'forgot' ? F.lede : 'התחברות ל-SmartFin';
+  const sub = view === 'signup' ? S.sub : view === 'forgot' ? F.lede : 'התחברות ל-SmartFin+\u200e';
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>

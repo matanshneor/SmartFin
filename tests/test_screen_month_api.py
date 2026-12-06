@@ -304,7 +304,7 @@ def test_the_fixed_page_says_only_what_the_calendar_says(client, monkeypatch):
     # What the address writes into it (`js/address.js`; in a browser:
     # tests/test_two_services.py)
     m = month_page("year=2026&month=9", date(2026, 12, 4))
-    assert m["label"] == "ספטמבר 2026" and m["title"] == "SmartFin – ספטמבר 2026"
+    assert m["label"] == "ספטמבר 2026" and m["title"] == "SmartFin+\u200e – ספטמבר 2026"
     assert m["prev"] == "/month?year=2026&month=8" and m["next"] == "/month?year=2026&month=10"
     assert m["default_month"] == "2026-09"
 

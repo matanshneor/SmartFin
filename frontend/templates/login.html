@@ -7,9 +7,9 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="SmartFin">
-    <meta name="description" content="SmartFin – ניהול תקציב משפחתי חכם: מעקב הוצאות, הכנסות וחיסכון">
-    <title>SmartFin – {{ 'הרשמה' if active_tab == 'signup' else 'התחברות' }}</title>
+    <meta name="apple-mobile-web-app-title" content="SmartFin+&lrm;">
+    <meta name="description" content="SmartFin+&lrm; – ניהול תקציב משפחתי חכם: מעקב הוצאות, הכנסות וחיסכון">
+    <title>SmartFin+&lrm; – {{ 'הרשמה' if active_tab == 'signup' else 'התחברות' }}</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.svg') }}" type="image/svg+xml">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-180.png') }}">
@@ -17,14 +17,14 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='fonts/rubik.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
-{% set og_title = "SmartFin – ניהול תקציב משפחתי" %}
+{% set og_title = "SmartFin+\u200e – ניהול תקציב משפחתי" %}
 {% set og_description = "תקציב אחד לכל המשפחה. מעקב הוצאות, הכנסות וחיסכון, בעברית ומהטלפון." %}
     {# A preview when shared (WhatsApp, Telegram, Facebook, iMessage).
        Without it a link to a financial app shows as a bare line of text (no
        name, no description and no image), and that looks suspicious exactly
        at the moment people are asked to hand over money data. #}
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="SmartFin">
+    <meta property="og:site_name" content="SmartFin+&lrm;">
     <meta property="og:locale" content="he_IL">
     <meta property="og:title" content="{{ og_title }}">
     <meta property="og:description" content="{{ og_description }}">
@@ -32,7 +32,7 @@
     <meta property="og:image" content="{{ public_url }}{{ url_for('static', filename='icons/og-image.png') }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="SmartFin — תקציב אחד לכל המשפחה">
+    <meta property="og:image:alt" content="SmartFin+&lrm; — תקציב אחד לכל המשפחה">
     <meta name="twitter:card" content="summary_large_image">
 </head>
 <body class="auth-body auth-light">
@@ -75,8 +75,8 @@
                     data-login="שלום, טוב לראות אתכם" data-known="ברוכים השבים"
                     data-signup="ברוכים הבאים" data-forgot="איפוס סיסמה">{{ 'ברוכים הבאים' if active_tab == 'signup' else 'שלום, טוב לראות אתכם' }}</h1>
                 <p class="auth-sub" id="authSub"
-                   data-login="התחברות ל-SmartFin" data-known=""
-                   data-signup="פתיחת חשבון ב-SmartFin" data-forgot="">{{ 'פתיחת חשבון ב-SmartFin' if active_tab == 'signup' else 'התחברות ל-SmartFin' }}</p>
+                   data-login="התחברות ל-SmartFin+&lrm;" data-known=""
+                   data-signup="פתיחת חשבון ב-SmartFin+&lrm;" data-forgot="">{{ 'פתיחת חשבון ב-SmartFin+\u200e' if active_tab == 'signup' else 'התחברות ל-SmartFin+\u200e' }}</p>
                 {# A device that signed in before: who it remembers, and a way to be
                    someone else. Filled and shown by `login.js`. #}
                 <p class="auth-idchip" id="knownBox" hidden>

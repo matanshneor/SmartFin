@@ -15,16 +15,24 @@ import html
 import logging
 import os
 import threading
+from email.utils import parseaddr
 
 import httpx
 
 logger = logging.getLogger(__name__)
 
 _RESEND_URL = "https://api.resend.com/emails"
-# Without a verified domain, Resend sends from `onboarding@resend.dev`, and only
-# to the email the Resend account was opened with. For mail to the site owner
-# that is exactly enough.
-_DEFAULT_FROM = "SmartFin <onboarding@resend.dev>"
+# The sender, on the site's own domain (verified in Resend). `EMAIL_FROM` in the
+# environment replaces it; the address inside it is also where a reply goes.
+# A plain "+" here, with no direction mark: this is a mail header, not a line
+# of Hebrew.
+_DEFAULT_FROM = "SmartFin+ <info@smartfinplus.com>"
+
+
+def sender() -> tuple:
+    """(`from`, `reply_to`) for every mail sent through Resend."""
+    frm = os.environ.get("EMAIL_FROM", "").strip() or _DEFAULT_FROM
+    return frm, parseaddr(frm)[1] or parseaddr(_DEFAULT_FROM)[1]
 
 
 def notify_owner(subject: str, lines: list) -> bool:
@@ -36,8 +44,10 @@ def notify_owner(subject: str, lines: list) -> bool:
     # Empty line = gap between sections (family details / who it is)
     body_html = "".join(f"<p style=\"margin:0 0 6px\">{html.escape(line)}</p>" if line
                         else "<div style=\"height:10px\"></div>" for line in lines)
+    frm, reply_to = sender()
     payload = {
-        "from": os.environ.get("NOTIFY_FROM", "").strip() or _DEFAULT_FROM,
+        "from": frm,
+        "reply_to": reply_to,
         "to": [to],
         "subject": subject,
         "text": "\n".join(lines),

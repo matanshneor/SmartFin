@@ -37,13 +37,34 @@ def test_without_a_key_nothing_is_sent(sent, monkeypatch):
 def test_the_mail_goes_to_the_owner_in_hebrew_and_escaped(sent, monkeypatch):
     monkeypatch.setenv("RESEND_API_KEY", "re_test")
     monkeypatch.setenv("OWNER_NOTIFY_EMAIL", "owner@example.com")
+    monkeypatch.delenv("EMAIL_FROM", raising=False)
 
     assert notify.notify_owner("משפחה חדשה", ["משפחה חדשה נרשמה: <b>כהן</b>", "חברי משפחה: 1"]) is True
     key, payload = sent[0]
     assert key == "re_test" and payload["to"] == ["owner@example.com"]
-    assert payload["from"] == "SmartFin <onboarding@resend.dev>"
+    # The site's own domain, and a reply comes back to it (6.12)
+    assert payload["from"] == "SmartFin+ <info@smartfinplus.com>"
+    assert payload["reply_to"] == "info@smartfinplus.com"
     assert 'dir="rtl"' in payload["html"] and "&lt;b&gt;כהן&lt;/b&gt;" in payload["html"]
     assert payload["text"] == "משפחה חדשה נרשמה: <b>כהן</b>\nחברי משפחה: 1"
+
+
+@pytest.mark.parametrize("value,sender,reply_to", [
+    ("Other Name <hello@example.org>", "Other Name <hello@example.org>", "hello@example.org"),
+    ("hello@example.org", "hello@example.org", "hello@example.org"),
+    ("   ", "SmartFin+ <info@smartfinplus.com>", "info@smartfinplus.com"),
+])
+def test_the_sender_is_the_environments_and_a_reply_goes_to_it(sent, monkeypatch, value, sender, reply_to):
+    """`EMAIL_FROM` names the sender, and the address inside it is where a reply
+    goes. The owner's own address stays its own variable."""
+    monkeypatch.setenv("RESEND_API_KEY", "re_test")
+    monkeypatch.setenv("OWNER_NOTIFY_EMAIL", "owner@example.com")
+    monkeypatch.setenv("EMAIL_FROM", value)
+
+    notify.notify_owner("x", ["y"])
+    payload = sent[0][1]
+    assert (payload["from"], payload["reply_to"]) == (sender, reply_to)
+    assert payload["to"] == ["owner@example.com"]
 
 
 def test_a_failing_send_never_raises(monkeypatch):
@@ -68,7 +89,7 @@ def test_finishing_the_wizard_mails_the_name_and_count(mails):
     with app.test_request_context():
         app_module._notify_owner_about_family("new", _FAM, "משפחת כהן", person_id=_ME)
     subject, lines = mails[0]
-    assert subject == "משפחה חדשה ב-SmartFin: משפחת כהן"
+    assert subject == "משפחה חדשה ב-SmartFin+\u200e: משפחת כהן"
     assert "משפחה חדשה נרשמה: משפחת כהן" in lines and "חברי משפחה: 2" in lines
     # who opened it: full name, email and phone (Matan, 5.10)
     assert lines[lines.index("מי פתח אותה:") + 1:] == ["שם: מתן שניאור", "מייל: m@example.com", "טלפון: 0501234567"]
@@ -78,7 +99,7 @@ def test_joining_mails_the_new_count(mails):
     with app.test_request_context():
         app_module._notify_owner_about_family("joined", _FAM, person_id="x")
     subject, lines = mails[0]
-    assert subject == "מישהו הצטרף למשפחת שניאור ב-SmartFin"
+    assert subject == "מישהו הצטרף למשפחת שניאור ב-SmartFin+\u200e"
     assert "חברי משפחה עכשיו: 2" in lines
     assert lines[lines.index("מי הצטרף:") + 1:] == ["שם: אור שניאור", "מייל: o@example.com", "טלפון: לא הוזן"]
 

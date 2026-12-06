@@ -20,7 +20,8 @@ of it.
 
 The build reads the same environment as the server where it matters for a
 header: `SUPABASE_URL` (receipt images in the CSP), `CSP_REPORT_ONLY`,
-`FLASK_ENV` (no HSTS in development), and `SF_PUBLIC_URL` (`og:url`).
+`FLASK_ENV` (no HSTS in development), and `PUBLIC_SITE_URL` (`og:url`, the
+invite link).
 """
 import json
 import os

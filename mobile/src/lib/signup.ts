@@ -10,7 +10,7 @@ import { passwordProblem } from './settings.ts';
 
 export const SIGNUP_TEXT = {
   title: 'ברוכים הבאים',
-  sub: 'פתיחת חשבון ב-SmartFin',
+  sub: 'פתיחת חשבון ב-SmartFin+\u200e',
   first: 'שם פרטי',
   firstPlaceholder: 'ישראל',
   last: 'שם משפחה',

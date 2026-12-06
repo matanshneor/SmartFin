@@ -109,7 +109,7 @@ export const SETTINGS_TEXT = {
   contact: 'משהו לא עובד, או שאלה על הנתונים שלכם?',
   contactLink: 'כתבו לנו',
   /** The site's support address (`settings_view.html`). */
-  contactHref: 'mailto:matanshneor1@gmail.com?subject=SmartFin',
+  contactHref: 'mailto:matanshneor1@gmail.com?subject=SmartFin%2B',
   needName: 'נא למלא שם פרטי ושם משפחה',
   needEmail: 'נא להזין מייל חדש',
   needPassword: 'נא להזין את הסיסמה הנוכחית',
@@ -169,7 +169,7 @@ export function emailFormProblem(email: string, current: string): string {
 // ── My family ──
 
 /** The site's address, for the invite link: the API may be a local harness. */
-export const SITE_URL = 'https://smartfin.up.railway.app';
+export const SITE_URL = 'https://smartfinplus.com';
 
 /** The terms and the privacy policy, as the site's footer names them. */
 export const LEGAL_TEXT = { terms: 'תנאי שימוש', privacy: 'מדיניות פרטיות' };
@@ -242,7 +242,7 @@ export const FAMILY_TEXT = {
 /** The site's `sfInviteMessage`: what is sent to whoever is invited. */
 export function inviteMessage(code: string, familyName: string): string {
   const who = familyName ? `‏"${familyName}"` : '‏המשפחה שלנו';
-  return `הצטרפו אליי ל-SmartFin — התקציב המשותף של ${who}.\n\n`
+  return `הצטרפו אליי ל-SmartFin+\u200e — התקציב המשותף של ${who}.\n\n`
     + `להצטרפות בלחיצה:\n${SITE_URL}/join/${encodeURIComponent(code)}\n\n`
     + `או קוד ההזמנה:\n${code}`;
 }
