@@ -39,7 +39,7 @@ stage by stage without stopping for his review, and will look at the end.
 | 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, **account deletion**), import | done: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen, the two summaries (a month's and a year's), the projects list with one project's screen, a new project and editing a project, the whole of the settings (the account, the family, categories, recurring transactions, transaction attribution, display; notifications wait for the push stage) and the import from a card company's file. Stage 3 is complete |
 | 4 | Signup, forgot and reset password, onboarding, joining with an invite code | done: the sign-in screen opens an account (the site's fields, hints and per-field messages) and sends the reset link; the onboarding wizard (a new family's name, whose is whose, its categories, the invitation; joining a family by its code; waiting for whoever opened the family). Setting the new password stays on the site's page the email links to |
 | 5 | Terms and privacy updated for a store app | done, waiting for a lawyer's reading: both documents cover the app, share one date (6.12.2026), and are linked from the sign-in screen, signup and settings |
-| 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | |
+| 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | done: `docs/app-store.md` (listing, privacy answers, review notes, the owner's steps); the app's icons are SmartFin's, with a dark splash. Building and sending to TestFlight wait for the owner |
 | 7 | Final review (`/security-review`, `/code-review`, accessibility), live end-to-end check with a temporary account, report | |
 
 ## What each remaining stage needs
@@ -352,6 +352,15 @@ one date and the subjects; the wording itself is for a lawyer.
 **Stage 6.** `mobile/app.json` lacks: `ios.bundleIdentifier`,
 `ios.config.usesNonExemptEncryption: false`, a privacy manifest, camera and
 photo usage strings in Hebrew.
+
+Done: `com.matanshneor.smartfin` for both stores, no export encryption, the
+privacy manifest, Hebrew as the development region (the camera and photo
+strings were already Hebrew), `expo-splash-screen` with the mark on the
+dark background, and SmartFin's icons in place of Expo's placeholders
+(drawn from `frontend/static/icons/icon-192.svg`). `mobile/eas.json` builds
+against the live server. `npx expo-doctor`: 20/20. The icon and the splash
+show only in a real build, not in Expo Go: look at them in the first
+TestFlight build.
 
 ## Waiting for the owner
 
