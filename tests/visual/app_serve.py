@@ -27,6 +27,13 @@ Other states of the home screen:
   the year's card.
 - `/__h/join` adds a family member while the app is open, as someone joining
   with the invite code would: the next load of the home screen says so, once.
+
+Opening an account never reaches Supabase. Michal's own email answers "already
+registered"; an email that starts with `later` opens the account with no
+session (the app goes back to the sign-in form, as when email confirmation is
+on); any other email signs in as Michal, so the app goes on to the home screen
+(or the onboarding, with `SF_SCENARIO=onb`). "Forgot password" says it sent the
+link, unless the email starts with `fail`.
 """
 import os
 import runpy
@@ -58,6 +65,19 @@ def sign_in(email, password):
 
 db.sign_in = sign_in
 db.set_auth_token = lambda _token: None
+
+
+def sign_up(email, _password, _name, _phone):
+    if email == me["email"]:
+        return None, "User already registered"
+    user = _Obj(id=demo.ME, email=me["email"])
+    if email.startswith("later"):
+        return _Obj(user=user, session=None), None
+    return _Obj(user=user, session=_Obj(access_token="a1", refresh_token="r1", expires_at=time.time() + 3000)), None
+
+
+db.sign_up = sign_up
+db.send_reset_email = lambda email, _to: (False, "smtp down") if email.startswith("fail") else (True, None)
 db.log_login_event = lambda *a, **k: None
 db.web_session_open = lambda *a: None
 db.web_session_close = lambda *a: None

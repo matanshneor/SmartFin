@@ -163,6 +163,10 @@ export function createApi(options: ApiOptions) {
     signIn: (identifier: string, password: string) =>
       request<{ status: 'ok'; user: AppUser }>('POST', '/api/auth/login', { identifier, password }),
 
+    /** Opens an account; `signed_in: false` when the account exists but no session opened. */
+    signUp: (body: Record<string, string>) =>
+      request<{ status: 'ok'; signed_in: boolean; user?: AppUser; message?: string }>('POST', '/api/auth/signup', body),
+
     /** Always ends the session on this phone, even when the server can't be reached. */
     async signOut() {
       try {
