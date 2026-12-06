@@ -7,7 +7,7 @@
  */
 import { type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import Svg, { Line, Path, Polyline } from 'react-native-svg';
+import Svg, { Line, Polyline } from 'react-native-svg';
 
 import { HOME_TEXT, joinedText, pinnedLine, recapLines, type Home, type Member, type Piece, type Pinned, type Recap, type UpcomingPart } from '../lib/home';
 import { type Theme } from '../theme';
@@ -248,14 +248,5 @@ export function UpcomingCard({ theme, parts, onOpen }: { theme: Theme; parts: Up
         </View>
       ))}
     </View>
-  );
-}
-
-/** The arrow that leads on, at the end of a row: it points the way Hebrew reads. */
-export function Onward({ color, size = 14 }: { color: string; size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
-      <Path d="M15 18l-6-6 6-6" />
-    </Svg>
   );
 }

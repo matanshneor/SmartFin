@@ -36,7 +36,7 @@ stage by stage without stopping for his review, and will look at the end.
 | 0 | Security fixes from the review (sign-out revokes the session at Supabase, nothing crosses between users on a shared phone, sign-out race in the app, Sentry scrub) | merged (PR 126) |
 | 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (PR 128) | merged |
 | 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it); scanning a receipt into a new expense, and showing the receipt of a saved one | merged (PR 129, and the receipts' pull request) |
-| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet) and the comparison screen are done; the list of what is left is below |
+| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen and the two summaries (a month's and a year's) are done; the list of what is left is below |
 | 4 | Signup, forgot and reset password, onboarding, joining with an invite code | |
 | 5 | Terms and privacy updated for a store app | |
 | 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | |
@@ -139,11 +139,10 @@ end-to-end run of stage 7.
    and sign-out. `expo-sharing` put itself in `app.json`'s plugins when it
    was installed; the plugin only matters for receiving what other apps
    share, so it was taken out.
-   *Left for the part each belongs to:* "סיכום החודש" (part 3); a project's
-   row leading to its screen,
-   from the breakdowns, the chart and "פרויקטים החודש" (part 4); "ייבוא
-   מהאשראי" in the list's card (part 6).
-3. **Comparison** (done), and the two stories (still to do).
+   *Left for the part each belongs to:* a project's row leading to its
+   screen, from the breakdowns, the chart and "פרויקטים החודש" (part 4);
+   "ייבוא מהאשראי" in the list's card (part 6).
+3. **Comparison and the two summaries** (done, in two pull requests).
    The comparison screen (`(tabs)/months.tsx`) is the site's `months_view.html`
    and `months.js`: the three charts (income, expenses and savings; one
    category over the months; each family member), the three ranges, and a
@@ -163,14 +162,35 @@ end-to-end run of stage 7.
    twelve amounts side by side run into each other on a phone; and an amount
    over a bar stands on the card's colour, so the line of the average does
    not cross it.
-   *Still to do:* the month's story (`/api/month-recap`) and the year's
-   (`/api/year-recap`; the site builds its sentences in `year-recap.js`, to
-   be mirrored as plain code with tests), with the card that opens the year's
-   on the comparison screen (`recap` in the answer; the screen shows nothing
-   for it yet) and "סיכום החודש" on the month screen. Then the home's "the
-   month closed" card gets its "לסיכום החודש המלא" button, and the year's
-   card is drawn (`announcement()` already returns `'year'`; the screen shows
-   nothing for it).
+   The summaries (the site's `_year_recap.html` and `year-recap.js`) are one
+   screen, `app/recap.tsx`: `?month=2026-11` asks `/api/month-recap` and
+   `?year=2026` asks `/api/year-recap`. The server sends numbers; the
+   sentences around them are put together on the phone as the site puts them
+   together in the browser (`lib/recap.ts`, with tests): the dark top with
+   its three numbers, and a card a subject (the balance, the biggest
+   categories, the biggest expenses, who brought in and who spent, against
+   the month or the year before, the year's records, the projects). It opens
+   from four places: "סיכום החודש" in the dark top of a month that is over
+   and has something in it (`recapOffered`), "לסיכום החודש המלא" on the
+   home's "the month closed" card, the year's card on the home screen (early
+   January, with its ✕), and the year's card under the tables of the
+   comparison. In a month's summary a category opens to its expenses, and
+   "לפירוט … בעמוד החודש" under a split closes the summary and lands on that
+   split on the month screen.
+   It is a sheet nearly as tall as the screen (`recap/StorySheet.tsx`), a
+   see-through route like the budgets sheet. Its strip at the top stays in
+   place, pulls the sheet down and holds the ✕; the dark top scrolls away
+   with the cards. The motion of a sheet (opening, closing, the pull, the
+   back button) is one hook, `useSheetMotion` in `ui/overlays.tsx`, which
+   the ordinary sheet uses too.
+   *Where the phone differs from the site, on purpose:* the title is plain
+   bright gold (React Native draws no gradient inside letters); the
+   percentages stand in a column of their own, so the amounts beside them
+   line up; a long name is cut and the day after it stays whole; and when
+   the summary fails to load there is "לנסות שוב" under the sentence.
+   *Left for its own stage:* a notification that opens the month's summary
+   (the site's `/?month_recap=2026-11`). `/recap?month=2026-11` is already
+   that address in the app; it waits for notifications to exist.
 4. **Projects**: list, detail, edit, new. Then `ui/go.ts` sends a project's
    address to its screen (today every project address opens the projects tab).
 5. **Settings**: profile, family and invites, categories, colours, password,
@@ -257,7 +277,9 @@ photo usage strings in Hebrew.
   It keeps receipts in memory and answers every scan with one fixed reading;
   `/__h/scan/fail`, `/__h/scan/slow` and `/__h/scan/ok` change how.
   For the home screen's other states: a date on the 1st of a month shows "the
-  month closed"; `/__h/join` adds a family member while the app is open;
+  month closed"; a date early in January (`2027-01-05`) shows the year's
+  card, and its summary then has a year before it to stand against;
+  `/__h/join` adds a family member while the app is open;
   `SF_SCENARIO=new` before the command serves a family with nothing entered.
   A restart keeps the app signed in, so what the phone remembers stays too.
 - The simulator's quick synthetic swipe does not move a card that follows the
@@ -271,6 +293,7 @@ photo usage strings in Hebrew.
   is the month screen on July 2025 (`section=allTx` and the like land on a
   part; a new `at` each time, or the screen takes it for the same arrival).
   The quick way to a month far back, such as one with nothing in it.
+  `…/--/recap?month=2026-11` and `…/--/recap?year=2026` open a summary.
 - Something that passes in a second (the gold ring, a month sliding in) is
   caught by taking screenshots one after another in the background
   (`xcrun simctl io <device> screenshot`, in a loop) and then tapping.
@@ -324,6 +347,8 @@ Found while building, to be told to the owner at the end:
   (the month as a spreadsheet file: what is written, and handing it to the
   phone's share window), `compare.ts` (the comparison screen: the months of
   a range, a category within them, the sentences, a chart's scale),
+  `recap.ts` (the two summaries: what the top and each card say, which
+  summary an address asks for, when the month screen offers one),
   `donut.ts` (which slice of a
   chart was touched), `haptics.ts`, `prefs.ts` (what this
   phone remembers: the category used last, the notes that were closed, who
@@ -337,6 +362,9 @@ Found while building, to be told to the owner at the end:
 - `mobile/src/home/`: the home screen's cards. `WeekCard.tsx` (the week, its
   bars, paging), `cards.tsx` (the month that closed, who joined, an alert, the
   pinned project, "צפוי השבוע").
+- `mobile/src/recap/`: a summary. `StorySheet.tsx` (the tall sheet and its
+  dark top), `cards.tsx` (a card of each kind), `entry.tsx` (what opens one:
+  the button, and the year's card).
 - `mobile/src/month/parts.tsx`: the month screen's pieces: a part with its
   title, a row that opens to its transactions, the ring that marks where the
   screen landed, the bar that stays at the top.
@@ -345,14 +373,16 @@ Found while building, to be told to the owner at the end:
   button, skeleton, offline note, the switch, the bar's measurements),
   `Rows.tsx`, `Donut.tsx`, `Bars.tsx` (a chart of bars, a group for each
   month),
-  `overlays.tsx` (confirm, choose, pick, toast, sheet), `Calendar.tsx`,
+  `overlays.tsx` (confirm, choose, pick, toast, sheet, and `useSheetMotion`,
+  how a sheet moves), `Calendar.tsx`,
   `ReceiptViewer.tsx`.
 - `docs/app-transaction-window.md`: the exact contract of the site's
   transaction window (routes, rules, every string).
 - `mobile/src/app/`: `_layout.tsx` (guards), `login.tsx`,
   `(tabs)/_layout.tsx` (the bar and the +), `(tabs)/index.tsx`, `month.tsx`,
   `months.tsx` (the comparison), two placeholders (`projects.tsx`,
-  `settings.tsx`), and four screens opened over the tabs: `transactions.tsx`
+  `settings.tsx`), and five screens opened over the tabs: `transactions.tsx`
   (all of a month's transactions), `search.tsx` (the search across all the
-  months), `budgets.tsx` (the budgets sheet) and `category-month.tsx` (a
-  category's transactions in one month, from the comparison).
+  months), `budgets.tsx` (the budgets sheet), `category-month.tsx` (a
+  category's transactions in one month, from the comparison) and `recap.tsx`
+  (a month's or a year's summary).

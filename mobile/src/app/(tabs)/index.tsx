@@ -4,18 +4,20 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AlertCard, JoinedNote, Onward, PinnedCard, RecapCard, UpcomingCard } from '../../home/cards';
+import { AlertCard, JoinedNote, PinnedCard, RecapCard, UpcomingCard } from '../../home/cards';
 import { WeekCard } from '../../home/WeekCard';
 import { tick } from '../../lib/haptics';
 import { alertsShown, announcement, HOME_TEXT, joinedSince, shortKey, type Home, type Member } from '../../lib/home';
+import { RECAP_TEXT } from '../../lib/recap';
 import { SEARCH_TEXT } from '../../lib/search';
 import { dismiss, dismissed, knownMembers, loadPrefs, prefsKnown, prefsRevision, rememberMembers, subscribePrefs } from '../../lib/prefs';
 import { txFromHome } from '../../lib/tx';
 import { useScreen } from '../../lib/useScreen';
+import { RecapButton, YearCard } from '../../recap/entry';
 import { useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { useGo } from '../../ui/go';
-import { card, ErrorState, OfflineNote, ScreenSkeleton, SearchButton, useDockSpace } from '../../ui/kit';
+import { card, ErrorState, OfflineNote, Onward, ScreenSkeleton, SearchButton, useDockSpace } from '../../ui/kit';
 import { OwnerTag, ReceiptMark } from '../../ui/Rows';
 import { T } from '../../ui/T';
 
@@ -132,7 +134,23 @@ export default function HomeScreen() {
             <JoinedNote theme={theme} member={joined} onClose={() => setJoined(null)} />
           ) : null}
           {note === 'recap' && home.recap ? (
-            <RecapCard theme={theme} recap={home.recap} onClose={() => dismiss(shortKey(home.recap!.key))} />
+            <RecapCard theme={theme} recap={home.recap} onClose={() => dismiss(shortKey(home.recap!.key))}>
+              {/* Only the button opens the full summary, not the whole card */}
+              <View style={{ marginTop: 12 }}>
+                <RecapButton
+                  theme={theme} label={RECAP_TEXT.full}
+                  onPress={() => { tick(); router.push({ pathname: '/recap', params: { month: home.recap!.month } }); }}
+                />
+              </View>
+            </RecapCard>
+          ) : null}
+          {/* The first days of January, when the year is over */}
+          {note === 'year' && home.year ? (
+            <YearCard
+              theme={theme} title={home.year.title} sub={RECAP_TEXT.yearReady}
+              onPress={() => { tick(); router.push({ pathname: '/recap', params: { year: String(home.year!.year) } }); }}
+              onClose={() => dismiss(shortKey(home.year!.key))}
+            />
           ) : null}
           {alerts.length ? (
             <View accessibilityLabel="התראות" style={{ gap: 8 }}>

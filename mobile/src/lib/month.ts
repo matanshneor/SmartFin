@@ -10,20 +10,29 @@ const HEBREW_MONTHS = [
   'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר',
 ];
 
-/** The current month in Israel, where the server's clock is, wherever the phone is. */
-export function currentMonth(now: Date = new Date()): YearMonth {
+/** Today in Israel, where the server's clock is, wherever the phone is. */
+export function today(now: Date = new Date()): YearMonth & { day: number } {
   try {
     const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'Asia/Jerusalem', year: 'numeric', month: 'numeric',
+      timeZone: 'Asia/Jerusalem', year: 'numeric', month: 'numeric', day: 'numeric',
     }).formatToParts(now);
-    const year = Number(parts.find((p) => p.type === 'year')?.value);
-    const month = Number(parts.find((p) => p.type === 'month')?.value);
-    if (year && month) return { year, month };
+    const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+    const [year, month, day] = [part('year'), part('month'), part('day')];
+    if (year && month && day) return { year, month, day };
   } catch {
     // A phone without time zone data: its own clock is the best there is
   }
-  return { year: now.getFullYear(), month: now.getMonth() + 1 };
+  return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
 }
+
+/** The current month in Israel. */
+export function currentMonth(now: Date = new Date()): YearMonth {
+  const { year, month } = today(now);
+  return { year, month };
+}
+
+/** "נובמבר"; `''` for a number that is no month. */
+export const monthName = (month: number): string => HEBREW_MONTHS[month - 1] ?? '';
 
 export function monthLabel({ year, month }: YearMonth): string {
   return `${HEBREW_MONTHS[month - 1]} ${year}`;

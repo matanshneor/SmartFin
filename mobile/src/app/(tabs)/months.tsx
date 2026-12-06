@@ -1,8 +1,9 @@
 /**
  * The comparison between months (the site's `months_view.html` and
  * `months.js`): income, expenses and savings month by month, the expenses of
- * one category over the months, each family member's expenses, and a table
- * of every month the family has, year by year.
+ * one category over the months, each family member's expenses, a table of
+ * every month the family has, year by year, and under it the card that opens
+ * the year's summary.
  *
  * The server sends twelve months (`/api/screens/months`); which of them a
  * chart shows, and a category's numbers within them, are `lib/compare.ts`.
@@ -21,6 +22,7 @@ import {
 import { tick } from '../../lib/haptics';
 import { useScreen } from '../../lib/useScreen';
 import { Section } from '../../month/parts';
+import { YearCard } from '../../recap/entry';
 import { BAR_COLORS, useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { Bars, BarsLegend } from '../../ui/Bars';
@@ -234,6 +236,12 @@ export default function CompareScreen() {
               {data.years.map((year) => (
                 <YearBlock key={year.year} theme={theme} year={year.year} open={year.open} months={year.months} onMonth={(href) => { tick(); go(href); }} />
               ))}
+
+              {/* The year in one summary: "2026 עד עכשיו" during it, "סיכום 2026" once it is over */}
+              <YearCard
+                theme={theme} title={data.recap.title} sub={data.recap.sub}
+                onPress={() => { tick(); router.push({ pathname: '/recap', params: { year: String(data.recap.year) } }); }}
+              />
             </>
           )}
         </View>

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { addMonths, askedMonth, currentMonth, inRange, monthLabel, monthPath, sameMonth } from './month.ts';
+import { addMonths, askedMonth, currentMonth, inRange, monthLabel, monthName, monthPath, sameMonth, today } from './month.ts';
 
 test('a month is named in Hebrew with its year', () => {
   assert.equal(monthLabel({ year: 2026, month: 12 }), 'דצמבר 2026');
@@ -19,6 +19,18 @@ test('the current month is the one in Israel, not the one in UTC', () => {
   // 22:30 UTC on 31 December is already January in Israel
   assert.deepEqual(currentMonth(new Date('2026-12-31T22:30:00Z')), { year: 2027, month: 1 });
   assert.deepEqual(currentMonth(new Date('2026-12-31T12:00:00Z')), { year: 2026, month: 12 });
+});
+
+test('today is the day in Israel, not the one in UTC', () => {
+  assert.deepEqual(today(new Date('2026-12-31T22:30:00Z')), { year: 2027, month: 1, day: 1 });
+  assert.deepEqual(today(new Date('2026-12-06T10:00:00Z')), { year: 2026, month: 12, day: 6 });
+});
+
+test('a month has a name of its own, and a number that is no month has none', () => {
+  assert.equal(monthName(1), 'ינואר');
+  assert.equal(monthName(11), 'נובמבר');
+  assert.equal(monthName(0), '');
+  assert.equal(monthName(13), '');
 });
 
 test('months outside what the server serves are not offered', () => {

@@ -6,8 +6,9 @@ in [`docs/app-api.md`](../docs/app-api.md).
 
 So far: sign-in, the home screen, the month screen with the screen of all its
 transactions, the budgets sheet and the export to a spreadsheet, the search
-across all the months, the comparison between months, and the transaction
-window (add, edit, delete, scanning a receipt and showing one).
+across all the months, the comparison between months, the summary of a month
+and of a year, and the transaction window (add, edit, delete, scanning a
+receipt and showing one).
 The plan and what is left are in [`docs/app-plan.md`](../docs/app-plan.md).
 
 ## Running it on a Mac
@@ -46,8 +47,9 @@ all the transactions (`alltx.ts`), what a field of the budgets sheet holds
 and what a save sends (`budgets.ts`), what the search asks and how it says
 and lists an answer (`search.ts`), what is written to the phone when a month
 is exported (`export.ts`), what the comparison screen works out from the
-twelve months it is sent (`compare.ts`), and which slice of a chart a finger
-is on (`donut.ts`).
+twelve months it is sent (`compare.ts`), every sentence and card of the two
+summaries (`recap.ts`), and which slice of a chart a finger is on
+(`donut.ts`).
 
 ## Where things are
 
@@ -80,6 +82,10 @@ is on (`donut.ts`).
   chart; `src/ui/Bars.tsx` draws the charts, and
   `src/app/category-month.tsx` is the sheet of a category's transactions in
   one month
+- `src/lib/recap.ts`: the summary of a month and of a year
+  (`src/app/recap.tsx`): what the top and each card say, from the numbers
+  the server sends; `src/recap/` draws them (the tall sheet, the cards, and
+  the button and the card that open a summary)
 - `src/lib/links.ts`: a site address (`/month#cat-…`, `/projects/<id>`) as a
   place in the app; `src/ui/go.ts` (`useGo()`) goes there
 - `src/lib/prefs.ts`: the little this phone remembers between openings, in
@@ -90,3 +96,4 @@ is on (`donut.ts`).
 - `src/theme.ts`: the site's colours, light and dark
 - `src/ui/`: what every screen is built from. `T.tsx` is Hebrew text (Rubik,
   right-to-left); `overlays.tsx` is the dialogs, the toast and the sheet
+  (`useSheetMotion` is how any sheet opens, closes and is pulled down)

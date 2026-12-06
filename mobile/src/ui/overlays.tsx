@@ -223,35 +223,16 @@ function ChoiceButton({ theme, choice, wide, onPress }: { theme: Theme; choice: 
 const SHEET_EASE = Easing.bezier(0.32, 0.72, 0, 1);
 
 /**
- * A sheet that slides up from the bottom and holds a form. The content
- * scrolls, the footer stays in sight, and the keyboard pushes both up instead
- * of covering them. Pulled down by its top, it closes.
+ * How a sheet moves: up from the bottom as it opens, away as it closes or is
+ * pulled down by its top, and the phone's back button closes it. `Sheet`
+ * stands on this, and so does the summary's sheet (`recap/StorySheet.tsx`).
  *
- * Drawn inside the screen's own tree, not in a window of its own: a question
- * and a message asked from inside it appear over it.
+ * `handle` goes on the part that pulls the sheet; `moving` on the sheet itself.
  */
-export function Sheet({
-  visible, onClose, onOutside, onGone, title, note, aside, children, footer, scroll,
-}: {
-  visible: boolean;
-  onClose: () => void;
-  /** A touch outside the sheet, when that is not simply "close". */
-  onOutside?: () => void;
-  /** The sheet has finished sliding away. */
-  onGone?: () => void;
-  title: string;
-  /** A small line under the title. */
-  note?: string;
-  /** Beside the title: a small button. */
-  aside?: ReactNode;
-  children: ReactNode;
-  footer?: ReactNode;
-  scroll?: Ref<ComponentRef<typeof ScrollView>>;
+export function useSheetMotion({ visible, onClose, onGone }: {
+  visible: boolean; onClose: () => void; onGone?: () => void;
 }) {
-  const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const keyboard = useKeyboardHeight();
   const reduced = useReducedMotion();
   const [mounted, setMounted] = useState(visible);
   const open = useRef(new Animated.Value(0)).current;
@@ -306,12 +287,53 @@ export function Sheet({
     }),
   ).current;
 
+  const slide = reduced ? drag : Animated.add(open.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }), drag);
+  return {
+    mounted,
+    /** 0 closed, 1 open: what is behind the sheet darkens with it. */
+    open,
+    height,
+    handle: pan.panHandlers,
+    moving: { opacity: reduced ? open : 1, transform: [{ translateY: slide }] },
+  };
+}
+
+/**
+ * A sheet that slides up from the bottom and holds a form. The content
+ * scrolls, the footer stays in sight, and the keyboard pushes both up instead
+ * of covering them. Pulled down by its top, it closes.
+ *
+ * Drawn inside the screen's own tree, not in a window of its own: a question
+ * and a message asked from inside it appear over it.
+ */
+export function Sheet({
+  visible, onClose, onOutside, onGone, title, note, aside, children, footer, scroll,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  /** A touch outside the sheet, when that is not simply "close". */
+  onOutside?: () => void;
+  /** The sheet has finished sliding away. */
+  onGone?: () => void;
+  title: string;
+  /** A small line under the title. */
+  note?: string;
+  /** Beside the title: a small button. */
+  aside?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+  scroll?: Ref<ComponentRef<typeof ScrollView>>;
+}) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
+  const { mounted, open, height, handle, moving } = useSheetMotion({ visible, onClose, onGone });
+
   if (!mounted) return null;
 
   // iOS leaves the screen at its full height under the keyboard; Android
   // shrinks the window by itself
   const covered = Platform.OS === 'ios' ? keyboard : 0;
-  const slide = reduced ? drag : Animated.add(open.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }), drag);
 
   return (
     <View pointerEvents={visible ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, { direction: 'rtl' }]}>
@@ -326,10 +348,10 @@ export function Sheet({
             // inside: a see-through keyboard then shows the sheet, not the screen behind
             maxHeight: height - insets.top - 10, backgroundColor: theme.sheet,
             borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingBottom: covered ? covered + 10 : insets.bottom + 10,
-            opacity: reduced ? open : 1, transform: [{ translateY: slide }],
+            ...moving,
             shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: -6 }, elevation: 24,
           }}>
-          <View {...pan.panHandlers}>
+          <View {...handle}>
             <View style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 2 }}>
               <View style={{ width: 44, height: 4, borderRadius: 2, backgroundColor: theme.inputBorder, opacity: 0.45 }} />
             </View>
