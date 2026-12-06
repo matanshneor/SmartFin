@@ -626,6 +626,10 @@ def extract(sheets, known_layouts=None):
     out, used = [], []
     for rows in sheets:
         mapping = None
+        # A header row can be shorter than the rows under it; the picker offers
+        # the widest row's columns (`find_header_candidate`), so a mapping is
+        # checked against that width, not the header's own
+        width = max((len(r) for r in rows if r), default=0)
         for row in rows:
             if not row or all(c is None for c in row):
                 continue
@@ -633,7 +637,7 @@ def extract(sheets, known_layouts=None):
             new_mapping = None
             for ksig, kmap in known:
                 if _same_signature(sig, ksig):
-                    new_mapping = valid_mapping(kmap, len(row))
+                    new_mapping = valid_mapping(kmap, max(len(row), width))
                     break
             if new_mapping is None:
                 new_mapping = detect_mapping(row)
