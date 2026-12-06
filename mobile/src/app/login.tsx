@@ -15,6 +15,8 @@ import Svg, { Circle, Line, Path, Polyline } from 'react-native-svg';
 import { ApiError, failureText, MESSAGES } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { cleanInvite } from '../lib/invite';
+import { hasSeen } from '../lib/seen';
+import { opensOnWelcome } from '../lib/welcome';
 import { legalUrl } from '../lib/settings';
 import { LegalLinks } from '../ui/LegalLinks';
 import {
@@ -24,15 +26,18 @@ import {
 import { font, useTheme, type Theme } from '../theme';
 import { hebrewField } from '../ui/kit';
 import { T } from '../ui/T';
+import { Welcome } from '../ui/Welcome';
 
-type View_ = 'login' | 'signup' | 'forgot';
+type View_ = 'welcome' | 'login' | 'signup' | 'forgot';
 type Input = ComponentRef<typeof TextInput>;
 
 export default function Login() {
   const theme = useTheme();
   const { api, signIn, signUp } = useAuth();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [view, setView] = useState<View_>('login');
+  const params = useLocalSearchParams<{ invite?: string; at?: string }>();
+  // A phone nobody has signed in on opens on the welcome, as the site's landing page
+  const [view, setView] = useState<View_>(() => (opensOnWelcome(hasSeen(), Boolean(cleanInvite(params.invite))) ? 'welcome' : 'login'));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -54,7 +59,7 @@ export default function Login() {
 
   // An invitation link (`app/join/[code].tsx`): opening an account, the code
   // carried along, as the site's `/signup?invite=`. `at` is new for every link.
-  const { invite, at } = useLocalSearchParams<{ invite?: string; at?: string }>();
+  const { invite, at } = params;
   useEffect(() => {
     const code = cleanInvite(invite);
     if (!code) return;
@@ -146,6 +151,8 @@ export default function Login() {
   const title = view === 'signup' ? S.title : view === 'forgot' ? F.title : null;
   const sub = view === 'forgot' ? F.lede : null;
   const mark = view === 'login' ? 112 : 64;
+
+  if (view === 'welcome') return <Welcome onSignup={() => show('signup')} onLogin={() => show('login')} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
