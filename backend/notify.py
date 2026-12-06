@@ -43,7 +43,7 @@ def notify_owner(subject: str, lines: list) -> bool:
         "text": "\n".join(lines),
         "html": f'<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px">{body_html}</div>',
     }
-    threading.Thread(target=_send, args=(key, payload), daemon=True).start()
+    threading.Thread(target=_send, args=(key, payload), daemon=False).start()  # not daemon: a worker recycled by --max-requests waits for it
     return True
 
 

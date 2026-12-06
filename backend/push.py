@@ -193,7 +193,7 @@ def send_in_background(subscriptions: list, message: dict) -> None:
     touching the database from the thread."""
     if not subscriptions or not enabled():
         return
-    threading.Thread(target=send, args=(list(subscriptions), dict(message)), daemon=True).start()
+    threading.Thread(target=send, args=(list(subscriptions), dict(message)), daemon=False).start()  # not daemon: a worker recycled by --max-requests waits for it
 
 
 # ─── Wording ────────────────────────────────────────────────────────────────

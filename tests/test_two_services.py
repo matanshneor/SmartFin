@@ -84,7 +84,7 @@ def test_nothing_at_the_root_changes_how_the_backend_is_built():
                  "railpack.json", ".dockerignore"):
         assert not (_ROOT / name).exists(), name
     procfile = (_ROOT / "Procfile").read_text(encoding="utf-8")
-    assert "web: gunicorn backend.app:app --bind 0.0.0.0:$PORT --workers 4 --preload --timeout 120" in procfile
+    assert "web: gunicorn backend.app:app --bind 0.0.0.0:$PORT --workers 4 --preload --timeout 120 --max-requests 500 --max-requests-jitter 50" in procfile
     assert (_ROOT / "deploy/frontend/Dockerfile").exists()
 
 

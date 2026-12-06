@@ -55,6 +55,19 @@ def test_the_app_is_loaded_once_and_shared():
     assert "--preload" in _WEB
 
 
+def test_workers_are_recycled_to_cap_memory():
+    """Memory is the Railway bill, and a long-lived worker keeps growing."""
+    assert re.search(r"--max-requests\s+\d+", _WEB)
+    assert "--max-requests-jitter" in _WEB
+
+
+def test_background_sends_survive_a_recycled_worker():
+    """A daemon thread dies with the worker; a recycled worker would drop the email or push."""
+    for f in ("backend/notify.py", "backend/push.py"):
+        src = (_ROOT / f).read_text(encoding="utf-8")
+        assert "daemon=True" not in src, f
+
+
 def test_the_singleton_that_makes_threads_unsafe_still_exists():
     """If the client ever becomes per-request, the warning is void, and this test
     will fail and remind you to update it, instead of leaving a wrong warning

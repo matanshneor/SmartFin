@@ -20,4 +20,11 @@
 # memory. Without it every worker loads everything again (~60MB each).
 # Deliberate side effect: a load error fails the deploy instead of crashing each
 # worker separately in an endless loop.
-web: gunicorn backend.app:app --bind 0.0.0.0:$PORT --workers 4 --preload --timeout 120
+#
+# --max-requests 500 (+ jitter, so the four don't restart together): each worker
+# is replaced by a fresh copy after ~500 requests. Memory grew over the week from
+# ~130MB to over 1GB (receipt images, caches), and on Railway memory is the bill.
+# With --preload the new worker is a cheap fork of the master. Emails and push
+# notifications are sent from non-daemon threads (notify.py, push.py), so a
+# retiring worker finishes sending them before it exits.
+web: gunicorn backend.app:app --bind 0.0.0.0:$PORT --workers 4 --preload --timeout 120 --max-requests 500 --max-requests-jitter 50
