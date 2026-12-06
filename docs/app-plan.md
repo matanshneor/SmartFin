@@ -36,7 +36,7 @@ stage by stage without stopping for his review, and will look at the end.
 | 0 | Security fixes from the review (sign-out revokes the session at Supabase, nothing crosses between users on a shared phone, sign-out race in the app, Sentry scrub) | merged (PR 126) |
 | 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (PR 128) | merged |
 | 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it); scanning a receipt into a new expense, and showing the receipt of a saved one | merged (PR 129, and the receipts' pull request) |
-| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen, the two summaries (a month's and a year's), the projects list with one project's screen, a new project and editing a project, and the settings' account part (details, colour, email, phone, password, deleting the account) family part (name, members, invite code, join, leave, remove, reset) transaction attribution, display (look, text size), categories and recurring transactions are done; the list of what is left is below |
+| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, **account deletion**), import | in progress: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen, the two summaries (a month's and a year's), the projects list with one project's screen, a new project and editing a project, and the whole of the settings (the account, the family, categories, recurring transactions, transaction attribution, display; notifications wait for the push stage) are done; the list of what is left is below |
 | 4 | Signup, forgot and reset password, onboarding, joining with an invite code | |
 | 5 | Terms and privacy updated for a store app | |
 | 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | |
@@ -228,7 +228,7 @@ end-to-end run of stage 7.
    changes asks first. The tracked kinds an older project has are kept as
    they are unless its kind changes (`editBody`).
 5. **Settings**: profile, family and invites, categories, colours, password,
-   export, account deletion (`DELETE /api/account {password}`: Apple requires
+   account deletion (`DELETE /api/account {password}`: Apple requires
    that an account can be deleted inside the app).
    Done, the account part (`app/(tabs)/settings.tsx`, the site's
    `settings_view.html` and `settings.js`; texts and checks in
@@ -276,15 +276,13 @@ end-to-end run of stage 7.
    installment purchases by type, each with whose it is, when it comes next,
    the payments made and what is left; a tap opens the series for editing
    (from this month on, or stopping it), as on the site.
-   Still to come: the full export.
+   Not brought, as on the site: the full export ("ייצוא הנתונים שלי").
+   The site took it out of the settings (Matan, 1.10;
+   `tests/test_data_export.py`); a request for the data comes by email and
+   is answered from `/account.json`. Part 5 is complete.
 6. **Import**. Then the first screen of a new family gets its second button,
    "ייבוא החודש מחברת האשראי", and the hint under it (the texts wait in
    `HOME_TEXT.start`).
-
-Still owed by the server: the full export (`/account.json`) under `/api/`,
-for the settings (part 5). It can go the way the month's file went
-(`/api/month-csv`): the file as data, shared from the phone with
-`shareFile`.
 
 Not brought to the app, on purpose: the site's "what's new" sheet. It tells
 of changes to the site's version, and the app's versions have the store's own
