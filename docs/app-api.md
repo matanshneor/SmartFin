@@ -170,6 +170,12 @@ The settings screen (`mobile/src/app/(tabs)/settings.tsx`) reads `GET /api/scree
 | `POST /api/family/leave` | `{"keep_transactions"}`: leaving for a family of my own. When I have projects, `409` with `needs_choice` and `project_count`; the app asks and sends again with `projects` (`delete` or `share`) |
 | `DELETE /api/family/members/<id>` | with a body, `{"keep_transactions"}`: the family's manager removes a member |
 | `PUT /api/family/settings` | `{"owner_attribution": {"<expense, income or savings>": true or false}}`: the attribution switches ("שיוך עסקאות"), only the one that moved; the server merges it into the rest |
+| `POST /api/categories` | `{"name", "icon", "type"}`: a new category ("קטגוריות", under "ניהול") |
+| `PUT /api/categories/<id>` | `{"name", "icon"}`: renaming one of the family's own |
+| `PUT /api/categories/reorder` | `{"type", "order"}`: every id of the type, in the new order, after an arrow |
+| `GET /api/categories/<id>/usage` | before deleting one: `count`, `alternatives` (where its transactions may move) or `blocked` with a sentence |
+| `DELETE /api/categories/<id>` | `?move_to=<id>` moves its transactions first; without it, one that has any is refused with `needs_target`. The manager only |
+| `GET /api/categories/defaults`, `POST /api/categories/defaults` | the default categories that are missing (`missing`), and adding them back |
 | `POST /api/account/reset` | `{"password", "scope"}`: deletes the transactions, the family's (`family`, the manager only) or mine (`mine`) |
 
 ## Retiring a version

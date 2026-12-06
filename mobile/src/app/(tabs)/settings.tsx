@@ -10,6 +10,9 @@
  * retreat from any question sends nothing. Moving family, or a reset, goes
  * back to the home screen with everything asked again.
  *
+ * "קטגוריות": the three tabs of categories, with managing them
+ * (`settings/Categories.tsx`).
+ *
  * "שיוך עסקאות": three switches, whether a transaction of each type asks
  * whose it is; each saves at once (shown at once, put back if it fails), and
  * the add window learns it with everything asked again.
@@ -46,9 +49,11 @@ import {
   removeTexts, resetQuestion, type ResetScope, passwordFormProblem, profileBody, profileChanged, profileForm, profileProblem,
   SETTINGS_PATH, SETTINGS_TEXT as S, workplaceChanged, type PasswordForm, type ProfileForm, type SettingsView,
 } from '../../lib/settings';
+import { CATEGORY_TEXT } from '../../lib/categories';
 import { DISPLAY_TEXT as D } from '../../lib/display';
 import { chooseTextSize, chooseTheme, useDisplay } from '../../lib/useDisplay';
 import { useScreen } from '../../lib/useScreen';
+import { Categories } from '../../settings/Categories';
 import { Segments, SwitchRow } from '../../tx/fields';
 import { font, useTheme, type Theme } from '../../theme';
 import { Chevron, ErrorState, hebrewField, OfflineNote, Onward, ScreenSkeleton, useDockSpace } from '../../ui/kit';
@@ -69,6 +74,7 @@ export default function SettingsScreen() {
   const view = state.kind === 'ready' ? state.data : null;
 
   const [familyOpen, setFamilyOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [attributionOpen, setAttributionOpen] = useState(false);
   const [displayOpen, setDisplayOpen] = useState(false);
   const display = useDisplay();
@@ -519,6 +525,10 @@ export default function SettingsScreen() {
               ) : null}
             </Group>
 
+            <Group theme={theme} title={CATEGORY_TEXT.title} icon="tag" open={categoriesOpen} onToggle={() => { tick(); setCategoriesOpen((o) => !o); }}>
+              <Categories theme={theme} cats={view.categories} manager={view.family.manager} onChanged={refresh} />
+            </Group>
+
             <Group
               theme={theme} title={ATTRIBUTION_TEXT.title} icon="sliders" open={attributionOpen}
               onToggle={() => { tick(); setAttributionOpen((o) => !o); }}>
@@ -667,13 +677,14 @@ function Hero({ theme, top, view }: { theme: Theme; top: number; view: SettingsV
   );
 }
 
-type IconName = 'user' | 'users' | 'sliders' | 'moon' | 'home' | 'palette' | 'mail' | 'phone' | 'lock';
+type IconName = 'user' | 'users' | 'sliders' | 'moon' | 'tag' | 'home' | 'palette' | 'mail' | 'phone' | 'lock';
 
 /** The site's line icons (`ui_icon`), in the size of a row. */
 function Icon({ name, color }: { name: IconName; color: string }) {
   return (
     <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       {name === 'user' ? <><Path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><Circle cx={12} cy={7} r={4} /></> : null}
+      {name === 'tag' ? <><Path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><Path d="M7 7h.01" /></> : null}
       {name === 'moon' ? <Path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /> : null}
       {name === 'sliders' ? <><Path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></> : null}
       {name === 'users' ? <><Path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><Circle cx={9} cy={7} r={4} /><Path d="M23 21v-2a4 4 0 0 0-3-3.87" /><Path d="M16 3.13a4 4 0 0 1 0 7.75" /></> : null}
