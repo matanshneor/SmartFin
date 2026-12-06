@@ -62,6 +62,10 @@ export function useGo() {
         case 'import':
           router.push('/import');
           return true;
+        case 'onboarding':
+          // In place of where it was asked from: there is nothing to go back to before it
+          router.replace('/onboarding');
+          return true;
         case 'series':
           openSeries(target.id);
           return true;

@@ -112,6 +112,11 @@ which icon a name suggests (`icons.ts`), and which slice of a chart a finger is 
   lists, choices and button, and what is sent; `src/lib/importLayouts.ts`
   keeps the layouts of files read before (their column names only) and
   deletes the picked file once it was read
+- `src/lib/onboarding.ts`: the first screen of a new account
+  (`src/app/onboarding.tsx`): every sentence of the site's wizard, the
+  categories' chips and counts, the invite code's check and what is sent when
+  it is finished; the home screen goes there when the server says the family
+  is not set up yet
 - `src/lib/icons.ts`: the grid of icons and the icon a name suggests;
   `src/ui/IconPicker.tsx` draws the field and the grid
 - `src/lib/links.ts`: a site address (`/month#cat-…`, `/projects/<id>`) as a

@@ -37,7 +37,7 @@ stage by stage without stopping for his review, and will look at the end.
 | 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (PR 128) | merged |
 | 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it); scanning a receipt into a new expense, and showing the receipt of a saved one | merged (PR 129, and the receipts' pull request) |
 | 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, **account deletion**), import | done: the home screen, the month screen (its parts, the bar of shortcuts, the screen of all the transactions, the budgets sheet, the search across all the months, the export to a spreadsheet), the comparison screen, the two summaries (a month's and a year's), the projects list with one project's screen, a new project and editing a project, the whole of the settings (the account, the family, categories, recurring transactions, transaction attribution, display; notifications wait for the push stage) and the import from a card company's file. Stage 3 is complete |
-| 4 | Signup, forgot and reset password, onboarding, joining with an invite code | |
+| 4 | Signup, forgot and reset password, onboarding, joining with an invite code | in progress: the onboarding wizard (a new family's name, whose is whose, its categories, the invitation; joining a family by its code, with the family's name shown while typing; waiting for whoever opened the family) is done. Next: signup and "forgot your password" on the sign-in screen |
 | 5 | Terms and privacy updated for a store app | |
 | 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | |
 | 7 | Final review (`/security-review`, `/code-review`, accessibility), live end-to-end check with a temporary account, report | |
@@ -312,11 +312,12 @@ from the server can send the app to another site.
 **Stage 4.** The server's part is done: `/api/screens/onboarding` sends
 the starter categories (`default_categories`, the site writes the same list
 into its page), and `/api/screens/home` answers 409 with `redirect`
-(`/onboarding`) for a family that has not finished it. In the app, one pull
-request each: the onboarding wizard with joining by an invite code (the
-site's `onboarding.html`: a new family or joining one, the family's name,
-whose transactions are whose, the categories, then the invitation), then
-signup and "forgot your password" on the sign-in screen. Setting the new
+(`/onboarding`) for a family that has not finished it. The onboarding
+wizard is done (`app/onboarding.tsx`; the home screen replaces itself with it
+on that 409). Seen in the simulator: the choice, a wrong code, a new family to
+the end, the invitation's share sheet, then the new family's home. Not seen:
+joining a real code and the waiting screen, which need a second account in
+the harness. Left: signup and "forgot your password" on the sign-in screen. Setting the new
 password stays on the site's page, which the email links to: links that open
 the app wait for Apple's keys (`docs/app-api.md`, "Not built yet").
 
