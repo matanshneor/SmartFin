@@ -14,7 +14,7 @@ stage by stage without stopping for his review, and will look at the end.
 - **Merging**: merge a pull request yourself once all three checks (`tests`,
   `security`, `mobile`) are green. After a merge that touches `backend/` or
   `frontend/`, check that the live site answers
-  (`https://smartfin.up.railway.app/`, `/login`, `/api/app/config`) and look
+  (`https://smartfinplus.com/`, `/login`, `/api/app/config`) and look
   in Sentry (`matan-shneor` / `python-flask`) for new issues.
 - **Needs his explicit approval, every time**: any change to the Supabase
   database (migrations, grants), any change to Railway settings or variables.

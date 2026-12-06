@@ -1,11 +1,11 @@
-# SmartFin — Family Budget Management
+# SmartFin+ — Family Budget Management
 
 A mobile-first PWA for managing a shared household budget. The interface is
 Hebrew and right-to-left, and installs to the home screen. Visual language is
 **"Gold Fintech"**: a dark hero, floating white cards, a gold accent, and
 restrained charts and motion.
 
-🔗 **Live at:** https://smartfin.up.railway.app
+🔗 **Live at:** https://smartfinplus.com (the first address, `smartfin.up.railway.app`, still answers)
 
 ## Stack
 
@@ -215,6 +215,9 @@ flask --app backend.app run --port 8080
 | `RECEIPT_GLOBAL_MONTHLY_LIMIT` | scans per month across **all** families (default 2000) |
 | `SENTRY_DSN` | error reporting. Request bodies, cookies and auth headers are stripped before sending |
 | `RESEND_API_KEY`, `OWNER_NOTIFY_EMAIL` | an email to the site owner when a family finishes onboarding or someone joins one (family name, member count, and the name, email and phone of whoever registered or joined). Without both, nothing is sent |
+| `EMAIL_FROM` | the sender of every mail sent through Resend, and the address replies go to. Default `SmartFin+ <info@smartfinplus.com>` |
+| `PUBLIC_SITE_URL` | the site's public address, default `https://smartfinplus.com`. Every link the server writes for somebody to open later comes from it and never from the request's host: the password-reset and email-change links, `og:url`/`og:image`, the family invite link. Set it on both services (the frontend reads it at build) |
+| `ENABLE_LEGACY_REDIRECT` | frontend service only. `true` sends page opens on `smartfin.up.railway.app` to `https://smartfinplus.com` (307). Off by default. `www.smartfinplus.com` always redirects (308). See `docs/two-services.md` |
 | `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | phone notifications. The key is generated once (`backend.push.generate_vapid_keys`); the public half is derived from it. Without it the Settings toggle is hidden and nothing is sent |
 | `PUSH_CRON_SECRET` | must match the `push_cron_secret` Vault secret; guards `/internal/push/daily` and the `push_daily` RPC |
 | `LOGIN_LOOKUP_SECRET` | must match the `login_lookup_secret` Vault secret. Signing in with a phone number needs it: the `email_for_phone` RPC returns nothing without it, so the anon key alone can't be used to collect users' emails. Without it, phone sign-in fails (email sign-in still works) |

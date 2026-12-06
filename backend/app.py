@@ -20,7 +20,7 @@ import time
 from . import supabase_config as db
 from .money import format_money
 from .icons import ui_icon, empty_illus
-from .wording import count_of, day_label, share_map, greeting, next_charge_label, HEBREW_MONTHS as _HEBREW_MONTHS
+from .wording import count_of, day_label, share_map, greeting, next_charge_label, BRAND, HEBREW_MONTHS as _HEBREW_MONTHS
 from . import clock
 from . import logs
 from . import notify
@@ -166,8 +166,8 @@ app.config.update(
     MAX_CONTENT_LENGTH=8 * 1024 * 1024,  # request size cap: protects receipt uploads
 )
 
-# Behind Railway's proxy (TLS termination), so request.host_url returns https in
-# password-reset links. Harmless in local development.
+# Behind Railway's proxy (TLS termination), so `request.url` and redirects are
+# https. Harmless in local development.
 #
 # x_for is essential for rate limiting, not just convenience: without it
 # remote_addr is Railway's edge node and not the user. Measured in practice: 12
@@ -380,9 +380,14 @@ app.jinja_env.globals["ui_icon"] = ui_icon
 app.jinja_env.globals["empty_illus"] = empty_illus
 app.jinja_env.globals["greeting"] = lambda: greeting(clock.now().hour)
 app.jinja_env.filters["count_of"] = count_of
-# The site's public address, for `og:url` on the pages shared as links: a page
-# is a file now (`_page`), the same whatever address it was opened at
-app.jinja_env.globals["public_url"] = (os.environ.get("SF_PUBLIC_URL") or "https://smartfin.up.railway.app").rstrip("/")
+# The site's public address: `og:url` on the pages shared as links, the invite
+# link, and every link mailed to someone (password reset, email change). A page
+# is a file now (`_page`), the same whatever address it was opened at; and a
+# mailed link must not follow the address the request happened to arrive at:
+# the site answers at more than one (the first Railway address still works),
+# and a `Host` header is whatever the sender wrote.
+PUBLIC_SITE_URL = (os.environ.get("PUBLIC_SITE_URL") or "https://smartfinplus.com").rstrip("/")
+app.jinja_env.globals["public_url"] = PUBLIC_SITE_URL
 # "היום" / "אתמול" / "ראשון, 27.9", against the injected clock's today (tests)
 app.jinja_env.filters["day_label"] = lambda d: day_label(d, clock.today())
 
@@ -1642,7 +1647,7 @@ def forgot_password():
     if not _looks_like_email(email):
         return jsonify({"error": "כתובת המייל אינה תקינה"}), 422
 
-    redirect_to = request.host_url.rstrip("/") + url_for("reset_password")
+    redirect_to = PUBLIC_SITE_URL + url_for("reset_password")
     ok, err = db.send_reset_email(email, redirect_to)
 
     # The result was thrown away. Supabase's email provider is limited to two
@@ -1846,11 +1851,11 @@ def _notify_owner_about_family(kind: str, family_id: str, family_name: str = Non
         when = clock.now().strftime("%d.%m.%Y %H:%M")
         person = next((m for m in members if m.get("id") == person_id), None) if person_id else None
         if kind == "new":
-            subject = f"משפחה חדשה ב-SmartFin: {name}"
+            subject = f"משפחה חדשה ב-{BRAND}: {name}"
             lines = [f"משפחה חדשה נרשמה: {name}", f"חברי משפחה: {count}", f"מתי: {when}"]
             who_title = "מי פתח אותה:"
         else:
-            subject = f"מישהו הצטרף ל{name} ב-SmartFin"
+            subject = f"מישהו הצטרף ל{name} ב-{BRAND}"
             lines = [f"בן משפחה חדש הצטרף ל{name}", f"חברי משפחה עכשיו: {count}", f"מתי: {when}"]
             who_title = "מי הצטרף:"
         if person:
@@ -3591,7 +3596,7 @@ def _project_detail_payload(view: dict) -> dict:
     archived = bool(project.get("archived"))
     return {
         "id": project["id"], "name": project["name"], "archived": archived,
-        "title": f"SmartFin – {project['name']}",
+        "title": f"{BRAND} – {project['name']}",
         "hero": {
             "heading": f"{project.get('icon') or ('🔒' if project.get('is_personal') else '🎯')} {project['name']}",
             "personal": bool(project.get("is_personal")),
@@ -3697,7 +3702,7 @@ def _project_edit_payload(view: dict, user) -> dict:
 
     return {
         "id": project["id"], "name": project["name"],
-        "title": f"SmartFin – עריכת {project['name']}",
+        "title": f"{BRAND} – עריכת {project['name']}",
         "detail_href": url_for("project_detail", project_id=project["id"]),
         "fields": {"icon": project.get("icon") or "", "name": project["name"],
                    "description": project.get("description") or "", "budget": budget or "",
@@ -4799,7 +4804,7 @@ def update_email():
         return jsonify({"error": "הסיסמה הנוכחית שגויה"}), 403
 
     ok, err = db.request_email_change(session.get("access_token"), new_email,
-                                      url_for("settings", _external=True))
+                                      PUBLIC_SITE_URL + url_for("settings"))
     if not ok:
         return jsonify({"error": _user_message(err, "שליחת מייל האישור נכשלה")}), 500
     session["pending_email"] = new_email     # from here settings check fresh until confirmation

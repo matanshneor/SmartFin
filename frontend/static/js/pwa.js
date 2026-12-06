@@ -69,7 +69,7 @@ if ('serviceWorker' in navigator) {
     window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault();
         deferredPrompt = e;
-        document.getElementById('installBarTitle').textContent = 'התקינו את SmartFin';
+        document.getElementById('installBarTitle').textContent = 'התקינו את SmartFin+\u200e';
         document.getElementById('installBarSub').textContent = 'אייקון במסך הבית, כמו אפליקציה';
         go.textContent = 'התקנה';
     });
@@ -84,17 +84,17 @@ if ('serviceWorker' in navigator) {
         if (inApp) return [
             [DOTS, 'פתחו את הקישור <b>בדפדפן</b>', 'מהתפריט של האפליקציה שבה אתם נמצאים — "פתיחה בדפדפן"'],
             [isIOS ? SHARE : DOTS, isIOS ? 'שם — <b>שיתוף</b>, ואז <b>הוסף למסך הבית</b>' : 'שם — התפריט, ואז <b>הוסף למסך הבית</b>', ''],
-            [ICON, 'ופתחו את SmartFin <b>מהאייקון</b>', ''],
+            [ICON, 'ופתחו את SmartFin+\u200e <b>מהאייקון</b>', ''],
         ];
         if (isIOS) return [
             [SHARE, 'הקישו על כפתור <b>השיתוף</b> של הדפדפן', 'הריבוע עם החץ למעלה'],
             [PLUS, 'בחרו <b>הוסף למסך הבית</b>', 'לא רואים? גללו למטה, או תחת "עוד"'],
-            [ICON, 'הקישו <b>"הוסף"</b> — ופתחו את SmartFin מהאייקון', ''],
+            [ICON, 'הקישו <b>"הוסף"</b> — ופתחו את SmartFin+\u200e מהאייקון', ''],
         ];
         return [
             [DOTS, 'פתחו את <b>התפריט</b> של הדפדפן', 'שלוש הנקודות'],
             [PLUS, 'בחרו <b>הוסף למסך הבית</b> או <b>התקנת אפליקציה</b>', ''],
-            [ICON, 'אשרו — ופתחו את SmartFin מהאייקון', ''],
+            [ICON, 'אשרו — ופתחו את SmartFin+\u200e מהאייקון', ''],
         ];
     }
     function guide() {
@@ -104,7 +104,7 @@ if ('serviceWorker' in navigator) {
         sheet.setAttribute('aria-modal', 'true');
         sheet.setAttribute('aria-label', 'הוספה למסך הבית');
         let html = '<div class="color-sheet-card"><p class="color-sheet-title">הוספה למסך הבית</p>'
-                 + '<p class="color-sheet-hint">שלושה צעדים, פעם אחת — ומאז SmartFin נפתחת מהאייקון</p><ol class="install-steps">';
+                 + '<p class="color-sheet-hint">שלושה צעדים, פעם אחת — ומאז SmartFin+\u200e נפתחת מהאייקון</p><ol class="install-steps">';
         steps().forEach(function (s, k) {
             html += '<li><span class="install-step-num">' + (k + 1) + '</span><span class="install-step-text">' + s[1]
                   + (s[2] ? '<span class="install-step-hint">' + s[2] + '</span>' : '')

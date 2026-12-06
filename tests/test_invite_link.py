@@ -56,17 +56,31 @@ def test_signup_without_a_link_is_empty(client):
     assert 'value=""' in html[start:start + 200]
 
 
-def test_the_copied_message_has_the_link_and_still_the_code():
+def _copied_message(public_url):
+    """`clipboard.js` as a page loads it: `data-public-url` on its own tag."""
     harness = """
     global.window = { location: { origin: 'https://smartfin.up.railway.app' } };
+    global.document = { currentScript: { dataset: %s } };
     eval(require('fs').readFileSync(process.argv[1], 'utf8'));
     console.log(JSON.stringify(window.sfInviteMessage('K4F2QX', 'משפחת כהן')));
-    """
+    """ % json.dumps({"publicUrl": public_url} if public_url else {})
     out = subprocess.run(["node", "-e", harness, str(_ROOT / "frontend/static/js/clipboard.js")],
                          capture_output=True, text=True, check=True)
-    msg = json.loads(out.stdout)
-    assert "https://smartfin.up.railway.app/join/K4F2QX" in msg
+    return json.loads(out.stdout)
+
+
+def test_the_copied_message_has_the_link_and_still_the_code():
+    msg = _copied_message("https://smartfinplus.com")
+    assert "https://smartfinplus.com/join/K4F2QX" in msg
     assert "\nK4F2QX" in msg, "the code stays: for whoever prefers to type"
+
+
+def test_the_link_is_the_sites_public_address_not_the_one_browsed():
+    """The site still answers at its first Railway address (6.12). An invitation
+    copied there leads to the site's own address; a page that was given none
+    (an old copy in a cache) falls back to where it is."""
+    assert "\nhttps://smartfinplus.com/join/K4F2QX\n" in _copied_message("https://smartfinplus.com")
+    assert "\nhttps://smartfin.up.railway.app/join/K4F2QX\n" in _copied_message(None)
 
 
 def test_settings_fills_the_code_and_does_not_join_by_itself():

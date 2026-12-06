@@ -41,6 +41,22 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt   # includes -r requirements.txt
 
+      - name: Caddy, the version the frontend service runs
+        # The frontend's redirects (`www.`, the first Railway address) are only
+        # really checked against a running Caddy: tests/test_new_name_and_address.py
+        # starts one with deploy/frontend/Caddyfile, and fails here without it. A
+        # Caddyfile that doesn't load would take the site down on deploy, and
+        # Railway deploys only what passed this job. The binary is taken out of
+        # the image the frontend's Dockerfile ships, so the version is one fact.
+        run: |
+          image="$(sed -n 's/^FROM \(caddy:[^ ]*\).*/\1/p' deploy/frontend/Dockerfile)"
+          test -n "$image"
+          docker create --name caddy-source "$image"
+          docker cp caddy-source:/usr/bin/caddy "$RUNNER_TEMP/caddy"
+          docker rm caddy-source
+          "$RUNNER_TEMP/caddy" version
+          echo "CADDY_BIN=$RUNNER_TEMP/caddy" >> "$GITHUB_ENV"
+
       - name: Unit tests
         # A dummy value: the app refuses to start without SECRET_KEY, and that is a
         # deliberate guard. It has nothing to do with the real key on Railway.

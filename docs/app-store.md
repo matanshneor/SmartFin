@@ -1,4 +1,4 @@
-# SmartFin in the App Store
+# SmartFin+ in the App Store
 
 What the store asks for, ready to paste, and the answers to Apple's privacy
 questions. The app's own settings are in `mobile/app.json` and
@@ -10,7 +10,7 @@ questions. The app's own settings are in `mobile/app.json` and
 |---|---|
 | Bundle ID (iOS) and package (Android) | `com.matanshneor.smartfin`. Final once the first build is uploaded; until then it can still be changed in `mobile/app.json` |
 | Version | `1.0.0`; the build number is kept by Expo's build service (`appVersionSource: remote`, `autoIncrement`) |
-| Server | `https://smartfin.up.railway.app` (`EXPO_PUBLIC_API_URL` in `eas.json`) |
+| Server | `https://smartfinplus.com` (`EXPO_PUBLIC_API_URL` in `eas.json`) |
 | Encryption | HTTPS only: `usesNonExemptEncryption: false`, so no export questions at upload |
 | Privacy manifest | in `app.json` (`ios.privacyManifests`): no tracking, and the reasons for the system APIs React Native and Expo use (UserDefaults, file timestamps, boot time, disk space) |
 | Language | Hebrew (`CFBundleDevelopmentRegion: he`), so the system's own windows (camera, photos) speak Hebrew on a Hebrew phone |
@@ -19,13 +19,13 @@ questions. The app's own settings are in `mobile/app.json` and
 
 ## The listing (Hebrew, paste as is)
 
-- **Name** (30 characters at most): `SmartFin – תקציב משפחתי`
+- **Name** (30 characters at most): `SmartFin+ – תקציב משפחתי`
 - **Subtitle** (30 at most): `כל ההוצאות של המשפחה במקום אחד`
 - **Category**: Finance. Secondary: Productivity
 - **Age rating**: 4+ (no objectionable content). The terms say 18, or with a parent's consent
-- **Support URL**: `https://smartfin.up.railway.app/`
-- **Privacy policy URL**: `https://smartfin.up.railway.app/privacy`
-- **Terms (custom EULA)**: `https://smartfin.up.railway.app/terms`. Its store section holds the clauses Apple requires of a custom agreement
+- **Support URL**: `https://smartfinplus.com/`
+- **Privacy policy URL**: `https://smartfinplus.com/privacy`
+- **Terms (custom EULA)**: `https://smartfinplus.com/terms`. Its store section holds the clauses Apple requires of a custom agreement
 - **Keywords** (100 at most, comma-separated, no spaces after commas):
   `תקציב,הוצאות,הכנסות,משפחה,חיסכון,כסף,קבלות,ניהול כספים,משכורת,חודש`
 - **Promotional text** (170 at most):
@@ -33,7 +33,7 @@ questions. The app's own settings are in `mobile/app.json` and
 - **Description**:
 
 ```
-SmartFin היא הדרך הפשוטה לנהל את התקציב של המשפחה — ביחד.
+SmartFin+ היא הדרך הפשוטה לנהל את התקציב של המשפחה — ביחד.
 
 כל בני המשפחה רושמים הכנסות והוצאות באותו מקום, ורואים את אותה תמונה:
 כמה נכנס החודש, כמה יצא, וכמה נשאר.
@@ -51,7 +51,10 @@ SmartFin היא הדרך הפשוטה לנהל את התקציב של המשפח
 ```
 
 Every line names something the app does today; check them again before
-submitting if a feature changed.
+submitting if a feature changed. In the store's preview, check that the plus
+sits on the right of the name: inside right-to-left text a plus can jump to
+the left (the site and the app write an invisible left-to-right mark, U+200E,
+after it for that reason; add one here if the preview shows `+SmartFin`).
 
 ## Screenshots
 
@@ -88,7 +91,7 @@ other changes with it.
   "App Review Information", and delete it once the app is approved
   (`smartfin-test-accounts` rules: marked through `app_metadata`).
 - **Notes for the reviewer** (English):
-  `SmartFin is a shared family budget. Sign in with the demo account above. To see a receipt scan, tap + and the camera icon; any photo of a receipt works. The app does not move money or connect to banks.`
+  `SmartFin+ is a shared family budget. Sign in with the demo account above. To see a receipt scan, tap + and the camera icon; any photo of a receipt works. The app does not move money or connect to banks.`
 
 ## What only the owner can do
 

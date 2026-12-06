@@ -7,13 +7,13 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>{% block title %}SmartFin{% endblock %}</title>
+    <title>{% block title %}SmartFin+&lrm;{% endblock %}</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.svg') }}" type="image/svg+xml">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-180.png') }}">
     {% include "_splash.html" %}
-    <meta name="description" content="SmartFin – ניהול תקציב משפחתי חכם: מעקב הוצאות, הכנסות וחיסכון">
-    <meta name="apple-mobile-web-app-title" content="SmartFin">
+    <meta name="description" content="SmartFin+&lrm; – ניהול תקציב משפחתי חכם: מעקב הוצאות, הכנסות וחיסכון">
+    <meta name="apple-mobile-web-app-title" content="SmartFin+&lrm;">
     <link rel="stylesheet" href="{{ url_for('static', filename='fonts/rubik.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
@@ -57,7 +57,7 @@
         <img class="install-bar-icon" src="{{ url_for('static', filename='icons/icon-180.png') }}" alt="" width="40" height="40">
         <span class="install-bar-text">
             <span class="install-bar-title" id="installBarTitle">הוסיפו למסך הבית</span>
-            <span class="install-bar-sub" id="installBarSub">SmartFin תיפתח כמו אפליקציה</span>
+            <span class="install-bar-sub" id="installBarSub">SmartFin+&lrm; תיפתח כמו אפליקציה</span>
         </span>
         <button type="button" class="install-bar-go" id="installBarGo">איך?</button>
         <button type="button" class="install-bar-close" id="installBarClose" aria-label="הסתרה עד הכניסה הבאה">✕</button>
@@ -423,7 +423,7 @@
 
     <script src="{{ url_for('static', filename='js/net.js') }}"></script>
     <script src="{{ url_for('static', filename='js/auth-guard.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/clipboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/clipboard.js') }}" data-public-url="{{ public_url }}"></script>
     <script src="{{ url_for('static', filename='js/core.js') }}"></script>
     <script src="{{ url_for('static', filename='js/icon-picker.js') }}"></script>
     <script src="{{ url_for('static', filename='js/skeleton.js') }}"></script>

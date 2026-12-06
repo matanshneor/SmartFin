@@ -5,6 +5,13 @@
 in core.js).
 """
 
+# The product's name, as people read it. The mark after the plus (U+200E,
+# left-to-right) keeps the plus on the name's right inside Hebrew text: a
+# right-to-left line without it shows "+SmartFin". The templates write the same
+# thing as `SmartFin+&lrm;`, the scripts as `SmartFin+\u200e`
+# (tests/test_new_name_and_address.py).
+BRAND = "SmartFin+\u200e"
+
 # Month names, indexed 1–12 (0 empty). One list for the server and templates.
 HEBREW_MONTHS = ["", "ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני",
                  "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר"]

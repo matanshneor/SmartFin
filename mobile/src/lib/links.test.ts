@@ -63,7 +63,7 @@ test('a bare #part belongs to the screen it was found on', () => {
 
 test('an address that is not one of the site\'s pages leads nowhere', () => {
   for (const href of [
-    '', null, undefined, 'month', 'https://smartfin.up.railway.app/month', '//evil.example/month',
+    '', null, undefined, 'month', 'https://smartfinplus.com/month', '//evil.example/month',
     // Two slashes name another site, whatever comes after them
     '//month', '//projects/p1', '//settings?series=tpl-9',
     '/\\evil.example', 'javascript:alert(1)', '/logout', '/api/account', '/month/extra', '/months/2026',

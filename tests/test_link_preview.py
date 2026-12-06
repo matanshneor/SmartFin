@@ -79,7 +79,7 @@ def test_the_image_exists_and_is_the_right_shape():
 _HARNESS = r"""
 const fs = require('fs'), g = globalThis;
 g.window = { location: { origin: 'https://smartfin.up.railway.app' } };
-g.document = { querySelectorAll: () => [] };
+g.document = { querySelectorAll: () => [], currentScript: { dataset: { publicUrl: 'https://smartfinplus.com' } } };
 (0, eval)(fs.readFileSync(process.argv[2], 'utf8'));
 console.log(JSON.stringify({
     named:   g.window.sfInviteMessage('K4F2QX', 'משפחת שניאור'),
@@ -109,7 +109,8 @@ def test_the_invite_carries_a_link_not_just_six_characters():
 
     assert "K4F2QX" in msg
     # Since 3.10 (idea 43): a link that joins on tap, with the code inside it
-    assert "https://smartfin.up.railway.app/join/K4F2QX" in msg
+    assert "https://smartfinplus.com/join/K4F2QX" in msg
+    assert "railway" not in msg, "browsed at the first address, the invitation still leads to the site's own"
 
 
 def test_the_invite_says_who_is_inviting():

@@ -9,7 +9,7 @@ done yet).
 ## The shape
 
 ```
-                 one public address (smartfin.up.railway.app)
+                 one public address (smartfinplus.com)       
                                 │
                         ┌───────▼────────┐
   browser ─────────────▶│    frontend    │  Caddy: the pages and /static,
@@ -47,7 +47,7 @@ browser by `frontend/static/js/address.js`, by the same rules as the server:
 | the preload of that data in `<head>` | `<link rel=preload>` written per address | inserted by `address.js` from `<head>` (`data-view-page`) |
 | the month page's name, title, arrows, "back to the current month", recap button, empty-month words | `_month_calendar(year, month)` | `sfAddress.monthPage(search, today)` — `tests/test_two_services.py` compares it with `_month_calendar` over 3 dates × 23 addresses |
 | the landing page's demo month | `demo_month` | `data-sf-now-month` |
-| `og:url` | `request.url` | `SF_PUBLIC_URL` (default `https://smartfin.up.railway.app`) |
+| `og:url` | `request.url` | `PUBLIC_SITE_URL` (default `https://smartfinplus.com`) |
 | `?reset=1` notice on sign-in, `?invite=` code on sign-up | `request.args` in the template | `login.js` |
 | the push key | in every page | in `/api/frame` |
 | the session's copy of "next recurring charge" | refreshed by every page render | read from the family's settings by `_sync_recurring`, once a day |
@@ -92,6 +92,37 @@ The backend's public domain must be removed after cutover (part B, step 6),
 otherwise someone could reach it directly with a forged `X-Forwarded-For`.
 Even then it is no worse than today.
 
+### One address
+
+The site is SmartFin+ at `https://smartfinplus.com`. The frontend service also
+holds `www.smartfinplus.com` and the first address, `smartfin.up.railway.app`,
+and the Caddyfile sends both to the one address, keeping the path and the
+query. It reads the address the visitor asked for from `X-Forwarded-Host`, and
+from `Host` when that header is missing.
+
+| asked for | answer | when |
+| --- | --- | --- |
+| `www.smartfinplus.com`, any path and method | 308 to `https://smartfinplus.com` | always |
+| `smartfin.up.railway.app`, a page (`GET`/`HEAD`) | 307 to `https://smartfinplus.com` | only with `ENABLE_LEGACY_REDIRECT=true` |
+| `smartfin.up.railway.app`: `/api/*`, `/internal/*`, `/static/*`, `/receipts/*`, `/sw.js`, anything that is not `GET`/`HEAD` | served as before | always |
+| `/frontend_health`, `/health` on any address | served as before | always |
+
+The first address keeps serving everything that is not a page on purpose: the
+phone app's builds that still call it (a redirect drops their `Authorization`
+header), the daily-notifications job in Supabase that posts to
+`/internal/push/daily`, and tabs that were already open. 307 and not 301, so
+no browser remembers it and the switch can be turned off again.
+
+Turning the switch on moves people to a different origin: they sign in once
+more there, and a home-screen install and its notifications belong to the
+address they were made on.
+
+Links the server writes for later (password reset, email change, `og:url`, the
+invite link) come from `PUBLIC_SITE_URL` and never from the request's host, so
+they already point at the one address whichever address the request came to.
+`tests/test_new_name_and_address.py` runs the real Caddyfile in CI against each
+row of the table.
+
 ### Headers
 
 `headers.caddy` is generated from the backend's own `security_headers()`
@@ -129,12 +160,14 @@ Frontend service:
 | `RAILWAY_DOCKERFILE_PATH` | build | `deploy/frontend/Dockerfile` |
 | `SUPABASE_URL` | build (CSP) | the backend's value |
 | `CSP_REPORT_ONLY` | build | the backend's value, if set |
-| `SF_PUBLIC_URL` | build (`og:url`) | optional; default `https://smartfin.up.railway.app` |
+| `PUBLIC_SITE_URL` | build (`og:url`, the invite link) | optional; default `https://smartfinplus.com` |
 | `BACKEND_URL` | run | `http://${{smartfin.RAILWAY_PRIVATE_DOMAIN}}:${{smartfin.PORT}}` (a reference variable; or written out, e.g. `http://smartfin.railway.internal:8080`) |
 | `PORT` | run | set by Railway |
+| `ENABLE_LEGACY_REDIRECT` | run | optional; `true` turns on the redirect from the first address (see "One address") |
 
-Backend: nothing changes. It needs no new variable (`SF_PUBLIC_URL` is
-optional there too). Do **not** set `FLASK_ENV` on the frontend: like the
+Backend: nothing changes. It needs no new variable (`PUBLIC_SITE_URL` is
+optional there too, with the same default; the backend writes the
+password-reset and email-change links from it). Do **not** set `FLASK_ENV` on the frontend: like the
 backend, its absence means HSTS is on.
 
 Railway passes a service variable to a Docker build argument of the same

@@ -176,7 +176,7 @@
         card.appendChild(bell);
         card.appendChild(el('p', 'color-sheet-title push-news-title', title));
         card.appendChild(el('p', 'push-news-sub', needsInstall
-            ? 'באייפון ההתראות עובדות רק כש-SmartFin נמצאת על מסך הבית'
+            ? 'באייפון ההתראות עובדות רק כש-SmartFin+\u200e נמצאת על מסך הבית'
             : 'עוקבים אחרי התקציב גם בלי לפתוח את האפליקציה'));
         const ul = el('ul', 'whats-new-list');
         LINES.slice(0, needsInstall ? 2 : 3).forEach(function (line) {
