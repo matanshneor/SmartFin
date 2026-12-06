@@ -1,11 +1,12 @@
 import { Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold, Rubik_700Bold, useFonts } from '@expo-google-fonts/rubik';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '../lib/auth';
+import { loadSeen, markSeen } from '../lib/seen';
 import { loadDisplay, useDisplay } from '../lib/useDisplay';
 import { useTheme } from '../theme';
 import { TxProvider } from '../tx/TxProvider';
@@ -36,7 +37,15 @@ function Screens({ fontsReady }: { fontsReady: boolean }) {
   const { status, update } = useAuth();
   const theme = useTheme();
   const display = useDisplay();
-  const ready = fontsReady && display.ready && status !== 'loading';
+  // Whether this phone has been signed in on before: read before the first screen is chosen
+  const [seenRead, setSeenRead] = useState(false);
+  useEffect(() => {
+    loadSeen().finally(() => setSeenRead(true));
+  }, []);
+  useEffect(() => {
+    if (seenRead && status === 'signed-in') markSeen();
+  }, [seenRead, status]);
+  const ready = fontsReady && display.ready && seenRead && status !== 'loading';
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
