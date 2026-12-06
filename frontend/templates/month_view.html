@@ -85,7 +85,8 @@
 </section>
 
 {# "עוד צפוי החודש" (the current month only): what is still to come, counted
-   in none of the sums above it. Outside `monthBody`: an empty month has it too. #}
+   in none of the sums above it. Here only in an empty month; otherwise
+   `month-view.js` puts it right under the expenses. #}
 <div id="monthAhead"></div>
 
 {# The sections, built anew on every fill #}
@@ -233,8 +234,10 @@
         <div class="chart-title-row">
             <h2 class="chart-title">כל העסקאות</h2>
             <span class="export-links">
-            <a class="btn-sm btn-ghost export-link" href="{{ url_for('import_page') }}">ייבוא מהאשראי</a>
-            <a class="btn-sm btn-ghost export-link" data-slot="csv" download>ייצוא לאקסל</a>
+            {# Quiet text links, like "קביעת תקציבים" (Matan, 7.12): as buttons they
+               took a row of their own above the list, for something rarely used #}
+            <a class="title-link export-link" href="{{ url_for('import_page') }}">ייבוא מהאשראי</a>
+            <a class="title-link export-link" data-slot="csv" download>ייצוא לאקסל</a>
             </span>
         </div>
         <div role="group" class="cat-tx-list cat-tx-list-standalone tx-preview"></div>
