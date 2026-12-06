@@ -36,6 +36,8 @@ export type SettingsView = {
     email: string; pending_email: string | null; phone: string;
   };
   color: { member: string; swatch: string; options: MemberColor[] };
+  /** Whether a transaction of each type asks whose it is ("של מי?"); the family's, not mine. */
+  attribution: Record<AttributionType, boolean>;
 };
 
 export const SETTINGS_TEXT = {
@@ -284,4 +286,33 @@ export function removeTexts(name: string) {
     last: (wipe: boolean) => `להסיר את ${name} עכשיו? ${wipe ? `העסקאות של ${name} יימחקו. ` : ''}את זה אי אפשר לבטל.`,
     done: `${name} כבר לא במשפחה`,
   };
+}
+
+// ── Transaction attribution (the site's "שיוך עסקאות") ──
+
+export type AttributionType = 'expense' | 'income' | 'savings';
+
+export const ATTRIBUTION_TEXT = {
+  title: 'שיוך עסקאות',
+  saved: 'ההעדפות נשמרו',
+  failed: 'שמירת ההעדפות נכשלה — נסו שוב',
+};
+
+const ATTRIBUTION_ROWS: { type: AttributionType; label: string; noun: string }[] = [
+  { type: 'expense', label: 'שיוך הוצאות', noun: 'הוצאה' },
+  { type: 'income', label: 'שיוך הכנסות', noun: 'הכנסה' },
+  { type: 'savings', label: 'שיוך חיסכון', noun: 'חיסכון' },
+];
+
+/** The three switches, in the site's order, each with what the family chose. */
+export function attributionRows(saved: Partial<Record<AttributionType, boolean>> | undefined) {
+  return ATTRIBUTION_ROWS.map(({ type, label, noun }) => ({
+    type, label, on: Boolean(saved?.[type]),
+    hint: `בוחרים "של מי" כל ${noun}, ובעמוד החודש מופיע גרף חלוקה`,
+  }));
+}
+
+/** One switch changed: only it is sent, and the server merges it into the rest. */
+export function attributionBody(type: AttributionType, on: boolean) {
+  return { owner_attribution: { [type]: on } };
 }

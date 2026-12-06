@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  emailFormProblem, inviteHint, inviteMessage, joinMessage, moveRow, passwordFormProblem, passwordProblem,
+  attributionBody, attributionRows, emailFormProblem, inviteHint, inviteMessage, joinMessage, moveRow, passwordFormProblem, passwordProblem,
   profileBody, profileChanged, profileForm, profileProblem, projectsMessage, removeTexts, resetQuestion,
   SETTINGS_TEXT, workplaceChanged,
 } from './settings.ts';
@@ -112,4 +112,20 @@ test('removing a member: the last question says the transactions go only when ch
   assert.equal(t.last(true), 'להסיר את נועה עכשיו? העסקאות של נועה יימחקו. את זה אי אפשר לבטל.');
   assert.equal(t.last(false), 'להסיר את נועה עכשיו? את זה אי אפשר לבטל.');
   assert.equal(t.done, 'נועה כבר לא במשפחה');
+});
+
+test('the attribution switches: the site\'s order, its words, and what the family chose', () => {
+  const rows = attributionRows({ income: true });
+  assert.deepEqual(rows.map((r) => [r.type, r.label, r.on]), [
+    ['expense', 'שיוך הוצאות', false], ['income', 'שיוך הכנסות', true], ['savings', 'שיוך חיסכון', false],
+  ]);
+  assert.equal(rows[0].hint, 'בוחרים "של מי" כל הוצאה, ובעמוד החודש מופיע גרף חלוקה');
+  assert.equal(rows[2].hint, 'בוחרים "של מי" כל חיסכון, ובעמוד החודש מופיע גרף חלוקה');
+  // Nothing sent (an older server): every switch is off
+  assert.deepEqual(attributionRows(undefined).map((r) => r.on), [false, false, false]);
+});
+
+test('a switch sends only itself', () => {
+  assert.deepEqual(attributionBody('savings', true), { owner_attribution: { savings: true } });
+  assert.deepEqual(attributionBody('expense', false), { owner_attribution: { expense: false } });
 });
