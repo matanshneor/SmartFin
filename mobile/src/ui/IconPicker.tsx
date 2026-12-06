@@ -51,12 +51,14 @@ export function IconInput({ theme, field, typing, placeholder = '🎯', label = 
 }
 
 /** The grid of icons, in a sheet. `onOther`: the phone's own emoji keyboard instead. */
-export function IconSheet({ theme, visible, onClose, onPick, onOther }: {
+export function IconSheet({ theme, visible, onClose, onPick, onOther, onGone }: {
   theme: Theme; visible: boolean; onClose: () => void; onPick: (icon: string) => void; onOther: () => void;
+  /** Once it has slid away (the screen of its own in `app/icon-pick.tsx` leaves then). */
+  onGone?: () => void;
 }) {
   return (
     <Sheet
-      visible={visible} onClose={onClose} title={ICON_TEXT.title}
+      visible={visible} onClose={onClose} onGone={onGone} title={ICON_TEXT.title}
       footer={(
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Plain theme={theme} label={ICON_TEXT.other} onPress={onOther} />

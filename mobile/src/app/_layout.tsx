@@ -73,6 +73,11 @@ function Screens({ fontsReady }: { fontsReady: boolean }) {
             name="member-color"
             options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }}
           />
+          {/* The icon grid, over the settings' categories */}
+          <Stack.Screen
+            name="icon-pick"
+            options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }}
+          />
           {/* A month's summary or a year's, over whichever screen opened it */}
           <Stack.Screen
             name="recap"

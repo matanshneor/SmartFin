@@ -6,6 +6,7 @@
  * The server checks everything again; these only say it before the round trip.
  */
 
+import type { CatLists } from './categories.ts';
 import { count } from './tx.ts';
 
 export const SETTINGS_PATH = '/api/screens/settings';
@@ -38,6 +39,7 @@ export type SettingsView = {
   color: { member: string; swatch: string; options: MemberColor[] };
   /** Whether a transaction of each type asks whose it is ("של מי?"); the family's, not mine. */
   attribution: Record<AttributionType, boolean>;
+  categories: CatLists;
 };
 
 export const SETTINGS_TEXT = {

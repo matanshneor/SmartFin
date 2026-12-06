@@ -100,6 +100,10 @@ which icon a name suggests (`icons.ts`), and which slice of a chart a finger is 
   the server sends, every sentence, and the checks of each form (the
   password's rules as the site's); `src/app/member-color.tsx` is the sheet
   of my colour
+- `src/lib/categories.ts`: the settings' categories (what the server sends,
+  every sentence, the order's arithmetic); `src/settings/Categories.tsx`
+  draws the group, and `src/lib/iconPick.ts` with `src/app/icon-pick.tsx`
+  opens the icon grid over the tabs and brings its answer back
 - `src/lib/icons.ts`: the grid of icons and the icon a name suggests;
   `src/ui/IconPicker.tsx` draws the field and the grid
 - `src/lib/links.ts`: a site address (`/month#cat-…`, `/projects/<id>`) as a
