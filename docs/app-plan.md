@@ -384,9 +384,16 @@ TestFlight build.
   build service, and accepting Apple's agreements. Guide him one small step at
   a time; his password and codes are never typed for him.
   Expo: done on 2026-12-06. The Mac was already signed in, and the project is
-  linked (`@matanshneor/smartfin`, its id in `mobile/app.json`). Next is the
-  first build, which asks for his Apple sign-in (`docs/app-store.md`).
-- The notifications table for Apple devices (stage after TestFlight).
+  linked (`@matanshneor/smartfin`, its id in `mobile/app.json`).
+- **Builds**: 1 and 2 (1.0.0) are on his iPhone through TestFlight; build 2
+  carries the name SmartFin+ and Apple notifications, which he saw arrive.
+- **Build 3**: not built yet, by his choice (7.12.2026): the site's design is
+  finished first, then the app is brought to match it and built. It will
+  carry everything merged since build 2: the new sign-in, sign-up and
+  onboarding screens, the welcome screen, the invitation link that opens the
+  app, and the contact address. It needs his Apple sign-in in the terminal.
+- A lawyer's reading of the terms and the privacy policy; then the store
+  submission (screenshots, a demo account for the reviewer).
 
 ## Known and accepted
 
