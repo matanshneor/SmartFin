@@ -6,11 +6,17 @@
  * a six-character code".
  *
  * The code stays on its own line with no punctuation attached, so it can be
- * selected with a long press without dragging a period along. */
+ * selected with a long press without dragging a period along.
+ *
+ * The link is the site's public address (`data-public-url` on this script's
+ * tag, `PUBLIC_SITE_URL` on the server), not the address being browsed: the
+ * site still answers at its first Railway address, and an invitation sent from
+ * there should lead to the same place as any other. */
+const sfPublicUrl = (document.currentScript && document.currentScript.dataset.publicUrl) || '';
 window.sfInviteMessage = function (code, familyName) {
     const who = familyName ? ('\u200f"' + familyName + '"') : '\u200fהמשפחה שלנו';
-    return 'הצטרפו אליי ל-SmartFin — התקציב המשותף של ' + who + '.\n\n'
-         + 'להצטרפות בלחיצה:\n' + window.location.origin + '/join/' + encodeURIComponent(code) + '\n\n'
+    return 'הצטרפו אליי ל-SmartFin+\u200e — התקציב המשותף של ' + who + '.\n\n'
+         + 'להצטרפות בלחיצה:\n' + (sfPublicUrl || window.location.origin) + '/join/' + encodeURIComponent(code) + '\n\n'
          + 'או קוד ההזמנה:\n' + code;
 };
 

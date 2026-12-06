@@ -283,7 +283,7 @@ def test_the_fixed_page_fetches_no_project(client, monkeypatch):
     page = client.get(f"/projects/{_PID}").get_data(as_text=True)
     region = re.search(r'<header class="page-hero">.*?</main>', page, re.S).group(0)
     assert "₪" not in region and "יוון" not in region and "עסקה" not in region
-    assert "<title>SmartFin – פרויקט</title>" in page
+    assert "<title>SmartFin+&lrm; – פרויקט</title>" in page
 
 
 def test_the_api_refuses_whoever_is_not_signed_in():

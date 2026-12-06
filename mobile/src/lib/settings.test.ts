@@ -68,8 +68,8 @@ test('what saving the details sends: trimmed, and the scope only when asked', ()
 test('the invite: a link to the site and the code, with the family\'s name', () => {
   assert.equal(
     inviteMessage('AB CD', 'כהן'),
-    'הצטרפו אליי ל-SmartFin — התקציב המשותף של \u200f"כהן".\n\nלהצטרפות בלחיצה:\n'
-      + 'https://smartfin.up.railway.app/join/AB%20CD\n\nאו קוד ההזמנה:\nAB CD',
+    'הצטרפו אליי ל-SmartFin+\u200e — התקציב המשותף של \u200f"כהן".\n\nלהצטרפות בלחיצה:\n'
+      + 'https://smartfinplus.com/join/AB%20CD\n\nאו קוד ההזמנה:\nAB CD',
   );
   assert.match(inviteMessage('X1', ''), /של \u200fהמשפחה שלנו\./);
 });
@@ -131,6 +131,6 @@ test('a switch sends only itself', () => {
 });
 
 test('the terms and the privacy policy are read on the live site', () => {
-  assert.equal(legalUrl('terms'), 'https://smartfin.up.railway.app/terms');
-  assert.equal(legalUrl('privacy'), 'https://smartfin.up.railway.app/privacy');
+  assert.equal(legalUrl('terms'), 'https://smartfinplus.com/terms');
+  assert.equal(legalUrl('privacy'), 'https://smartfinplus.com/privacy');
 });

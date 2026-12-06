@@ -29,12 +29,12 @@ export type Attribution = Record<Kind, boolean>;
 export type Step = 'choice' | 'join' | 'name' | 'track' | 'categories' | 'invite' | 'waiting';
 
 export const ONBOARDING_TEXT = {
-  app: 'SmartFin',
+  app: 'SmartFin+\u200e',
   tagline: 'בואו נגדיר את המשפחה שלכם',
   taglineWaiting: 'אתם בפנים',
   waitingTitle: 'הצטרפתם בהצלחה',
   refresh: 'רענון',
-  welcomeTitle: 'ברוכים הבאים ל-SmartFin',
+  welcomeTitle: 'ברוכים הבאים ל-SmartFin+\u200e',
   welcomeSub: 'איך תרצו להתחיל?',
   createTitle: 'פותחים משפחה חדשה',
   createSub: 'נגדיר שם, קטגוריות, ונקבל קוד להזמנת בני המשפחה',

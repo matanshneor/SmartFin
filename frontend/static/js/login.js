@@ -80,7 +80,7 @@ if (window.location.hash.includes('type=recovery')) {
         signupPanel.style.display = view === 'signup' ? 'block' : 'none';
         const forgot = document.getElementById('forgotPanel');
         if (forgot) forgot.style.display = view === 'forgot' ? 'block' : 'none';
-        document.title = 'SmartFin – ' + (view === 'signup' ? 'הרשמה' : 'התחברות');
+        document.title = 'SmartFin+\u200e – ' + (view === 'signup' ? 'הרשמה' : 'התחברות');
     }
 
     // After a move the person asked for, the new heading is what a screen

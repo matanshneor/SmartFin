@@ -320,7 +320,7 @@ def test_an_iphone_outside_the_installed_app_is_shown_the_way_in():
     root = Path(__file__).resolve().parent.parent
     js = (root / "frontend/static/js/push.js").read_text(encoding="utf-8")
     assert "const needsInstall = iOS && !standalone;" in js
-    assert "באייפון ההתראות עובדות רק כש-SmartFin נמצאת על מסך הבית" in js
+    assert "באייפון ההתראות עובדות רק כש-SmartFin+\\u200e נמצאת על מסך הבית" in js
     assert "איך מוסיפים למסך הבית?" in js and "window.sfInstall()" in js
     pwa = (root / "frontend/static/js/pwa.js").read_text(encoding="utf-8")
     assert "window.sfInstall = install;" in pwa

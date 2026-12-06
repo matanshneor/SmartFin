@@ -1497,7 +1497,7 @@ attrSwitches.forEach(function (sw) {
         e.preventDefault();
         window.appConfirm({
             title: 'להתנתק?',
-            message: 'להתנתק מ-SmartFin בטלפון הזה?',
+            message: 'להתנתק מ-SmartFin+\u200e בטלפון הזה?',
             confirmText: 'התנתקות',
             cancelText: 'ביטול',
             danger: false,

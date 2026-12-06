@@ -88,7 +88,7 @@
     if (page.dataset.newFamily === 'true') set('sf_whats_new', VERSION);
     else if (seen !== VERSION) {
         set('sf_whats_new', VERSION);
-        sheet('מה חדש ב-SmartFin', NEWS, 'הבנתי');
+        sheet('מה חדש ב-SmartFin+\u200e', NEWS, 'הבנתי');
     }
 
     // ── A family member joined ──

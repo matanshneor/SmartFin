@@ -7,9 +7,9 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="SmartFin">
-    <meta name="description" content="SmartFin – ניהול תקציב משפחתי חכם: מעקב הוצאות, הכנסות וחיסכון">
-    <title>SmartFin – בואו נתחיל</title>
+    <meta name="apple-mobile-web-app-title" content="SmartFin+&lrm;">
+    <meta name="description" content="SmartFin+&lrm; – ניהול תקציב משפחתי חכם: מעקב הוצאות, הכנסות וחיסכון">
+    <title>SmartFin+&lrm; – בואו נתחיל</title>
     <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
     <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.svg') }}" type="image/svg+xml">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-180.png') }}">
@@ -27,7 +27,7 @@
                     <path d="M20 9H27V16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
             </div>
-            <h1 class="auth-app-name">SmartFin</h1>
+            <h1 class="auth-app-name">SmartFin+&lrm;</h1>
             <p class="auth-tagline" id="onboardingTagline" data-waiting="אתם בפנים">בואו נגדיר את המשפחה שלכם</p>
         </div>
 
@@ -70,7 +70,7 @@
                 </div>
             </section>
             <section class="onboarding-step" id="step0">
-                <h2 class="auth-form-title">ברוכים הבאים ל-SmartFin</h2>
+                <h2 class="auth-form-title">ברוכים הבאים ל-SmartFin+&lrm;</h2>
                 <p class="onboarding-sub">איך תרצו להתחיל?</p>
 
                 <div class="onboarding-choice-list">
@@ -266,7 +266,7 @@
 
 <script src="{{ url_for('static', filename='js/net.js') }}"></script>
 <script src="{{ url_for('static', filename='js/auth-guard.js') }}"></script>
-<script src="{{ url_for('static', filename='js/clipboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/clipboard.js') }}" data-public-url="{{ public_url }}"></script>
 <script src="{{ url_for('static', filename='js/onboarding.js') }}"></script>
 <script src="{{ url_for('static', filename='js/icon-picker.js') }}"></script>
 

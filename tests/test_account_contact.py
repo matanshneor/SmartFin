@@ -95,7 +95,21 @@ def test_changing_the_email_asks_supabase_to_confirm(client, email_flow):
     assert res.status_code == 200 and res.get_json()["pending_email"] == "new@example.com"
     assert email_flow["sign_in"] == [("old@example.com", "right")]
     tok, new, redirect = email_flow["change"][0]
-    assert tok == "tok" and new == "new@example.com" and redirect.endswith("/settings")
+    assert tok == "tok" and new == "new@example.com"
+    assert redirect == app_module.PUBLIC_SITE_URL + "/settings"
+
+
+def test_the_confirmation_link_leads_to_the_sites_address_whatever_address_asked(client, email_flow, monkeypatch):
+    """The link in the mail was built from the address the request came to
+    (`X-Forwarded-Host`, as the proxy passes it on), so a change made at the
+    first Railway address was confirmed there, and a forged header named any
+    site at all. Now: the site's public address (`PUBLIC_SITE_URL`)."""
+    monkeypatch.setattr(app_module, "PUBLIC_SITE_URL", "https://site.example")
+    for host in ("smartfin.up.railway.app", "evil.example"):
+        res = client.put("/api/profile/email", json={"email": "new@example.com", "current_password": "right"},
+                         headers={"X-Forwarded-Host": host})
+        assert res.status_code == 200
+    assert [c[2] for c in email_flow["change"]] == ["https://site.example/settings"] * 2
 
 
 def test_the_wrong_password_changes_nothing(client, email_flow):

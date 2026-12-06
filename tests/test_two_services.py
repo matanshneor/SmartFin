@@ -422,7 +422,7 @@ def test_the_month_page_is_written_as_the_server_wrote_it(dist, monkeypatch):
                 subtitle = ('<a href="/month" class="back-to-current"' + (' data-older="true"' if future else '') + '>'
                             + ("→ חזרה לחודש הנוכחי" if future else "חזרה לחודש הנוכחי ←") + "</a>")
             expected.append({
-                "title": "SmartFin – " + w["label"], "default_month": None if current else key,
+                "title": "SmartFin+\u200e – " + w["label"], "default_month": None if current else key,
                 "label": w["label"], "subtitle": subtitle, "prev": w["prev"], "next": w["next"],
                 "recap": None if (current or future) else key,
                 "empty": "אין עדיין עסקאות החודש" if current else "לא נרשמו עסקאות ב" + w["label"],
@@ -467,8 +467,9 @@ def test_a_built_page_never_names_the_machine_it_was_built_on(dist):
     for page in (dist / "pages").glob("*.html"):
         html = page.read_text(encoding="utf-8")
         assert "localhost" not in html, page.name
-    assert 'property="og:image" content="https://smartfin.up.railway.app/static/icons/og-image.png?v=' in \
+    assert f'property="og:image" content="{app_module.PUBLIC_SITE_URL}/static/icons/og-image.png?v=' in \
         (dist / "pages" / "login.html").read_text(encoding="utf-8")
+    assert app_module.PUBLIC_SITE_URL.startswith("https://")
     for template in (_ROOT / "frontend/templates").glob("*.html"):
         assert "_external" not in template.read_text(encoding="utf-8"), template.name
 
