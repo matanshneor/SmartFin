@@ -21,7 +21,7 @@ pytestmark = pytest.mark.unit
 _ROOT = Path(__file__).resolve().parent.parent
 _TPL  = _ROOT / "frontend/templates"
 
-_ADDRESS = "matanshneor1@gmail.com"
+_ADDRESS = "support@smartfinplus.com"
 _USER, _DOMAIN = _ADDRESS.split("@")
 
 
@@ -91,7 +91,7 @@ def test_there_is_still_a_way_without_javascript(page):
     block = block[:block.index("</span>")]
 
     assert "<noscript>" in block
-    assert _USER in block and "gmail" in block
+    assert _USER in block and "smartfinplus" in block
 
 
 @pytest.mark.parametrize("page", ["privacy.html", "terms.html"])
