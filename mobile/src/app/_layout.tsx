@@ -47,6 +47,8 @@ function Screens({ fontsReady }: { fontsReady: boolean }) {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
         <Stack.Protected guard={status === 'signed-in'}>
           <Stack.Screen name="(tabs)" />
+          {/* Rises a little and fades in over the month, as on the site */}
+          <Stack.Screen name="transactions" options={{ animation: 'fade_from_bottom' }} />
         </Stack.Protected>
         <Stack.Protected guard={status === 'guest'}>
           <Stack.Screen name="login" />

@@ -42,3 +42,15 @@ export function sameMonth(a: YearMonth, b: YearMonth): boolean {
 export function inRange({ year }: YearMonth): boolean {
   return year >= 1970 && year <= 2100;
 }
+
+/** Where a month's screen is asked for; the month tab and its "all transactions" screen read the same answer. */
+export function monthPath({ year, month }: YearMonth): string {
+  return `/api/screens/month?year=${year}&month=${month}`;
+}
+
+/** The month an address names (`?year=2026&month=11`), or `null` when it names none the server serves. */
+export function askedMonth(year: unknown, month: unknown): YearMonth | null {
+  const asked = { year: Number(year), month: Number(month) };
+  const whole = Number.isInteger(asked.year) && Number.isInteger(asked.month);
+  return whole && asked.month >= 1 && asked.month <= 12 && inRange(asked) ? asked : null;
+}

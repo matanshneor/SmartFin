@@ -36,7 +36,7 @@ stage by stage without stopping for his review, and will look at the end.
 | 0 | Security fixes from the review (sign-out revokes the session at Supabase, nothing crosses between users on a shared phone, sign-out race in the app, Sentry scrub) | merged (PR 126) |
 | 1 | Bottom bar, month screen (PR 125); screen cache, skeletons, offline note, haptics (PR 127); dialogs, toast and sheet (PR 128) | merged |
 | 2 | Add, edit and delete a transaction (the window, the + in the bar, rows that open it); scanning a receipt into a new expense, and showing the receipt of a saved one | merged (PR 129, and the receipts' pull request) |
-| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen is done; the list of what is left is below |
+| 3 | The rest of the screens, rebuilt: home extras (week card, recap cards, upcoming), month extras (search, filters, budgets, recap, export), comparison, projects (list, detail, edit, new), settings (profile, family and invites, categories, colours, password, export, **account deletion**), import | in progress: the home screen is done, and the first half of the month screen (its parts, the bar of shortcuts, the screen of all the transactions); the list of what is left is below |
 | 4 | Signup, forgot and reset password, onboarding, joining with an invite code | |
 | 5 | Terms and privacy updated for a store app | |
 | 6 | Store preparation: `app.json`, `eas.json`, store texts, privacy labels | |
@@ -98,10 +98,29 @@ end-to-end run of stage 7.
    buttons. What the site keeps in `localStorage` the phone keeps in the
    Keychain as short marks (`lib/prefs.ts`, `shortKey`): which notes were
    closed, who was in the family at the last visit.
-2. **Month**: search (also the search button the site has in the home's top),
-   filters, budgets, the month's recap, export, and opening on a part of the
-   screen: `go()` already carries `section` (`#cat-<id>`, `#income-breakdown`
-   and the like) to the month tab, which does not scroll to it yet.
+2. **Month**, in two pull requests.
+   *Done:* the screen opens on the part an address names (`landing` in
+   `lib/monthview.ts`: `#income-breakdown`, `#allTx`; `#cat-<id>` opens the
+   category inside the expenses; `#members-<type>` falls back to the type's
+   own breakdown), with the site's gold ring around it for a moment. The
+   three totals at the top lead to their breakdowns. Once the balance has
+   scrolled away a bar stays at the top with a shortcut to each part, the one
+   now on screen marked. A sideways drag pages a month, and the arrows move
+   the screen the same way. A touch on a slice of a chart opens its row in
+   the middle of the screen (`lib/donut.ts` finds the slice). A type with
+   nothing in it shows one row with "+ הוספה". "לכל עסקאות החודש" opens the
+   whole list on a screen of its own (`app/transactions.tsx`, the site's
+   `.tx-screen`): a search, the types, a type's categories with their sums,
+   and the order, all over the list the month already sent (`all.screen`;
+   the rules are `lib/alltx.ts`).
+   *Left:* budgets (the sheet that edits the monthly limits), the export (a
+   route under `/api/`, and sharing the file from the phone), and the search
+   across all the months (`/api/search`; also the search button the site has
+   in the home's top).
+   *Left for the part each belongs to:* "השוואה לחודשים קודמים ←" under the
+   expenses and "סיכום החודש" (part 3); a project's row leading to its screen,
+   from the breakdowns, the chart and "פרויקטים החודש" (part 4); "ייבוא
+   מהאשראי" in the list's card (part 6).
 3. **Comparison**, and the two stories: the month's (`/api/month-recap`) and
    the year's (`/api/year-recap`; the site builds its sentences in
    `year-recap.js`, to be mirrored as plain code with tests). Then the home's
@@ -197,6 +216,19 @@ photo usage strings in Hebrew.
 - In the simulator a hardware key press hides the software keyboard, and a
   sheet's room for the keyboard is then not seen. This keeps it up:
   `xcrun simctl spawn <device> defaults write com.apple.keyboard.preferences AutomaticMinimizationEnabled -bool false`.
+- An address opens the app on a place, in Expo Go too:
+  `xcrun simctl openurl <device> "exp://127.0.0.1:8081/--/month?year=2025&month=7&at=1"`
+  is the month screen on July 2025 (`section=allTx` and the like land on a
+  part; a new `at` each time, or the screen takes it for the same arrival).
+  The quick way to a month far back, such as one with nothing in it.
+- Something that passes in a second (the gold ring, a month sliding in) is
+  caught by taking screenshots one after another in the background
+  (`xcrun simctl io <device> screenshot`, in a loop) and then tapping.
+- Changing a screen's code while it is open starts that screen again from
+  the address it was opened with: the month tab goes back to the month and
+  the part it was last sent to. That is the development reload, not the app.
+- Expo Go's round blue button floats over the screen; it can be dragged out
+  of the way of what is under it.
 
 ## For the final report
 
@@ -226,7 +258,12 @@ Found while building, to be told to the owner at the end:
   routes, the version gate. `docs/app-api.md` is the contract.
 - `mobile/src/lib/`: `api.ts` (the one place that talks to the server),
   `auth.tsx`, `session.ts` (Keychain), `cache.ts` + `useScreen.ts` (screens
-  load through the cache), `month.ts`, `haptics.ts`, `prefs.ts` (what this
+  load through the cache), `month.ts` (which month, and its address),
+  `monthview.ts` (what the month screen is sent, which parts it has, where an
+  address lands, which shortcut is marked, when a drag pages), `alltx.ts`
+  (the search, the chips and the order of the screen of all the
+  transactions), `donut.ts` (which slice of a chart was touched),
+  `haptics.ts`, `prefs.ts` (what this
   phone remembers: the category used last, the notes that were closed, who
   was in the family), `home.ts` (what the home screen decides, as plain code
   with tests), `links.ts` (a site address → a place in the app), `tx.ts` (every rule and sentence
@@ -238,6 +275,9 @@ Found while building, to be told to the owner at the end:
 - `mobile/src/home/`: the home screen's cards. `WeekCard.tsx` (the week, its
   bars, paging), `cards.tsx` (the month that closed, who joined, an alert, the
   pinned project, "צפוי השבוע").
+- `mobile/src/month/parts.tsx`: the month screen's pieces: a part with its
+  title, a row that opens to its transactions, the ring that marks where the
+  screen landed, the bar that stays at the top.
 - `mobile/src/ui/`: `go.ts` (`useGo()`: opens whatever an address or a place
   names), `T.tsx` (Hebrew text), `kit.tsx` (card, button, skeleton,
   offline note, the switch, the bar's measurements), `Rows.tsx`, `Donut.tsx`,
@@ -247,4 +287,5 @@ Found while building, to be told to the owner at the end:
   transaction window (routes, rules, every string).
 - `mobile/src/app/`: `_layout.tsx` (guards), `login.tsx`,
   `(tabs)/_layout.tsx` (the bar and the +), `(tabs)/index.tsx`, `month.tsx`,
-  and three placeholders: `months.tsx`, `projects.tsx`, `settings.tsx`.
+  three placeholders (`months.tsx`, `projects.tsx`, `settings.tsx`), and
+  `transactions.tsx`: all of a month's transactions, opened over the tabs.
