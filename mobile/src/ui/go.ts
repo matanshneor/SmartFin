@@ -39,7 +39,10 @@ export function useGo() {
           });
           return true;
         case 'months':
-          router.navigate('/months');
+          // With a category: its chart opens on it, and the screen stops there
+          router.navigate(target.category
+            ? { pathname: '/months', params: { cat: target.category, at: String(Date.now()) } }
+            : '/months');
           return true;
         case 'projects':
         case 'project':

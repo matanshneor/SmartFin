@@ -55,6 +55,11 @@ function Screens({ fontsReady }: { fontsReady: boolean }) {
             name="budgets"
             options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }}
           />
+          {/* The same, over the comparison */}
+          <Stack.Screen
+            name="category-month"
+            options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={status === 'guest'}>
           <Stack.Screen name="login" />

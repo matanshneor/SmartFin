@@ -6,8 +6,8 @@ in [`docs/app-api.md`](../docs/app-api.md).
 
 So far: sign-in, the home screen, the month screen with the screen of all its
 transactions, the budgets sheet and the export to a spreadsheet, the search
-across all the months, and the transaction window (add, edit, delete,
-scanning a receipt and showing one).
+across all the months, the comparison between months, and the transaction
+window (add, edit, delete, scanning a receipt and showing one).
 The plan and what is left are in [`docs/app-plan.md`](../docs/app-plan.md).
 
 ## Running it on a Mac
@@ -45,8 +45,9 @@ marked shortcut, a drag that pages), the search and filters of the screen of
 all the transactions (`alltx.ts`), what a field of the budgets sheet holds
 and what a save sends (`budgets.ts`), what the search asks and how it says
 and lists an answer (`search.ts`), what is written to the phone when a month
-is exported (`export.ts`), and which slice of a chart a finger is on
-(`donut.ts`).
+is exported (`export.ts`), what the comparison screen works out from the
+twelve months it is sent (`compare.ts`), and which slice of a chart a finger
+is on (`donut.ts`).
 
 ## Where things are
 
@@ -73,6 +74,12 @@ is exported (`export.ts`), and which slice of a chart a finger is on
 - `src/lib/export.ts`: the month as a spreadsheet file: where it is asked
   from and what is written; `src/lib/share.ts` writes it and opens the
   phone's share window, and removes it afterwards
+- `src/lib/compare.ts`: the comparison between months
+  (`src/app/(tabs)/months.tsx`): the months of the chosen range, a category's
+  average and dearest month within them, the sentences, and the scale of a
+  chart; `src/ui/Bars.tsx` draws the charts, and
+  `src/app/category-month.tsx` is the sheet of a category's transactions in
+  one month
 - `src/lib/links.ts`: a site address (`/month#cat-…`, `/projects/<id>`) as a
   place in the app; `src/ui/go.ts` (`useGo()`) goes there
 - `src/lib/prefs.ts`: the little this phone remembers between openings, in

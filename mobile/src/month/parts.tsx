@@ -122,10 +122,13 @@ export function Nothing({ theme, text }: { theme: Theme; text: string }) {
  * led here): a new number on every arrival; `flash` rings it.
  */
 export function LegendRow({
-  theme, first, dot, icon, name, pct, amount, rows, under, opened = 0, flash = 0, ref,
+  theme, first, dot, icon, name, pct, amount, rows, under, more, opened = 0, flash = 0, ref,
 }: {
   theme: Theme; first: boolean; dot: string; icon: string; name: string; pct: string; amount: string;
-  rows?: Row[]; under?: ReactNode; opened?: number; flash?: number; ref?: Ref<ComponentRef<typeof View>>;
+  rows?: Row[]; under?: ReactNode;
+  /** A line under the opened rows that leads elsewhere. */
+  more?: { label: string; onPress: () => void } | null;
+  opened?: number; flash?: number; ref?: Ref<ComponentRef<typeof View>>;
 }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -153,6 +156,16 @@ export function LegendRow({
       {open && opens ? (
         <View style={{ backgroundColor: theme.bg, borderRadius: 12, paddingHorizontal: 12, marginBottom: 10 }}>
           <Rows theme={theme} rows={rows!} />
+          {more ? (
+            <Pressable
+              accessibilityRole="link" onPress={more.onPress} hitSlop={4}
+              style={({ pressed }) => ({
+                minHeight: 40, justifyContent: 'center', alignItems: 'flex-start', paddingBottom: 4,
+                borderTopWidth: 1, borderTopColor: theme.divider, opacity: pressed ? 0.6 : 1,
+              })}>
+              <T weight="semibold" style={{ color: theme.goldText, fontSize: 14 }}>{more.label}</T>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
       <FlashRing theme={theme} on={flash} radius={10} />
