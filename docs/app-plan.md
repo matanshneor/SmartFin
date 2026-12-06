@@ -309,9 +309,16 @@ Answers carry the site's addresses (`href`, and `redirect` on 409 and 404).
 (`ui/go.ts`) goes there. An address it does not know leads nowhere: nothing
 from the server can send the app to another site.
 
-**Stage 4.** `_DEFAULT_CATEGORIES` (onboarding) is only written into the
-site's template: serve it. `/api/screens/home` answers 409 with `redirect`
-for a family that has not finished onboarding.
+**Stage 4.** The server's part is done: `/api/screens/onboarding` sends
+the starter categories (`default_categories`, the site writes the same list
+into its page), and `/api/screens/home` answers 409 with `redirect`
+(`/onboarding`) for a family that has not finished it. In the app, one pull
+request each: the onboarding wizard with joining by an invite code (the
+site's `onboarding.html`: a new family or joining one, the family's name,
+whose transactions are whose, the categories, then the invitation), then
+signup and "forgot your password" on the sign-in screen. Setting the new
+password stays on the site's page, which the email links to: links that open
+the app wait for Apple's keys (`docs/app-api.md`, "Not built yet").
 
 **Stage 5.** `frontend/templates/terms.html`, `privacy.html`
 (`tests/test_public_pages.py`). Missing for a store app: the app itself, the

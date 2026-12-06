@@ -179,6 +179,8 @@ def test_two_families_get_the_same_onboarding_page(page_for, monkeypatch):
         sess["user_id"] = _PEOPLE["a"]["user_id"]
         sess["family_id"] = "fam-a"
     state = c.get("/api/screens/onboarding").get_json()
+    # The starter categories too, for the phone app, which has no page to read them from
+    assert state.pop("default_categories") == app_module._DEFAULT_CATEGORIES
     assert state == {"waiting_for": None, "family_name": "משפחת אלמוג", "invite_code": "AAAA11"}
 
 

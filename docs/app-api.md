@@ -72,7 +72,9 @@ pages. The ones a first version needs:
 - `GET /api/frame`: categories, family members and projects for the add window
 - `GET /api/screens/home`, `/month`, `/months`, `/projects`,
   `/project/<id>`, `/project/<id>/edit`, `/settings`, `/import`, `/onboarding`:
-  one call per screen; the texts arrive ready, in Hebrew
+  one call per screen; the texts arrive ready, in Hebrew.
+  `/onboarding` also sends `default_categories`, the starter set the wizard
+  offers (`[{name, icon, type}]`)
 - `POST /api/auth/forgot`, `POST /api/auth/reset`: password reset
 - `POST /api/import/preview` (a form: `file`, `layouts` as JSON, and
   `mapping` `{signature, mapping}` once the user chose the columns): the
