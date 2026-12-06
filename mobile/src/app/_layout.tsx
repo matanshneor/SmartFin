@@ -6,12 +6,15 @@ import { Linking, Pressable, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '../lib/auth';
+import { loadDisplay, useDisplay } from '../lib/useDisplay';
 import { useTheme } from '../theme';
 import { TxProvider } from '../tx/TxProvider';
 import { OverlayProvider } from '../ui/overlays';
 import { T } from '../ui/T';
 
 SplashScreen.preventAutoHideAsync();
+// The look chosen on this phone, before anything is drawn
+loadDisplay();
 
 export default function RootLayout() {
   const [fontsReady] = useFonts({ Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold, Rubik_700Bold });
@@ -31,7 +34,8 @@ export default function RootLayout() {
 function Screens({ fontsReady }: { fontsReady: boolean }) {
   const { status, update } = useAuth();
   const theme = useTheme();
-  const ready = fontsReady && status !== 'loading';
+  const display = useDisplay();
+  const ready = fontsReady && display.ready && status !== 'loading';
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();

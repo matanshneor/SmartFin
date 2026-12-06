@@ -14,6 +14,9 @@
  * whose it is; each saves at once (shown at once, put back if it fails), and
  * the add window learns it with everything asked again.
  *
+ * "תצוגה": the look (light, dark, as the phone is) and the text size, kept on
+ * this phone and applied at once (`lib/useDisplay.ts`).
+ *
  * "החשבון שלי": name and workplace (a changed workplace asks whether the
  * salary history changes too), my colour, the email (a confirmation link, the
  * change waits for it), the phone, the password, and deleting the account
@@ -43,8 +46,10 @@ import {
   removeTexts, resetQuestion, type ResetScope, passwordFormProblem, profileBody, profileChanged, profileForm, profileProblem,
   SETTINGS_PATH, SETTINGS_TEXT as S, workplaceChanged, type PasswordForm, type ProfileForm, type SettingsView,
 } from '../../lib/settings';
+import { DISPLAY_TEXT as D } from '../../lib/display';
+import { chooseTextSize, chooseTheme, useDisplay } from '../../lib/useDisplay';
 import { useScreen } from '../../lib/useScreen';
-import { SwitchRow } from '../../tx/fields';
+import { Segments, SwitchRow } from '../../tx/fields';
 import { font, useTheme, type Theme } from '../../theme';
 import { Chevron, ErrorState, hebrewField, OfflineNote, Onward, ScreenSkeleton, useDockSpace } from '../../ui/kit';
 import { useOverlays } from '../../ui/overlays';
@@ -65,6 +70,8 @@ export default function SettingsScreen() {
 
   const [familyOpen, setFamilyOpen] = useState(false);
   const [attributionOpen, setAttributionOpen] = useState(false);
+  const [displayOpen, setDisplayOpen] = useState(false);
+  const display = useDisplay();
   // A switch moved and not yet in what the server sent: shown as moved
   const [moved, setMoved] = useState<Partial<Record<AttributionType, boolean>>>({});
   const [familyAdvanced, setFamilyAdvanced] = useState(false);
@@ -525,6 +532,19 @@ export default function SettingsScreen() {
               </View>
             </Group>
 
+            <Group theme={theme} title={D.title} icon="moon" open={displayOpen} onToggle={() => { tick(); setDisplayOpen((o) => !o); }}>
+              <View style={{ gap: 14 }}>
+                <View style={{ gap: 8 }}>
+                  <T weight="semibold" style={{ color: theme.textSoft, fontSize: 14 }}>{D.look}</T>
+                  <Segments theme={theme} label={D.look} options={D.themes} value={display.theme} onChange={(k) => { tick(); chooseTheme(k); }} />
+                </View>
+                <View style={{ gap: 8 }}>
+                  <T weight="semibold" style={{ color: theme.textSoft, fontSize: 14 }}>{D.size}</T>
+                  <Segments theme={theme} label={D.size} options={D.sizes} value={display.size} onChange={(k) => { tick(); chooseTextSize(k); }} />
+                </View>
+              </View>
+            </Group>
+
             <Group theme={theme} title={S.account} icon="user" open={accountOpen} onToggle={() => { tick(); setAccountOpen((o) => !o); }}>
               <Subtitle theme={theme} text={S.details} />
               <Row
@@ -647,13 +667,14 @@ function Hero({ theme, top, view }: { theme: Theme; top: number; view: SettingsV
   );
 }
 
-type IconName = 'user' | 'users' | 'sliders' | 'home' | 'palette' | 'mail' | 'phone' | 'lock';
+type IconName = 'user' | 'users' | 'sliders' | 'moon' | 'home' | 'palette' | 'mail' | 'phone' | 'lock';
 
 /** The site's line icons (`ui_icon`), in the size of a row. */
 function Icon({ name, color }: { name: IconName; color: string }) {
   return (
     <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       {name === 'user' ? <><Path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><Circle cx={12} cy={7} r={4} /></> : null}
+      {name === 'moon' ? <Path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /> : null}
       {name === 'sliders' ? <><Path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></> : null}
       {name === 'users' ? <><Path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><Circle cx={9} cy={7} r={4} /><Path d="M23 21v-2a4 4 0 0 0-3-3.87" /><Path d="M16 3.13a4 4 0 0 1 0 7.75" /></> : null}
       {name === 'home' ? <><Path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><Path d="M9 22V12h6v10" /></> : null}

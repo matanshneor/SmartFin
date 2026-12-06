@@ -93,6 +93,9 @@ which icon a name suggests (`icons.ts`), and which slice of a chart a finger is 
   project (`src/app/project/[id].tsx`) and a new one
   (`src/app/project-new.tsx`); editing one (`src/app/project-edit/[id].tsx`)
   is `src/lib/projectEdit.ts`
+- `src/lib/display.ts`: the look and the text size chosen on this phone
+  (light, dark, as the phone; three sizes); `src/lib/useDisplay.ts` keeps
+  and applies them, and `src/ui/T.tsx` multiplies every text size by it
 - `src/lib/settings.ts`: the settings (`src/app/(tabs)/settings.tsx`): what
   the server sends, every sentence, and the checks of each form (the
   password's rules as the site's); `src/app/member-color.tsx` is the sheet

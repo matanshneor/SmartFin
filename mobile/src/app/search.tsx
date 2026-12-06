@@ -222,7 +222,7 @@ export default function SearchScreen() {
 function FilterRow({ theme, label, children }: { theme: Theme; label: string; children: ReactNode }) {
   return (
     <View accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <T weight="semibold" style={{ width: 44, color: theme.textSoft, fontSize: 15 }}>{label}</T>
+      <T weight="semibold" numberOfLines={1} style={{ minWidth: 44, color: theme.textSoft, fontSize: 15 }}>{label}</T>
       <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>{children}</View>
     </View>
   );
