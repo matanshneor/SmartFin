@@ -95,12 +95,13 @@ other changes with it.
 Each needs the owner at the keyboard: signing in and accepting agreements are
 never done for them.
 
-1. Sign in to Expo (`npx eas login`) and link the project (`npx eas init`,
-   which writes the project id into `app.json`).
+1. Done (6.12.2026): the Mac is signed in to Expo, and the project is linked
+   (`@matanshneor/smartfin`; the project id is in `app.json`). The tool's
+   package is `eas-cli`: `npx eas-cli <command>`, not `npx eas`.
 2. In App Store Connect: create the app with the bundle ID above, accept the
    agreements, fill the listing and the privacy questionnaire from this page.
-3. Build and send to TestFlight: `npx eas build -p ios --profile production`,
-   then `npx eas submit -p ios`. The first build asks to sign in to Apple and
+3. Build and send to TestFlight: `npx eas-cli build -p ios --profile production`,
+   then `npx eas-cli submit -p ios`. The first build asks to sign in to Apple and
    creates the certificates.
 4. Try the TestFlight build on a real iPhone: the camera, the photo picker,
    sharing the invite, and the keyboard over forms near the bottom were never

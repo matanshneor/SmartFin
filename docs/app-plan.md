@@ -371,6 +371,9 @@ TestFlight build.
   keyboard for the parts that are his alone: signing in to Apple and to Expo's
   build service, and accepting Apple's agreements. Guide him one small step at
   a time; his password and codes are never typed for him.
+  Expo: done on 2026-12-06. The Mac was already signed in, and the project is
+  linked (`@matanshneor/smartfin`, its id in `mobile/app.json`). Next is the
+  first build, which asks for his Apple sign-in (`docs/app-store.md`).
 - The notifications table for Apple devices (stage after TestFlight).
 
 ## Known and accepted
@@ -453,6 +456,12 @@ Found while building, to be told to the owner at the end:
 - This repository sits in a folder a cloud service syncs, and the service
   left copies named `main 2` inside `.git`, which stopped `git fetch` until
   they were moved out. The folder is better kept out of the sync.
+  On 6.12.2026 the same service had moved about 20,000 files of
+  `mobile/node_modules` out of the Mac ("dataless" files): the first read of
+  such a file comes back empty, so `npx expo config` printed nothing and
+  `eas-cli` failed with "Unexpected end of JSON input". Run builds from a copy
+  outside the synced folder (`git archive HEAD mobile | tar -x -C <dir>`, then
+  `npm ci`), or `rm -rf mobile/node_modules && npm ci` first.
 
 ## Code map
 
