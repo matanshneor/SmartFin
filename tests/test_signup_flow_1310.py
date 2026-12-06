@@ -105,7 +105,7 @@ def test_required_fields_are_marked_and_no_field_comes_filled_with_an_example():
         label = re.search(rf'<label class="form-label" for="{fid}">[^<]+(.*)', tpl).group(1)
         assert label == star, fid
         assert re.search(rf'id="{fid}"[^>]*\brequired\b', tpl), f"{fid} is starred and not required"
-    for fid in ("identifier", "password", "invite_code", "forgotEmail"):
+    for fid in ("identifier", "password", "forgotEmail"):
         assert re.search(rf'<label class="form-label" for="{fid}">[^<]+</label>', tpl), fid
     assert tpl.count(star) == 6
     assert "placeholder" not in tpl

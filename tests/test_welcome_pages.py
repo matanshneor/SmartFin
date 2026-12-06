@@ -132,16 +132,19 @@ def test_the_readme_states_the_rule():
 # ─── 2. The sign-in page ─────────────────────────────────────────────────────
 
 def test_the_page_is_light_and_the_shared_dark_backdrop_is_untouched():
-    """The dark `.auth-body` still serves the new-password page, the wizard and
-    the error page; the sign-in page opts out with a class of its own."""
+    """The dark `.auth-body` still serves the error page; the sign-in page, and
+    since 6.12 the wizard and the new-password page, opt out with a class of
+    their own."""
     assert '<body class="auth-body auth-light">' in _LOGIN
     light = _rule(".auth-body.auth-light")
     assert "background: var(--color-bg);" in light
     assert "--hero-bg" not in light
     assert "var(--hero-bg" in _rule(".auth-body"), "the other auth pages lost their backdrop"
-    for page in ("reset_password.html", "onboarding.html", "error.html"):
+    for page, body in (("reset_password.html", '<body class="auth-body auth-light">'),
+                       ("onboarding.html", '<body class="auth-body auth-light">'),
+                       ("error.html", '<body class="auth-body">')):
         html = (_ROOT / "frontend/templates" / page).read_text(encoding="utf-8")
-        assert '<body class="auth-body">' in html, page
+        assert body in html, page
 
 
 def test_a_new_device_gets_the_full_form(guest):
@@ -155,7 +158,7 @@ def test_a_new_device_gets_the_full_form(guest):
     assert ">התחברות</h1>" in head and "טוב לראות" not in body and 'id="authSub"' not in body
     hidden = _rule('[data-view="login"] .auth-title, [data-view="known"] .auth-title')
     assert "clip-path: inset(50%);" in hidden and "display: none" not in hidden
-    assert "width: 112px;" in _rule('[data-view="login"] .auth-logo-icon, [data-view="known"] .auth-logo-icon')
+    assert "width: 112px;" in _rule(':is([data-view="login"], [data-view="known"], [data-view="setup"], [data-view="reset"]) .auth-logo-icon')
     assert re.search(r'<input class="form-input" type="text" id="identifier" name="identifier"', body)
     assert 'autocomplete="username"' in body and 'autocomplete="current-password"' in body
     assert ">התחברות</button>" in body

@@ -178,5 +178,6 @@
         if (s) { icon.value = s; icon.dataset.autoIcon = '1'; }
     });
 
-    window.sfIconSuggest = suggest;     // for tests
+    window.sfIconSuggest = suggest;     // the wizard's "new category" sheet, and tests
+    window.sfIconGroups = GROUPS;       // the same sheet draws its grid from these
 })();

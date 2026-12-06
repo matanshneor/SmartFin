@@ -95,10 +95,11 @@ def test_a_joiner_goes_straight_into_the_app():
     assert "stepInvite" not in block, "the joiner gets the invite screen instead of going in"
 
 
-def test_the_wizard_is_three_steps_now():
-    """The invite left the sequence, so the dots did too."""
-    assert _HTML.count('class="step-dot') == 3
-    assert "dotStep4" not in _HTML and "dotStep4" not in _JS
+def test_the_wizard_is_two_steps_now():
+    """The invite left the sequence, so its mark did too; on 6.12 the "whose is
+    it" step went as well (Matan), and the marks became thin lines."""
+    assert _HTML.count('class="step-bar') == 2 and "step-dot" not in _HTML
+    assert "dotStep3" not in _HTML and "dotStep3" not in _JS
 
 
 # ─── The rescue: whoever already landed there ───────────────────────────────
@@ -169,7 +170,8 @@ function el(id) {
         style: {},
         classList: { toggle() {}, add() {}, remove() {} },
         addEventListener: (type) => bound.push(id + ':' + type),
-        appendChild() {}, querySelectorAll: () => [], focus() {},
+        appendChild() {}, insertBefore() {}, querySelectorAll: () => [], querySelector: () => null, focus() {},
+        setAttribute() {}, removeAttribute() {}, dataset: {}, hidden: false,
         value: '', textContent: '', checked: false, innerHTML: '',
     };
 }
@@ -231,6 +233,6 @@ def test_the_wizard_itself_still_wires_everything_up():
 
     assert out.returncode == 0, f"the file crashed on the wizard:\n{out.stderr[:800]}"
     bound = json.loads(out.stdout)["bound"]
-    for expected in ("chooseCreateBtn:click", "toStep2Btn:click",
-                     "finishOnboardingBtn:click", "finishBtn:click"):
+    for expected in ("chooseCreateBtn:click", "toStep2Btn:click", "onboardingBack:click",
+                     "newCatAddBtn:click", "finishOnboardingBtn:click", "finishBtn:click"):
         assert expected in bound, f"{expected} wasn't bound (bound: {bound})"

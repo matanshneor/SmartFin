@@ -31,10 +31,13 @@ _WIZARD_JS = (_ROOT / "frontend/static/js/onboarding.js").read_text(encoding="ut
 
 def test_the_wizard_does_not_ask_to_choose_what_is_already_chosen():
     import re
-    step = _WIZARD[_WIZARD.index('id="step3"'):]
+    step = _WIZARD[_WIZARD.index('id="step2"'):]
     step = re.sub(r"\{#.*?#\}", "", step[:step.index("</section>")], flags=re.S)   # no notes
     assert "בחרו את הקטגוריות" not in step
-    assert "כל המסומנות כבר נבחרו" in step and "כדי להוריד" in step
+    # the heading says they are already theirs; the three lines of explanation
+    # under it went on 6.12 (Matan), the ✓ and the counter say it
+    assert ">הקטגוריות שלכם</h1>" in step
+    assert "onboarding-legend" not in _WIZARD and "כדי להוריד" not in step
 
 
 def test_every_chip_says_whether_it_is_in():

@@ -3720,10 +3720,13 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
 }
 /* Signing in: the large logo and the name are the whole header. The heading
    stays for screen readers, which is also where the script moves focus. */
-[data-view="login"] .auth-head, [data-view="known"] .auth-head { margin-top: 44px; margin-bottom: 26px; }
-[data-view="login"] .auth-logo-icon, [data-view="known"] .auth-logo-icon { width: 112px; height: 112px; border-radius: 32px; }
-[data-view="login"] .auth-logo-icon svg, [data-view="known"] .auth-logo-icon svg { width: 56px; height: 56px; }
-[data-view="login"] .auth-wordmark, [data-view="known"] .auth-wordmark { margin-top: 16px; font-size: 1.9rem; }
+/* The same header on the first screens after signing up (`setup`) and on the
+   new-password page (`reset`): one rule, so the logo and the name sit at the
+   same place and size on all of them (Matan, 6.12). */
+:is([data-view="login"], [data-view="known"], [data-view="setup"], [data-view="reset"]) .auth-head { margin-top: 44px; margin-bottom: 26px; }
+:is([data-view="login"], [data-view="known"], [data-view="setup"], [data-view="reset"]) .auth-logo-icon { width: 112px; height: 112px; border-radius: 32px; }
+:is([data-view="login"], [data-view="known"], [data-view="setup"], [data-view="reset"]) .auth-logo-icon svg { width: 56px; height: 56px; }
+:is([data-view="login"], [data-view="known"], [data-view="setup"], [data-view="reset"]) .auth-wordmark { margin-top: 16px; font-size: 1.9rem; }
 [data-view="login"] .auth-title, [data-view="known"] .auth-title {
     position: absolute;
     width: 1px;
@@ -3769,6 +3772,9 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
     cursor: pointer;
 }
 .auth-light .auth-link:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; border-radius: var(--radius-xs); }
+
+/* "בהרשמה אתם מאשרים…": above the sign-up button, centred */
+.auth-legal-note { margin: 2px 0 16px; text-align: center; }
 
 /* A field that must be filled */
 .form-req { color: var(--color-expense); font-weight: 600; }
@@ -3826,9 +3832,22 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
 
 /* ─── Onboarding wizard ───────────────────────────────────────── */
 
-.onboarding-container { max-width: 460px; }
+/* The first screens after signing up, in the sign-in page's frame (Matan,
+   6.12): `.auth-light`, `.auth-shell` and the large header above. One heading,
+   one full-width button, and "חזרה" as the pill in the corner. */
 
-.onboarding-card { text-align: right; }
+/* "חזרה" here is a button (it moves between the screens of one page). Off: out
+   of sight but in its place, so the logo doesn't jump between screens. */
+.onboarding-back { font-family: inherit; line-height: inherit; cursor: pointer; }
+.onboarding-back.is-off { visibility: hidden; }
+
+.auth-light .auth-form-title {
+    font-family: var(--font-display);
+    font-size: var(--text-display);
+    line-height: 1.2;
+    margin-bottom: 18px;
+}
+.auth-light .auth-form-title:has(+ .onboarding-sub) { margin-bottom: 8px; }
 
 /* A step is hidden by default, and only the first is visible.
    Until now hiding was style="display:none" on every step separately in the
@@ -3844,65 +3863,45 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
    `onboarding.js` (style.display, like every other step) once
    `/api/screens/onboarding` says so. */
 .onboarding-step#step0 { display: block; }
+.onboarding-step .submit-btn { width: 100%; }
 
 .onboarding-sub {
-    font-size: var(--text-md);
+    font-size: var(--text-base);
     color: var(--color-text-muted);
-    margin: -6px 0 16px;
+    margin: 0 0 22px;
     line-height: 1.5;
+    text-align: center;
 }
 
+/* Where we are: a short thin line per step, gold up to the current one */
 .onboarding-steps {
     display: flex;
-    align-items: center;
     justify-content: center;
-    gap: 8px;
-    margin-bottom: 20px;
+    gap: 6px;
+    margin-bottom: 14px;
 }
-
-.step-dot {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: var(--color-input);
-    color: var(--color-text-muted);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: var(--text-sm);
-    font-weight: 700;
-    transition: background 0.25s, color 0.25s;
+.step-bar {
+    width: 34px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(var(--ink-rgb), 0.14);
+    transition: background 0.25s;
 }
+.step-bar.active { background: var(--color-gold); }
 
-.step-dot.active {
-    background: var(--gradient-gold);
-    color: #FFFFFF;
+.onboarding-shell .auth-foot[hidden] { display: none; }
+.onboarding-escape .auth-link {
+    padding: 8px 4px;
+    background: none;
+    border: 0;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
 }
-
-.step-line {
-    width: 24px;
-    height: 2px;
-    background: var(--color-input);
-}
-
-.onboarding-actions {
-    display: flex;
-    gap: 10px;
-    margin-top: 4px;
-}
-
-.onboarding-actions .submit-btn { flex: 2; }
-.onboarding-actions .btn-ghost { flex: 1; padding: 14px 0; border-radius: var(--radius-sm); }
-
-.onboarding-pref-list .pref-row {
-    border-bottom: 1px solid var(--color-gold-border);
-}
-
-.onboarding-pref-list .pref-row:last-child { border-bottom: none; }
 
 .invite-code-card {
     text-align: center;
-    margin-bottom: 18px;
+    margin-bottom: 22px;
 }
 
 /* The code is 6 characters and meant to be read out loud: large, spaced, and
@@ -3911,7 +3910,7 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
     font-size: var(--text-display);
     font-weight: 700;
     letter-spacing: 0.22em;
-    margin: 10px 0 14px;
+    margin: 6px 0 14px;
     word-break: normal;
 }
 
@@ -3921,7 +3920,7 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
     display: flex;
     flex-direction: column;
     gap: 12px;
-    margin-top: 20px;
+    margin-top: 8px;
 }
 
 .onboarding-choice {
@@ -3968,7 +3967,7 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
 }
 
 .onboarding-choice-sub {
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
     color: var(--color-text-muted);
     line-height: 1.45;
 }
@@ -4041,13 +4040,16 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
 .family-move-new .btn-sm { white-space: nowrap; }
 
 .onboarding-type-tabs {
-    margin-bottom: 16px;
+    margin-bottom: 10px;
 }
 
+/* Three in a row, and the whole step on one phone screen with no scrolling
+   (Matan, 6.12): low cards, a tight gap between the columns so the longest
+   name ("ריהוט ואביזרים לבית") stays on one line. */
 .onboarding-cat-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px 5px;
     margin-bottom: 14px;
 }
 
@@ -4056,10 +4058,18 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
    two people deselected everything instead of choosing) */
 .onboarding-cat-btn {
     position: relative;
+    justify-content: center;
+    gap: 1px;
+    min-height: 56px;
+    padding: 5px 2px;
+    font-size: var(--text-sm);
+    line-height: 1.25;
     opacity: 0.45;
     filter: grayscale(0.7);
     border-style: dashed;
 }
+.onboarding-cat-btn .cat-emoji { font-size: var(--text-title); line-height: 1.2; }
+.onboarding-cat-btn > span:last-child { max-width: 100%; white-space: nowrap; letter-spacing: -0.01em; }
 .onboarding-cat-btn:not(.active) > span:last-child { text-decoration: line-through; }
 
 .onboarding-cat-btn.active {
@@ -4069,23 +4079,50 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
 }
 .onboarding-cat-btn.active::after {
     content: "✓";
-    position: absolute; top: 4px; inset-inline-start: 5px;
-    width: 18px; height: 18px; border-radius: 50%;
+    position: absolute; top: 3px; inset-inline-start: 4px;
+    width: 16px; height: 16px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     background: var(--color-gold); color: #FFFFFF;
     font-size: var(--text-2xs); font-weight: 700; line-height: 1;
 }
-.onboarding-cat-count { margin: 0 0 8px; font-size: var(--text-sm); color: var(--color-text-muted); }
+.onboarding-cat-count { margin: 0 0 6px; font-size: var(--text-sm); color: var(--color-text-muted); }
 .onboarding-cat-count.is-empty { color: var(--color-expense); font-weight: 600; }
 
-.onboarding-add-row {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 4px;
+/* "＋ קטגוריה חדשה": the last row of the list, opens the sheet */
+.onboarding-add-tile {
+    grid-column: 1 / -1;
+    min-height: 46px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: transparent;
+    border: 1px dashed rgba(var(--ink-rgb), 0.28);
+    border-radius: var(--radius-sm);
+    font: inherit; font-size: var(--text-md); font-weight: 600;
+    color: var(--color-gold-text);
+    cursor: pointer;
 }
+.onboarding-add-tile:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
 
-.onboarding-add-row .onboarding-new-name { flex: 1; min-width: 0; }
-.onboarding-add-row .btn-primary { padding: 0 16px; white-space: nowrap; }
+/* The sheet of a new category: the icon picker's backdrop, card and motion */
+.onboarding-sheet .onboarding-sheet-card { padding: 10px 22px calc(env(safe-area-inset-bottom, 0px) + 22px); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--color-bg); }
+.onboarding-sheet-grab { display: block; width: 40px; height: 5px; margin: 0 auto 16px; border-radius: 3px; background: rgba(var(--ink-rgb), 0.16); }
+.onboarding-sheet-title { margin: 0 0 18px; text-align: center; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; }
+.onboarding-sheet .form-label { font-size: var(--text-md); }
+.onboarding-sheet .form-input { min-height: 54px; padding: 14px 16px; border-radius: var(--radius); }
+.onboarding-sheet .submit-btn { width: 100%; padding: 16px; border-radius: var(--radius); font-size: var(--text-title); }
+/* Two rows and the top of a third, so it is clear there are more below */
+.onboarding-icon-grid {
+    display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px;
+    max-height: 116px; overflow-y: auto; overscroll-behavior: contain;
+    margin: 0 0 20px; padding: 2px;
+}
+.onboarding-icon-btn {
+    aspect-ratio: 1; padding: 0;
+    border: 2px solid transparent; border-radius: var(--radius-sm);
+    background: rgba(var(--ink-rgb), 0.06);
+    font-size: var(--text-lg); line-height: 1; cursor: pointer;
+}
+.onboarding-icon-btn.active { border-color: var(--color-gold); background: var(--color-gold-dim); }
+.onboarding-icon-btn:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 1px; }
 
 /* Alerts */
 .alert {
@@ -4113,7 +4150,7 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
 @media (min-width: 600px) {
     .page-hero { padding-top: 32px; }
     .hero-amount { font-size: 4rem; }
-    .category-grid, .onboarding-cat-grid { grid-template-columns: repeat(5, 1fr); }
+    .category-grid { grid-template-columns: repeat(5, 1fr); }
     .kpi-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
@@ -6148,10 +6185,6 @@ body.tx-screen-open { overflow: hidden; }
 /* Restoring the default categories: at the bottom of management mode (Matan, 31.10) */
 .restore-defaults { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--divider-subtle); text-align: center; }
 .restore-defaults .field-hint { margin-top: 6px; }
-
-/* The legend of the wizard's category step: three lines of text, no symbols
-   (Matan, 31.10) */
-.onboarding-legend { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: var(--text-body); color: var(--color-text-soft); text-align: center; }
 
 /* A new family with no transactions: two ways to start (Matan, 31.10) */
 .hero-start-actions { display: flex; flex-direction: column; gap: 10px; margin: 18px auto 0; max-width: 320px; }
