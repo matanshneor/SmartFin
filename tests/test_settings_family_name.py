@@ -12,7 +12,7 @@ _ROOT = Path(__file__).resolve().parent.parent
 
 def test_the_family_name_sits_on_the_left_of_the_title():
     html = screen_source("settings")
-    top = html[html.index('<div class="hero-top settings-hero-top">'):html.index('<div class="hero-profile">')]
+    top = html[html.index('<div class="hero-top settings-hero-top">'):html.index('{% endblock %}', html.index('settings-hero-top'))]
     assert top.index('<h1 class="hero-title">הגדרות</h1>') < top.index('<p class="settings-family-name"')
     assert "byId('settingsFamilyName').textContent = view.hero.family;" in html
     assert "hero-subtitle" not in top
@@ -38,9 +38,10 @@ def test_the_family_box_title_is_just_the_title():
 
 def test_the_top_shows_my_email_not_the_member_count():
     html = screen_source("settings")
-    start = html.index('<div class="hero-profile">')
+    # Since 7.12 the name and email head the account card, not the dark header
+    start = html.index('class="settings-group-header settings-profile-header"')
     import re
-    hero = re.sub(r"\{#.*?#\}", "", html[start:html.index("</div>\n</div>", start)], flags=re.S)
+    hero = re.sub(r"\{#.*?#\}", "", html[start:html.index("</button>", start)], flags=re.S)
     assert 'id="heroEmail"' in hero
     assert "byId('heroEmail').textContent = view.hero.email;" in html
     assert '"name": account["full_name"], "email": account["email"]}' in html

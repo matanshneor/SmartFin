@@ -45,9 +45,10 @@ def test_the_groups_come_in_matans_order():
     import re
     titles = re.findall(r'<span class="group-title">([^<]+)</span>', _HTML)
     assert titles == ["המשפחה שלי", "קטגוריות", "עסקאות קבועות ותשלומים", "שיוך עסקאות",
-                      "התראות", "החשבון שלי"]   # "תצוגה" went on 7.12: it follows the phone
-    # "החשבון שלי" right above "התנתקות"
-    assert _HTML.index('id="my-details"') < _HTML.index('class="logout-form') 
+                      "התראות", "ייבוא עסקאות מחברת האשראי"]
+    # "תצוגה" went on 7.12 (it follows the phone), and so did the "החשבון שלי"
+    # row: the account is the card at the top of the page, above the list
+    assert _HTML.index('id="my-details"') < _HTML.index('<div class="settings-groups">')
     assert '<span class="group-title">אבטחה וחשבון</span>' not in _HTML
 
 

@@ -96,12 +96,13 @@ def test_the_split_is_separated_from_the_list_and_budgets_have_no_bar():
 
 def test_logout_and_contact_sit_at_the_bottom_of_the_settings_page():
     """Matan (13.10): "let the sign-out and the write-to-us sentence be at the
-    bottom of the page"."""
+    bottom of the page". Since the 7.12 redesign they follow the list directly,
+    as rows, and are no longer pushed to the bottom of the screen."""
     tpl = screen_source("settings")
     footer = tpl[tpl.index('<div class="settings-footer">'):]
     assert footer.index("logout-form") < footer.index("settings-contact") < footer.index("</div>\n\n</div>")
     css = (_ROOT / "frontend/static/css/style.css").read_text(encoding="utf-8")
-    assert ".settings-footer { margin-top: auto;" in css
+    assert ".settings-footer { padding-top: 14px; }" in css and ".settings-footer { margin-top: auto;" not in css
     assert "body.settings-page { display: flex; flex-direction: column; }" in css
     # Matan (13.10): 100dvh here brought back the bug of 30.9: the bottom menu rose
     rule = css[css.index("body.settings-page { display: flex"):]

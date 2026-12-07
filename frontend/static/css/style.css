@@ -668,30 +668,6 @@ ul { list-style: none; }
 .project-net.surplus .project-net-value { color: var(--color-income-light); }
 .project-net.deficit .project-net-value { color: var(--color-expense-light); }
 
-/* Settings hero profile */
-.hero-profile {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-top: 14px;
-}
-
-.hero-profile .member-avatar-lg {
-    width: 46px;
-    height: 46px;
-    font-size: var(--text-base);
-}
-
-.hero-profile-name {
-    font-weight: 700;
-    font-size: var(--text-title);
-    color: var(--hero-text);
-}
-
-.hero-profile-sub {
-    font-size: var(--text-sm);
-    color: var(--hero-text-muted);
-}
 
 /* ─── Floating navigation dock ────────────────────────────────── */
 
@@ -2795,15 +2771,15 @@ li.zero-cat-row { display: none; }
     /* One row since the line under the title was removed (Matan, 11.10). It was
        shrunk then so everything fits on one screen, and looked too short; it was
        widened again (Matan, 13.10) */
-    padding: 14px 17px;
+    padding: 11px 16px;
     text-align: right;
     -webkit-tap-highlight-color: transparent;
 }
 
 .group-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: var(--radius-sm);
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-xs);
     background: var(--color-gold-dim);
     color: var(--color-gold-text);
     display: flex;
@@ -2812,7 +2788,7 @@ li.zero-cat-row { display: none; }
     flex-shrink: 0;
 }
 
-.group-icon svg { width: 20px; height: 20px; }
+.group-icon svg { width: 17px; height: 17px; }
 
 .group-text {
     flex: 1;
@@ -2822,7 +2798,7 @@ li.zero-cat-row { display: none; }
 }
 
 .group-title {
-    font-weight: 600;
+    font-weight: 500;
     font-size: var(--text-base);
 }
 
@@ -3374,9 +3350,11 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
     display: block;
     text-align: center;
     padding: 12px;
-    border-radius: var(--radius-sm);
-    background: rgba(185, 28, 28, 0.07);
-    border: 1px solid rgba(185, 28, 28, 0.22);
+    /* A quiet white row with red words (Matan, 7.12); it was a large pink button */
+    border-radius: var(--radius);
+    background: var(--color-card);
+    border: var(--border-subtle);
+    box-shadow: var(--shadow-card);
     color: var(--color-expense);
     font-weight: 600;
     font-size: var(--text-body);
@@ -3390,7 +3368,7 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
 
 .logout-form { margin: 0; }
 /* below all the boxes, not inside "account" (Matan, 1.10) */
-.settings-logout { margin-top: 12px; }
+.settings-logout { margin-top: 10px; }
 
 /* A heading with an action at its side (e.g. "all transactions" + export) */
 .chart-title-row {
@@ -4957,8 +4935,9 @@ body.settings-page .main-content {
    rises (Matan, 13.10). */
 body.settings-page { display: flex; flex-direction: column; }
 body.settings-page > .main-content { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; }
-body.settings-page .settings-groups { flex: 1 0 auto; }
-.settings-footer { margin-top: auto; padding-top: 16px; }
+/* Since 7.12 the import row and "sign out" sit right under the list, as rows
+   of the same kind, and are no longer pushed to the bottom of the screen. */
+.settings-footer { padding-top: 14px; }
 /* The page that loads its own data (`settings_view.html`) holds the groups in
    two more boxes: they pass the height down, so the bottom is pushed down the
    same way. `hidden` still wins while the data is on its way. */
@@ -6216,17 +6195,16 @@ body.tx-screen-open { overflow: hidden; }
     border-radius: 50%; background: var(--color-gold-dim); color: var(--color-gold-text); font-size: var(--text-display); font-weight: 700;
 }
 .import-done .edit-actions { justify-content: center; }
-.settings-import { margin: 4px 0 28px; text-align: center; font-size: var(--text-md); }
-/* A small button and not a link (Matan, 31.10): "it doesn't look tappable". At
-   the text's width, in light gold: quieter than the groups above it, and far
-   enough from "sign out" */
+/* A row like the groups above it (Matan, 7.12); it was a lone gold pill since
+   31.10 */
 .settings-import-link {
-    display: inline-block; padding: 9px 18px; border-radius: var(--radius-sm);
-    background: var(--color-gold-dim); border: 1px solid var(--color-gold-border);
-    color: var(--color-gold-text); font-weight: 600; text-decoration: none;
+    display: flex; align-items: center; gap: 12px; padding: 11px 16px;
+    background: var(--color-card); border: var(--border-subtle); border-radius: var(--radius);
+    box-shadow: var(--shadow-card); color: var(--color-text); text-decoration: none;
     -webkit-tap-highlight-color: transparent; transition: transform 120ms ease-out;
 }
-.settings-import-link:active { transform: scale(0.97); }
+.settings-import-link .group-title { flex: 1; min-width: 0; }
+.settings-import-link:active { transform: scale(0.99); }
 .export-links { display: flex; gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
 
 /* Restoring the default categories: at the bottom of management mode (Matan, 31.10) */
@@ -6670,3 +6648,47 @@ html.small-sheet-typing body > :not(.color-sheet):not(.toast) { visibility: hidd
 .yr-projects b.saved { color: var(--color-savings); }
 .yr-projects b small { margin-inline-end: 4px; font-size: var(--text-xs); font-weight: 500; color: var(--color-text-soft); }
 .yr-rank .yr-rank-rows .yr-rank-more span { color: var(--color-text-soft); }
+
+/* ─── Settings, redesigned (Matan, 7.12) ─────────────────────────────────
+   He disliked the black block at the top and the thick rows. So this page has
+   no dark header: the title sits on the page's own colour, the account (name
+   and email) is the first card and opens in place, and the groups are thin
+   rows in one card with a hairline between them. The other pages keep the dark
+   header. */
+body.settings-page:has(> .page-hero) { background-color: var(--color-bg); background-image: none; }
+body.settings-page .page-hero {
+    background: none;
+    border-bottom: 0;
+    color: var(--color-text);
+    padding-bottom: 14px;
+}
+body.settings-page .hero-title { color: var(--color-text); }
+body.settings-page .settings-family-name { color: var(--color-text-muted); }
+body.settings-page .main-content { margin-top: 0; }
+
+.settings-profile { margin-bottom: 14px; }
+.settings-profile-header { padding: 14px 16px; gap: 14px; }
+.settings-profile-name { font-weight: 700; font-size: var(--text-title); overflow-wrap: anywhere; }
+.settings-profile-sub { font-size: var(--text-sm); color: var(--color-text-muted); text-align: right; overflow-wrap: anywhere; }
+
+.settings-groups {
+    gap: 0;
+    background: var(--color-card);
+    border: var(--border-subtle);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+}
+.settings-groups > .settings-group { background: none; border: 0; border-radius: 0; box-shadow: none; }
+.settings-groups > .settings-group + .settings-group { border-top: 1px solid var(--divider-subtle); }
+
+/* The rows that open an editor under them (Matan, 7.12). The arrow turns down
+   while its editor is open, so the fields read as belonging to that row. And
+   the line kept for an error takes no room until there is one: it left a hole
+   above the buttons. */
+.acct-chevron svg { transition: transform 0.2s; }
+.acct-row:has(+ .account-edit.visible) .acct-chevron svg,
+.acct-row:has(+ .password-form.visible) .acct-chevron svg,
+/* the email row keeps a "waiting for confirmation" note between the two */
+.acct-row:has(+ .acct-note + .password-form.visible) .acct-chevron svg { transform: rotate(-90deg); }
+.settings-group .form-error:empty, .settings-group .form-success:empty { display: none; }
