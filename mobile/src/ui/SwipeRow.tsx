@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
 import { tick } from '../lib/haptics';
+import { holdScroll } from '../lib/scrollHold';
 import { ACTIONS_WIDTH, dragged, settlesOpen } from '../lib/swipe';
 import { type Theme } from '../theme';
 import { prefersLessMotion } from './kit';
@@ -26,6 +27,13 @@ export function SwipeRow({ theme, enabled = true, onEdit, onRemove, children }: 
   const x = useRef(new Animated.Value(0)).current;
   const from = useRef(0);
   const [open, setOpen] = useState(false);
+  // Whether this row holds the list still now: a row that goes away lets it go
+  const holding = useRef(false);
+  const hold = useRef((held: boolean) => {
+    if (holding.current === held) return;
+    holding.current = held;
+    holdScroll(held);
+  }).current;
 
   const go = (to: number, vx = 0) => {
     from.current = to;
@@ -47,22 +55,25 @@ export function SwipeRow({ theme, enabled = true, onEdit, onRemove, children }: 
 
   useEffect(() => () => {
     if (closeOpen === shut) closeOpen = null;
-  }, [shut]);
+    hold(false);
+  }, [shut, hold]);
 
   const pan = useRef(
     PanResponder.create({
       // Sideways only: up and down belongs to the list
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => x.stopAnimation(),
+      // The list under the row stands still for as long as the row is held
+      onPanResponderGrant: () => { hold(true); x.stopAnimation(); },
       onPanResponderMove: (_, g) => x.setValue(dragged(from.current, g.dx, ACTIONS_WIDTH)),
       onPanResponderRelease: (_, g) => {
+        hold(false);
         const at = dragged(from.current, g.dx, ACTIONS_WIDTH);
         const opens = settlesOpen(at, g.vx, ACTIONS_WIDTH);
         if (opens && from.current === 0) tick();
         goRef.current(opens ? ACTIONS_WIDTH : 0, g.vx);
       },
-      onPanResponderTerminate: () => goRef.current(from.current),
+      onPanResponderTerminate: () => { hold(false); goRef.current(from.current); },
     }),
   ).current;
 

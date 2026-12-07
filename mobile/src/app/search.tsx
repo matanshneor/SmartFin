@@ -9,7 +9,7 @@
  */
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -23,7 +23,7 @@ import {
 } from '../lib/search';
 import { formatAmountInput, type Frame } from '../lib/tx';
 import { font, useTheme, type Theme } from '../theme';
-import { Chip, Glass, hebrewField } from '../ui/kit';
+import { Chip, Glass, hebrewField, useScrollHold } from '../ui/kit';
 import { Rows } from '../ui/Rows';
 import { T } from '../ui/T';
 
@@ -33,6 +33,8 @@ type Status = { kind: 'hint' } | { kind: 'searching' } | { kind: 'failed'; messa
 export default function SearchScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  useScrollHold(scroller);
   const router = useRouter();
   const { api } = useAuth();
 
@@ -201,6 +203,7 @@ export default function SearchScreen() {
 
       {/* A scroll of the results puts the keyboard away: it covers the last of them */}
       <ScrollView
+        ref={scroller}
         keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24 }}>
         {groups.map((group) => (

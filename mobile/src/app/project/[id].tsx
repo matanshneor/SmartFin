@@ -9,7 +9,7 @@
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Line, Path, Polyline } from 'react-native-svg';
@@ -27,7 +27,7 @@ import { LegendRow, Section } from '../../month/parts';
 import { CHART_COLORS, useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { Donut } from '../../ui/Donut';
-import { card, DOCK_HEIGHT, ErrorState, FAB_SIZE, OfflineNote, ScreenSkeleton } from '../../ui/kit';
+import { card, DOCK_HEIGHT, ErrorState, FAB_SIZE, OfflineNote, ScreenSkeleton, useScrollHold } from '../../ui/kit';
 import { useOverlays } from '../../ui/overlays';
 import { rowKey, RowLine } from '../../ui/Rows';
 import { T } from '../../ui/T';
@@ -36,6 +36,8 @@ import { GoldBlock, Top } from '../../ui/Top';
 export default function ProjectScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  useScrollHold(scroller);
   const router = useRouter();
   const overlays = useOverlays();
   const tx = useTx();
@@ -110,6 +112,7 @@ export default function ProjectScreen() {
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <StatusBar style="auto" />
       <ScrollView
+        ref={scroller}
         contentContainerStyle={{ paddingBottom: insets.bottom + FAB_SIZE + 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
         <Top theme={theme} style={{ paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
