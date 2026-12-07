@@ -2869,6 +2869,9 @@ li.zero-cat-row { display: none; }
     color: var(--color-text-muted);
 }
 
+/* One line over a group's rows, saying what they are for */
+.group-intro { margin: 4px 0 6px; font-size: var(--text-sm); line-height: 1.5; color: var(--color-text-muted); }
+
 .group-divider {
     height: 1px;
     background: rgba(var(--ink-rgb), 0.06);

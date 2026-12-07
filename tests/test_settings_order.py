@@ -131,3 +131,16 @@ def test_leaving_shows_the_leave_button_alone():
     assert "invited = new URLSearchParams(location.search).get('join');" in js
     assert (".leave-only .join-family-row,\n.leave-only #joinFamilyError,\n"
             ".leave-only .family-move-or { display: none; }") in css
+
+
+def test_attribution_has_one_explanation_for_its_three_switches():
+    """Matan, 7.12: the same two lines stood under each switch with one word
+    changed. One line above them, in his wording; the switches keep "שיוך"."""
+    view = (_ROOT / "frontend/templates/settings_view.html").read_text(encoding="utf-8")
+    start = view.index('<span class="group-title">שיוך עסקאות</span>')
+    group = view[start:view.index("</section>", start)]
+    assert group.count('<p class="group-intro">הפעילו שיוך, ותוכלו לבחור למי שייכת כל עסקה.</p>') == 1
+    assert "group-row-hint" not in group and "גרף חלוקה" not in group
+    for label in ("שיוך הוצאות", "שיוך הכנסות", "שיוך חיסכון"):
+        assert f'<p class="group-row-label">{label}</p>' in group
+    assert group.index("group-intro") < group.index("group-row-label")

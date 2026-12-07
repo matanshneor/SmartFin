@@ -323,10 +323,12 @@
         </button>
 
         <div class="settings-group-body">
+            {# One explanation for the three switches (Matan, 7.12, his wording). Until
+               then each switch repeated the same two lines with one word changed. #}
+            <p class="group-intro">הפעילו שיוך, ותוכלו לבחור למי שייכת כל עסקה.</p>
             <div class="group-row">
                 <div class="group-row-info">
                     <p class="group-row-label">שיוך הוצאות</p>
-                    <p class="group-row-hint">בוחרים "של מי" כל הוצאה, ובעמוד החודש מופיע גרף חלוקה</p>
                 </div>
                 <label class="pref-switch">
                     <input type="checkbox" aria-label="שיוך הוצאות" data-pref-type="expense">
@@ -336,7 +338,6 @@
             <div class="group-row">
                 <div class="group-row-info">
                     <p class="group-row-label">שיוך הכנסות</p>
-                    <p class="group-row-hint">בוחרים "של מי" כל הכנסה, ובעמוד החודש מופיע גרף חלוקה</p>
                 </div>
                 <label class="pref-switch">
                     <input type="checkbox" aria-label="שיוך הכנסות" data-pref-type="income">
@@ -346,7 +347,6 @@
             <div class="group-row">
                 <div class="group-row-info">
                     <p class="group-row-label">שיוך חיסכון</p>
-                    <p class="group-row-hint">בוחרים "של מי" כל חיסכון, ובעמוד החודש מופיע גרף חלוקה</p>
                 </div>
                 <label class="pref-switch">
                     <input type="checkbox" aria-label="שיוך חיסכון" data-pref-type="savings">
