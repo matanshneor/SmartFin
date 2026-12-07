@@ -66,19 +66,19 @@ try:
         # for a user
         open_form(); page.wait_for_selector("#modalOverlay.open"); page.click("#modalClose")
 
-        page.fill("#newCatName", "PETS-TEST"); page.fill("#newCatIcon", "🐶")
-        page.click("#addCatForm button[type=submit]"); page.wait_for_timeout(1500)
+        page.click("#addCatBtn"); page.fill("#catSheetName", "PETS-TEST")
+        page.click("#catSheetSave"); page.wait_for_timeout(1500)
         row = page.locator('.category-row[data-name="PETS-TEST"]')
-        print("new row has budget control:", row.locator(".budget-enabled").count() == 1)
+        print("new row has budget control:", row.locator(".cat-budget-link").count() == 1)
         open_form(); page.wait_for_selector("#modalOverlay.open")
         print("new category in +:", any("PETS-TEST" in c for c in in_plus()))
         page.click("#modalClose")
 
         row.locator(".edit-cat-btn").click()
-        page.fill('.category-row.editing .cat-edit-name', "PETS-RENAMED")
-        page.click(".category-row.editing .cat-edit-save"); page.wait_for_timeout(1500)
+        page.fill("#catSheetName", "PETS-RENAMED")
+        page.click("#catSheetSave"); page.wait_for_timeout(1500)
         renamed = page.locator('.category-row[data-name="PETS-RENAMED"]')
-        print("renamed row keeps budget control:", renamed.locator(".budget-enabled").count() == 1,
+        print("renamed row keeps budget control:", renamed.locator(".cat-budget-link").count() == 1,
               "| name shown:", renamed.locator(".cat-row-name").text_content())
         open_form(); page.wait_for_selector("#modalOverlay.open")
         print("renamed category in +:", any("PETS-RENAMED" in c for c in in_plus()))

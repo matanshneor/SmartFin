@@ -53,13 +53,10 @@ try:
         page.goto(BASE + "/settings"); page.wait_for_timeout(900)
         page.locator(".settings-group-header", has_text="קטגוריות").click(); page.wait_for_timeout(300)
         page.click("#manageCatsBtn"); page.wait_for_timeout(300)
-        page.fill("#newCatName", "חשבון חשמל"); page.wait_for_timeout(100)
-        print("suggested for 'חשבון חשמל':", page.input_value("#newCatIcon"))
-        page.click("#newCatIcon"); page.wait_for_timeout(300)
-        page.click(".icon-picker-other"); page.wait_for_timeout(200)
-        print("other → keyboard on field:", page.evaluate("document.activeElement.id"))
-        page.keyboard.type("⚡"); page.wait_for_timeout(100)
-        print("typed:", page.input_value("#newCatIcon"))
+        # Since 7.12 a category is added in a sheet with the grid inside it
+        page.click("#addCatBtn"); page.fill("#catSheetName", "חשבון חשמל"); page.wait_for_timeout(100)
+        print("suggested for 'חשבון חשמל':",
+              page.evaluate("document.querySelector('#catSheetIcons .active').dataset.icon"))
         b.close()
 finally:
     os.killpg(os.getpgid(srv.pid), signal.SIGTERM)

@@ -4,6 +4,19 @@
  * buttons measure change from the values they find. So it is a function: the
  * page loads its own data (`settings_view.html`, at the bottom of this file)
  * and starts it once the page is filled. */
+/* The budget on a category's row: "קביעת תקציב", or the amount once one is set.
+ * At the top level: the loader at the bottom fills the rows with it, and
+ * `sfStartSettings` updates one after a save. */
+function showBudget(link, name, amount, alert) {
+    link.dataset.amount = amount ? String(amount) : '';
+    link.dataset.alert = alert === false ? 'false' : 'true';
+    link.classList.toggle('has-budget', !!amount);
+    link.firstChild.nodeValue = amount ? 'תקציב ₪' + Number(amount).toLocaleString('en-US') : 'קביעת תקציב';
+    link.setAttribute('aria-label', amount ? 'תקציב חודשי ל' + name + ': ' + Number(amount).toLocaleString('en-US') + ' שקלים, שינוי'
+                                           : 'קביעת תקציב חודשי ל' + name);
+}
+
+
 function sfStartSettings() {
 (function () {
 
@@ -41,7 +54,7 @@ settingsHeaders.forEach(function (header) {
 
 const catTabs   = document.querySelectorAll('.cat-type-tabs .toggle-btn');
 const catPanels = document.querySelectorAll('.cat-tab-panel');
-const newCatType = document.getElementById('newCatType');
+let activeCatType = 'expense';       // what a new category is added to
 
 catTabs.forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -53,7 +66,8 @@ catTabs.forEach(function (btn) {
         btn.setAttribute('aria-selected', 'true');
         const tab = btn.dataset.catTab;
         catPanels.forEach(p => { p.style.display = (p.dataset.tabPanel === tab) ? '' : 'none'; });
-        newCatType.value = tab;
+        activeCatType = tab;
+        closeBudgetPanels();
     });
 });
 
@@ -67,6 +81,7 @@ manageBtn.addEventListener('click', function () {
     manageBtn.textContent = managing ? 'סיום' : 'ניהול';
     manageBtn.classList.toggle('btn-primary', managing);
     manageBtn.classList.toggle('btn-ghost', !managing);
+    closeBudgetPanels();
 });
 
 // ── Family name edit ──
@@ -357,98 +372,255 @@ document.addEventListener('pointerdown', function (e) {
     document.addEventListener('pointercancel', end);
 });
 
-// ── Edit category (inline) ──
+// ── A category's budget, on its own row (Matan, 7.12) ──
+// "קביעת תקציב" used to lead to the month page's sheet; now the row itself opens
+// a field. One open at a time. An empty field or 0 removes the budget: the same
+// rule, and the same route, as the month page's sheet.
+
+function closeBudgetPanels() {
+    document.querySelectorAll('#categoriesArea .cat-budget-panel').forEach(function (panel) {
+        const link = panel.closest('.category-row').querySelector('.cat-budget-link');
+        if (link) link.setAttribute('aria-expanded', 'false');
+        panel.remove();
+    });
+}
+
 document.addEventListener('click', function (e) {
-    const btn = e.target.closest('.edit-cat-btn');
-    if (!btn) return;
-    const row = btn.closest('.category-row');
-    if (!row || row.classList.contains('editing')) return;
+    const link = e.target.closest('#categoriesArea .cat-budget-link');
+    if (!link) return;
+    const row = link.closest('.category-row');
+    const wasOpen = !!row.querySelector('.cat-budget-panel');
+    closeBudgetPanels();
+    if (wasOpen) return;
 
-    const id        = btn.dataset.id;
-    const origIcon  = row.dataset.icon || '📦';
-    const origName  = row.dataset.name || '';
-
-    row.classList.add('editing');
-    row.dataset.origHtml = row.innerHTML;
-    row.innerHTML = `
-        <div class="cat-edit-form">
-            <div class="add-cat-row">
-                <input class="form-input emoji-input cat-edit-icon" type="text" maxlength="2">
-                <input class="form-input cat-edit-name" type="text" maxlength="30">
-            </div>
-            <div class="edit-actions">
-                <button class="btn-sm btn-primary cat-edit-save" data-id="${escapeHtml(id)}">שמירה</button>
-                <button class="btn-sm btn-ghost cat-edit-cancel">ביטול</button>
-            </div>
-        </div>
-    `;
-    // User values are written through .value (not interpolation): safe from
-    // attribute XSS
-
-    row.querySelector('.cat-edit-icon').value = origIcon;
-    row.querySelector('.cat-edit-name').value = origName;
-    row.querySelector('.cat-edit-icon').defaultValue = origIcon;
-    row.querySelector('.cat-edit-name').defaultValue = origName;
-    if (window.sfSaveWhenChanged) window.sfSaveWhenChanged(row.querySelector('.cat-edit-form'), row.querySelector('.cat-edit-save'));
-    row.querySelector('.cat-edit-name').focus();
+    const fieldId = 'catBudget-' + row.dataset.id;
+    const panel = document.createElement('form');
+    panel.className = 'cat-budget-panel';
+    panel.noValidate = true;
+    panel.innerHTML = `
+        <label class="cat-budget-label">תקציב לחודש</label>
+        <span class="amount-input-wrap budget-sheet-amount"><span class="amount-currency">₪</span>
+            <input class="form-input amount-input" type="number" inputmode="numeric" min="0" step="1"></span>
+        <button type="submit" class="btn-sm btn-primary">שמירה</button>
+        <p class="form-error" role="alert"></p>`;
+    const input = panel.querySelector('input');
+    input.id = fieldId;
+    panel.querySelector('label').htmlFor = fieldId;
+    input.value = link.dataset.amount || '';
+    if (window.sfThousands) window.sfThousands(input);       // "3,200"
+    input.defaultValue = input.value;                         // "save" waits for a change (Matan, 13.10)
+    const save = panel.querySelector('button');
+    if (window.sfSaveWhenChanged) window.sfSaveWhenChanged(panel, save);
+    row.appendChild(panel);
+    link.setAttribute('aria-expanded', 'true');
+    input.focus({ preventScroll: true });
+    input.select();
 });
 
-document.addEventListener('click', function (e) {
-    const cancelEditBtn = e.target.closest('.cat-edit-cancel');
-    if (cancelEditBtn) {
-        const row = cancelEditBtn.closest('.category-row');
-        row.innerHTML = row.dataset.origHtml;
-        row.classList.remove('editing');
+document.addEventListener('submit', function (e) {
+    const panel = e.target.closest && e.target.closest('.cat-budget-panel');
+    if (!panel) return;
+    e.preventDefault();
+    const row = panel.closest('.category-row');
+    const link = row.querySelector('.cat-budget-link');
+    const input = panel.querySelector('input');
+    const err = panel.querySelector('.form-error');
+    const save = panel.querySelector('button');
+    const v = input.value.replace(/,/g, '').trim();
+    const n = Number(v);
+    err.textContent = '';
+    if (v !== '' && (!isFinite(n) || n < 0)) {
+        input.setAttribute('aria-invalid', 'true');
+        err.textContent = 'נא להזין סכום חיובי';
         return;
     }
-
-    const saveEditBtn = e.target.closest('.cat-edit-save');
-    if (!saveEditBtn) return;
-    const row  = saveEditBtn.closest('.category-row');
-    const id   = saveEditBtn.dataset.id;
-    const icon = row.querySelector('.cat-edit-icon').value.trim() || '📦';
-    const name = row.querySelector('.cat-edit-name').value.trim();
-    if (!name) { row.querySelector('.cat-edit-name').focus(); return; }
-
-    saveEditBtn.disabled = true;
-    fetch('/api/categories/' + id, {
+    const amount = (v === '' || n === 0) ? 0 : Math.round(n);
+    if (String(amount || '') === (link.dataset.amount || '')) { closeBudgetPanels(); return; }
+    const limits = {};
+    limits[row.dataset.id] = amount ? { amount: amount, alert: link.dataset.alert !== 'false' } : null;
+    save.disabled = true;
+    fetch('/api/family/settings', {
         method:  'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ name, icon }),
+        body:    JSON.stringify({ limits: limits }),
     })
-    .then(r => r.json())
-    .then(function (d) {
-        if (d.error) { window.showToast(d.error, 'error'); saveEditBtn.disabled = false; return; }
-        row.classList.remove('editing');
-        // The original row comes back whole (with the budget control and
-        // without ✕ for non-managers), and only the name and icon update. Before,
-        // it was rebuilt from `catRowInnerHTML`, which has no budget, and "set a
-        // budget" vanished until a refresh.
-
-        row.innerHTML = row.dataset.origHtml;
-        delete row.dataset.origHtml;
-        applyCategoryName(row, name, icon);
-        updatePanelReorderState(row.closest('.cat-tab-panel'));
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+    .then(function (res) {
+        if (!res.ok) { err.textContent = res.d.error || 'לא הצלחנו לשמור את התקציב. נסו שוב'; save.disabled = false; return; }
+        showBudget(link, row.dataset.name, amount, link.dataset.alert !== 'false');
+        closeBudgetPanels();
         forgetCategories();
-        window.showToast('הקטגוריה עודכנה');
+        window.showToast(amount ? 'התקציב נשמר' : 'התקציב הוסר');
+        link.focus({ preventScroll: true });
     })
-    .catch(function () { window.showToast(window.sfNetError(), 'error'); saveEditBtn.disabled = false; });
+    .catch(function () { err.textContent = window.sfNetError(); save.disabled = false; });
 });
 
-// ── Delete category ──
+// ── The category sheet: a new one, or the name and icon of an existing one ──
+// The sheet of the sign-up screens (Matan, 7.12): a name and an icon from the
+// grid. The dashed row opens it empty; a row's pencil opens it on that
+// category, where the manager can also delete it. Until 7.12 adding was a
+// three-field form under the list and editing rebuilt the row as a form.
+
+const catSheet      = document.getElementById('catSheet');
+const catSheetName  = document.getElementById('catSheetName');
+const catSheetGrid  = document.getElementById('catSheetIcons');
+const catSheetSave  = document.getElementById('catSheetSave');
+const catSheetDel   = document.getElementById('catSheetDelete');
+const catSheetError = document.getElementById('catSheetError');
+const NO_ICON = '🏷';
+// Under `body`, like the other sheets: inside the page's content it sat below
+// the bottom bar, which covered its button. A copy left by an earlier visit to
+// this page goes.
+document.querySelectorAll('#catSheet').forEach(function (el) { if (el !== catSheet) el.remove(); });
+document.body.appendChild(catSheet);
+let sheetRow = null, sheetOpener = null, iconByHand = false;
+
+function iconButton(icon) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'onboarding-icon-btn';
+    b.textContent = icon;
+    b.dataset.icon = icon;
+    b.setAttribute('aria-label', icon);
+    b.setAttribute('aria-pressed', 'false');
+    return b;
+}
+// The icons the picker offers (`icon-picker.js`), in one grid
+[NO_ICON].concat((window.sfIconGroups || []).reduce(function (all, g) { return all.concat(g[1]); }, []))
+    .forEach(function (icon) { catSheetGrid.appendChild(iconButton(icon)); });
+
+function pickIcon(icon, reveal) {
+    let found = null;
+    catSheetGrid.querySelectorAll('.onboarding-icon-btn').forEach(function (b) {
+        const on = b.dataset.icon === icon;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (on) found = b;
+    });
+    // An icon from outside the grid (typed once, or an older default): it gets
+    // a place of its own at the top, so editing never swaps it silently
+    if (!found && icon) {
+        found = iconButton(icon);
+        found.dataset.extra = '1';
+        found.classList.add('active');
+        found.setAttribute('aria-pressed', 'true');
+        catSheetGrid.insertBefore(found, catSheetGrid.firstChild);
+    }
+    if (found && reveal) catSheetGrid.scrollTop = Math.max(0, found.offsetTop - catSheetGrid.offsetTop - 4);
+}
+function pickedIcon() {
+    const on = catSheetGrid.querySelector('.onboarding-icon-btn.active');
+    return on ? on.dataset.icon : NO_ICON;
+}
+// Editing: "save" waits for a change (Matan, 13.10). Adding: always ready.
+function syncCatSheetSave() {
+    if (!sheetRow) { catSheetSave.disabled = false; return; }
+    const name = catSheetName.value.trim();
+    catSheetSave.disabled = !name || (name === sheetRow.dataset.name && pickedIcon() === sheetRow.dataset.icon);
+}
+
+function openCatSheet(row, opener) {
+    sheetRow = row || null;
+    sheetOpener = opener || null;
+    iconByHand = !!row;                  // an existing icon is a choice already made
+    catSheetGrid.querySelectorAll('[data-extra]').forEach(function (b) { b.remove(); });
+    document.getElementById('catSheetTitle').textContent = row ? 'עריכת קטגוריה' : 'קטגוריה חדשה';
+    catSheetSave.textContent = row ? 'שמירה' : 'הוספה';
+    catSheetName.value = row ? (row.dataset.name || '') : '';
+    catSheetName.removeAttribute('aria-invalid');
+    catSheetError.textContent = '';
+    catSheetDel.hidden = !row || catSheet.dataset.noDelete === '1';
+    catSheet.hidden = false;
+    pickIcon(row ? (row.dataset.icon || '📦') : NO_ICON, true);
+    syncCatSheetSave();
+    // A new one starts with the keyboard; editing may be only about the icon
+    if (!row) catSheetName.focus({ preventScroll: true });
+}
+function closeCatSheet() {
+    catSheet.hidden = true;
+    if (sheetOpener && sheetOpener.isConnected) sheetOpener.focus({ preventScroll: true });
+    sheetRow = null;
+    sheetOpener = null;
+}
+
+function saveCatSheet() {
+    const name = catSheetName.value.trim();
+    const icon = pickedIcon();
+    catSheetError.textContent = '';
+    if (!name) { catSheetName.setAttribute('aria-invalid', 'true'); catSheetName.focus(); return; }
+    const row = sheetRow, type = activeCatType;
+    catSheetSave.disabled = true;
+    fetch(row ? '/api/categories/' + row.dataset.id : '/api/categories', {
+        method:  row ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(row ? { name, icon } : { name, icon, type }),
+    })
+    .then(r => r.json())
+    .then(function (cat) {
+        if (cat.error) { catSheetError.textContent = cat.error; catSheetSave.disabled = false; return; }
+        if (row) {
+            applyCategoryName(row, name, icon);
+            const link = row.querySelector('.cat-budget-link');
+            if (link) showBudget(link, name, Number(link.dataset.amount) || 0, link.dataset.alert !== 'false');
+        } else {
+            const list = document.getElementById(type + 'CatList');
+            const tpl  = document.getElementById('newCategoryRow-' + type);
+            if (list && tpl) {
+                // Exactly the same row as on load, including the budget control,
+                // and not a version built here separately
+
+                const li = tpl.content.querySelector('.category-row').cloneNode(true);
+                li.dataset.id = cat.id;
+                li.querySelectorAll('[data-id]').forEach(function (el) { el.dataset.id = cat.id; });
+                applyCategoryName(li, cat.name, cat.icon);
+                const link = li.querySelector('.cat-budget-link');
+                if (link) showBudget(link, cat.name, 0, true);
+                list.appendChild(li);
+                updatePanelReorderState(list);
+            }
+        }
+        forgetCategories();
+        closeCatSheet();
+        window.showToast(row ? 'הקטגוריה עודכנה' : 'הקטגוריה נוספה');
+    })
+    .catch(function () { catSheetError.textContent = window.sfNetError(); catSheetSave.disabled = false; });
+}
+
+document.getElementById('addCatBtn').addEventListener('click', function () { openCatSheet(null, this); });
 document.addEventListener('click', function (e) {
-    const btn = e.target.closest('.delete-cat-btn');
-    if (!btn) return;
-    const id  = btn.dataset.id;
-    const row = btn.closest('.category-row');
-    if (!id || !row) return;
+    const btn = e.target.closest('#categoriesArea .edit-cat-btn');
+    if (btn) openCatSheet(btn.closest('.category-row'), btn);
+});
+catSheet.addEventListener('click', function (e) {
+    if (e.target === catSheet) { closeCatSheet(); return; }
+    const b = e.target.closest('.onboarding-icon-btn');
+    if (b) { iconByHand = true; pickIcon(b.dataset.icon, false); syncCatSheetSave(); }
+});
+document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !catSheet.hidden) closeCatSheet();
+});
+// The name suggests an icon ("דלק" → ⛽), until one is picked by hand
+catSheetName.addEventListener('input', function () {
+    catSheetName.removeAttribute('aria-invalid');
+    if (!iconByHand && window.sfIconSuggest) pickIcon(window.sfIconSuggest(catSheetName.value) || NO_ICON, true);
+    syncCatSheetSave();
+});
+catSheetName.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); if (!catSheetSave.disabled) saveCatSheet(); }
+});
+catSheetSave.addEventListener('click', saveCatSheet);
+
+// ── Delete category: from its sheet ──
+// Asks where to move the transactions, deletes and notifies; see
+// `sfDeleteCategory` in core.js
+
+catSheetDel.addEventListener('click', function () {
+    const row = sheetRow;
+    if (!row) return;
     const panel = row.closest('.cat-tab-panel');
-
-    const catName = (row.querySelector('.cat-row-name') || {}).textContent || '';
-    // Asks where to move the transactions, deletes and notifies; see
-    // `sfDeleteCategory` in core.js
-
-    window.sfDeleteCategory('/api/categories/' + id, catName.trim()).then(function (deleted) {
+    closeCatSheet();
+    window.sfDeleteCategory('/api/categories/' + row.dataset.id, (row.dataset.name || '').trim()).then(function (deleted) {
         if (!deleted) return;
         row.style.opacity = '0';
         row.style.height  = '0';
@@ -501,64 +673,6 @@ if (restoreBtn) {
                 restoreBtn.disabled = false;
                 window.showToast((err && err.message) || window.sfNetError(), 'error');
             });
-    });
-}
-
-// ── Add category (the type is set by the active tab) ──
-
-const addForm  = document.getElementById('addCatForm');
-const addError = document.getElementById('addCatError');
-
-if (addForm) {
-    addForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        addError.textContent = '';
-
-        const icon = document.getElementById('newCatIcon').value.trim() || '🏷';
-        const name = document.getElementById('newCatName').value.trim();
-        const type = newCatType.value;
-
-        if (!name) {
-            addError.textContent = 'נא להזין שם קטגוריה';
-            return;
-        }
-
-        const addBtn = addForm.querySelector('button[type="submit"]');
-        addBtn.disabled = true;
-        fetch('/api/categories', {
-            method:  'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body:    JSON.stringify({ name, icon, type }),
-        })
-        .then(r => r.json())
-        .then(function (cat) {
-            addBtn.disabled = false;
-            if (cat.error) { addError.textContent = cat.error; return; }
-
-            const listMap = { expense: 'expenseCatList', income: 'incomeCatList', savings: 'savingsCatList' };
-            const list    = document.getElementById(listMap[type]);
-            const tpl     = document.getElementById('newCategoryRow-' + type);
-            if (list && tpl) {
-                // Exactly the same row as on load (the `category_row` macro in
-                // the template), including the budget control, and not a version
-                // built here separately
-
-                const li = tpl.content.querySelector('.category-row').cloneNode(true);
-                li.dataset.id = cat.id;
-                li.querySelectorAll('[data-id]').forEach(function (el) { el.dataset.id = cat.id; });
-                applyCategoryName(li, cat.name, cat.icon);
-                list.appendChild(li);
-                updatePanelReorderState(list);
-            }
-            forgetCategories();
-
-            document.getElementById('newCatName').value = '';
-            document.getElementById('newCatIcon').value = '🏷';
-        })
-        .catch(function () {
-            addBtn.disabled = false;
-            addError.textContent = window.sfNetError();
-        });
     });
 }
 
@@ -1625,10 +1739,10 @@ function fillFamily(f) {
 }
 
 function fillCategories(categories, manager) {
+    // Deleting a category is the manager's: for anyone else the sheet doesn't offer it
+    if (!manager) byId('catSheet').dataset.noDelete = '1';
     ['expense', 'income', 'savings'].forEach(function (type) {
         const tpl = byId('newCategoryRow-' + type);
-        // A category added later gets the same row: without ✕ for anyone but the manager
-        if (!manager) tpl.content.querySelectorAll('.delete-cat-btn').forEach(b => b.remove());
         const list = byId(type + 'CatList');
         list.replaceChildren.apply(list, categories[type].map(function (c) {
             const li = clone('newCategoryRow-' + type);
@@ -1641,14 +1755,9 @@ function fillCategories(categories, manager) {
             const name = li.querySelector('.cat-row-name');
             name.textContent = c.name;
             if (c.avg) name.after(make('span', 'cat-row-avg', c.avg));
-            if (!c.custom) li.querySelectorAll('.edit-cat-btn, .delete-cat-btn').forEach(b => b.remove());
+            if (!c.custom) li.querySelectorAll('.edit-cat-btn').forEach(b => b.remove());
             const link = li.querySelector('.cat-budget-link');
-            if (link && c.budget) {
-                link.href = c.budget.href;
-                link.setAttribute('aria-label', c.budget.label);
-                link.firstChild.nodeValue = c.budget.text;
-                if (c.budget.set) link.classList.add('has-budget');
-            }
+            if (link && c.budget) showBudget(link, c.name, c.budget.amount || 0, c.budget.alert);
             return li;
         }));
     });

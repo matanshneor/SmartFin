@@ -4525,6 +4525,9 @@ def _settings_payload(view: dict, user) -> dict:
             amount = format_money(int(round(limit["amount"]))) if limit else None
             row["budget"] = {
                 "href": f"{url_for('month_view')}?budgets=1&cat={cat['id']}", "set": bool(limit),
+                # What the row's own budget field starts from (the site, 7.12)
+                "amount": int(round(limit["amount"])) if limit else None,
+                "alert": bool(limit.get("alert", True)) if limit else True,
                 "text": f"תקציב ₪{amount}" if limit else "קביעת תקציב",
                 "label": (f"תקציב חודשי ל{cat['name']}: {amount} שקלים, שינוי" if limit
                           else f"קביעת תקציב חודשי ל{cat['name']}"),

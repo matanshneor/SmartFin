@@ -31,7 +31,10 @@ def test_every_settings_form_uses_it():
                       ("emailForm", "saveEmailBtn"), ("phoneForm", "savePhoneBtn"),
                       ("passwordForm", "changePasswordBtn")):
         assert f"['{form}', '{btn}']" in js, form
-    assert "window.sfSaveWhenChanged(row.querySelector('.cat-edit-form'), row.querySelector('.cat-edit-save'))" in js
+    # A category's name and icon are edited in a sheet since 7.12; its "save"
+    # waits for a change by the same rule, measured against the row
+    assert "catSheetSave.disabled = !name || (name === sheetRow.dataset.name && pickedIcon() === sheetRow.dataset.icon);" in js
+    assert "if (window.sfSaveWhenChanged) window.sfSaveWhenChanged(panel, save);" in js      # the row's budget field
 
 
 def test_budgets_project_and_transaction_windows_too():
