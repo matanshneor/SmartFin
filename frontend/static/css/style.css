@@ -6187,33 +6187,84 @@ body.tx-screen-open { overflow: hidden; }
 .form-input[aria-invalid="true"] { border-color: var(--color-expense); }
 
 /* importing from the card company (`/import`, Matan 31.10) */
-.import-steps { margin: 0 0 16px; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 6px; font-size: var(--text-body); color: var(--color-text-soft); }
+.import-steps { margin: 0 0 20px; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 6px; font-size: var(--text-body); color: var(--color-text-soft); }
 .import-steps b { font-weight: 600; color: var(--color-text); }
-.import-file-btn { cursor: pointer; padding: 12px 24px; font-size: var(--text-body); }
+/* The two main buttons of the import, dark and wide like the add window's
+   (Matan, 7.12); gold in dark mode, where dark on dark wouldn't show */
+.import-file-btn, .import-commit {
+    display: flex; align-items: center; justify-content: center; width: 100%; cursor: pointer;
+    border: 0; border-radius: var(--radius); padding: 15px 18px;
+    font: inherit; font-size: var(--text-title); font-weight: 700;
+    background: linear-gradient(160deg, var(--hero-bg-2) 0%, var(--hero-bg) 70%); color: var(--hero-text);
+    box-shadow: 0 6px 18px rgba(20, 16, 7, 0.28);
+}
+:root[data-theme="dark"] .import-file-btn,
+:root[data-theme="dark"] .import-commit { background: var(--gradient-gold); color: #FFFFFF; box-shadow: var(--shadow-gold); }
 .import-file-btn.is-busy { opacity: 0.7; pointer-events: none; }
-.import-privacy { margin-top: 14px; }
+.import-privacy {
+    list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px;
+    font-size: var(--text-sm); color: var(--color-text-muted);
+}
 .import-sample-wrap { overflow-x: auto; margin: 12px 0 16px; border-radius: var(--radius-sm); border: var(--border-subtle); }
 .import-sample { border-collapse: collapse; font-size: var(--text-xs); white-space: nowrap; }
 .import-sample th, .import-sample td { padding: 6px 10px; text-align: start; border-bottom: 1px solid var(--divider-subtle); }
 .import-sample th { font-weight: 700; background: var(--color-bg); }
 .import-map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 @media (max-width: 380px) { .import-map-grid { grid-template-columns: 1fr; } }
-.import-summary { margin: -6px 0 12px; font-size: var(--text-md); color: var(--color-text-muted); }
-.import-owner { margin-bottom: 12px; }
-.import-bulk { display: flex; gap: 8px; margin-bottom: 8px; }
+/* The head of the review (Matan, 7.12) */
+#importReview .chart-title-row { margin-bottom: 10px; }
+.import-restart, .import-link {
+    border: 0; background: none; padding: 8px 0; cursor: pointer;
+    font: inherit; font-size: var(--text-sm); white-space: nowrap;
+}
+.import-restart { display: inline-flex; align-items: center; gap: 5px; color: var(--color-text-muted); font-weight: 500; }
+.import-restart svg { width: 14px; height: 14px; }
+.import-link { color: var(--color-gold-text); font-weight: 600; }
+.import-owner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.import-owner .form-label { margin: 0; font-size: var(--text-md); color: var(--color-text); }
+.import-owner-toggle {
+    display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none;
+    padding: 3px; border-radius: 12px; background: rgba(var(--ink-rgb), 0.05);
+}
+.import-owner-toggle::-webkit-scrollbar { display: none; }
+.import-owner-btn {
+    flex: none; border: 0; background: transparent; cursor: pointer; padding: 7px 14px; border-radius: 9px;
+    font: inherit; font-size: var(--text-md); color: var(--color-text-muted); white-space: nowrap;
+}
+.import-owner-btn.active {
+    background: var(--color-card); color: var(--color-gold-text); font-weight: 700;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.import-list-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    margin-top: 12px; border-bottom: 1px solid var(--divider-subtle);
+}
+.import-summary { margin: 0; font-size: var(--text-md); font-weight: 600; color: var(--color-text); }
+.import-bulk { display: flex; gap: 16px; flex: none; }
 .import-list { list-style: none; margin: 0; padding: 0; }
-.import-row { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--divider-subtle); }
+.import-row { display: flex; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--divider-subtle); }
 .import-row:last-child { border-bottom: none; }
 .import-row.is-off .import-main { opacity: 0.5; }
-.import-check { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; accent-color: var(--color-gold); }
-.import-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.import-check { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--color-gold); }
+.import-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .import-line { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
 .import-merchant { font-weight: 600; font-size: var(--text-body); overflow-wrap: anywhere; }
 .import-amount { font-weight: 700; white-space: nowrap; color: var(--color-expense); }
-.import-meta { display: flex; gap: 10px; align-items: center; }
-.import-date { font-size: var(--text-sm); color: var(--color-text-muted); white-space: nowrap; min-width: 40px; }
-.import-cat { padding: 7px 10px; font-size: var(--text-md); }
-.import-row.needs-cat .import-cat { border-color: var(--color-expense); }
+.import-meta { display: flex; gap: 6px; align-items: center; }
+.import-date { font-size: var(--text-sm); color: var(--color-text-muted); white-space: nowrap; }
+.import-date:not(:last-child)::after { content: " ·"; }
+/* The category is a quiet word with a small arrow, not a framed box on every
+   row (Matan, 7.12). `field-sizing` keeps the arrow beside the word; where it
+   isn't known the select is as wide as its longest option. */
+.import-cat {
+    field-sizing: content; min-width: 0; max-width: 100%; min-height: 32px;
+    border: 0; border-radius: 0; padding: 4px 0; padding-inline-end: 18px;
+    font: inherit; font-size: var(--text-sm); color: var(--color-text-muted);
+    appearance: none; -webkit-appearance: none; background-color: transparent;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2378716C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: left 0 center; background-size: 12px;
+}
+.import-row.needs-cat .import-cat { color: var(--color-expense); font-weight: 600; }
 .import-note { margin: 0; font-size: var(--text-xs); color: var(--color-text-muted); }
 .import-note.is-warn { color: var(--alert-warn-ink); }
 .import-more { margin-top: 8px; }
@@ -6222,8 +6273,7 @@ body.tx-screen-open { overflow: hidden; }
     position: sticky; bottom: calc(var(--dock-height) + var(--dock-gap) + env(safe-area-inset-bottom, 0px) + 10px); z-index: 2;
     margin-top: 14px; display: flex;
 }
-.import-commit-bar .btn-sm { flex: 1; padding: 14px 18px; font-size: var(--text-body); box-shadow: var(--shadow-gold); }
-.import-commit-bar .btn-sm:disabled { box-shadow: none; opacity: 0.6; }
+.import-commit:disabled { box-shadow: none; opacity: 0.6; cursor: default; }
 .import-done { text-align: center; }
 .import-done-icon {
     width: 52px; height: 52px; margin: 6px auto 12px; display: flex; align-items: center; justify-content: center;
@@ -6557,7 +6607,6 @@ html.past-hero body:has(> .page-hero) { background-color: var(--color-bg); }
 .logout-btn,
 .project-save-btn,
 .project-save-cancel,
-.import-file-btn,
 .duplicate-tx-btn,
 .delete-tx-btn,
 .install-bar-go,
