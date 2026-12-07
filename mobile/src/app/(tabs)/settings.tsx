@@ -47,8 +47,8 @@ import { useAuth } from '../../lib/auth';
 import { screens } from '../../lib/cache';
 import { tick } from '../../lib/haptics';
 import {
-  ATTRIBUTION_TEXT, attributionBody, attributionRows, type AttributionType,
-  emailFormProblem, FAMILY_TEXT as F, inviteHint, inviteMessage, joinMessage, movePanel, moveRow, projectsMessage,
+  ATTRIBUTION_TEXT, attributionBody, attributionRows, type AttributionType, type Box,
+  emailFormProblem, FAMILY_TEXT as F, inviteHint, inviteMessage, joinMessage, movePanel, moveRow, nextBox, closesAbove, projectsMessage,
   removeTexts, resetQuestion, type ResetScope, passwordFormProblem, profileBody, profileChanged, profileForm, profileProblem,
   SETTINGS_PATH, SETTINGS_TEXT as S, workplaceChanged, type PasswordForm, type ProfileForm, type SettingsView,
 } from '../../lib/settings';
@@ -83,11 +83,32 @@ export default function SettingsScreen() {
   const { state, refreshing, refresh, retry, offline } = useScreen<SettingsView>(SETTINGS_PATH);
   const view = state.kind === 'ready' ? state.data : null;
 
-  const [familyOpen, setFamilyOpen] = useState(false);
-  const [categoriesOpen, setCategoriesOpen] = useState(false);
-  const [recurringOpen, setRecurringOpen] = useState(false);
-  const [attributionOpen, setAttributionOpen] = useState(false);
-  const [pushOpen, setPushOpen] = useState(false);
+  // One box open at any moment, the account's card included, as on the site
+  // (the owner, 7.12): opening one closes whatever was open
+  const [box, setBox] = useState<Box>(null);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Where each box starts, for the scroll below: the content in the page, the
+  // groups' card in the content, a group in its card
+  const starts = useRef<{ content: number; card: number; group: Partial<Record<Exclude<Box, null>, number>> }>({ content: 0, card: 0, group: {} });
+  const flip = (which: Exclude<Box, null>) => {
+    tick();
+    // A box above it closes: the page shortens and the new box would slide
+    // out of view, so the page follows it once the layout has settled
+    const follows = closesAbove(box, which);
+    setBox((held) => nextBox(held, which));
+    if (follows) {
+      setTimeout(() => {
+        const at = starts.current.content + starts.current.card + (starts.current.group[which] ?? 0);
+        scroller.current?.scrollTo({ y: Math.max(0, at - 12), animated: true });
+      }, 60);
+    }
+  };
+  const accountOpen = box === 'account';
+  const familyOpen = box === 'family';
+  const categoriesOpen = box === 'categories';
+  const recurringOpen = box === 'recurring';
+  const attributionOpen = box === 'attribution';
+  const pushOpen = box === 'push';
   const [pushOn, setPushOn] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushNote, setPushNote] = useState('');
@@ -100,7 +121,6 @@ export default function SettingsScreen() {
   // A switch moved and not yet in what the server sent: shown as moved
   const [moved, setMoved] = useState<Partial<Record<AttributionType, boolean>>>({});
   const [familyAdvanced, setFamilyAdvanced] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [open, setOpen] = useState<Open>(null);
   const [busy, setBusy] = useState(false);
@@ -123,7 +143,6 @@ export default function SettingsScreen() {
   // A category is being dragged: the screen stays where it is
   const [locked, setLocked] = useState(false);
 
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const content = useRef<ComponentRef<typeof View>>(null);
   const form = useRef<ComponentRef<typeof View>>(null);
 
@@ -142,7 +161,7 @@ export default function SettingsScreen() {
 
   // An invitation link: "join another family" open, the code filled in; the tap is theirs
   useInvite(Boolean(view), (code) => {
-    setFamilyOpen(true);
+    setBox('family');
     setFamilyAdvanced(true);
     setInvited(true);
     setError('');
@@ -469,7 +488,7 @@ export default function SettingsScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
           <Top theme={theme} top={insets.top} family={view.hero.family} />
           {offline ? <OfflineNote theme={theme} /> : null}
-          <View ref={content} style={{ paddingHorizontal: 16 }}>
+          <View ref={content} onLayout={(e) => { starts.current.content = e.nativeEvent.layout.y; }} style={{ paddingHorizontal: 16 }}>
             {/* The account is the top of the page (Matan, 7.12): the name and
                 email that used to stand in the dark top are this card's
                 heading, and a tap opens what "החשבון שלי" used to hold */}
@@ -477,7 +496,7 @@ export default function SettingsScreen() {
               <Pressable
                 accessibilityRole="button" accessibilityState={{ expanded: accountOpen }}
                 accessibilityLabel={`${view.hero.name}, ${view.hero.email}`}
-                onPress={() => { tick(); setAccountOpen((o) => !o); }}
+                onPress={() => flip('account')}
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16, opacity: pressed ? 0.7 : 1 })}>
                 <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.button }}>
                   <T weight="bold" style={{ color: '#FFFFFF', fontSize: 22 }}>{view.hero.initial}</T>
@@ -567,8 +586,8 @@ export default function SettingsScreen() {
             </View>
 
             {/* The groups: thin rows in one card, a hairline between them */}
-            <View style={cardStyle(theme)}>
-              <Group theme={theme} first title={F.title} icon="home" open={familyOpen} onToggle={() => { tick(); setFamilyOpen((o) => !o); }}>
+            <View onLayout={(e) => { starts.current.card = e.nativeEvent.layout.y; }} style={cardStyle(theme)}>
+              <Group theme={theme} first title={F.title} icon="home" open={familyOpen} onToggle={() => flip('family')} onStart={(y) => { starts.current.group.family = y; }}>
                 {/* The family's name is a row that opens its editor, like the account's */}
                 <Row theme={theme} icon="users" label={F.name} value={family.name} open={open === 'familyName'} onPress={() => toggle('familyName')} />
                 {open === 'familyName' ? (
@@ -709,17 +728,17 @@ export default function SettingsScreen() {
                 ) : null}
               </Group>
 
-              <Group theme={theme} title={CATEGORY_TEXT.title} icon="tag" open={categoriesOpen} onToggle={() => { tick(); setCategoriesOpen((o) => !o); }}>
+              <Group theme={theme} title={CATEGORY_TEXT.title} icon="tag" open={categoriesOpen} onToggle={() => flip('categories')} onStart={(y) => { starts.current.group.categories = y; }}>
                 <Categories theme={theme} cats={view.categories} manager={view.family.manager} onChanged={refresh} onDragging={setLocked} />
               </Group>
 
-              <Group theme={theme} title={RECURRING_TEXT.title} icon="repeat" open={recurringOpen} onToggle={() => { tick(); setRecurringOpen((o) => !o); }}>
+              <Group theme={theme} title={RECURRING_TEXT.title} icon="repeat" open={recurringOpen} onToggle={() => flip('recurring')} onStart={(y) => { starts.current.group.recurring = y; }}>
                 <Recurring theme={theme} view={view.recurring} />
               </Group>
 
               <Group
                 theme={theme} title={ATTRIBUTION_TEXT.title} icon="sliders" open={attributionOpen}
-                onToggle={() => { tick(); setAttributionOpen((o) => !o); }}>
+                onToggle={() => flip('attribution')} onStart={(y) => { starts.current.group.attribution = y; }}>
                 {/* One explanation for the three switches (his wording): each
                     used to repeat the same two lines with one word changed */}
                 <T style={{ color: theme.textMuted, fontSize: 14, lineHeight: 21, marginBottom: 6 }}>{ATTRIBUTION_TEXT.intro}</T>
@@ -732,7 +751,7 @@ export default function SettingsScreen() {
               </Group>
 
               {pushSupported ? (
-                <Group theme={theme} title={PUSH_TEXT.title} icon="bell" open={pushOpen} onToggle={() => { tick(); setPushOpen((o) => !o); }}>
+                <Group theme={theme} title={PUSH_TEXT.title} icon="bell" open={pushOpen} onToggle={() => flip('push')} onStart={(y) => { starts.current.group.push = y; }}>
                   <SwitchRow
                     theme={theme} label={PUSH_TEXT.label} hint={pushNote || PUSH_TEXT.hint} value={pushOn}
                     disabled={pushBusy} onChange={setPush}
@@ -820,11 +839,13 @@ function IconTile({ theme, name }: { theme: Theme; name: IconName }) {
 }
 
 /** One group: a thin row in the shared card, opening in place. */
-function Group({ theme, title, icon, open, first, onToggle, children }: {
-  theme: Theme; title: string; icon: IconName; open: boolean; first?: boolean; onToggle: () => void; children: ReactNode;
+function Group({ theme, title, icon, open, first, onToggle, onStart, children }: {
+  theme: Theme; title: string; icon: IconName; open: boolean; first?: boolean; onToggle: () => void;
+  /** Where the group starts in its card, each time the layout moves it. */
+  onStart?: (y: number) => void; children: ReactNode;
 }) {
   return (
-    <View style={{ borderTopWidth: first ? 0 : 1, borderTopColor: theme.divider }}>
+    <View onLayout={(e) => onStart?.(e.nativeEvent.layout.y)} style={{ borderTopWidth: first ? 0 : 1, borderTopColor: theme.divider }}>
       <Pressable
         accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle}
         style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 16, opacity: pressed ? 0.7 : 1 })}>

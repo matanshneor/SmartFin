@@ -339,3 +339,26 @@ export function attributionRows(saved: Partial<Record<AttributionType, boolean>>
 export function attributionBody(type: AttributionType, on: boolean) {
   return { owner_attribution: { [type]: on } };
 }
+
+/** The boxes of the settings screen: the account's card and the groups under it. */
+export type Box = 'account' | 'family' | 'categories' | 'recurring' | 'attribution' | 'push' | null;
+
+/**
+ * Which box is open after a touch on one. Only one is open at a moment, as on
+ * the site: opening one closes whatever was open, and a second touch on the
+ * open one closes it.
+ */
+export function nextBox(held: Box, touched: Exclude<Box, null>): Box {
+  return held === touched ? null : touched;
+}
+
+/** The boxes from the top of the screen down. */
+const BOX_ORDER: Exclude<Box, null>[] = ['account', 'family', 'categories', 'recurring', 'attribution', 'push'];
+
+/**
+ * True when a touch opens a box while one above it is open: that one closes,
+ * the page shortens, and the screen has to follow the new box.
+ */
+export function closesAbove(held: Box, touched: Exclude<Box, null>): boolean {
+  return held !== null && BOX_ORDER.indexOf(held) < BOX_ORDER.indexOf(touched);
+}

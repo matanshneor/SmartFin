@@ -139,3 +139,23 @@ test('the terms and the privacy policy are read on the live site', () => {
   assert.equal(legalUrl('terms'), 'https://smartfinplus.com/terms');
   assert.equal(legalUrl('privacy'), 'https://smartfinplus.com/privacy');
 });
+
+test('one settings box is open at a moment', async () => {
+  const { nextBox } = await import('./settings.ts');
+  // Nothing open: the touched one opens
+  assert.equal(nextBox(null, 'family'), 'family');
+  // Another one open: it closes, the touched one opens
+  assert.equal(nextBox('account', 'categories'), 'categories');
+  // A second touch on the open one closes it
+  assert.equal(nextBox('push', 'push'), null);
+});
+
+test('the screen follows a box only when one above it closes', async () => {
+  const { closesAbove } = await import('./settings.ts');
+  assert.equal(closesAbove('account', 'push'), true);
+  assert.equal(closesAbove('family', 'categories'), true);
+  // The open one is below, or it is the same box, or nothing is open: the box stays where it was touched
+  assert.equal(closesAbove('push', 'family'), false);
+  assert.equal(closesAbove('family', 'family'), false);
+  assert.equal(closesAbove(null, 'recurring'), false);
+});
