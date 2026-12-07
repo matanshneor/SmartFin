@@ -404,20 +404,23 @@ def test_the_card_you_jump_to_stops_below_the_iphone_status_bar():
     assert "scroll-margin-top" in rule and "safe-area-inset-top" in rule
 
 
-def test_the_project_field_is_last_in_the_form():
-    """Matan (30.9): most transactions aren't in a project, so the field doesn't sit
-    after the amount. In the browser: tests/browser/project_field_at_bottom.py."""
+def test_the_project_field_is_above_the_categories():
+    """Matan (7.12): a project replaces the categories, so it is chosen right
+    above them. (30.9 put it last in the form, and the form scrolled back up.)
+    In the browser: tests/browser/project_field_at_bottom.py."""
     base = _read("frontend/templates/base.html")
     form = base[base.index('id="txForm"'):base.index('id="submitBtn"')]
-    assert form.index('id="projectGroup"') > form.index('id="txRecurring"')
-    assert form.index('id="projectGroup"') > form.index('id="categoryGrid"')
+    assert form.index('id="txAmount"') < form.index('id="projectGroup"') < form.index('id="categoryGrid"')
 
 
-def test_choosing_a_project_takes_you_to_its_categories():
+def test_choosing_a_project_changes_the_categories_under_it():
     js = _strip_comments(_read("frontend/static/js/transactions.js"))
     handler = js[js.index("txProject.addEventListener('change'"):]
     handler = handler[:handler.index("});")]
-    assert "scrollIntoView" in handler and "refreshCategoryGrid()" in handler
+    assert "syncProjectTabs();" in handler and "refreshCategoryGrid()" in handler
+    assert "categoryGrid.classList.add('flash');" in handler
+    # the grid is right under the finger now: scrolling would push the choice away
+    assert "scrollIntoView" not in handler
 
 
 def test_a_project_shows_its_latest_five_and_the_rest_behind_a_button(project_client):

@@ -52,8 +52,9 @@ try:
 
         def open_form():
             page.click("#fabBtn"); page.wait_for_timeout(900)
-            chosen = page.locator("#txProject option:checked")
-            return {"project": chosen.inner_text() if page.locator("#txProject").is_visible() else "(hidden)",
+            # Since 7.12 the project is a row of words above the categories
+            chosen = page.locator("#projectTabs .project-tab.active")
+            return {"project": chosen.inner_text() if page.locator("#projectGroup").is_visible() else "(hidden)",
                     "type": page.locator(".toggle-btn.active").first.inner_text(),
                     "label": page.locator("#categoryLabel").inner_text()}
 
