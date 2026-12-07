@@ -26,17 +26,6 @@
     <h1 class="hero-title">הגדרות</h1>
     <p class="settings-family-name" id="settingsFamilyName"></p>
 </div>
-
-<div class="hero-profile">
-    <div class="member-avatar-lg" id="heroAvatar"></div>
-    <div>
-        <p class="hero-profile-name" id="heroProfileName"></p>
-        {# The email and not "family account · N members" (Matan, 1.10): the number of
-           members is already in the family box, and the email says which
-           account you are signed in with #}
-        <p class="hero-profile-sub" id="heroEmail" dir="ltr" style="text-align:right;"></p>
-    </div>
-</div>
 {% endblock %}
 
 
@@ -51,6 +40,216 @@
 </div>
 
 <div id="settingsBody" hidden>
+    <!-- ═══ My account ═══ -->
+    {# Order in settings (Matan, 11.10): everything that belongs only to me, in one
+       place. Until then the name and workplace were edited from a pencil on my row
+       in the family member list, the colour from a button on the same row, and
+       email, phone and password in "security and account". Every row here: what
+       is recorded, and an update button. #}
+    <section class="settings-group settings-profile" id="my-details">
+        {# The top of the page is the account (Matan, 7.12): the name and email
+           that used to sit in the dark header are this card's heading, and a
+           tap on them opens what "החשבון שלי" used to hold further down. #}
+        <button type="button" class="settings-group-header settings-profile-header" aria-expanded="false">
+            <span class="member-avatar-lg" id="heroAvatar"></span>
+            <span class="group-text">
+                <span class="settings-profile-name" id="heroProfileName"></span>
+                {# The email and not "family account · N members" (Matan, 1.10): the
+                   email says which account you are signed in with #}
+                <span class="settings-profile-sub" id="heroEmail" dir="ltr"></span>
+            </span>
+            <span class="group-chevron">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
+        </button>
+
+        <div class="settings-group-body">
+            {# "My account" (Matan, 13.10): like "recurring transactions": icon, name, what
+               is recorded below, and an arrow. Tapping the row opens its editor,
+               instead of "update" buttons. #}
+            <p class="recurring-group-title">פרטים</p>
+            <ul class="acct-list">
+                <li>
+                    <button type="button" class="acct-row" id="editProfileBtn" aria-controls="profileEdit">
+                        <span class="acct-icon">{{ ui_icon("user") }}</span>
+                        <span class="acct-text">
+                            <span class="acct-label">שם ומקום עבודה</span>
+                            <span class="acct-value"><span id="accountNameDisplay"></span><span class="acct-value-extra" id="accountWorkplaceDisplay"></span></span>
+                        </span>
+                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+                    </button>
+                    <div class="account-edit" id="profileEdit">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="editFirstName">שם פרטי</label>
+                                <input class="form-input" type="text" id="editFirstName" value="" maxlength="40">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="editLastName">שם משפחה</label>
+                                <input class="form-input" type="text" id="editLastName" value="" maxlength="40">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="editWorkplace">מקום עבודה</label>
+                            <input class="form-input" type="text" id="editWorkplace" value=""
+                                   placeholder="לדוגמה: אינטל, עצמאי…" maxlength="60" autocomplete="organization">
+                        </div>
+                        <p class="form-error" id="profileError" role="alert"></p>
+                        <div class="edit-actions">
+                            <button class="btn-sm btn-primary" id="saveProfileBtn">שמירה</button>
+                            <button class="btn-sm btn-ghost" id="cancelProfileBtn">ביטול</button>
+                        </div>
+                    </div>
+                </li>
+                <li data-part="color">
+                    <button type="button" class="acct-row member-color-open" id="memberColorOpen" aria-haspopup="dialog">
+                        <span class="acct-icon">{{ ui_icon("palette") }}</span>
+                        <span class="acct-text">
+                            <span class="acct-label">הצבע שלי</span>
+                            <span class="acct-value">כך מופיע השם ליד עסקאות ובגרפים</span>
+                        </span>
+                        <span class="member-color-swatch" id="memberColorSwatch"></span>
+                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+                    </button>
+                </li>
+            </ul>
+            {# The colour picker sheet: each colour with a sample of my name tag in that colour #}
+            <div class="color-sheet" id="memberColorSheet" role="dialog" aria-modal="true" aria-labelledby="memberColorTitle" hidden data-part="color">
+                <div class="color-sheet-card">
+                    <p class="color-sheet-title" id="memberColorTitle">הצבע שלי</p>
+                    <p class="color-sheet-hint">כך יופיע השם ליד עסקאות ובגרפים</p>
+                    <div class="color-sheet-grid" id="memberColorGrid"></div>
+                    <button type="button" class="btn-sm btn-ghost color-sheet-close" id="memberColorClose">סגירה</button>
+                </div>
+            </div>
+
+            {# Email, phone and password: the sign-in details, in one place (Matan, 1.10) #}
+            <p class="recurring-group-title">התחברות</p>
+            <ul class="acct-list">
+                <li>
+                    <button type="button" class="acct-row" id="toggleEmailBtn" aria-controls="emailForm">
+                        <span class="acct-icon">{{ ui_icon("mail") }}</span>
+                        <span class="acct-text">
+                            <span class="acct-label">מייל</span>
+                            <span class="acct-value acct-ltr" dir="ltr" id="accountEmailValue"></span>
+                        </span>
+                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+                    </button>
+                    <p class="group-row-hint acct-note" id="emailPendingNote" hidden>ממתין לאישור: <span dir="ltr" id="emailPendingValue"></span> — המייל יתחלף אחרי הלחיצה על הקישור שנשלח אליו. אם הגיע מייל אישור גם לכתובת הנוכחית, צריך ללחוץ גם עליו.</p>
+
+            <div class="password-form" id="emailForm">
+                <div class="form-group">
+                    <label class="form-label" for="newEmail">מייל חדש</label>
+                    <input class="form-input" type="email" id="newEmail" dir="ltr" style="text-align:right;"
+                           placeholder="name@example.com" autocomplete="email" maxlength="254">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="emailCurrentPassword">הסיסמה הנוכחית</label>
+                    <input class="form-input" type="password" id="emailCurrentPassword" placeholder="••••••••" autocomplete="current-password">
+                </div>
+                <p class="field-hint">נשלח קישור אישור למייל החדש. המייל יתחלף רק אחרי הלחיצה עליו, ועד אז מתחברים עם הנוכחי.</p>
+                <p class="form-error" id="emailError" role="alert"></p>
+                <div class="edit-actions">
+                    <button class="btn-sm btn-primary" id="saveEmailBtn">שליחת קישור אישור</button>
+                    <button class="btn-sm btn-ghost" id="cancelEmailBtn">ביטול</button>
+                </div>
+            </div>
+
+                </li>
+                <li>
+                    <button type="button" class="acct-row" id="togglePhoneBtn" aria-controls="phoneForm">
+                        <span class="acct-icon">{{ ui_icon("phone") }}</span>
+                        <span class="acct-text">
+                            <span class="acct-label">טלפון</span>
+                            <span class="acct-value acct-ltr" dir="ltr" id="accountPhoneValue"></span>
+                        </span>
+                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+                    </button>
+
+            <div class="password-form" id="phoneForm">
+                <div class="form-group">
+                    <label class="form-label" for="newPhone">מספר טלפון</label>
+                    <input class="form-input" type="tel" id="newPhone" value=""
+                           placeholder="050-1234567" dir="ltr" style="text-align:right;" autocomplete="tel">
+                </div>
+                <p class="field-hint">אפשר להתחבר גם עם המספר הזה במקום המייל</p>
+                <p class="form-error" id="phoneError" role="alert"></p>
+                <div class="edit-actions">
+                    <button class="btn-sm btn-primary" id="savePhoneBtn">שמירה</button>
+                    <button class="btn-sm btn-ghost" id="cancelPhoneBtn">ביטול</button>
+                </div>
+            </div>
+
+                </li>
+                <li>
+                    <button type="button" class="acct-row" id="togglePasswordBtn" aria-controls="passwordForm">
+                        <span class="acct-icon">{{ ui_icon("lock") }}</span>
+                        <span class="acct-text">
+                            <span class="acct-label">סיסמה</span>
+                            <span class="acct-value">שינוי סיסמת ההתחברות</span>
+                        </span>
+                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+                    </button>
+
+            <div class="password-form" id="passwordForm">
+                <div class="form-group">
+                    <label class="form-label" for="currentPassword">סיסמה נוכחית</label>
+                    <input class="form-input" type="password" id="currentPassword" placeholder="••••••••" autocomplete="current-password">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="newPassword">סיסמה חדשה</label>
+                    <input class="form-input" type="password" id="newPassword" placeholder="••••••••" minlength="8" autocomplete="new-password" aria-describedby="newPasswordHint">
+                    {# The rules under the field, as on sign-up; they were inside the label (Matan, 7.12) #}
+                    <p class="field-hint" id="newPasswordHint">לפחות 8 תווים, עם אותיות וספרות</p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="newPasswordConfirm">אימות סיסמה חדשה</label>
+                    <input class="form-input" type="password" id="newPasswordConfirm" placeholder="••••••••" minlength="8" autocomplete="new-password">
+                </div>
+                <p class="form-error" id="passwordError" role="alert"></p>
+                <p class="form-success" id="passwordSuccess"></p>
+                <div class="edit-actions">
+                    <button class="btn-sm btn-primary" id="changePasswordBtn">עדכון הסיסמה</button>
+                    <button class="btn-sm btn-ghost" id="cancelPasswordBtn">ביטול</button>
+                </div>
+            </div>
+
+                </li>
+            </ul>
+
+            <div class="group-divider"></div>
+            <details class="advanced-options">
+                <summary class="advanced-summary">אפשרויות מתקדמות</summary>
+                {# Permanently deleting the account: a quiet row like the ones in "המשפחה
+                   שלי" (Matan, 7.12), and not a red button in view #}
+                <button type="button" class="acct-row" id="toggleDeleteAccountBtn" aria-controls="deleteAccountForm">
+                    <span class="acct-text">
+                        <span class="acct-label">מחיקת חשבון</span>
+                        <span class="acct-value">מחיקה לצמיתות של החשבון וכל הנתונים שלו.</span>
+                    </span>
+                    <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+                </button>
+
+                <div class="password-form" id="deleteAccountForm">
+                    <p class="delete-account-warning">
+                        המחיקה סופית ואי אפשר לבטל אותה. החשבון וכל הנתונים שלו יימחקו.
+                        אם יש עוד בני משפחה, הנתונים המשפחתיים יישארו אצלם, והעסקאות שלכם
+                        יסומנו כמשותפות. אם אין, יימחקו גם כל נתוני המשפחה.
+                    </p>
+                    <div class="form-group">
+                        <label class="form-label" for="deleteAccountPassword">אישור עם הסיסמה הנוכחית</label>
+                        <input class="form-input" type="password" id="deleteAccountPassword" placeholder="••••••••" autocomplete="current-password">
+                    </div>
+                    <p class="form-error" id="deleteAccountError" role="alert"></p>
+                    <div class="edit-actions">
+                        <button class="btn-sm btn-danger" id="confirmDeleteAccountBtn">מחיקה לצמיתות</button>
+                        <button class="btn-sm btn-ghost" id="cancelDeleteAccountBtn">ביטול</button>
+                    </div>
+                </div>
+            </details>
+        </div>
+    </section>
+
 <div class="settings-groups">
 
     {# No line under the headings (Matan, 11.10): heading and icon only, in every
@@ -400,211 +599,8 @@
     </section>
 
 
-    <!-- ═══ My account ═══ -->
-    {# Order in settings (Matan, 11.10): everything that belongs only to me, in one
-       place. Until then the name and workplace were edited from a pencil on my row
-       in the family member list, the colour from a button on the same row, and
-       email, phone and password in "security and account". Every row here: what
-       is recorded, and an update button. #}
-    <section class="settings-group" id="my-details">
-        <button type="button" class="settings-group-header" aria-expanded="false">
-            <span class="group-icon">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-                </svg>
-            </span>
-            <span class="group-text">
-                {# No email underneath: it is already at the top of the page #}
-                <span class="group-title">החשבון שלי</span>
-            </span>
-            <span class="group-chevron">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-            </span>
-        </button>
 
-        <div class="settings-group-body">
-            {# "My account" (Matan, 13.10): like "recurring transactions": icon, name, what
-               is recorded below, and an arrow. Tapping the row opens its editor,
-               instead of "update" buttons. #}
-            <p class="recurring-group-title">פרטים</p>
-            <ul class="acct-list">
-                <li>
-                    <button type="button" class="acct-row" id="editProfileBtn" aria-controls="profileEdit">
-                        <span class="acct-icon">{{ ui_icon("user") }}</span>
-                        <span class="acct-text">
-                            <span class="acct-label">שם ומקום עבודה</span>
-                            <span class="acct-value"><span id="accountNameDisplay"></span><span class="acct-value-extra" id="accountWorkplaceDisplay"></span></span>
-                        </span>
-                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
-                    </button>
-                    <div class="account-edit" id="profileEdit">
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label class="form-label" for="editFirstName">שם פרטי</label>
-                                <input class="form-input" type="text" id="editFirstName" value="" maxlength="40">
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label" for="editLastName">שם משפחה</label>
-                                <input class="form-input" type="text" id="editLastName" value="" maxlength="40">
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="editWorkplace">מקום עבודה</label>
-                            <input class="form-input" type="text" id="editWorkplace" value=""
-                                   placeholder="לדוגמה: אינטל, עצמאי…" maxlength="60" autocomplete="organization">
-                        </div>
-                        <p class="form-error" id="profileError" role="alert"></p>
-                        <div class="edit-actions">
-                            <button class="btn-sm btn-primary" id="saveProfileBtn">שמירה</button>
-                            <button class="btn-sm btn-ghost" id="cancelProfileBtn">ביטול</button>
-                        </div>
-                    </div>
-                </li>
-                <li data-part="color">
-                    <button type="button" class="acct-row member-color-open" id="memberColorOpen" aria-haspopup="dialog">
-                        <span class="acct-icon">{{ ui_icon("palette") }}</span>
-                        <span class="acct-text">
-                            <span class="acct-label">הצבע שלי</span>
-                            <span class="acct-value">כך מופיע השם ליד עסקאות ובגרפים</span>
-                        </span>
-                        <span class="member-color-swatch" id="memberColorSwatch"></span>
-                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
-                    </button>
-                </li>
-            </ul>
-            {# The colour picker sheet: each colour with a sample of my name tag in that colour #}
-            <div class="color-sheet" id="memberColorSheet" role="dialog" aria-modal="true" aria-labelledby="memberColorTitle" hidden data-part="color">
-                <div class="color-sheet-card">
-                    <p class="color-sheet-title" id="memberColorTitle">הצבע שלי</p>
-                    <p class="color-sheet-hint">כך יופיע השם ליד עסקאות ובגרפים</p>
-                    <div class="color-sheet-grid" id="memberColorGrid"></div>
-                    <button type="button" class="btn-sm btn-ghost color-sheet-close" id="memberColorClose">סגירה</button>
-                </div>
-            </div>
-
-            {# Email, phone and password: the sign-in details, in one place (Matan, 1.10) #}
-            <p class="recurring-group-title">התחברות</p>
-            <ul class="acct-list">
-                <li>
-                    <button type="button" class="acct-row" id="toggleEmailBtn" aria-controls="emailForm">
-                        <span class="acct-icon">{{ ui_icon("mail") }}</span>
-                        <span class="acct-text">
-                            <span class="acct-label">מייל</span>
-                            <span class="acct-value acct-ltr" dir="ltr" id="accountEmailValue"></span>
-                        </span>
-                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
-                    </button>
-                    <p class="group-row-hint acct-note" id="emailPendingNote" hidden>ממתין לאישור: <span dir="ltr" id="emailPendingValue"></span> — המייל יתחלף אחרי הלחיצה על הקישור שנשלח אליו. אם הגיע מייל אישור גם לכתובת הנוכחית, צריך ללחוץ גם עליו.</p>
-
-            <div class="password-form" id="emailForm">
-                <div class="form-group">
-                    <label class="form-label" for="newEmail">מייל חדש</label>
-                    <input class="form-input" type="email" id="newEmail" dir="ltr" style="text-align:right;"
-                           placeholder="name@example.com" autocomplete="email" maxlength="254">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="emailCurrentPassword">הסיסמה הנוכחית</label>
-                    <input class="form-input" type="password" id="emailCurrentPassword" placeholder="••••••••" autocomplete="current-password">
-                </div>
-                <p class="field-hint">נשלח קישור אישור למייל החדש. המייל יתחלף רק אחרי הלחיצה עליו, ועד אז מתחברים עם הנוכחי.</p>
-                <p class="form-error" id="emailError" role="alert"></p>
-                <div class="edit-actions">
-                    <button class="btn-sm btn-primary" id="saveEmailBtn">שליחת קישור אישור</button>
-                    <button class="btn-sm btn-ghost" id="cancelEmailBtn">ביטול</button>
-                </div>
-            </div>
-
-                </li>
-                <li>
-                    <button type="button" class="acct-row" id="togglePhoneBtn" aria-controls="phoneForm">
-                        <span class="acct-icon">{{ ui_icon("phone") }}</span>
-                        <span class="acct-text">
-                            <span class="acct-label">טלפון</span>
-                            <span class="acct-value acct-ltr" dir="ltr" id="accountPhoneValue"></span>
-                        </span>
-                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
-                    </button>
-
-            <div class="password-form" id="phoneForm">
-                <div class="form-group">
-                    <label class="form-label" for="newPhone">מספר טלפון</label>
-                    <input class="form-input" type="tel" id="newPhone" value=""
-                           placeholder="050-1234567" dir="ltr" style="text-align:right;" autocomplete="tel">
-                </div>
-                <p class="field-hint">אפשר להתחבר גם עם המספר הזה במקום המייל</p>
-                <p class="form-error" id="phoneError" role="alert"></p>
-                <div class="edit-actions">
-                    <button class="btn-sm btn-primary" id="savePhoneBtn">שמירה</button>
-                    <button class="btn-sm btn-ghost" id="cancelPhoneBtn">ביטול</button>
-                </div>
-            </div>
-
-                </li>
-                <li>
-                    <button type="button" class="acct-row" id="togglePasswordBtn" aria-controls="passwordForm">
-                        <span class="acct-icon">{{ ui_icon("lock") }}</span>
-                        <span class="acct-text">
-                            <span class="acct-label">סיסמה</span>
-                            <span class="acct-value">שינוי סיסמת ההתחברות שלך</span>
-                        </span>
-                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
-                    </button>
-
-            <div class="password-form" id="passwordForm">
-                <div class="form-group">
-                    <label class="form-label" for="currentPassword">סיסמה נוכחית</label>
-                    <input class="form-input" type="password" id="currentPassword" placeholder="••••••••" autocomplete="current-password">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="newPassword">סיסמה חדשה (לפחות 8 תווים, אותיות וספרות)</label>
-                    <input class="form-input" type="password" id="newPassword" placeholder="••••••••" minlength="8" autocomplete="new-password">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="newPasswordConfirm">אימות סיסמה חדשה</label>
-                    <input class="form-input" type="password" id="newPasswordConfirm" placeholder="••••••••" minlength="8" autocomplete="new-password">
-                </div>
-                <p class="form-error" id="passwordError" role="alert"></p>
-                <p class="form-success" id="passwordSuccess"></p>
-                <div class="edit-actions">
-                    <button class="btn-sm btn-primary" id="changePasswordBtn">עדכון הסיסמה</button>
-                    <button class="btn-sm btn-ghost" id="cancelPasswordBtn">ביטול</button>
-                </div>
-            </div>
-
-                </li>
-            </ul>
-
-            <div class="group-divider"></div>
-            <details class="advanced-options">
-                <summary class="advanced-summary">אפשרויות מתקדמות</summary>
-                <!-- permanently deleting the account -->
-                <div class="group-row">
-                    <div class="group-row-info">
-                        <p class="group-row-label">מחיקת חשבון</p>
-                        <p class="group-row-hint">מחיקה לצמיתות של החשבון וכל הנתונים שלו</p>
-                    </div>
-                    <button class="btn-sm btn-ghost btn-danger-ghost" id="toggleDeleteAccountBtn">מחיקת החשבון</button>
-                </div>
-
-                <div class="password-form" id="deleteAccountForm">
-                    <p class="delete-account-warning">
-                        המחיקה סופית ולא ניתנת לביטול. החשבון וכל הנתונים שלו יימחקו לצמיתות.
-                        אם יש בני משפחה נוספים — הנתונים המשפחתיים יישארו אצלם, והעסקאות שלך
-                        יסומנו כמשותפות. אם אין — כל נתוני המשפחה יימחקו גם הם.
-                    </p>
-                    <div class="form-group">
-                        <label class="form-label" for="deleteAccountPassword">אישור עם הסיסמה הנוכחית</label>
-                        <input class="form-input" type="password" id="deleteAccountPassword" placeholder="••••••••" autocomplete="current-password">
-                    </div>
-                    <p class="form-error" id="deleteAccountError" role="alert"></p>
-                    <div class="edit-actions">
-                        <button class="btn-sm btn-danger" id="confirmDeleteAccountBtn">מחיקה לצמיתות</button>
-                        <button class="btn-sm btn-ghost" id="cancelDeleteAccountBtn">ביטול</button>
-                    </div>
-                </div>
-            </details>
-        </div>
-    </section>
+</div>{# .settings-groups: the card ends with the last group #}
 
     {# Sign out below all the boxes, and not inside "account" (Matan, 1.10).
        A POST form and not a link: GET /logout can be triggered from another site
@@ -615,7 +611,12 @@
     <div class="settings-footer">
     {# Import from the card company (Matan, 31.10): a once-a-month action: a quiet
        text line above "sign out", and not a box of its own among the groups #}
-    <p class="settings-import"><a class="settings-import-link" href="{{ url_for('import_page') }}">ייבוא עסקאות מחברת האשראי</a></p>
+    {# A row like the ones above it (Matan, 7.12), and not a lone pill #}
+    <a class="settings-import-link" href="{{ url_for('import_page') }}">
+        <span class="group-icon">{{ ui_icon("download") }}</span>
+        <span class="group-title">ייבוא עסקאות מחברת האשראי</span>
+        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+    </a>
     <form method="POST" action="{{ url_for('logout') }}" class="logout-form settings-logout">
         <button type="submit" class="logout-btn">התנתקות</button>
     </form>
@@ -636,7 +637,6 @@
     </section>
     </div>
 
-</div>
 </div>
 </div>
 

@@ -591,9 +591,10 @@ def test_preview_uses_the_sector_only_after_merchant_rules(client):
     assert by["שופרסל"]["category_id"] == _FOOD
 
 
-def test_the_settings_link_is_a_quiet_line_not_a_box():
-    """Matan (31.10): a once-a-month action, "not a box of its own in settings". A
-    text line above "sign out", with no frame and no arrow."""
+def test_the_settings_link_is_a_row_above_sign_out():
+    """Matan (31.10): a once-a-month action, not one of the groups. Since 7.12 it
+    is a row of the same look as the groups (icon, words, arrow) right above
+    "sign out"; until then a lone pill."""
     from pathlib import Path
     html = screen_source("settings")
     footer = html[html.index('<div class="settings-footer">'):]
@@ -601,7 +602,7 @@ def test_the_settings_link_is_a_quiet_line_not_a_box():
     assert "url_for('import_page')" in link
     groups = html[:html.index('<div class="settings-footer">')]
     assert "import_page" not in groups
-    assert "←" not in link and "<svg" not in link
+    assert '{{ ui_icon("download") }}' in link and '<span class="group-title">ייבוא עסקאות מחברת האשראי</span>' in link
 
 
 
