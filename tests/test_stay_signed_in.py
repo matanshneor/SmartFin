@@ -211,3 +211,33 @@ def test_a_session_call_hands_the_client_back_to_the_signed_in_user(monkeypatch)
     db.set_auth_token("")
     db.web_session_close("sid")
     assert client.who == "guest-key"
+
+
+def test_session_calls_use_the_server_secret_key_when_it_is_set(monkeypatch):
+    """With SUPABASE_SERVICE_KEY set, the session functions run on the server's
+    own client and never touch the shared client's user token (8.12.2026)."""
+    from backend import supabase_config as db
+
+    class Client:
+        def __init__(self, tag):
+            self.postgrest, self.tag, self.seen, self.who = self, tag, [], None
+
+        def auth(self, token):
+            self.who = token
+
+        def rpc(self, name, params):
+            self.seen.append(name)
+            return self
+
+        def execute(self):
+            return self
+
+    shared, service = Client("shared"), Client("service")
+    monkeypatch.setattr(db, "_client", shared)
+    monkeypatch.setattr(db, "get_client", lambda: shared)
+    monkeypatch.setattr(db, "_service_client", service)
+    db.set_auth_token("user-jwt")
+    db.web_session_close("sid")
+    assert service.seen == ["web_session_close"]
+    assert shared.seen == []
+    assert shared.who == "user-jwt"
