@@ -19,6 +19,8 @@
     {
      "avg": "בממוצע ₪1,840.50 בחודש",
      "budget": {
+      "alert": true,
+      "amount": 2500,
       "href": "/month?budgets=1&cat=c1",
       "label": "תקציב חודשי לאוכל: 2,500 שקלים, שינוי",
       "set": true,
@@ -32,6 +34,8 @@
     {
      "avg": null,
      "budget": {
+      "alert": true,
+      "amount": null,
       "href": "/month?budgets=1&cat=c2",
       "label": "קביעת תקציב חודשי לחוגים <i>",
       "set": false,
@@ -45,6 +49,8 @@
     {
      "avg": null,
      "budget": {
+      "alert": true,
+      "amount": null,
       "href": "/month?budgets=1&cat=c3",
       "label": "קביעת תקציב חודשי לרכב",
       "set": false,
@@ -409,6 +415,8 @@
     {
      "avg": "בממוצע ₪1,840.50 בחודש",
      "budget": {
+      "alert": true,
+      "amount": 2500,
       "href": "/month?budgets=1&cat=c1",
       "label": "תקציב חודשי לאוכל: 2,500 שקלים, שינוי",
       "set": true,
@@ -422,6 +430,8 @@
     {
      "avg": null,
      "budget": {
+      "alert": true,
+      "amount": null,
       "href": "/month?budgets=1&cat=c2",
       "label": "קביעת תקציב חודשי לחוגים <i>",
       "set": false,
@@ -435,6 +445,8 @@
     {
      "avg": null,
      "budget": {
+      "alert": true,
+      "amount": null,
       "href": "/month?budgets=1&cat=c3",
       "label": "קביעת תקציב חודשי לרכב",
       "set": false,
@@ -837,6 +849,8 @@
     {
      "avg": "בממוצע ₪1,840.50 בחודש",
      "budget": {
+      "alert": true,
+      "amount": 2500,
       "href": "/month?budgets=1&cat=c1",
       "label": "תקציב חודשי לאוכל: 2,500 שקלים, שינוי",
       "set": true,
@@ -850,6 +864,8 @@
     {
      "avg": null,
      "budget": {
+      "alert": true,
+      "amount": null,
       "href": "/month?budgets=1&cat=c2",
       "label": "קביעת תקציב חודשי לחוגים <i>",
       "set": false,
@@ -863,6 +879,8 @@
     {
      "avg": null,
      "budget": {
+      "alert": true,
+      "amount": null,
       "href": "/month?budgets=1&cat=c3",
       "label": "קביעת תקציב חודשי לרכב",
       "set": false,
@@ -1256,6 +1274,8 @@
     {
      "avg": "בממוצע ₪1,840.50 בחודש",
      "budget": {
+      "alert": true,
+      "amount": 2500,
       "href": "/month?budgets=1&cat=c1",
       "label": "תקציב חודשי לאוכל: 2,500 שקלים, שינוי",
       "set": true,
@@ -1269,6 +1289,8 @@
     {
      "avg": null,
      "budget": {
+      "alert": true,
+      "amount": null,
       "href": "/month?budgets=1&cat=c2",
       "label": "קביעת תקציב חודשי לחוגים <i>",
       "set": false,
@@ -1282,6 +1304,8 @@
     {
      "avg": null,
      "budget": {
+      "alert": true,
+      "amount": null,
       "href": "/month?budgets=1&cat=c3",
       "label": "קביעת תקציב חודשי לרכב",
       "set": false,
@@ -1384,6 +1408,8 @@
     {
      "avg": "בממוצע ₪1,840.50 בחודש",
      "budget": {
+      "alert": true,
+      "amount": 2500,
       "href": "/month?budgets=1&cat=c1",
       "label": "תקציב חודשי לאוכל: 2,500 שקלים, שינוי",
       "set": true,
@@ -1397,6 +1423,8 @@
     {
      "avg": null,
      "budget": {
+      "alert": true,
+      "amount": null,
       "href": "/month?budgets=1&cat=c2",
       "label": "קביעת תקציב חודשי לחוגים <i>",
       "set": false,
@@ -1410,6 +1438,8 @@
     {
      "avg": null,
      "budget": {
+      "alert": true,
+      "amount": null,
       "href": "/month?budgets=1&cat=c3",
       "label": "קביעת תקציב חודשי לרכב",
       "set": false,
@@ -1662,6 +1692,8 @@
     {
      "avg": "בממוצע ₪1,840.50 בחודש",
      "budget": {
+      "alert": true,
+      "amount": 2500,
       "href": "/month?budgets=1&cat=c1",
       "label": "תקציב חודשי לאוכל: 2,500 שקלים, שינוי",
       "set": true,
@@ -1675,6 +1707,8 @@
     {
      "avg": null,
      "budget": {
+      "alert": true,
+      "amount": null,
       "href": "/month?budgets=1&cat=c2",
       "label": "קביעת תקציב חודשי לחוגים <i>",
       "set": false,
@@ -1688,6 +1722,8 @@
     {
      "avg": null,
      "budget": {
+      "alert": true,
+      "amount": null,
       "href": "/month?budgets=1&cat=c3",
       "label": "קביעת תקציב חודשי לרכב",
       "set": false,

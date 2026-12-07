@@ -194,15 +194,17 @@ def test_a_budget_and_an_average_in_words(client):
 
 
 def test_a_category_added_later_gets_the_row_this_person_may_use():
-    """The rows a new category is cloned from: without ✕ for anyone but the
-    manager (the script takes it out), and the same markup as the server's."""
+    """The rows a new category is cloned from: the same markup as the server's.
+    Deleting lives in the category's sheet since 7.12, and anyone but the
+    manager isn't offered it there."""
     view = (_ROOT / "frontend/templates/settings_view.html").read_text(encoding="utf-8")
     for typ in ("expense", "income", "savings"):
         tpl = _between(view, f'<template id="newCategoryRow-{typ}">', "</template>")
-        assert "delete-cat-btn" in tpl and "edit-cat-btn" in tpl and 'data-custom="true"' in tpl
+        assert "delete-cat-btn" not in tpl and "edit-cat-btn" in tpl and 'data-custom="true"' in tpl
         assert ("cat-budget-link" in tpl) == (typ == "expense")
     js = (_ROOT / "frontend/static/js/settings.js").read_text(encoding="utf-8")
-    assert "if (!manager) tpl.content.querySelectorAll('.delete-cat-btn')" in js
+    assert "if (!manager) byId('catSheet').dataset.noDelete = '1';" in js
+    assert "catSheetDel.hidden = !row || catSheet.dataset.noDelete === '1';" in js
 
 
 # ─── Recurring transactions ─────────────────────────────────────────────────

@@ -324,12 +324,12 @@ const sheetTo = (p, where) => p.evaluate((w) => {
             await p.locator('#manageCatsBtn').evaluate((el) => el.scrollIntoView({ block: 'start' }));
             await p.evaluate(() => window.scrollBy(0, -80)); await p.waitForTimeout(300);
             await shot(p, 'B-settings-categories-manage-mode', 'Settings → categories with "ניהול" (manage) switched on');
-            const icon = p.locator('#newCatIcon');
-            await icon.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-            await icon.dispatchEvent('pointerdown');
+            const add = p.locator('#addCatBtn');
+            await add.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+            await add.click();
             await p.waitForTimeout(1100);
-            if (!(await p.locator('.icon-picker:visible').count())) throw new Error('icon picker did not open');
-            await shot(p, 'B-icon-picker', 'Icon picker (from the add-category row)');
+            if (!(await p.locator('#catSheet:visible').count())) throw new Error('the category sheet did not open');
+            await shot(p, 'B-icon-picker', 'New category sheet: name and icon grid (from "＋ קטגוריה חדשה")');
             await p.context().close();
         });
         await attempt('B install bar', async () => {

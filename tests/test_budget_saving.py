@@ -141,27 +141,29 @@ def test_manage_mode_still_hides_the_list_management_controls():
 # ─── The structure Matan asked for ──────────────────────────────────────────
 
 def _budget_block():
-    """The budget link on a category's row in the settings page.
+    """The budget control on a category's row in the settings page.
 
-    Since 22.11 (Matan: "one place to set a budget") the row in settings only
-    shows the budget and opens the sheet on the month page; the switch, the
-    amount box and the save button that used to be here are gone."""
+    22.11 (Matan: "one place to set a budget"): the row only showed the budget
+    and led to the sheet on the month page. 7.12 (Matan: "I don't want it to
+    send to the month screen"): the row opens a field of its own, in place."""
     from tests._screens import screen_page
     html = screen_page("settings")
-    start = html.index('<a class="cat-budget-link')
-    return html[start:html.index("</a>", start)]
+    start = html.index('<button type="button" class="cat-budget-link')
+    return html[start:html.index("</button>", start)]
 
 
-def test_the_row_shows_the_budget_and_opens_the_month_sheet(client):
-    """One place to set a budget: the sheet on the month page. The settings row
-    says what the budget is (or offers to set one) and leads there."""
+def test_the_row_shows_the_budget_and_sets_it_in_place(client):
+    """The settings row says what the budget is (or offers to set one) and opens
+    a field under itself; it no longer leaves for the month page. The server
+    still sends the link, which the phone app follows."""
     block = _budget_block()
-    assert "url_for('month_view') }}?budgets=1" in block
-    assert 'type="checkbox"' not in block, "the budget is no longer set from this row"
+    assert "href" not in block and "budgets=1" not in block, "the row leaves the settings page"
+    assert 'aria-expanded="false"' in block
+    assert 'type="checkbox"' not in block
     rows = {c["id"]: c["budget"] for c in _api(client)["categories"]["expense"]}
-    assert rows["c1"] == {"href": "/month?budgets=1&cat=c1", "set": True, "text": "תקציב ₪2,500",
-                          "label": "תקציב חודשי לאוכל: 2,500 שקלים, שינוי"}
-    assert rows["c3"]["text"] == "קביעת תקציב" and rows["c3"]["set"] is False
+    assert rows["c1"] == {"href": "/month?budgets=1&cat=c1", "set": True, "amount": 2500, "alert": True,
+                          "text": "תקציב ₪2,500", "label": "תקציב חודשי לאוכל: 2,500 שקלים, שינוי"}
+    assert rows["c3"]["text"] == "קביעת תקציב" and rows["c3"]["set"] is False and rows["c3"]["amount"] is None
     js = (_ROOT / "frontend/static/js/month.js").read_text(encoding="utf-8")
     assert ".get('budgets') === '1'" in js and "history.replaceState(null, '', window.location.pathname);" in js
 

@@ -257,25 +257,17 @@
                 <ul class="categories-list cat-tab-panel" id="savingsCatList" data-tab-panel="savings"
                     style="display:none;"></ul>
 
-                <!-- adding a category: shown in management mode, by the active tab -->
-                <form class="add-cat-form" id="addCatForm" novalidate>
-                    <input type="hidden" id="newCatType" value="expense">
-                    <div class="add-cat-row">
-                        <input class="form-input emoji-input" type="text" id="newCatIcon"
-                               placeholder="🏷" maxlength="2" value="🏷" aria-label="אייקון">
-                        <input class="form-input" type="text" id="newCatName"
-                               placeholder="שם קטגוריה חדשה" maxlength="30" required aria-label="שם קטגוריה חדשה">
-                        <button type="submit" class="btn-sm btn-primary">הוספה</button>
-                    </div>
-                    <p class="form-error" id="addCatError" role="alert"></p>
-                </form>
+                {# Adding a category: the dashed row of the sign-up screens, opening
+                   the same sheet (Matan, 7.12). In management mode, by the active tab #}
+                <button type="button" class="onboarding-add-tile cat-add-tile" id="addCatBtn">
+                    <span aria-hidden="true">＋</span> קטגוריה חדשה
+                </button>
 
                 {# Restoring the defaults (Matan, 31.10): "for whoever deleted by mistake or
-                   wants the default categories". Only adds what is missing; in
-                   management mode, like adding #}
+                   wants the default categories". Only adds what is missing; a quiet
+                   link, the confirmation says what will be added (7.12) #}
                 <div class="restore-defaults" id="restoreDefaultsRow">
-                    <button type="button" class="btn-sm btn-ghost" id="restoreDefaultCatsBtn">החזרת קטגוריות ברירת המחדל</button>
-                    <p class="field-hint">מוסיף רק את מה שחסר. הקטגוריות הקיימות והעסקאות לא משתנות.</p>
+                    <button type="button" class="invite-rotate-link" id="restoreDefaultCatsBtn">החזרת קטגוריות ברירת המחדל</button>
                 </div>
             </div>
         </div>
@@ -689,6 +681,29 @@
 </div>
 </div>
 
+{# A category's sheet: a new one, or the name and icon of an existing one.
+   The sign-up screens' sheet, with deleting added for the manager. #}
+<div class="icon-picker onboarding-sheet" id="catSheet" hidden
+     role="dialog" aria-modal="true" aria-labelledby="catSheetTitle">
+    <div class="icon-picker-card onboarding-sheet-card">
+        <span class="onboarding-sheet-grab" aria-hidden="true"></span>
+        <h2 class="onboarding-sheet-title" id="catSheetTitle">קטגוריה חדשה</h2>
+
+        <div class="form-group">
+            <label class="form-label" for="catSheetName">שם</label>
+            <input class="form-input" type="text" id="catSheetName" maxlength="30" autocomplete="off"
+                   enterkeyhint="done">
+        </div>
+
+        <p class="form-label" id="catSheetIconLabel">אייקון</p>
+        <div class="onboarding-icon-grid" id="catSheetIcons" role="group" aria-labelledby="catSheetIconLabel"></div>
+
+        <p class="form-error" id="catSheetError" role="alert"></p>
+        <button type="button" class="submit-btn" id="catSheetSave">הוספה</button>
+        <button type="button" class="cat-sheet-delete" id="catSheetDelete" hidden>מחיקת הקטגוריה</button>
+    </div>
+</div>
+
 {# A category row, per type: one source for the rows on load and for a row
    added later (`settings.js` clones these by their ids) #}
 <template id="newCategoryRow-expense">
@@ -704,14 +719,6 @@
                             <span class="cat-row-name"></span>
                         </span>
                         
-                        <button class="edit-cat-btn" data-id="" aria-label="עריכת הקטגוריה">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
-                            </svg>
-                        </button>
-                        
-                        <button class="delete-cat-btn" data-id="" aria-label="מחיקת הקטגוריה">✕</button>
-                        
                         
                         <div class="cat-reorder-btns">
                             <button type="button" class="cat-move-btn cat-move-up" data-id="" aria-label="הזזה למעלה">
@@ -722,11 +729,17 @@
                             </button>
                         </div>
 
+                        {# The way into the sheet that edits the name and the icon (and deletes) #}
+                        <button type="button" class="edit-cat-btn" data-id="" aria-label="עריכת הקטגוריה">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+                            </svg>
+                        </button>
+
                         
                         
-                        <a class="cat-budget-link" href="{{ url_for('month_view') }}?budgets=1&cat="
-                           aria-label="קביעת תקציב חודשי ל">קביעת תקציב<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-                        </a>
+                        <button type="button" class="cat-budget-link" aria-expanded="false"
+                                aria-label="קביעת תקציב חודשי ל">קביעת תקציב<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
                         
                     </li>
 </template>
@@ -743,14 +756,6 @@
                             <span class="cat-row-name"></span>
                         </span>
                         
-                        <button class="edit-cat-btn" data-id="" aria-label="עריכת הקטגוריה">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
-                            </svg>
-                        </button>
-                        
-                        <button class="delete-cat-btn" data-id="" aria-label="מחיקת הקטגוריה">✕</button>
-                        
                         
                         <div class="cat-reorder-btns">
                             <button type="button" class="cat-move-btn cat-move-up" data-id="" aria-label="הזזה למעלה">
@@ -760,6 +765,13 @@
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                             </button>
                         </div>
+
+                        {# The way into the sheet that edits the name and the icon (and deletes) #}
+                        <button type="button" class="edit-cat-btn" data-id="" aria-label="עריכת הקטגוריה">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+                            </svg>
+                        </button>
 
                         
                         
@@ -778,14 +790,6 @@
                             <span class="cat-row-name"></span>
                         </span>
                         
-                        <button class="edit-cat-btn" data-id="" aria-label="עריכת הקטגוריה">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
-                            </svg>
-                        </button>
-                        
-                        <button class="delete-cat-btn" data-id="" aria-label="מחיקת הקטגוריה">✕</button>
-                        
                         
                         <div class="cat-reorder-btns">
                             <button type="button" class="cat-move-btn cat-move-up" data-id="" aria-label="הזזה למעלה">
@@ -795,6 +799,13 @@
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
                             </button>
                         </div>
+
+                        {# The way into the sheet that edits the name and the icon (and deletes) #}
+                        <button type="button" class="edit-cat-btn" data-id="" aria-label="עריכת הקטגוריה">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+                            </svg>
+                        </button>
 
                         
                         
