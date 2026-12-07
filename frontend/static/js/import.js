@@ -36,6 +36,31 @@ const ready = (function () {
                 const opt = new Option(m.name, m.id, m.id === d.me, m.id === d.me);
                 select.insertBefore(opt, shared);
             });
+            // What is on screen: a button per option (Matan, 7.12)
+            const toggle = document.getElementById('importOwnerToggle');
+            Array.from(select.options).forEach(function (opt) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'import-owner-btn';
+                btn.setAttribute('role', 'radio');
+                btn.dataset.value = opt.value;
+                btn.textContent = opt.textContent;
+                toggle.appendChild(btn);
+            });
+            const sync = function () {
+                toggle.querySelectorAll('.import-owner-btn').forEach(function (btn) {
+                    const on = btn.dataset.value === select.value;
+                    btn.classList.toggle('active', on);
+                    btn.setAttribute('aria-checked', on ? 'true' : 'false');
+                });
+            };
+            toggle.addEventListener('click', function (e) {
+                const btn = e.target.closest('.import-owner-btn');
+                if (!btn) return;
+                select.value = btn.dataset.value;
+                sync();
+            });
+            sync();
             wrap.hidden = false;
         });
 })();
@@ -114,7 +139,7 @@ function preview(mapping) {
     busy(true);
     fetch('/api/import/preview', { method: 'POST', body: form })
         .then(function (r) {
-            return r.json().catch(function () { return { error: 'שגיאה בקריאת הקובץ — נסו שוב' }; });
+            return r.json().catch(function () { return { error: 'לא הצלחנו לקרוא את הקובץ. נסו שוב' }; });
         })
         // The review files rows under the family's categories: they must be here
         .then(function (res) { return ready.then(function () { return res; }); })
@@ -206,7 +231,7 @@ function shortDate(iso) {
 
 function categorySelect(row) {
     const sel = document.createElement('select');
-    sel.className = 'form-input import-cat';
+    sel.className = 'import-cat';
     sel.setAttribute('aria-label', 'קטגוריה ל' + row.merchant);
     sel.add(new Option('בחירת קטגוריה…', ''));
     categories.forEach(function (c) {
@@ -338,7 +363,7 @@ function showReview(res) {
     refunds.forEach(function (r) { refundsEl.appendChild(rowElement(r, false)); });
 
     $('importExistsWrap').hidden = !exists.length;
-    $('importExistsTitle').textContent = window.sfCount(exists.length, 'עסקה אחת כבר קיימת', 'עסקאות כבר קיימות') + ' — לא ייובאו';
+    $('importExistsTitle').textContent = window.sfCount(exists.length, 'עסקה אחת כבר קיימת', 'עסקאות כבר קיימות') + ', לא ייובאו';
     $('importRefundsWrap').hidden = !refunds.length;
     $('importRefundsTitle').textContent = window.sfCount(refunds.length, 'זיכוי אחד', 'זיכויים');
 
@@ -350,7 +375,7 @@ function showReview(res) {
     if (!main.length) {
         const empty = document.createElement('li');
         empty.className = 'chart-empty';
-        empty.textContent = 'אין עסקאות חדשות בקובץ — הכל כבר קיים';
+        empty.textContent = 'אין עסקאות חדשות בקובץ. הכל כבר קיים';
         listEl.appendChild(empty);
     }
 
@@ -391,7 +416,7 @@ commitBtn.addEventListener('click', function () {
     const missing = chosen.filter(function (r) { return !r.category_id; });
     if (missing.length) {
         missing.forEach(function (r) { r._li.classList.add('needs-cat'); });
-        commitErr.textContent = 'חסרה קטגוריה ל' + window.sfCount(missing.length, 'עסקה אחת', 'עסקאות') + ' — נא לבחור קטגוריה, או להוריד את הסימון';
+        commitErr.textContent = 'חסרה קטגוריה ל' + window.sfCount(missing.length, 'עסקה אחת', 'עסקאות') + '. בחרו קטגוריה או הורידו את הסימון';
         missing[0]._li.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
     }
@@ -411,7 +436,7 @@ commitBtn.addEventListener('click', function () {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
     })
-        .then(function (r) { return r.json().catch(function () { return { error: 'הייבוא נכשל — נסו שוב' }; }); })
+        .then(function (r) { return r.json().catch(function () { return { error: 'לא הצלחנו לייבא. נסו שוב' }; }); })
         .then(function (res) {
             if (res.error) { commitErr.textContent = res.error; refresh(); return; }
             $('importDoneTitle').textContent = window.sfCount(res.created, 'עסקה אחת נוספה', 'עסקאות נוספו') +

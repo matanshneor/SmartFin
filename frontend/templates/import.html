@@ -15,7 +15,7 @@
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
         </a>
         <h1 class="hero-title">ייבוא מהאשראי</h1>
-        <p class="hero-subtitle">כל העסקאות של החודש מהקובץ של חברת האשראי — בלי להקליד</p>
+        <p class="hero-subtitle">כל עסקאות החודש מקובץ חברת האשראי, בלי להקליד</p>
     </div>
 </div>
 {% endblock %}
@@ -26,28 +26,30 @@
 <section class="chart-card" id="importUpload">
     <h2 class="chart-title">איך זה עובד</h2>
     <ol class="import-steps">
-        <li>באתר או באפליקציה של חברת האשראי (מקס, כאל, ישראכרט ועוד) — <b>פירוט עסקאות ← ייצוא לאקסל</b>, או <b>דף החיוב החודשי כ-PDF</b></li>
-        <li>בוחרים כאן את הקובץ שירד</li>
+        <li>מורידים מחברת האשראי את <b>פירוט העסקאות</b>, כקובץ אקסל או PDF</li>
+        <li>בוחרים את הקובץ כאן</li>
         <li>בודקים את הקטגוריות ומאשרים</li>
     </ol>
     <form id="importForm" novalidate>
-        <label class="btn-sm btn-primary import-file-btn" for="importFile">בחירת קובץ</label>
+        <label class="import-file-btn" for="importFile">בחירת קובץ</label>
         <input type="file" id="importFile" class="sr-only"
                accept=".xlsx,.xls,.csv,.htm,.html,.pdf,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv">
         <p class="field-hint" id="importFileName" aria-live="polite"></p>
         <p class="form-error" id="importError" role="alert"></p>
     </form>
-    <p class="field-hint import-privacy">
-        הקובץ לא נשמר — נשמרות רק העסקאות שתאשרו. עסקה שכבר קיימת (אותו סכום ובית עסק,
-        עד 3 ימים הפרש) מסומנת ולא תיכנס פעמיים. לזיהוי קובץ לא מוכר ולהצעת קטגוריה לבתי עסק
-        חדשים, נשלחים ל-OpenAI כותרות הטבלה ושמות בתי העסק.
-    </p>
+    {# Three short lines, not a grey paragraph (Matan, 7.12). The last one is
+       the disclosure of what leaves to OpenAI: it stays. #}
+    <ul class="import-privacy">
+        <li>הקובץ לא נשמר. נשמרות רק העסקאות שתאשרו.</li>
+        <li>עסקה שכבר קיימת מסומנת ולא נכנסת פעמיים.</li>
+        <li>לזיהוי הקובץ ולהצעת קטגוריות נשלחים ל-OpenAI כותרות הטבלה ושמות בתי העסק.</li>
+    </ul>
 </section>
 
 {# Step 2: an unrecognised file: the user says which column is what #}
 <section class="chart-card" id="importMapping" hidden>
     <h2 class="chart-title">איזו עמודה היא מה?</h2>
-    <p class="field-hint">לא זיהינו את המבנה של הקובץ הזה. בחרו פעם אחת — ובפעם הבאה במכשיר הזה הוא ייקרא לבד.</p>
+    <p class="field-hint">לא זיהינו את המבנה של הקובץ. בחרו פעם אחת, ובפעם הבאה במכשיר הזה הוא ייקרא לבד.</p>
     <div class="import-sample-wrap"><table class="import-sample" id="importSample"></table></div>
     <div class="import-map-grid">
         {% for key, label, required in [('date', 'תאריך העסקה', true), ('merchant', 'בית העסק / תיאור', true),
@@ -67,25 +69,33 @@
 
 {# Step 3: review and confirm #}
 <section class="chart-card" id="importReview" hidden>
+    {# The head of the review (Matan, 7.12): "קובץ אחר" is a quiet link beside the
+       title, not a grey button; "whose card?" is one row with a picker, like
+       "של מי ההוצאה?" in the add window; marking all / none sits on the
+       list's own line, because that is what it acts on. #}
     <div class="chart-title-row">
         <h2 class="chart-title">מה נמצא בקובץ</h2>
-        <button type="button" class="btn-sm btn-ghost" data-import-restart>קובץ אחר</button>
+        <button type="button" class="import-restart" data-import-restart>{{ ui_icon("repeat") }}קובץ אחר</button>
     </div>
-    <p class="import-summary" id="importSummary" aria-live="polite"></p>
 
     {# "Whose card?": kept by `import.js` only when `/api/screens/import` says
        the family attributes expenses and is more than one person, filled with
-       its members; otherwise removed, and the import sends no owner #}
-    <label class="form-group import-owner" id="importOwnerWrap" hidden>
-        <span class="form-label">של מי הכרטיס?</span>
-        <select class="form-input" id="importOwner">
+       its members; otherwise removed, and the import sends no owner. The
+       select holds the value; the buttons are what is on screen. #}
+    <div class="import-owner" id="importOwnerWrap" hidden>
+        <span class="form-label" id="importOwnerLabel">של מי הכרטיס?</span>
+        <div class="import-owner-toggle" id="importOwnerToggle" role="radiogroup" aria-labelledby="importOwnerLabel"></div>
+        <select id="importOwner" hidden aria-hidden="true" tabindex="-1">
             <option value="shared">משותפת</option>
         </select>
-    </label>
+    </div>
 
-    <div class="import-bulk">
-        <button type="button" class="btn-sm btn-ghost" id="importAll">סימון הכל</button>
-        <button type="button" class="btn-sm btn-ghost" id="importNone">ניקוי</button>
+    <div class="import-list-head">
+        <p class="import-summary" id="importSummary" aria-live="polite"></p>
+        <div class="import-bulk">
+            <button type="button" class="import-link" id="importAll">סימון הכל</button>
+            <button type="button" class="import-link" id="importNone">ניקוי</button>
+        </div>
     </div>
     <ul class="import-list" id="importList"></ul>
 
@@ -95,13 +105,13 @@
     </details>
     <details class="advanced-options import-more" id="importRefundsWrap" hidden>
         <summary class="advanced-summary" id="importRefundsTitle"></summary>
-        <p class="field-hint">זיכויים והחזרות לא נכנסים כהוצאה. אם ההוצאה המקורית נרשמה — אפשר לערוך או למחוק אותה.</p>
+        <p class="field-hint">זיכויים והחזרות לא נכנסים כהוצאה. אם ההוצאה המקורית נרשמה, אפשר לערוך או למחוק אותה.</p>
         <ul class="import-list" id="importRefunds"></ul>
     </details>
 
     <p class="form-error" id="importCommitError" role="alert"></p>
     <div class="import-commit-bar">
-        <button type="button" class="btn-sm btn-primary" id="importCommit" disabled>ייבוא</button>
+        <button type="button" class="import-commit" id="importCommit" disabled>ייבוא</button>
     </div>
 </section>
 
