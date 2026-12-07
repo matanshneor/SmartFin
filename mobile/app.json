@@ -16,6 +16,7 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
+        "CFBundleName": "SmartFin+",
         "CFBundleDevelopmentRegion": "he",
         "CFBundleAllowMixedLocalizations": true
       },
@@ -71,6 +72,12 @@
       "expo-secure-store",
       "expo-font",
       "expo-notifications",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "האפליקציה משתמשת בזיהוי פנים כדי לפתוח את הנעילה שהפעלתם."
+        }
+      ],
       [
         "expo-image-picker",
         {
