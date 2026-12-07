@@ -70,7 +70,9 @@ export function LockGate() {
     <>
       {/* Under the window below, which takes a frame to arrive */}
       <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.bg }]} />
-      <Modal visible transparent={false} animationType="none" statusBarTranslucent onRequestClose={() => {}}>
+      {/* `transparent`: an opaque window takes the screens under it off the
+          phone's display, and they come back with pieces missing */}
+      <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => {}}>
         <View style={{ flex: 1, direction: 'rtl', backgroundColor: theme.bg }}>
           <Top theme={theme} style={{ paddingTop: insets.top + 64, paddingBottom: 56, alignItems: 'center', gap: 14 }}>
             <Mark theme={theme} size={68} />
