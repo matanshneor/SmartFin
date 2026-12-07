@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  columnName, commitBody, commitLabel, doneTitle, existsTitle, firstChoices, groups, mappingError, matchNote,
+  columnName, commitBody, commitLabel, doneTitle, existsTitle, firstChoices, groups, IMPORT_TEXT as I, mappingError, matchNote,
   mergeLayouts, missingCategory, missingText, plainName, readLayouts, refundsTitle, rowAmount, shortDate,
   summaryText, topMonth, withAll, withCategory, type ImportRow,
 } from './importing.ts';
@@ -79,7 +79,7 @@ test('the review has three lists, and its summary counts them', () => {
   assert.equal(summaryText({ new: 3, maybe: 1, exists: 2 }), '3 עסקאות חדשות · אחת לבדיקה · 2 כבר קיימות');
   assert.equal(summaryText({ new: 1 }), 'עסקה חדשה אחת');
   assert.equal(summaryText({}), '0 עסקאות חדשות');
-  assert.equal(existsTitle(2), '2 עסקאות כבר קיימות — לא ייובאו');
+  assert.equal(existsTitle(2), '2 עסקאות כבר קיימות, לא ייובאו');
   assert.equal(refundsTitle(1), 'זיכוי אחד');
 });
 
@@ -90,7 +90,7 @@ test('the button counts and sums what goes in, never a refund', () => {
   assert.equal(commitLabel(rows, choices), 'ייבוא 2 עסקאות · ₪555.90');
   assert.equal(commitLabel(rows, withAll(rows, choices, false)), 'לא נבחרו עסקאות');
   assert.deepEqual(missingCategory(rows, choices).map((r) => r.id), [1]);
-  assert.equal(missingText(1), 'חסרה קטגוריה לעסקה אחת — נא לבחור קטגוריה, או להוריד את הסימון');
+  assert.equal(missingText(1), 'חסרה קטגוריה לעסקה אחת. בחרו קטגוריה או הורידו את הסימון');
 });
 
 test('a category chosen for a row is given to the same business where none was chosen', () => {
@@ -145,4 +145,13 @@ test('a file\'s name without its folder', () => {
   assert.equal(plainName('a\\b.csv'), 'b.csv');
   assert.equal(plainName(''), 'file');
   assert.equal(plainName(undefined), 'file');
+});
+
+test('the screen\'s sentences are short, with no dashes, and say what goes to OpenAI', () => {
+  const said = [I.sub, ...I.steps, ...I.privacy, I.readFailed, I.mapHint, I.nothingNew, I.refundsHint, I.commitFailed, existsTitle(1), missingText(2)];
+  for (const text of said) assert.ok(!/[—–]|למשל/.test(text), text);
+  assert.equal(I.privacy.length, 3);
+  assert.match(I.privacy[2], /OpenAI/);
+  assert.equal(I.readFailed, 'לא הצלחנו לקרוא את הקובץ. נסו שוב');
+  assert.equal(I.commitFailed, 'לא הצלחנו לייבא. נסו שוב');
 });

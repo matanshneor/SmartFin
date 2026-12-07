@@ -14,19 +14,24 @@ import { count, money } from './tx.ts';
 
 export const IMPORT_TEXT = {
   title: 'ייבוא מהאשראי',
-  sub: 'כל העסקאות של החודש מהקובץ של חברת האשראי — בלי להקליד',
+  sub: 'כל עסקאות החודש מקובץ חברת האשראי, בלי להקליד',
   how: 'איך זה עובד',
   steps: [
-    'באתר או באפליקציה של חברת האשראי (מקס, כאל, ישראכרט ועוד) — פירוט עסקאות ← ייצוא לאקסל, או דף החיוב החודשי כ-PDF',
-    'בוחרים כאן את הקובץ שירד',
+    'מורידים מחברת האשראי את פירוט העסקאות, כקובץ אקסל או PDF',
+    'בוחרים את הקובץ כאן',
     'בודקים את הקטגוריות ומאשרים',
   ],
   choose: 'בחירת קובץ',
   reading: 'קורא את הקובץ…',
-  privacy: 'הקובץ לא נשמר — נשמרות רק העסקאות שתאשרו. עסקה שכבר קיימת (אותו סכום ובית עסק, עד 3 ימים הפרש) מסומנת ולא תיכנס פעמיים. לזיהוי קובץ לא מוכר ולהצעת קטגוריה לבתי עסק חדשים, נשלחים ל-OpenAI כותרות הטבלה ושמות בתי העסק.',
-  readFailed: 'שגיאה בקריאת הקובץ — נסו שוב',
+  /** Three short lines (Matan, 7.12). The last is the disclosure of what leaves to OpenAI: it stays. */
+  privacy: [
+    'הקובץ לא נשמר. נשמרות רק העסקאות שתאשרו.',
+    'עסקה שכבר קיימת מסומנת ולא נכנסת פעמיים.',
+    'לזיהוי הקובץ ולהצעת קטגוריות נשלחים ל-OpenAI כותרות הטבלה ושמות בתי העסק.',
+  ],
+  readFailed: 'לא הצלחנו לקרוא את הקובץ. נסו שוב',
   mapTitle: 'איזו עמודה היא מה?',
-  mapHint: 'לא זיהינו את המבנה של הקובץ הזה. בחרו פעם אחת — ובפעם הבאה במכשיר הזה הוא ייקרא לבד.',
+  mapHint: 'לא זיהינו את המבנה של הקובץ. בחרו פעם אחת, ובפעם הבאה במכשיר הזה הוא ייקרא לבד.',
   ifAny: '(אם יש)',
   none: '—',
   go: 'המשך',
@@ -36,15 +41,15 @@ export const IMPORT_TEXT = {
   shared: 'משותפת',
   all: 'סימון הכל',
   clear: 'ניקוי',
-  nothingNew: 'אין עסקאות חדשות בקובץ — הכל כבר קיים',
-  refundsHint: 'זיכויים והחזרות לא נכנסים כהוצאה. אם ההוצאה המקורית נרשמה — אפשר לערוך או למחוק אותה.',
+  nothingNew: 'אין עסקאות חדשות בקובץ. הכל כבר קיים',
+  refundsHint: 'זיכויים והחזרות לא נכנסים כהוצאה. אם ההוצאה המקורית נרשמה, אפשר לערוך או למחוק אותה.',
   pickCategory: 'בחירת קטגוריה…',
   category: 'קטגוריה',
   recurringOffer: 'הוראת קבע · להוסיף כעסקה קבועה חודשית',
   alreadyRecurring: 'כבר מוגדרת כעסקה קבועה',
   noneChosen: 'לא נבחרו עסקאות',
   importing: 'מייבא…',
-  commitFailed: 'הייבוא נכשל — נסו שוב',
+  commitFailed: 'לא הצלחנו לייבא. נסו שוב',
   toMonth: 'לחודש',
   more: 'ייבוא קובץ נוסף',
   /** From the settings, as the site's link under its groups. */
@@ -179,7 +184,7 @@ export function summaryText(counts: Preview['counts']): string {
   return parts.join(' · ');
 }
 
-export const existsTitle = (n: number) => `${count(n, 'עסקה אחת כבר קיימת', 'עסקאות כבר קיימות')} — לא ייובאו`;
+export const existsTitle = (n: number) => `${count(n, 'עסקה אחת כבר קיימת', 'עסקאות כבר קיימות')}, לא ייובאו`;
 export const refundsTitle = (n: number) => count(n, 'זיכוי אחד', 'זיכויים');
 
 /** The rows that go in: ticked, and never a refund. */
@@ -201,7 +206,7 @@ export function missingCategory(rows: ImportRow[], choices: Record<number, Choic
 }
 
 export const missingText = (n: number) =>
-  `חסרה קטגוריה ל${count(n, 'עסקה אחת', 'עסקאות')} — נא לבחור קטגוריה, או להוריד את הסימון`;
+  `חסרה קטגוריה ל${count(n, 'עסקה אחת', 'עסקאות')}. בחרו קטגוריה או הורידו את הסימון`;
 
 /**
  * A category chosen for a row; the same business on rows with none yet gets
