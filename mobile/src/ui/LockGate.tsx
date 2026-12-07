@@ -23,7 +23,7 @@ import { T } from './T';
 import { Mark } from './Top';
 
 /** How long the screen takes to fade once the app is open. */
-const FADE_MS = 280;
+const FADE_MS = 480;
 
 export function LockGate() {
   const theme = useTheme();
@@ -102,7 +102,7 @@ export function LockGate() {
       setStanding(false);
       return;
     }
-    const fading = Animated.timing(seen, { toValue: 0, duration: FADE_MS, easing: Easing.out(Easing.quad), useNativeDriver: true });
+    const fading = Animated.timing(seen, { toValue: 0, duration: FADE_MS, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
     fading.start(({ finished }) => { if (finished) setStanding(false); });
     return () => fading.stop();
   }, [wanted, seen]);
