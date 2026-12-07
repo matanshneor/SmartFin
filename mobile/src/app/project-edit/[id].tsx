@@ -34,6 +34,7 @@ import { IconInput, IconSheet } from '../../ui/IconPicker';
 import { ErrorState, hebrewField, ScreenSkeleton } from '../../ui/kit';
 import { useOverlays } from '../../ui/overlays';
 import { T } from '../../ui/T';
+import { Top } from '../../ui/Top';
 
 /** Which icon field the picker is for. */
 type IconTarget = 'project' | 'newCat' | 'editCat';
@@ -313,22 +314,22 @@ export default function EditProjectScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <StatusBar style="auto" />
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: theme.heroBg, paddingTop: insets.top + 14, paddingHorizontal: 16, paddingBottom: 18 }}>
+      <Top theme={theme} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: insets.top + 14, paddingHorizontal: 16 }}>
         <Pressable
           accessibilityRole="button" accessibilityLabel={EDIT_TEXT.back} onPress={leave} hitSlop={6}
           style={({ pressed }) => ({
-            width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
-            backgroundColor: theme.heroTrack, opacity: pressed ? 0.6 : 1,
+            width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center',
+            borderWidth: 1, borderColor: theme.topOutline, opacity: pressed ? 0.6 : 1,
           })}>
           <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={theme.heroText} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <Polyline points="9 18 15 12 9 6" />
           </Svg>
         </Pressable>
         <View style={{ flex: 1, paddingTop: 4 }}>
-          <T weight="bold" accessibilityRole="header" style={{ color: theme.heroText, fontSize: 22 }}>{EDIT_TEXT.title}</T>
+          <T weight="medium" accessibilityRole="header" style={{ color: theme.heroText, fontSize: 20 }}>{EDIT_TEXT.title}</T>
           {view ? <T numberOfLines={1} style={{ color: theme.heroTextMuted, fontSize: 14, marginTop: 2 }}>{view.name}</T> : null}
         </View>
-      </View>
+      </Top>
 
       {state.kind === 'loading' || (view && !form) ? <ScreenSkeleton theme={theme} /> : null}
       {state.kind === 'error' && !gone ? <ErrorState theme={theme} message={state.message} onRetry={retry} /> : null}
@@ -569,15 +570,14 @@ function KindCard({ theme, kind, on, locked, onPress }: { theme: Theme; kind: Pr
   const words = NEW_TEXT.kinds[kind];
   return (
     <Pressable
-      accessibilityRole="radio" accessibilityState={{ checked: on, disabled: locked }} accessibilityLabel={`${words.name}. ${words.rule}`}
+      accessibilityRole="radio" accessibilityState={{ checked: on, disabled: locked }} accessibilityLabel={`${words.name}. ${words.examples}`}
       disabled={locked} onPress={onPress}
       style={{
-        flex: 1, gap: 4, padding: 12, borderRadius: 16, borderWidth: 1.5, opacity: locked && !on ? 0.5 : 1,
-        borderColor: on ? theme.gold : theme.border, backgroundColor: on ? theme.goldDim : theme.card,
+        flex: 1, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, borderWidth: on ? 1.5 : 1, opacity: locked && !on ? 0.5 : 1,
+        borderColor: on ? theme.gold : theme.border, backgroundColor: theme.card,
       }}>
-      <T style={{ fontSize: 22 }}>{words.icon}</T>
-      <T weight="bold" style={{ fontSize: 15 }}>{words.name}</T>
-      <T weight="semibold" style={{ color: theme.goldText, fontSize: 11, marginTop: 2 }}>{words.rule}</T>
+      <T weight="semibold" style={{ fontSize: 15, color: on ? theme.goldText : theme.text }}>{words.short}</T>
+      <T style={{ color: theme.textMuted, fontSize: 12, marginTop: 2 }}>{words.examples}</T>
     </Pressable>
   );
 }
