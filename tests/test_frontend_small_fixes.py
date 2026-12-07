@@ -425,8 +425,12 @@ def test_a_project_shows_its_latest_five_and_the_rest_behind_a_button(project_cl
     tests/browser/project_tx_collapsed.py."""
     js = screen_js("project_detail")
     assert "const FIRST_SHOWN = 5;" in js
-    assert "return txRow(r, i >= FIRST_SHOWN);" in js and "if (extra) box.classList.add('tx-extra');" in js
-    assert "more.hidden = view.transactions.length <= FIRST_SHOWN;" in js
+    # Only a list of more than ten folds (Matan, 7.12): five rows and a button
+    # for two more was a tap for nothing
+    assert "const FOLD_OVER = 10;" in js
+    assert "const shown = view.transactions.length <= FOLD_OVER ? view.transactions.length : FIRST_SHOWN;" in js
+    assert "return txRow(r, i >= shown);" in js and "if (extra) box.classList.add('tx-extra');" in js
+    assert "more.hidden = view.transactions.length <= shown;" in js
     html = screen_page("project_detail")
     assert 'id="showAllProjectTx"' in html and 'aria-controls="projectTxList"' in html
     assert project_api(project_client)["show_all"] == "הצגת כל העסקאות (7)"

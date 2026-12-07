@@ -183,7 +183,7 @@ def test_every_transaction_row_reads_and_opens_as_on_the_old_page(client):
     "show all"."""
     new = _as_proven(client, "transactions")["transactions"]
     assert len(new) == len(_TXS)
-    assert "return txRow(r, i >= FIRST_SHOWN);" in _JS and "const FIRST_SHOWN = 5;" in _JS
+    assert "return txRow(r, i >= shown);" in _JS and "const FIRST_SHOWN = 5;" in _JS
 
 
 def test_the_rows_under_each_category_are_the_old_ones(client):
@@ -359,3 +359,12 @@ def test_hidden_holds_for_the_pieces_in_the_hero():
     css = (_ROOT / "frontend/static/css/style.css").read_text(encoding="utf-8")
     rule = css[css.index(".page-hero .stats-nav-btn[hidden]"):][:200]
     assert ".project-net[hidden]" in rule and ".hero-totals[hidden]" in rule and "display: none !important" in rule
+
+
+def test_a_categorys_sum_is_in_whole_shekels(client):
+    """As on the month's page (Matan, 7.12): "אוכל ₪680.50" beside "₪3,760". The
+    transactions under it keep their exact amount."""
+    charts = _api(client)["charts"]
+    amounts = [item["amount"] for chart in charts for item in chart["items"]]
+    assert amounts and all(re.fullmatch(r"₪[\d,]+", a) for a in amounts), amounts
+    assert any("." in row["amount"] for chart in charts for item in chart["items"] for row in item["rows"])

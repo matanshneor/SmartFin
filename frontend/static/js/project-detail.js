@@ -259,6 +259,7 @@ function chartCard(c) {
 }
 
 const FIRST_SHOWN = 5;
+const FOLD_OVER = 10;       // up to this many, the whole list is shown
 
 function fill(view) {
     fillHero(view);
@@ -284,10 +285,13 @@ function fill(view) {
     byId('projectTxTitle').textContent = view.count_title;
     const list = byId('projectTxList');
     list.classList.remove('show-all');
-    list.replaceChildren.apply(list, view.transactions.map(function (r, i) { return txRow(r, i >= FIRST_SHOWN); }));
+    // A short list is shown whole (Matan, 7.12): five rows and a button for
+    // two more was a tap for nothing. Only a longer one folds to the first few.
+    const shown = view.transactions.length <= FOLD_OVER ? view.transactions.length : FIRST_SHOWN;
+    list.replaceChildren.apply(list, view.transactions.map(function (r, i) { return txRow(r, i >= shown); }));
     list.hidden = !view.transactions.length;
     const more = byId('showAllProjectTx');
-    more.hidden = view.transactions.length <= FIRST_SHOWN;
+    more.hidden = view.transactions.length <= shown;
     more.dataset.more = view.show_all;
     more.textContent = view.show_all;
     more.setAttribute('aria-expanded', 'false');

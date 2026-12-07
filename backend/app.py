@@ -3611,7 +3611,9 @@ def _project_detail_payload(view: dict) -> dict:
                 in_cat += [t for t in of_type if not t.get("category_name")]
             legend.append({
                 "color": i % 12, "icon": item["icon"], "name": item["name"], "pct": item["pct"],
-                "amount": "₪" + format_money(item["total"]),
+                # Whole shekels, as a category's sum reads on the month's page
+                # (Matan, 7.12); the transactions under it keep their exact amount
+                "amount": shekels(item["total"]),
                 "rows": [row(t, (t.get("description") or item["name"])
                                + (f" · {t['workplace']}" if t.get("workplace") else ""), False, True)
                          for t in in_cat],
