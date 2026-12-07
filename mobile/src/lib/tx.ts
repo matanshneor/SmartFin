@@ -74,6 +74,10 @@ export const KIND_WORDS: Record<Kind, string> = { expense: 'הוצאה', income:
 export const SUBMIT_LABELS: Record<Kind, string> = {
   expense: 'הוספת הוצאה', income: 'הוספת הכנסה', savings: 'הוספת חיסכון',
 };
+/** The example in the empty description: one that fits what is being added (Matan, 7.12). */
+export const DESCRIPTION_EXAMPLES: Record<Kind, string> = {
+  expense: 'שופרסל, דלק…', income: 'משכורת, מתנה…', savings: 'קופת גמל, פיקדון…',
+};
 export const OWNER_LABELS: Record<Kind, string> = {
   expense: 'של מי ההוצאה?', income: 'של מי ההכנסה?', savings: 'של מי החיסכון?',
 };
@@ -322,6 +326,11 @@ export function projectsFor(projects: Project[], type: Kind, keepId = ''): Proje
   // A finished project, or one that stopped tracking the type, isn't offered
   // for a new transaction; a transaction already in it stays in it
   return projects.filter((p) => (p[key] && !p.archived) || (keepId !== '' && p.id === keepId));
+}
+
+/** The words of the project row above the categories: "ללא", then the projects offered. */
+export function projectChoices(offered: Project[]): { key: string; label: string }[] {
+  return [{ key: '', label: 'ללא' }, ...offered.map((p) => ({ key: p.id, label: p.name }))];
 }
 
 /** The type a new transaction in this project opens on: the first one the project tracks. */

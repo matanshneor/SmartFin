@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  DESCRIPTION_EXAMPLES,
   amountValue, buildPayload, canFillLastTime, canStopAfterThisMonth, count, dayWord, defaultCategory, defaultDate,
   descriptionMatches, duplicateQuestion, emptyForm, formatAmountInput, formError, formFromTx, installmentHint,
-  installmentLine, lastTimeQuestion, longDate, money, plainAmount, projectedQuestion, projectsFor, restoreBody, saveQuery, savedMessage,
+  installmentLine, lastTimeQuestion, longDate, money, plainAmount, projectedQuestion, projectChoices, projectsFor, restoreBody, saveQuery, savedMessage,
   retroQuestion, scopeQuestion, seriesDeletedMessage, seriesDeleteQuestion, seriesScope, snapshot, toastMs, txFromAttrs, txFromHome,
   SCAN_TEXT, scanFailure, scanFill, shrinkTo, undoBody, unmark, unusualQuestion, type Category, type Form, type Tx,
 } from './tx.ts';
@@ -505,4 +506,18 @@ test('a failed scan: the server\'s own sentence, typing by hand with no network,
   // A proxy's error page, or something that is not an answer: nothing of it is shown
   assert.equal(scanFailure({ kind: 'server', message: 'אירעה שגיאה בשרת.', data: null }), SCAN_TEXT.failed);
   assert.equal(scanFailure(null), SCAN_TEXT.failed);
+});
+
+test('the project row starts with "ללא", then the projects by name', () => {
+  const project = (id: string, name: string) => ({ id, name, icon: '', archived: false, track_expense: true, track_income: false, track_savings: false });
+  assert.deepEqual(projectChoices([]), [{ key: '', label: 'ללא' }]);
+  assert.deepEqual(projectChoices([project('a', 'חופשה ביוון'), project('b', 'שיפוץ')] as never), [
+    { key: '', label: 'ללא' }, { key: 'a', label: 'חופשה ביוון' }, { key: 'b', label: 'שיפוץ' },
+  ]);
+});
+
+test('the description example fits the type, with no "למשל"', () => {
+  assert.deepEqual(DESCRIPTION_EXAMPLES, {
+    expense: 'שופרסל, דלק…', income: 'משכורת, מתנה…', savings: 'קופת גמל, פיקדון…',
+  });
 });

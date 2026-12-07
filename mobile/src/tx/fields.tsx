@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
-  Animated, Easing, Image, Pressable, TextInput, View, type LayoutChangeEvent, type TextInputProps,
+  Animated, Easing, Image, Pressable, ScrollView, TextInput, View, type LayoutChangeEvent, type TextInputProps,
 } from 'react-native';
 import Svg, { Line, Path, Polyline, Rect } from 'react-native-svg';
 
@@ -89,14 +89,12 @@ export function AmountField({
   const digits = { fontSize: 36, letterSpacing: -0.7, fontVariant: ['tabular-nums'] } as const;
   return (
     <View style={{ alignItems: 'center' }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <T weight="semibold" style={{ color: theme.textSoft, fontSize: 13 }}>סכום</T>
-        {tag ? (
-          <View style={{ paddingHorizontal: 8, paddingVertical: 1, borderRadius: 999, backgroundColor: theme.goldDim }}>
-            <T weight="bold" style={{ color: theme.goldText, fontSize: 11 }}>{tag}</T>
-          </View>
-        ) : null}
-      </View>
+      {/* No "סכום" heading (Matan, 7.12): the large number under the type says it */}
+      {tag ? (
+        <View style={{ paddingHorizontal: 8, paddingVertical: 1, borderRadius: 999, backgroundColor: theme.goldDim }}>
+          <T weight="bold" style={{ color: theme.goldText, fontSize: 11 }}>{tag}</T>
+        </View>
+      ) : null}
       {/* Left to right whatever the screen's direction: the sign, then the number */}
       <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 4, alignSelf: 'stretch' }}>
         <T
@@ -126,6 +124,57 @@ export function AmountField({
         />
       </View>
       <View style={{ width: 110, height: 2, borderRadius: 1, marginTop: 2, backgroundColor: tag ? theme.gold : color, opacity: tag ? 1 : focused ? 0.7 : 0.3 }} />
+    </View>
+  );
+}
+
+/**
+ * The project, above the categories (the site's `.project-pick`; Matan, 7.12):
+ * words on a hairline, a gold line under the chosen one. No boxes: the grid
+ * right under it is all boxes. A long list scrolls sideways.
+ */
+export function ProjectPick({
+  theme, options, value, onChange,
+}: {
+  theme: Theme;
+  options: { key: string; label: string }[];
+  value: string;
+  onChange: (key: string) => void;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'stretch', borderBottomWidth: 1, borderBottomColor: theme.divider }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginEnd: 14 }}>
+        <T weight="semibold" style={{ color: theme.textSoft, fontSize: 14 }}>פרויקט</T>
+        {/* Clearly a divider: on a faint hairline "פרויקט" read as one more project in the row */}
+        <View style={{ width: 2, height: 20, backgroundColor: theme.text, opacity: 0.22 }} />
+      </View>
+      <ScrollView
+        horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+        accessibilityRole="radiogroup" accessibilityLabel="פרויקט"
+        style={{ flex: 1, marginBottom: -1 }} contentContainerStyle={{ gap: 20 }}>
+        {options.map((o) => {
+          const on = o.key === value;
+          return (
+            <Pressable
+              key={o.key} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: on }}
+              onPress={() => onChange(o.key)} hitSlop={{ top: 4, bottom: 4, left: 8, right: 8 }}
+              style={{
+                minHeight: 44, paddingHorizontal: 1, alignItems: 'center', justifyContent: 'center',
+                borderBottomWidth: 2, borderBottomColor: on ? theme.gold : 'transparent',
+              }}>
+              {/* The bold width is reserved, so the row doesn't jump when the choice moves */}
+              <T weight="bold" numberOfLines={1} accessibilityElementsHidden importantForAccessibility="no" style={{ fontSize: 16, opacity: 0 }}>
+                {o.label}
+              </T>
+              <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }}>
+                <T weight={on ? 'bold' : 'regular'} numberOfLines={1} style={{ fontSize: 16, color: on ? theme.text : theme.textMuted }}>
+                  {o.label}
+                </T>
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }

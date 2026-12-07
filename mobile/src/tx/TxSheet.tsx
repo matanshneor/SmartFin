@@ -8,9 +8,9 @@ import { ActivityIndicator, Keyboard, Pressable, ScrollView, TextInput, View } f
 
 import { tick } from '../lib/haptics';
 import {
-  amountValue, canFillLastTime, canStopAfterThisMonth, dayIso, descriptionMatches, formatAmountInput, FREQUENCIES,
+  amountValue, canFillLastTime, canStopAfterThisMonth, dayIso, DESCRIPTION_EXAMPLES, descriptionMatches, formatAmountInput, FREQUENCIES,
   installmentHint, installmentLine, installmentOf, KIND_WORDS, KINDS, longDate, monthEndIso, MONTHS, numericDate,
-  OWNER_LABELS, projectsFor, sameSnapshot, SCAN_TEXT, shortDay, snapshot, SUBMIT_LABELS, templateIdOf,
+  OWNER_LABELS, projectChoices, projectsFor, sameSnapshot, SCAN_TEXT, shortDay, snapshot, SUBMIT_LABELS, templateIdOf,
   type Category, type Form, type Frame, type FromReceipt, type Kind, type Tx,
 } from '../lib/tx';
 import { font, useTheme, type Theme } from '../theme';
@@ -18,8 +18,8 @@ import { hebrewField, useKeyboardHeight } from '../ui/kit';
 import { Sheet } from '../ui/overlays';
 import { T } from '../ui/T';
 import {
-  AmountField, CategoryGrid, DetailRow, Details, Icon, kindColor, LinkButton, OpenButton, ReceiptRing, ScanFrame,
-  Segments, SwitchRow,
+  AmountField, CategoryGrid, DetailRow, Details, Icon, kindColor, LinkButton, OpenButton, ProjectPick, ReceiptRing,
+  ScanFrame, Segments, SwitchRow,
 } from './fields';
 
 /** What the window was opened on. A new one on every opening. */
@@ -75,7 +75,7 @@ export type TxSheetProps = {
   setTyping: Dispatch<SetStateAction<Field>>;
   setCalendar(which: 'date' | 'end'): void;
   switchType(type: Kind): void;
-  pickProject(): void;
+  chooseProject(id: string): void;
   pickFrequency(): void;
   loadProjectCats(path: string): void;
   /** "ניקוי" on a draft that came back: an empty form instead. */
@@ -96,7 +96,7 @@ export type TxSheetProps = {
 export function TxSheet({
   visible, opened, form, frame, meta, error, busy, working, typing, projectCats, projectCatsPath, catsFailed,
   descriptions, scroll, amountInput, countInput, places, change, reveal, setTyping, setCalendar, switchType,
-  pickProject, pickFrequency, loadProjectCats, clearDraft, openSeries, stopAfterThisMonth, duplicate, remove,
+  chooseProject, pickFrequency, loadProjectCats, clearDraft, openSeries, stopAfterThisMonth, duplicate, remove,
   submit, dismiss, scan, marked, scanReceipt, viewReceipt,
 }: TxSheetProps) {
   const theme = useTheme();
@@ -242,6 +242,15 @@ export function TxSheet({
           />
         </View>
 
+        {/* Above the categories (Matan, 7.12): choosing a project replaces the
+            grid under it. Not shown when no project tracks the type. */}
+        {offered.length ? (
+          <ProjectPick
+            theme={theme} options={projectChoices(offered)} value={form.projectId}
+            onChange={(id) => { tick(); chooseProject(id); }}
+          />
+        ) : null}
+
         <View onLayout={(e) => { places.current.category = e.nativeEvent.layout.y; }} style={{ gap: 6 }}>
           <T weight="semibold" style={{ color: theme.textSoft, fontSize: 13 }}>
             {project ? `קטגוריה בפרויקט "${project.name}"` : 'קטגוריה'}
@@ -289,7 +298,7 @@ export function TxSheet({
                 <TextInput
                   accessibilityLabel={marked.description ? `תיאור קצר, ${SCAN_TEXT.tag}` : 'תיאור קצר'}
                   value={form.description} onChangeText={(text) => change({ description: text })}
-                  placeholder={scanning ? SCAN_TEXT.reading : 'למשל: שופרסל, משכורת…'} placeholderTextColor={theme.textMuted}
+                  placeholder={scanning ? SCAN_TEXT.reading : DESCRIPTION_EXAMPLES[form.type]} placeholderTextColor={theme.textMuted}
                   maxLength={80} returnKeyType="done" autoCorrect={false}
                   onFocus={() => { setTyping('description'); reveal('details', 'description'); }}
                   onBlur={() => setTyping((held) => (held === 'description' ? '' : held))}
@@ -419,13 +428,6 @@ export function TxSheet({
             ) : null}
           </Details>
         </View>
-
-        {offered.length ? (
-          <View style={{ gap: 6 }}>
-            <T weight="semibold" style={{ color: theme.textSoft, fontSize: 13 }}>שייך לפרויקט (אופציונלי)</T>
-            <OpenButton theme={theme} label="שייך לפרויקט" icon="down" text={project?.name ?? 'ללא'} empty={!project} onPress={pickProject} />
-          </View>
-        ) : null}
 
         {editing ? (
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 28 }}>
