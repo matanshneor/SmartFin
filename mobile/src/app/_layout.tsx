@@ -6,9 +6,11 @@ import { Linking, Pressable, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '../lib/auth';
+import { loadLock } from '../lib/lockStore';
 import { loadSeen, markSeen } from '../lib/seen';
 import { useTheme } from '../theme';
 import { TxProvider } from '../tx/TxProvider';
+import { LockGate } from '../ui/LockGate';
 import { NotificationTaps } from '../ui/NotificationTaps';
 import { OverlayProvider } from '../ui/overlays';
 import { T } from '../ui/T';
@@ -35,10 +37,11 @@ export default function RootLayout() {
 function Screens({ fontsReady }: { fontsReady: boolean }) {
   const { status, update } = useAuth();
   const theme = useTheme();
-  // Whether this phone has been signed in on before: read before the first screen is chosen
+  // Whether this phone has been signed in on before, and whether it is locked:
+  // read before the first screen is chosen
   const [seenRead, setSeenRead] = useState(false);
   useEffect(() => {
-    loadSeen().finally(() => setSeenRead(true));
+    Promise.all([loadSeen(), loadLock()]).finally(() => setSeenRead(true));
   }, []);
   useEffect(() => {
     if (seenRead && status === 'signed-in') markSeen();
@@ -102,6 +105,8 @@ function Screens({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="join/[code]" options={{ animation: 'none' }} />
       </Stack>
       {status === 'signed-in' ? <NotificationTaps /> : null}
+      {/* Last, so it stands over everything */}
+      {status === 'signed-in' ? <LockGate /> : null}
     </View>
   );
 }
