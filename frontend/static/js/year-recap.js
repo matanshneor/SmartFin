@@ -81,8 +81,11 @@
         return '<div class="yr-who"><p class="yr-who-label">' + label + '</p>' + bar + '</div>' + rows + '</ul></div>';
     }
 
-    // `month`: the month's summary, where a category opens its expenses under
-    // it (Matan, 4.12); the year's has no rows, and stays as it was
+    // A category opens what it is made of under it. `month`: the month's
+    // summary, its expenses one by one with the day (Matan, 4.12). The year's
+    // (Matan, 7.12): the same description as one row with how many times it
+    // came, and whatever is left in one last row (`c.more`).
+    const times = n => n === 2 ? 'פעמיים' : n + ' פעמים';
     function topCard(top, month) {
         const lead = top[0].total || 1;
         let rank = '<ol class="yr-rank">';
@@ -95,8 +98,10 @@
             if (!open) { rank += '<li>' + row + '</li>'; return; }
             let list = '<ul class="yr-projects yr-biggest yr-rank-rows" hidden>';
             c.rows.forEach(function (r) {
-                list += '<li><span>' + esc(r.name) + ' <small>' + r.day + '.' + month + '</small></span><b>' + money(r.total) + '</b></li>';
+                const note = month ? r.day + '.' + month : (r.count > 1 ? times(r.count) : '');
+                list += '<li><span>' + esc(r.name) + (note ? ' <small>' + note + '</small>' : '') + '</span><b>' + money(r.total) + '</b></li>';
             });
+            if (c.more) list += '<li class="yr-rank-more"><span>עוד ' + c.more.count + ' הוצאות</span><b>' + money(c.more.total) + '</b></li>';
             rank += '<li class="yr-rank-item"><button type="button" class="yr-rank-btn" aria-expanded="false">' + row + '</button>' + list + '</ul></li>';
         });
         return card('pie', 'על מה הוצאתם הכי הרבה', rank + '</ol>');
@@ -164,7 +169,11 @@
     function projectsCard(projects, title) {
         let pr = '<ul class="yr-projects">';
         projects.forEach(function (p) {
-            pr += '<li><span>' + esc(p.icon) + ' ' + esc(p.name) + '</span><b>' + money(p.total) + '</b></li>';
+            // Says what the amount is (Matan, 7.12): what went out on the
+            // project, what was put aside in it, or each on a line of its own
+            const amounts = (p.spent ? '<b><small>יצאו</small> ' + money(p.spent) + '</b>' : '')
+                          + (p.saved ? '<b class="saved"><small>נחסכו</small> ' + money(p.saved) + '</b>' : '');
+            pr += '<li><span>' + esc(p.icon) + ' ' + esc(p.name) + '</span><span class="yr-project-amounts">' + amounts + '</span></li>';
         });
         return card('target', title, pr + '</ul>');
     }
@@ -176,8 +185,6 @@
         figs.innerHTML = chip('income', 'הכנסות', d.income) + chip('expense', 'הוצאות', d.expense) + chip('savings', 'חיסכון', d.savings);
         figs.hidden = false;
     }
-    const DONE = '<button type="button" class="yr-done" data-yr-close>סגירה</button>';
-
     function renderMonth(d) {
         const now = new Date(), name = MONTHS[d.month - 1];
         head(d.partial ? 'איפה אתם עומדים החודש' : 'סיכום החודש',
@@ -201,7 +208,7 @@
         if (d.members) html += membersCard(d.members, '/month?year=' + d.year + '&month=' + d.month);
         if (d.compare) html += compareMonthCard(d);
         if (d.projects.length) html += projectsCard(d.projects, 'הפרויקטים של החודש');
-        body.innerHTML = html + DONE;
+        body.innerHTML = html;   // closing is the ✕ at the top alone (Matan, 7.12)
     }
 
     function render(d) {
@@ -237,7 +244,7 @@
         if (peaks) html += card('star', d.partial ? 'שיאי השנה עד עכשיו' : 'שיאי השנה', '<ul class="yr-peaks">' + peaks + '</ul>');
 
         if (d.projects.length) html += projectsCard(d.projects, 'הפרויקטים של השנה');
-        body.innerHTML = html + DONE;
+        body.innerHTML = html;   // closing is the ✕ at the top alone (Matan, 7.12)
     }
 
     // `title` until the data arrives; `draw` is the year's or the month's
