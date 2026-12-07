@@ -18,15 +18,15 @@ import { T } from '../ui/T';
 export function RecapButton({ theme, label, onPress, onDark = false }: {
   theme: Theme; label: string; onPress: () => void; onDark?: boolean;
 }) {
-  const ink = onDark ? '#E3BE55' : theme.goldText;
+  const ink = theme.goldText;
   return (
     <Pressable
       accessibilityRole="button" onPress={onPress}
       style={({ pressed }) => ({
         minHeight: onDark ? 46 : 44, paddingVertical: 10, paddingHorizontal: 10, flexDirection: 'row', justifyContent: 'center',
         alignItems: 'center', gap: 8, borderRadius: 11, borderWidth: 1, opacity: pressed ? 0.75 : 1,
-        backgroundColor: onDark ? 'rgba(212, 175, 55, 0.16)' : theme.goldDim,
-        borderColor: onDark ? 'rgba(212, 175, 55, 0.45)' : theme.goldBorder,
+        backgroundColor: theme.goldDim,
+        borderColor: theme.goldBorder,
       })}>
       {onDark ? (
         <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
