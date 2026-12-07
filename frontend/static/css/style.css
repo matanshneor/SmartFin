@@ -228,9 +228,9 @@ button, [role="button"], summary, .nav-item, a.btn-sm, a.submit-btn {
     user-select: none;
     -webkit-touch-callout: none;
 }
-/* Text size, from settings → appearance, per phone (Matan, 30.9, round 6,
-   item 9). Every size on the page is in rem, so one change here scales
-   everything together. */
+/* Text size follows the phone's own setting (Matan, 7.12; js/theme.js measures
+   it and picks one of these two). Every size on the page is in rem, so one
+   change here scales everything together. */
 html[data-text-size="large"]  { font-size: 112.5%; }
 html[data-text-size="xlarge"] { font-size: 125%; }
 /* "Extra large" on a narrow screen: the percentage on a category row makes room

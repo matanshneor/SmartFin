@@ -1437,65 +1437,6 @@ attrSwitches.forEach(function (sw) {
 })();
 
 
-// ── Appearance: light / dark (Matan, 30.9, round 6, item 4) ──
-// Kept on the phone only. `data-theme` on `<html>` swaps every colour right away,
-// with no refresh; the rest (charts) is set by theme.js on the next load of each
-// page.
-
-(function () {
-    const buttons = document.querySelectorAll('.theme-choice');
-    if (!buttons.length) return;
-    function show(theme) {
-        buttons.forEach(function (b) {
-            const on = b.dataset.themeChoice === theme;
-            b.classList.toggle('active', on);
-            b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        });
-    }
-    // What was chosen, not what is on screen now: "following the phone" can be
-    // either colour
-    let saved = null;
-    try { saved = localStorage.getItem('sf_theme'); } catch (e) { /* as on screen */ }
-    show(saved === 'auto' ? 'auto'
-        : document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
-    buttons.forEach(function (b) {
-        b.addEventListener('click', function () {
-            const theme = b.dataset.themeChoice;
-            try { localStorage.setItem('sf_theme', theme); } catch (e) { /* not remembered: for this page only */ }
-            if (window.sfApplyTheme) window.sfApplyTheme();
-            else if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
-            else document.documentElement.removeAttribute('data-theme');
-            show(theme);
-        });
-    });
-})();
-
-
-// ── Text size (Matan, 30.9, round 6, item 9) ──
-
-(function () {
-    const buttons = document.querySelectorAll('.text-size-choice');
-    if (!buttons.length) return;
-    function show(size) {
-        buttons.forEach(function (b) {
-            const on = b.dataset.size === size;
-            b.classList.toggle('active', on);
-            b.setAttribute('aria-pressed', on ? 'true' : 'false');
-        });
-    }
-    show(document.documentElement.getAttribute('data-text-size') || 'normal');
-    buttons.forEach(function (b) {
-        b.addEventListener('click', function () {
-            const size = b.dataset.size;
-            if (size === 'normal') document.documentElement.removeAttribute('data-text-size');
-            else document.documentElement.setAttribute('data-text-size', size);
-            try { localStorage.setItem('sf_text_size', size); } catch (e) { /* for this page only */ }
-            show(size);
-        });
-    });
-})();
-
-
 // ── Picking a colour for a family member (Matan, 30.9, round 6, item 13) ──
 // The "pick a colour" button on my row opens a sheet; each colour shows my name
 // tag in that colour.

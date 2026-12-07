@@ -6,6 +6,7 @@ Run (Playwright is installed in the system Python, not in .venv):
 """
 import os, json, time, datetime, subprocess, signal
 from playwright.sync_api import sync_playwright
+import _phone
 import _accounts  # noqa: F401 (temporary test accounts, deleted at the end of the run)
 
 ROOT = os.getcwd()
@@ -52,11 +53,11 @@ try:
         for kind, amount in (("income", 128400.5), ("expense", 97650.25), ("savings", 12000)):
             api("POST", "/api/transactions", {"amount": amount, "type": kind, "category_id": by[kind],
                                               "date": today, "description": "TS-TEST תיאור ארוך יחסית של עסקה"})
+        # No setting since 7.12: the size follows the phone, so the phone is
+        # "set" to its largest step from here on
+        page.context.add_init_script(_phone.text_size_script("xlarge"))
         page.goto(BASE + "/settings"); page.wait_for_timeout(800)
-        page.locator("#display-settings .settings-group-header").click(); page.wait_for_timeout(200)
-        page.locator(".text-size-choice", has_text="גדול מאוד").click(); page.wait_for_timeout(200)
-        print("root font:", page.evaluate("getComputedStyle(document.documentElement).fontSize"),
-              "| saved:", page.evaluate("localStorage.getItem('sf_text_size')"))
+        print("root font:", page.evaluate("getComputedStyle(document.documentElement).fontSize"))
         for url in ("/", "/month", "/months", "/projects", "/settings"):
             page.goto(BASE + url); page.wait_for_timeout(1300)
             wide = page.evaluate("""() => [...document.querySelectorAll('body *')].filter(el => {
@@ -68,7 +69,6 @@ try:
         page.evaluate("document.getElementById('fabBtn').click()") if page.url.endswith("/settings") else None   # + is hidden in settings
         page.goto(BASE + "/"); page.wait_for_timeout(800); page.click("#fabBtn"); page.wait_for_timeout(900)
         page.screenshot(path="/tmp/xl_form.png")
-        page.evaluate("localStorage.setItem('sf_text_size', 'normal')")
         b.close()
 finally:
     cleanup = "\n".join([

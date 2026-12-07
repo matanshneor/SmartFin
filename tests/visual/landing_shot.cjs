@@ -16,8 +16,8 @@ const { chromium } = require('playwright');
 (async () => {
     const [base, out, theme] = process.argv.slice(2);
     const browser = await chromium.launch();
-    const context = await browser.newContext({ viewport: { width: 390, height: 900 }, deviceScaleFactor: 2 });
-    if (theme === 'dark') await context.addInitScript(() => { try { localStorage.setItem('sf_theme', 'dark'); } catch (e) {} });
+    const context = await browser.newContext({ viewport: { width: 390, height: 900 }, deviceScaleFactor: 2,
+                                               colorScheme: theme === 'dark' ? 'dark' : 'light' });
     const page = await context.newPage();
     await page.goto(base + '/__h/login?next=/month');
     await page.waitForTimeout(2500);

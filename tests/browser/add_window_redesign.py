@@ -56,9 +56,7 @@ try:
         b = p.chromium.launch()
         for width, height, theme in ((390, 844, None), (320, 640, None), (390, 844, "dark")):
             ctx = b.new_context(viewport={"width": width, "height": height}, has_touch=True, is_mobile=True,
-                                device_scale_factor=2)
-            if theme:
-                ctx.add_init_script(f"try {{ localStorage.setItem('sf_theme', '{theme}'); }} catch (e) {{}}")
+                                device_scale_factor=2, color_scheme=theme or "light")
             page = ctx.new_page()
             page.goto(BASE + "/login")
             page.fill("#identifier", env["RLS_TEST_EMAIL_A"])
