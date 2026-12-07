@@ -1985,23 +1985,30 @@ input[type="number"] {
     border-color: var(--color-gold-border);
 }
 
+/* The shekel sign stands outside the box, to its left, and the box holds only
+   the number (Matan, 7.12): "₪ [1,500]", the order an amount is written in
+   everywhere else. `direction: ltr` puts the sign on the left in the RTL page. */
 .amount-input-wrap {
     position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    direction: ltr;
 }
 
 .amount-currency {
-    position: absolute;
-    inset-inline-start: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--color-gold-text);
+    flex: none;
+    color: var(--color-text-muted);
     font-weight: 700;
     font-size: var(--text-title);
     pointer-events: none;
 }
 
 .amount-input {
-    padding-inline-start: 38px;
+    flex: 1;
+    min-width: 0;
+    direction: ltr;
+    text-align: right;      /* the number on the box's right side, as in every other field of the RTL form (Matan, 7.12) */
     font-size: var(--text-xl);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -5258,9 +5265,23 @@ body > .color-sheet { z-index: var(--z-picker); }
 .budget-sheet-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .budget-sheet-name { font-weight: 600; font-size: var(--text-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .budget-sheet-spent { font-size: var(--text-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-.budget-sheet-amount { flex: none; width: 128px; }
-.budget-sheet-amount .amount-input { font-size: 1rem; padding-block: 8px; }
-.budget-sheet-actions { margin-top: 4px; }
+.budget-sheet-amount { flex: none; }
+.budget-sheet-amount .amount-currency { font-size: 1rem; }
+.budget-sheet-amount .amount-input { flex: none; width: 92px; padding: 8px 6px; font-size: 1rem; text-align: center; }
+.budget-sheet-actions { display: block; margin-top: 4px; }
+.budget-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.budget-sheet-head .color-sheet-title { font-size: var(--text-lg); }
+.budget-sheet-close {
+    position: relative; flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%;
+    background: var(--color-input); color: inherit; font-size: var(--text-sm); cursor: pointer;
+}
+.budget-sheet-close::before { content: ""; position: absolute; inset: -6px; }   /* a 44px tap area */
+.budget-sheet .color-sheet-hint { margin: 0; line-height: 1.5; }
+.budget-sheet-cols {
+    display: flex; justify-content: space-between; padding-bottom: 6px;
+    border-bottom: 1px solid var(--divider-subtle);
+    font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted);
+}
 /* Keyboard open on iPhone (`core.js`): the sheet lives in the visible screen */
 /* Under the status bar, not behind it: the title stays in sight */
 .color-sheet.kb-fit .color-sheet-card { max-height: calc(100% - env(safe-area-inset-top, 0px) - 6px); padding-bottom: 12px; }
@@ -5731,7 +5752,7 @@ body.tx-screen-open { overflow: hidden; }
 #modalOverlay .amount-input-wrap { display: flex; align-items: baseline; justify-content: center; gap: 4px; direction: ltr; }
 #modalOverlay .amount-currency { position: static; transform: none; color: inherit; font-size: var(--text-lg); font-weight: 600; }
 #modalOverlay .amount-input {
-    width: 5ch; min-width: 2ch; max-width: 100%; padding: 0; border: 0; border-radius: 0;
+    flex: none; width: 5ch; min-width: 2ch; max-width: 100%; padding: 0; border: 0; border-radius: 0;
     background: transparent; box-shadow: none; color: inherit;
     font-size: 2.25rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; text-align: left;
 }
