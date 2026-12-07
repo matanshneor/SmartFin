@@ -2797,8 +2797,10 @@ li.zero-cat-row { display: none; }
     flex-direction: column;
 }
 
+/* 600 like the names in the rest of the site (Matan, 7.12): at 500, since the
+   redesign, settings read as if set in another font. The rows stay thin. */
 .group-title {
-    font-weight: 500;
+    font-weight: 600;
     font-size: var(--text-base);
 }
 
