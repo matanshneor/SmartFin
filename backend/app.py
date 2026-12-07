@@ -4595,6 +4595,16 @@ def _settings_payload(view: dict, user) -> dict:
     # The part headings only when there are both parts to tell apart.
     fixed = [t for t in recurring if not t.get("installments")]
     installments = [t for t in recurring if t.get("installments")]
+
+    # What a section's rows come to in a month, beside its heading (Matan, 7.12:
+    # the three boxes above the list went). Each list counts only its own rows,
+    # so an installment purchase isn't also inside "הוצאות".
+    def per_month(items):
+        total = 0
+        for t in items:
+            total = total + t["amount"] * _PER_MONTH.get(t.get("recurring_frequency"), 1)
+        return "₪" + format_money(int(round(total))) + " בחודש"
+
     sections, seen_fixed = [], False
     for typ, _, title in groups:
         items = [t for t in fixed if t["type"] == typ]
@@ -4603,11 +4613,12 @@ def _settings_payload(view: dict, user) -> dict:
             if not seen_fixed:
                 seen_fixed = True
                 if installments:
-                    part = {"title": "קבועות", "line": False}
-            sections.append({"part": part, "title": title, "rows": [rec_row(t) for t in items]})
+                    part = {"title": "עסקאות קבועות", "line": False}
+            sections.append({"part": part, "title": title, "sum": per_month(items),
+                             "rows": [rec_row(t) for t in items]})
     if installments:
-        sections.append({"part": {"title": "בתשלומים", "line": bool(fixed)}, "title": None,
-                         "rows": [rec_row(t) for t in installments]})
+        sections.append({"part": {"title": "עסקאות בתשלומים", "line": bool(fixed)}, "title": None,
+                         "sum": per_month(installments), "rows": [rec_row(t) for t in installments]})
 
     # ── The invite code ──
     invite = None

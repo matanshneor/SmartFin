@@ -291,7 +291,6 @@
         </button>
 
         <div class="settings-group-body">
-            <div class="recurring-summary" id="recurringSummary" data-part="recurring"></div>
             <div id="recurringList" data-part="recurring"></div>
             <div class="empty-state" data-part="no-recurring">
                 {{ empty_illus("repeat") }}
@@ -823,12 +822,6 @@
 <template id="tplMeBadge"><span class="me-badge">אני</span></template>
 <template id="tplManagerBadge"><span class="manager-badge">מנהל המשפחה</span></template>
 
-<template id="tplRecurringSum">
-                <div class="recurring-sum">
-                    <span class="recurring-sum-label" data-slot="label"></span>
-                    <span class="recurring-sum-value" data-slot="value"></span>
-                </div>
-</template>
 <template id="tplRecurringRow">
                     <li class="recurring-row" role="button" tabindex="0">
                         <span class="recurring-icon" data-slot="icon"></span>
