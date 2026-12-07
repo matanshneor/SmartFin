@@ -31,7 +31,7 @@ import {
 } from '../lib/importing';
 import { forgetPicked, keepLayouts, loadLayouts } from '../lib/importLayouts';
 import { useScreen } from '../lib/useScreen';
-import { Segments } from '../tx/fields';
+import { Icon, Segments } from '../tx/fields';
 import { useTheme, type Theme } from '../theme';
 import { Chevron, ErrorState } from '../ui/kit';
 import { useOverlays } from '../ui/overlays';
@@ -263,7 +263,9 @@ export default function ImportScreenView() {
               <Button theme={theme} label={busy ? I.reading : I.choose} primary disabled={busy || !data} onPress={choose} />
               {file ? <T style={{ color: theme.textMuted, fontSize: 13, textAlign: 'center' }}>{file.name}</T> : null}
               <ErrorText theme={theme} text={error} />
-              <T style={{ color: theme.textMuted, fontSize: 12, lineHeight: 18 }}>{I.privacy}</T>
+              <View style={{ gap: 6 }}>
+                {I.privacy.map((line) => <T key={line} style={{ color: theme.textMuted, fontSize: 13, lineHeight: 19 }}>{line}</T>)}
+              </View>
             </Card>
           ) : null}
 
@@ -311,25 +313,32 @@ export default function ImportScreenView() {
 
           {step === 'review' && preview && data ? (
             <Card theme={theme}>
+              {/* The head of the review (Matan, 7.12): "קובץ אחר" a quiet link beside
+                  the title; whose card on one row; marking all / none on the
+                  list's own line, because that is what it acts on */}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <T weight="bold" accessibilityRole="header" style={{ flex: 1, fontSize: 17 }}>{I.found}</T>
-                <Button theme={theme} label={I.another} small onPress={restart} />
+                <Link theme={theme} label={I.another} quiet icon onPress={restart} />
               </View>
-              <T weight="semibold" style={{ color: theme.textSoft, fontSize: 14 }}>{summaryText(preview.counts)}</T>
               {data.show_owner && owner !== null ? (
-                <View style={{ gap: 6 }}>
-                  <T weight="semibold" style={{ fontSize: 14 }}>{I.whose}</T>
-                  <Segments
-                    theme={theme} label={I.whose} value={owner} onChange={(k) => { tick(); setOwner(k); }}
-                    options={[...data.members.map((m) => ({ key: m.id, label: m.name })), { key: 'shared', label: I.shared }]}
-                  />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <T style={{ fontSize: 15 }}>{I.whose}</T>
+                  <View style={{ flex: 1 }}>
+                    <Segments
+                      theme={theme} label={I.whose} value={owner} onChange={(k) => { tick(); setOwner(k); }}
+                      options={[...data.members.map((m) => ({ key: m.id, label: m.name })), { key: 'shared', label: I.shared }]}
+                    />
+                  </View>
                 </View>
               ) : null}
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Button theme={theme} label={I.all} small onPress={() => { tick(); setChoices((h) => withAll(rows, h, true)); }} />
-                <Button theme={theme} label={I.clear} small onPress={() => { tick(); setChoices((h) => withAll(rows, h, false)); }} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: theme.divider }}>
+                <T weight="semibold" accessibilityLiveRegion="polite" style={{ flex: 1, fontSize: 15 }}>{summaryText(preview.counts)}</T>
+                <View style={{ flexDirection: 'row', gap: 16 }}>
+                  <Link theme={theme} label={I.all} onPress={() => { tick(); setChoices((h) => withAll(rows, h, true)); }} />
+                  <Link theme={theme} label={I.clear} onPress={() => { tick(); setChoices((h) => withAll(rows, h, false)); }} />
+                </View>
               </View>
-              <View style={{ gap: 8 }}>
+              <View style={{ marginTop: -14 }}>
                 {lists.main.length ? lists.main.map((row) => (
                   <Row key={row.id} theme={theme} row={row} choice={choices[row.id]} importable flagged={flagged}
                     categories={data.categories} thisYear={thisYear}
@@ -402,12 +411,26 @@ function Button({ theme, label, primary, small, disabled, onPress }: {
     <Pressable
       accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => ({
-        flex: small ? undefined : 1, minHeight: small ? 36 : 48, paddingHorizontal: 14, borderRadius: 12,
+        // The two main ones are wide and dark like the add window's (gold in dark mode)
+        flex: small ? undefined : 1, minHeight: small ? 36 : primary ? 52 : 48, paddingHorizontal: 14, borderRadius: primary ? 14 : 12,
         alignItems: 'center', justifyContent: 'center',
         backgroundColor: primary ? (disabled ? theme.switchOff : theme.submit) : theme.track,
         opacity: pressed ? 0.7 : 1,
       })}>
-      <T weight="bold" style={{ color: primary ? theme.submitText : theme.text, fontSize: small ? 13 : 15 }}>{label}</T>
+      <T weight="bold" style={{ color: primary ? theme.submitText : theme.text, fontSize: small ? 13 : primary ? 16 : 15 }}>{label}</T>
+    </Pressable>
+  );
+}
+
+/** Words that act: gold, or quiet grey for "קובץ אחר" (the grey button "נראה לא טוב"; Matan, 7.12). */
+function Link({ theme, label, quiet, icon, onPress }: { theme: Theme; label: string; quiet?: boolean; icon?: boolean; onPress: () => void }) {
+  const color = quiet ? theme.textMuted : theme.goldText;
+  return (
+    <Pressable
+      accessibilityRole="button" onPress={onPress} hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 36, opacity: pressed ? 0.6 : 1 })}>
+      {icon ? <Icon name="repeat" color={color} size={14} /> : null}
+      <T weight={quiet ? 'medium' : 'semibold'} style={{ color, fontSize: 14 }}>{label}</T>
     </Pressable>
   );
 }
@@ -424,7 +447,7 @@ function Fold({ theme, title, children }: { theme: Theme; title: string; childre
         <T weight="semibold" style={{ flex: 1, color: theme.textMuted, fontSize: 14 }}>{title}</T>
         <Chevron color={theme.textMuted} open={open} />
       </Pressable>
-      {open ? <View style={{ gap: 8 }}>{children}</View> : null}
+      {open ? <View>{children}</View> : null}
     </View>
   );
 }
@@ -456,30 +479,29 @@ function Row({ theme, row, choice, importable, flagged, categories, thisYear, on
   const missing = importable && flagged && checked && !cat;
   const note = matchNote(row, thisYear);
   return (
+    // A line under each, no grey tile (the site's `.import-row`)
     <View style={{
-      flexDirection: 'row', gap: 10, padding: 12, borderRadius: 12, backgroundColor: theme.track,
-      borderWidth: 1, borderColor: missing ? theme.expense : 'transparent', opacity: importable && !checked ? 0.55 : 1,
+      flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12,
+      borderBottomWidth: 1, borderBottomColor: theme.divider, opacity: importable && !checked ? 0.55 : 1,
     }}>
       {importable ? <Check theme={theme} on={checked} label={`לייבא את ${row.merchant}`} onPress={() => onCheck(!checked)} /> : null}
-      <View style={{ flex: 1, gap: 6 }}>
+      <View style={{ flex: 1, gap: 1 }}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <T weight="semibold" style={{ flex: 1, fontSize: 15 }}>{row.description}</T>
           <T weight="bold" ltr style={{ fontSize: 15, color: row.refund ? theme.income : theme.text }}>{rowAmount(row)}</T>
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <T style={{ color: theme.textMuted, fontSize: 13, minWidth: 40 }}>{shortDate(row.date, thisYear)}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <T style={{ color: theme.textMuted, fontSize: 13 }}>{shortDate(row.date, thisYear)}{importable ? ' ·' : ''}</T>
+          {/* The category: a quiet word with a small arrow, no frame on every row (Matan, 7.12) */}
           {importable ? (
             <Pressable
-              accessibilityRole="button" accessibilityLabel={`קטגוריה ל${row.merchant}`} onPress={onCategory}
-              style={({ pressed }) => ({
-                flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 7, paddingHorizontal: 10,
-                borderRadius: 10, borderWidth: 1, borderColor: missing ? theme.expense : theme.inputBorder,
-                backgroundColor: theme.input, opacity: pressed ? 0.6 : 1,
-              })}>
-              <T numberOfLines={1} style={{ flex: 1, fontSize: 13, color: cat ? theme.text : theme.textMuted }}>
+              accessibilityRole="button" accessibilityLabel={`קטגוריה ל${row.merchant}: ${cat ? cat.name : I.pickCategory}`}
+              onPress={onCategory} hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
+              style={({ pressed }) => ({ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, opacity: pressed ? 0.6 : 1 })}>
+              <T weight={missing ? 'semibold' : 'regular'} numberOfLines={1} style={{ flexShrink: 1, fontSize: 13, color: missing ? theme.expense : theme.textMuted }}>
                 {cat ? `${cat.icon} ${cat.name}`.trim() : I.pickCategory}
               </T>
-              <Chevron color={theme.textMuted} size={12} />
+              <Chevron color={missing ? theme.expense : theme.textMuted} size={12} />
             </Pressable>
           ) : null}
         </View>
