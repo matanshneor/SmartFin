@@ -702,8 +702,12 @@ window.addEventListener('sf:view-entered', paint);
         sheet.setAttribute('aria-labelledby', 'budgetSheetTitle');
         const card = document.createElement('div');
         card.className = 'color-sheet-card budget-sheet-card';
-        card.innerHTML = '<p class="color-sheet-title" id="budgetSheetTitle">תקציב חודשי לכל קטגוריה</p>'
-            + '<p class="color-sheet-hint">סכום לחודש. שדה ריק — בלי תקציב לקטגוריה.</p>';
+        // Says what the amount is and that it holds for every month, with a
+        // heading over each column (Matan, 7.12: "it has to be clearer")
+        card.innerHTML = '<div class="budget-sheet-head"><p class="color-sheet-title" id="budgetSheetTitle">תקציבים חודשיים</p>'
+            + '<button type="button" class="budget-sheet-close" data-cancel aria-label="סגירה">✕</button></div>'
+            + '<p class="color-sheet-hint">כמה אתם מתכננים להוציא על כל קטגוריה בחודש. הסכום חל על כל חודש, עד שתשנו אותו.</p>'
+            + '<div class="budget-sheet-cols" aria-hidden="true"><span>קטגוריה</span><span>תקציב לחודש</span></div>';
         const list = document.createElement('div');
         list.className = 'budget-sheet-list';
         rows.forEach(function (r) {
@@ -716,7 +720,8 @@ window.addEventListener('sf:view-entered', paint);
             name.textContent = (r.icon || '📦') + ' ' + r.name;
             const spent = document.createElement('span');
             spent.className = 'budget-sheet-spent';
-            spent.textContent = 'החודש: ' + budgetMoney(r.total || 0);
+            // Whole shekels, like the budget beside it
+            spent.textContent = 'יצא החודש: ' + budgetMoney(Math.round(r.total || 0));
             info.append(name, spent);
             const wrap = document.createElement('span');
             wrap.className = 'amount-input-wrap budget-sheet-amount';
@@ -727,7 +732,7 @@ window.addEventListener('sf:view-entered', paint);
             input.inputMode = 'numeric';
             input.min = '0';
             input.step = '1';
-            input.placeholder = 'אין';
+            // No placeholder: "אין" read as a value someone had typed (Matan, 7.12)
             input.value = r.budget ? Math.round(r.budget) : '';
             if (window.sfThousands) window.sfThousands(input);   // "3,200"
             input.defaultValue = input.value;               // "save" is disabled until something changes (Matan, 13.10)
@@ -746,8 +751,8 @@ window.addEventListener('sf:view-entered', paint);
         card.appendChild(err);
         const actions = document.createElement('div');
         actions.className = 'edit-actions budget-sheet-actions';
-        actions.innerHTML = '<button type="button" class="btn-sm btn-primary" data-save>שמירה</button>'
-                          + '<button type="button" class="btn-sm btn-ghost" data-cancel>ביטול</button>';
+        // One main button; closing is the ✕ at the top (Matan, 7.12)
+        actions.innerHTML = '<button type="button" class="submit-btn" data-save>שמירה</button>';
         card.appendChild(actions);
         if (window.sfSaveWhenChanged) window.sfSaveWhenChanged(card, actions.querySelector('[data-save]'));
         sheet.appendChild(card);
@@ -792,7 +797,7 @@ window.addEventListener('sf:view-entered', paint);
                 .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
                 .then(function (res) {
                     if (!res.ok) {
-                        err.textContent = res.d.error || 'שמירת התקציבים נכשלה — נסו שוב';
+                        err.textContent = res.d.error || 'לא הצלחנו לשמור את התקציבים. נסו שוב';
                         save.disabled = false; save.textContent = 'שמירה';
                         return;
                     }
