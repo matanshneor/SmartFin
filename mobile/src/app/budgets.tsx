@@ -17,7 +17,7 @@ import {
   BUDGET_TEXT, changedLimits, fieldLabel, rowTitle, saveFailure, spentLine, startValue, typedBudget, type BudgetRow,
 } from '../lib/budgets';
 import { screens } from '../lib/cache';
-import { tick } from '../lib/haptics';
+import { done, refused, tick } from '../lib/haptics';
 import { currentMonth, monthPath } from '../lib/month';
 import type { Month } from '../lib/monthview';
 import { useScreen } from '../lib/useScreen';
@@ -85,6 +85,7 @@ export default function BudgetsScreen() {
     setError('');
     try {
       await api.put('/api/family/settings', { limits });
+      done();
       saved.current = true;
       // The month's bars, the home's alerts: all of them measure against these
       screens.invalidate();
@@ -92,6 +93,7 @@ export default function BudgetsScreen() {
     } catch (e) {
       // A session that ended moves to the sign-in screen by itself
       if (e instanceof ApiError && e.kind === 'signed-out') return;
+      refused();
       setError(saveFailure(e instanceof ApiError ? e : null));
       setSaving(false);
     }

@@ -5,6 +5,7 @@ import { txFromAttrs } from '../lib/tx';
 import { type Theme } from '../theme';
 import { Icon } from '../tx/fields';
 import { useTx } from '../tx/TxProvider';
+import { SwipeRow } from './SwipeRow';
 import { T } from './T';
 
 export type { Kind, Row };
@@ -68,7 +69,12 @@ export function RowLine({ theme, row, first }: { theme: Theme; row: Row; first: 
     .join(', ');
   // A charge still ahead with no series behind it has nothing to open
   const pressable = Boolean(rowId(row));
+  // A real transaction is pulled aside for "מחיקה" and "עריכה"; a charge still ahead is not one yet
+  const real = pressable && !row.projected && Boolean(attr(row, 'id'));
   return (
+    <SwipeRow
+      theme={theme} enabled={real} onEdit={open}
+      onRemove={() => tx.remove(txFromAttrs(row.attrs), { receipt: Boolean(row.receipt) })}>
     <Pressable
       disabled={!pressable}
       accessibilityRole={pressable ? 'button' : undefined}
@@ -99,6 +105,7 @@ export function RowLine({ theme, row, first }: { theme: Theme; row: Row; first: 
         {row.amount}
       </T>
     </Pressable>
+    </SwipeRow>
   );
 }
 

@@ -15,7 +15,7 @@ import { Keyboard, Linking, Platform, ScrollView, TextInput } from 'react-native
 import { ApiError, MESSAGES } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { screens } from '../lib/cache';
-import { done, refused, tick } from '../lib/haptics';
+import { done, refused, removed, tick } from '../lib/haptics';
 import { lastCategory, loadPrefs, rememberCategory } from '../lib/prefs';
 import { forgetPhoto, pickReceipt, receiptForm, type PickedReceipt } from '../lib/receipt';
 import {
@@ -51,6 +51,8 @@ type TxContext = {
   openAdd(preset?: { type?: Kind; projectId?: string }): void;
   /** `receipt`: the row says a receipt is attached to it. */
   openEdit(tx: Tx, options?: { receipt?: boolean }): void;
+  /** Deleting a transaction straight from its row: the same questions and the same "ביטול" as in its window. */
+  remove(tx: Tx, options?: { receipt?: boolean }): void;
   /** The recurring transaction itself: a change applies from this month on. */
   openSeries(templateId: string): void;
   /** A charge that has not happened yet: skip it, or open its series. */
@@ -357,14 +359,21 @@ export function TxProvider({ children }: { children: ReactNode }) {
     );
   }, [api]);
 
+  // The deleting below reads what the window holds this moment: reached through a ref, the context stays the same
+  const removeNow = useRef(remove);
+  removeNow.current = remove;
+  const removeDirect = useCallback<TxContext['remove']>((tx, options) => {
+    void removeNow.current({ tx, receipt: Boolean(options?.receipt) });
+  }, []);
+
   const value = useMemo<TxContext>(
     () => ({
-      openAdd, openEdit, openSeries, openProjected, openReceipt,
+      openAdd, openEdit, remove: removeDirect, openSeries, openProjected, openReceipt,
       showingMonth(month) {
         shownMonth.current = month;
       },
     }),
-    [openAdd, openEdit, openSeries, openProjected, openReceipt],
+    [openAdd, openEdit, removeDirect, openSeries, openProjected, openReceipt],
   );
 
   // ── The lists behind the form ──
@@ -619,15 +628,24 @@ export function TxProvider({ children }: { children: ReactNode }) {
     overlays.toast('העסקה כבר נמחקה');
   };
 
-  async function remove() {
-    const on = live.current.opened;
-    if (!on?.original || busy || working) return;
-    const tx = on.original;
+  /**
+   * Deleting the transaction of the open window, or `direct`: one deleted
+   * straight from its row, with no window open.
+   */
+  async function remove(direct?: { tx: Tx; receipt: boolean }) {
+    const on = direct ? null : live.current.opened;
+    if (!direct && (!on?.original || busy || working)) return;
+    const tx = direct ? direct.tx : on!.original!;
+    const hasReceipt = direct ? direct.receipt : on!.hasReceipt;
+    /** The window this began in closes, unless another has opened since. */
+    const shut = () => {
+      if (on && seq.current === on.seq) close();
+    };
     const address = `/api/transactions/${encodeURIComponent(tx.id)}`;
 
     // The series itself: stopped, not deleted. Its first transaction is real
     // money already recorded, and stays.
-    if (on.series) {
+    if (on?.series) {
       const ok = await overlays.confirm({ ...STOP_SERIES_QUESTION, danger: true });
       if (!ok) return;
       close();
@@ -647,15 +665,15 @@ export function TxProvider({ children }: { children: ReactNode }) {
     if (!inSeries) {
       const ok = await overlays.confirm({ ...DELETE_QUESTION, danger: true });
       if (!ok) return;
-      close();
-    } else {
+      if (on) close();
+    } else if (on) {
       setWorking(true);
     }
 
     try {
       await api.delete(address);
     } catch (e) {
-      setWorking(false);
+      if (on) setWorking(false);
       if (e instanceof ApiError && e.status === 409 && e.data?.needs_choice) {
         const later = Number(e.data.later) || 1;
         const q = seriesDeleteQuestion(tx, later);
@@ -666,7 +684,7 @@ export function TxProvider({ children }: { children: ReactNode }) {
             : [{ key: 'one', label: q.one, danger: true }],
         });
         if (!mode) return;
-        if (seq.current === on.seq) close();
+        shut();
         // No "undo" here: bringing back one charge would bring back its skip
         // too, and a whole series is dozens of rows
         api.delete<{ deleted?: number }>(`${address}?mode=${mode}`).then(
@@ -678,25 +696,26 @@ export function TxProvider({ children }: { children: ReactNode }) {
         );
         return;
       }
-      if (seq.current === on.seq) close();
+      shut();
       if (e instanceof ApiError && e.status === 404) gone();
       else overlays.toast(said(e), { error: true });
       return;
     }
 
-    setWorking(false);
-    if (seq.current === on.seq) close();
+    removed();
+    if (on) setWorking(false);
+    shut();
     screens.invalidate();
     // The receipt's picture is deleted with the transaction: "undo" brings
     // back the transaction alone, and says so before, not after
-    overlays.toast(on.hasReceipt ? 'העסקה נמחקה. הקבלה המצורפת נמחקה איתה ולא תחזור' : 'העסקה נמחקה', {
+    overlays.toast(hasReceipt ? 'העסקה נמחקה. הקבלה המצורפת נמחקה איתה ולא תחזור' : 'העסקה נמחקה', {
       action: {
         label: 'ביטול',
         run: () => {
           api.post('/api/transactions', restoreBody(tx)).then(
             () => {
               screens.invalidate();
-              overlays.toast(on.hasReceipt ? 'העסקה שוחזרה — בלי הקבלה' : 'העסקה שוחזרה');
+              overlays.toast(hasReceipt ? 'העסקה שוחזרה — בלי הקבלה' : 'העסקה שוחזרה');
             },
             (e) => overlays.toast(e instanceof ApiError && e.kind !== 'network' ? e.message : 'שחזור נכשל — נסו שוב', { error: true }),
           );
@@ -843,7 +862,7 @@ export function TxProvider({ children }: { children: ReactNode }) {
           change={change} reveal={reveal} setTyping={setTyping} setCalendar={setCalendar}
           switchType={switchType} chooseProject={chooseProject} pickFrequency={pickFrequency}
           loadProjectCats={loadProjectCats} clearDraft={() => { draftAt.current = 0; openAdd(); }}
-          openSeries={openSeries} stopAfterThisMonth={stopAfterThisMonth} duplicate={duplicate} remove={remove}
+          openSeries={openSeries} stopAfterThisMonth={stopAfterThisMonth} duplicate={duplicate} remove={() => remove()}
           submit={submit} dismiss={dismiss}
           scan={scan} marked={marked} scanReceipt={scanReceipt}
           viewReceipt={() => openReceipt(live.current.opened?.original?.id ?? '')}

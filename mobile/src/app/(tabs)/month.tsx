@@ -31,7 +31,7 @@ import { CHART_COLORS, useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { Donut } from '../../ui/Donut';
 import { useGo } from '../../ui/go';
-import { card, ErrorState, OfflineNote, ScreenSkeleton, SearchButton, useDockSpace, useReducedMotion } from '../../ui/kit';
+import { card, ErrorState, OfflineNote, ScreenSkeleton, SearchButton, useDockSpace, useReducedMotion, useTabTop } from '../../ui/kit';
 import { useOverlays } from '../../ui/overlays';
 import { Rows } from '../../ui/Rows';
 import { T } from '../../ui/T';
@@ -67,6 +67,7 @@ export default function MonthScreen() {
   const landings = useRef(0);
 
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useTabTop('month', scroll);
   const scrolled = useRef(0);
   /** The parts of the screen, by the site's names: where each one stands is asked of it when it is needed. */
   const marks = useRef(new Map<string, ComponentRef<typeof View>>());

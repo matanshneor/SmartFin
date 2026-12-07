@@ -28,7 +28,7 @@ import {
   budgetLink, budgetSave, budgetStart, CAT_TYPES, CATEGORY_TEXT as C, moved, movedTo, ordered, restoredToast, restoreMessage,
   type CatLists, type CatType, type CatView,
 } from '../lib/categories';
-import { tick } from '../lib/haptics';
+import { done, refused, tick } from '../lib/haptics';
 import { font, type Theme } from '../theme';
 import { useOverlays } from '../ui/overlays';
 import { LARGEST_TEXT, T } from '../ui/T';
@@ -136,12 +136,14 @@ export function Categories({ theme, cats, manager, onChanged, onDragging }: {
     setBudget({ ...budget, saving: true, error: '' });
     try {
       await api.put('/api/family/settings', save.body);
+      done();
       setSaved((s) => ({ ...s, [c.id]: save.amount }));
       setBudget(null);
       overlays.toast(save.toast);
       // The month's bars, the home's alerts: all of them measure against these
       changed();
     } catch (e) {
+      refused();
       setBudget((open) => (open ? { ...open, saving: false, error: failureText(e instanceof ApiError ? e : null, C.budgetFailed) } : open));
     }
   };

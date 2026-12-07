@@ -63,7 +63,7 @@ import { PushProblem, pushIsOn, pushSupported, turnPushOff, turnPushOn } from '.
 import { PUSH_TEXT } from '../../lib/push';
 import { SwitchRow } from '../../tx/fields';
 import { font, useTheme, type Theme } from '../../theme';
-import { Chevron, ErrorState, hebrewField, OfflineNote, Onward, ScreenSkeleton, useDockSpace } from '../../ui/kit';
+import { Chevron, moveNextLayout, ErrorState, hebrewField, OfflineNote, Onward, ScreenSkeleton, useDockSpace, useTabTop } from '../../ui/kit';
 import { LegalLinks } from '../../ui/LegalLinks';
 import { useOverlays } from '../../ui/overlays';
 import { T } from '../../ui/T';
@@ -87,6 +87,7 @@ export default function SettingsScreen() {
   // (the owner, 7.12): opening one closes whatever was open
   const [box, setBox] = useState<Box>(null);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  useTabTop('settings', scroller);
   // Where each box starts, for the scroll below: the content in the page, the
   // groups' card in the content, a group in its card
   const starts = useRef<{ content: number; card: number; group: Partial<Record<Exclude<Box, null>, number>> }>({ content: 0, card: 0, group: {} });
@@ -95,6 +96,7 @@ export default function SettingsScreen() {
     // A box above it closes: the page shortens and the new box would slide
     // out of view, so the page follows it once the layout has settled
     const follows = closesAbove(box, which);
+    moveNextLayout();
     setBox((held) => nextBox(held, which));
     if (follows) {
       setTimeout(() => {

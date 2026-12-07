@@ -19,7 +19,7 @@ import { screens } from '../lib/cache';
 import {
   CATEGORY_TEXT as C, deletedToast, iconWhileTyping, NO_ICON, sheetCanSave, sheetIcons, type CatType, type CatView,
 } from '../lib/categories';
-import { tick } from '../lib/haptics';
+import { done, refused, removed, tick } from '../lib/haptics';
 import { deletionMessage, deletionTitle, type CategoryUsage } from '../lib/projectEdit';
 import { SETTINGS_PATH, type SettingsView } from '../lib/settings';
 import { font, useTheme } from '../theme';
@@ -108,6 +108,7 @@ export default function CategoryEditScreen() {
     try {
       if (cat) await api.put(`/api/categories/${encodeURIComponent(cat.id)}`, { name: clean, icon });
       else await api.post('/api/categories', { name: clean, icon, type });
+      done();
       toast.current = cat ? C.updated : C.added;
       // The add window's lists carry the categories too
       screens.invalidate();
@@ -115,6 +116,7 @@ export default function CategoryEditScreen() {
     } catch (e) {
       // A session that ended moves to the sign-in screen by itself
       if (e instanceof ApiError && e.kind === 'signed-out') return;
+      refused();
       setError(failureText(e instanceof ApiError ? e : null, cat ? C.updateFailed : C.addFailed));
       setSaving(false);
     }
@@ -146,11 +148,13 @@ export default function CategoryEditScreen() {
         return;
       }
       await api.delete(target ? `${base}?move_to=${encodeURIComponent(target)}` : base);
+      removed();
       const dest = target ? usage.alternatives.find((a) => a.id === target)?.name ?? null : null;
       screens.invalidate();
       overlays.toast(deletedToast(usage.count, dest));
     } catch (e) {
       if (e instanceof ApiError && e.kind === 'signed-out') return;
+      refused();
       overlays.toast(failureText(e instanceof ApiError ? e : null, C.deleteFailed), { error: true });
     }
   };

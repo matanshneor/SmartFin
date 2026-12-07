@@ -1,10 +1,11 @@
 /** The pieces every screen is built from. */
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Keyboard, LayoutAnimation, Platform, Pressable, View, type DimensionValue } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Keyboard, LayoutAnimation, Platform, Pressable, ScrollView, View, type DimensionValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path, Polyline } from 'react-native-svg';
 
+import { onTabTop } from '../lib/tabTop';
 import { type Theme } from '../theme';
 import { T } from './T';
 
@@ -92,14 +93,45 @@ export function ComingSoon({ theme, title, children }: { theme: Theme; title: st
  * of choices, where the arrow always points down.
  */
 export function Chevron({ color, open, size = 16, still = false }: { color: string; open?: boolean; size?: number; still?: boolean }) {
+  const down = Boolean(open || still);
+  // It turns with its row (Matan, 7.12), and stands at once when the phone asks for less motion
+  const turn = useRef(new Animated.Value(down ? 0 : 1)).current;
+  useEffect(() => {
+    const motion = Animated.timing(turn, {
+      toValue: down ? 0 : 1, duration: lessMotion ? 0 : BOX_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true,
+    });
+    motion.start();
+    return () => motion.stop();
+  }, [down, turn]);
   return (
-    <Svg
-      width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.5}
-      strokeLinecap="round" strokeLinejoin="round"
-      style={{ transform: [{ rotate: open || still ? '0deg' : '90deg' }] }}>
-      <Polyline points="6 9 12 15 18 9" />
-    </Svg>
+    <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] }) }] }}>
+      <Svg
+        width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.5}
+        strokeLinecap="round" strokeLinejoin="round">
+        <Polyline points="6 9 12 15 18 9" />
+      </Svg>
+    </Animated.View>
   );
+}
+
+/** How long a box takes to open or close, and its arrow to turn. */
+export const BOX_MS = 240;
+
+// The phone's "reduce motion", kept for what cannot hold a listener of its own
+let lessMotion = false;
+AccessibilityInfo.isReduceMotionEnabled().then((value) => { lessMotion = value; }, () => {});
+AccessibilityInfo.addEventListener('reduceMotionChanged', (value) => { lessMotion = value; });
+
+/** The phone asks for less motion, as known this moment: for what holds no listener of its own. */
+export const prefersLessMotion = () => lessMotion;
+
+/**
+ * The next change of layout happens in motion: a box opens and the rows under
+ * it move down with it, instead of jumping. Called right before the state changes.
+ */
+export function moveNextLayout() {
+  if (lessMotion || Platform.OS !== 'ios') return;
+  LayoutAnimation.configureNext(LayoutAnimation.create(BOX_MS, 'easeInEaseOut', 'opacity'));
 }
 
 /** The arrow that leads on, at the end of a row: it points the way Hebrew reads. */
@@ -285,4 +317,20 @@ export function SearchButton({ theme, label, onPress }: { theme: Theme; label: s
       <Glass color={theme.heroText} weight={2} />
     </Pressable>
   );
+}
+
+/**
+ * The scroller of a tab's screen: a touch on the tab while it is in view
+ * brings it back to its top (`lib/tabTop.ts`). A screen that already holds
+ * its scroller passes it in.
+ */
+export function useTabTop(name: string, held?: RefObject<ComponentRef<typeof ScrollView> | null>) {
+  const own = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scroller = held ?? own;
+  const reduced = useReducedMotion();
+  useEffect(
+    () => onTabTop(name, () => scroller.current?.scrollTo({ y: 0, animated: !reduced })),
+    [name, reduced, scroller],
+  );
+  return scroller;
 }

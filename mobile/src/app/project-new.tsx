@@ -18,7 +18,7 @@ import Svg, { Polyline } from 'react-native-svg';
 import { ApiError, failureText } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { screens } from '../lib/cache';
-import { tick } from '../lib/haptics';
+import { done, refused, tick } from '../lib/haptics';
 import { iconForName } from '../lib/icons';
 import { NEW_TEXT, newForm, projectBody, projectError, PROJECTS_TEXT, type ProjectForm, type ProjectKind } from '../lib/projects';
 import { formatAmountInput } from '../lib/tx';
@@ -55,10 +55,12 @@ export default function NewProjectScreen() {
     setSaving(true);
     try {
       const made = await api.post<{ id?: string }>('/api/projects', projectBody(form));
+      done();
       screens.invalidate();
       if (made?.id) router.replace({ pathname: '/project/[id]', params: { id: made.id } });
       else leave();
     } catch (e) {
+      refused();
       setSaving(false);
       setError(failureText(e instanceof ApiError ? e : null, NEW_TEXT.failed));
     }

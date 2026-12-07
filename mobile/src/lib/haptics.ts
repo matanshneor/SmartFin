@@ -13,6 +13,12 @@ export function done() {
   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 }
 
+/** Something was deleted: heavier than a save, and not an error. */
+export function removed() {
+  if (Platform.OS === 'web') return;
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+}
+
 /** Something was refused. */
 export function refused() {
   if (Platform.OS === 'web') return;

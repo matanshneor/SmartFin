@@ -7,6 +7,7 @@ import Svg, { Circle, Line, Path, Polyline, Rect } from 'react-native-svg';
 import { screens } from '../../lib/cache';
 import { tick } from '../../lib/haptics';
 import { addTarget, PROJECTS_PATH, type ProjectsList } from '../../lib/projects';
+import { tabTop } from '../../lib/tabTop';
 import { useTheme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { DOCK_GAP, DOCK_HEIGHT, FAB_SIZE } from '../../ui/kit';
@@ -119,9 +120,10 @@ function Dock({ state, navigateToTab }: BottomTabBarProps) {
               accessibilityState={{ selected: active }}
               accessibilityLabel={place.label}
               onPress={() => {
-                if (active) return;
                 tick();
-                navigateToTab(route.key);
+                // The tab one is on: its screen goes back to its top
+                if (active) tabTop(route.name);
+                else navigateToTab(route.key);
               }}
               style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: DOCK_HEIGHT, gap: 3 }}>
               {({ pressed }) => (

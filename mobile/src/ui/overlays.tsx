@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { closes, flung, pulled } from '../lib/sheet';
 import { toastMs } from '../lib/tx';
 import { useTheme, type Theme } from '../theme';
 import { DOCK_GAP, DOCK_HEIGHT, useKeyboardHeight, useReducedMotion } from './kit';
@@ -229,6 +230,17 @@ const SHEET_EASE = Easing.bezier(0.32, 0.72, 0, 1);
  *
  * `handle` goes on the part that pulls the sheet; `moving` on the sheet itself.
  */
+/** The most a sheet stretches upwards when pulled that way. */
+export const SHEET_STRETCH = 130;
+
+/**
+ * Under a sheet's bottom edge, in its own colour: stretched upwards, the
+ * sheet shows this instead of the screen behind it.
+ */
+export function SheetUnder({ color }: { color: string }) {
+  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '100%', height: SHEET_STRETCH, backgroundColor: color }} />;
+}
+
 export function useSheetMotion({ visible, onClose, onGone }: {
   visible: boolean; onClose: () => void; onGone?: () => void;
 }) {
@@ -237,6 +249,7 @@ export function useSheetMotion({ visible, onClose, onGone }: {
   const [mounted, setMounted] = useState(visible);
   const open = useRef(new Animated.Value(0)).current;
   const drag = useRef(new Animated.Value(0)).current;
+  const thrownAway = useRef(false);
   const close = useRef(onClose);
   close.current = onClose;
   const gone = useRef(onGone);
@@ -249,10 +262,13 @@ export function useSheetMotion({ visible, onClose, onGone }: {
   useEffect(() => {
     if (!mounted) return;
     if (visible) drag.setValue(0);
+    // Thrown down, the sheet leaves at speed; closed any other way, it starts from rest
+    const thrown = thrownAway.current;
+    thrownAway.current = false;
     const motion = Animated.timing(open, {
       toValue: visible ? 1 : 0,
       duration: reduced ? 140 : visible ? 400 : 240,
-      easing: visible ? SHEET_EASE : Easing.in(Easing.quad),
+      easing: visible ? SHEET_EASE : thrown ? Easing.out(Easing.quad) : Easing.in(Easing.quad),
       useNativeDriver: true,
     });
     motion.start(({ finished }) => {
@@ -273,17 +289,27 @@ export function useSheetMotion({ visible, onClose, onGone }: {
     return () => back.remove();
   }, [visible]);
 
+  /** Back to its place, carrying on from the finger's speed (points a millisecond). */
+  const settle = (vy: number) => {
+    Animated.spring(drag, {
+      toValue: 0, velocity: vy * 1000, stiffness: 320, damping: 36, mass: 1, useNativeDriver: true,
+    }).start();
+  };
+  const settleRef = useRef(settle);
+  settleRef.current = settle;
+
   const pan = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => g.dy > 6 && Math.abs(g.dy) > Math.abs(g.dx) * 1.5,
-      onPanResponderMove: (_, g) => drag.setValue(Math.max(0, g.dy)),
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx) * 1.5,
+      // Down with the finger; up it stretches a little and resists
+      onPanResponderMove: (_, g) => drag.setValue(pulled(g.dy, SHEET_STRETCH)),
       onPanResponderRelease: (_, g) => {
-        if (g.dy > 110 || g.vy > 0.9) close.current();
-        else Animated.spring(drag, { toValue: 0, useNativeDriver: true, bounciness: 0, speed: 18 }).start();
+        if (closes(g.dy, g.vy)) {
+          thrownAway.current = flung(g.vy);
+          close.current();
+        } else settleRef.current(g.dy > 0 ? g.vy : 0);
       },
-      onPanResponderTerminate: () => {
-        Animated.spring(drag, { toValue: 0, useNativeDriver: true, bounciness: 0, speed: 18 }).start();
-      },
+      onPanResponderTerminate: () => settleRef.current(0),
     }),
   ).current;
 
@@ -351,6 +377,7 @@ export function Sheet({
             ...moving,
             shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: -6 }, elevation: 24,
           }}>
+          <SheetUnder color={theme.sheet} />
           <View {...handle}>
             <View style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 2 }}>
               <View style={{ width: 44, height: 4, borderRadius: 2, backgroundColor: theme.inputBorder, opacity: 0.45 }} />

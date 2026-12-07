@@ -27,7 +27,7 @@ import { BAR_COLORS, useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { Bars, BarsLegend } from '../../ui/Bars';
 import { useGo } from '../../ui/go';
-import { Button, card, Chevron, Chip, ErrorState, OfflineNote, ScreenSkeleton, useDockSpace } from '../../ui/kit';
+import { Button, card, Chevron, Chip, ErrorState, OfflineNote, ScreenSkeleton, useDockSpace, useTabTop } from '../../ui/kit';
 import { T } from '../../ui/T';
 import { Top } from '../../ui/Top';
 
@@ -48,6 +48,7 @@ export default function CompareScreen() {
   // its chart opens on that category, and the screen stops at it
   const asked = useLocalSearchParams<{ cat?: string; at?: string }>();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useTabTop('months', scroll);
   // Where the cards begin under the title, and where the category's card is among them
   const cardsTop = useRef(0);
   const categoryTop = useRef<number | null>(null);

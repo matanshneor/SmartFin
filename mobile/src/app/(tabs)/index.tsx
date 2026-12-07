@@ -18,8 +18,9 @@ import { RecapButton, YearCard } from '../../recap/entry';
 import { useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { useGo } from '../../ui/go';
-import { card, ErrorState, OfflineNote, Onward, ScreenSkeleton, SearchButton, useDockSpace } from '../../ui/kit';
+import { card, ErrorState, OfflineNote, Onward, ScreenSkeleton, SearchButton, useDockSpace, useTabTop } from '../../ui/kit';
 import { OwnerTag, ReceiptMark } from '../../ui/Rows';
+import { SwipeRow } from '../../ui/SwipeRow';
 import { T } from '../../ui/T';
 import { Top } from '../../ui/Top';
 
@@ -27,6 +28,7 @@ export default function HomeScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const dock = useDockSpace();
+  const scroller = useTabTop('index');
   const { state, refreshing, refresh, retry, offline } = useScreen<Home>('/api/screens/home');
   const tx = useTx();
   const go = useGo();
@@ -92,7 +94,7 @@ export default function HomeScreen() {
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <StatusBar style="auto" />
       <ScrollView
-        contentContainerStyle={{ paddingBottom: dock }}
+        ref={scroller} contentContainerStyle={{ paddingBottom: dock }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
         {/* The top (Ivory): the month, and its balance inside a ring */}
         <Top theme={theme} style={{ paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
@@ -187,8 +189,11 @@ export default function HomeScreen() {
                 </Pressable>
               </View>
               {home.recent.map((row, i) => (
+                <SwipeRow
+                  key={row.data.id} theme={theme}
+                  onEdit={() => tx.openEdit(txFromHome(row.data), { receipt: Boolean(row.receipt) })}
+                  onRemove={() => tx.remove(txFromHome(row.data), { receipt: Boolean(row.receipt) })}>
                 <Pressable
-                  key={row.data.id}
                   accessibilityRole="button"
                   accessibilityLabel={row.aria}
                   onPress={() => tx.openEdit(txFromHome(row.data), { receipt: Boolean(row.receipt) })}
@@ -217,6 +222,7 @@ export default function HomeScreen() {
                     {row.owner ? <OwnerTag theme={theme} owner={row.owner} /> : null}
                   </View>
                 </Pressable>
+                </SwipeRow>
               ))}
             </View>
           ) : (
