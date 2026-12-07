@@ -11,6 +11,7 @@ import { Platform } from 'react-native';
 
 import { createApi, type Api } from './api';
 import { screens } from './cache';
+import { forgetLock } from './lockStore';
 import { forgetPrefs } from './prefs';
 import { forgetInvite } from './invite';
 import { forgetPush } from './notifications';
@@ -52,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           forgetPrefs();
           forgetShared();
           forgetPush();
+          forgetLock();
           forgetInvite();
           setStatus('guest');
         },
@@ -74,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await forgetPrefs();
       forgetShared();
       forgetPush();
+      forgetLock();
       forgetInvite();
       setStatus('signed-in');
     };
@@ -101,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await forgetPrefs();
         forgetShared();
         forgetPush();
+        forgetLock();
         forgetInvite();
         setStatus('guest');
       },

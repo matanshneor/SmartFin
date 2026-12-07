@@ -34,7 +34,7 @@
  */
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView, Linking, Platform, Pressable, RefreshControl, ScrollView, Share, TextInput, View,
   type TextInputProps,
@@ -58,12 +58,14 @@ import { RECURRING_TEXT } from '../../lib/recurring';
 import { Categories } from '../../settings/Categories';
 import { Recurring } from '../../settings/Recurring';
 import { useInvite } from '../../lib/invite';
+import { LOCK_TEXT, type LockKind } from '../../lib/lock';
+import { lockOn, phoneLock, subscribeLock, switchLock } from '../../lib/lockStore';
 import { useGo } from '../../ui/go';
 import { PushProblem, pushIsOn, pushSupported, turnPushOff, turnPushOn } from '../../lib/notifications';
 import { PUSH_TEXT } from '../../lib/push';
 import { SwitchRow } from '../../tx/fields';
 import { font, useTheme, type Theme } from '../../theme';
-import { Chevron, ErrorState, hebrewField, OfflineNote, Onward, ScreenSkeleton, useDockSpace } from '../../ui/kit';
+import { Chevron, ErrorState, hebrewField, OfflineNote, Onward, ScreenSkeleton, SwitchMark, useDockSpace } from '../../ui/kit';
 import { LegalLinks } from '../../ui/LegalLinks';
 import { useOverlays } from '../../ui/overlays';
 import { T } from '../../ui/T';
@@ -101,6 +103,25 @@ export default function SettingsScreen() {
   const [moved, setMoved] = useState<Partial<Record<AttributionType, boolean>>>({});
   const [familyAdvanced, setFamilyAdvanced] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  // The app's own lock, kept on this phone: what the phone can recognise by is asked once
+  const locking = useSyncExternalStore(subscribeLock, lockOn);
+  const [lockKind, setLockKind] = useState<LockKind | null>(null);
+  const [lockBusy, setLockBusy] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    phoneLock().then((kind) => { if (alive) setLockKind(kind); });
+    return () => { alive = false; };
+  }, []);
+  const setLock = async (next: boolean) => {
+    if (lockBusy) return;
+    tick();
+    setLockBusy(true);
+    try {
+      await switchLock(next);
+    } finally {
+      setLockBusy(false);
+    }
+  };
   const [advanced, setAdvanced] = useState(false);
   const [open, setOpen] = useState<Open>(null);
   const [busy, setBusy] = useState(false);
@@ -544,6 +565,16 @@ export default function SettingsScreen() {
                     </Form>
                   ) : null}
 
+                  {/* The app's own lock: off until someone turns it on, on this phone only */}
+                  {lockKind ? (
+                    <LockRow
+                      theme={theme} face={lockKind === 'face' || lockKind === 'none'}
+                      label={LOCK_TEXT.label(lockKind === 'none' ? 'face' : lockKind)}
+                      hint={lockKind === 'none' && !locking ? LOCK_TEXT.unavailable : LOCK_TEXT.hint}
+                      on={locking} disabled={lockBusy || (lockKind === 'none' && !locking)} onChange={setLock}
+                    />
+                  ) : null}
+
                   <Advanced theme={theme} label={S.advanced} open={advanced} onPress={() => { tick(); setAdvanced((a) => !a); if (open === 'delete') close(); }} />
                   {advanced ? (
                     <>
@@ -788,7 +819,7 @@ function Top({ theme, top, family }: { theme: Theme; top: number; family: string
   );
 }
 
-type IconName = 'user' | 'users' | 'sliders' | 'bell' | 'tag' | 'repeat' | 'home' | 'palette' | 'mail' | 'phone' | 'lock' | 'download';
+type IconName = 'user' | 'users' | 'sliders' | 'bell' | 'tag' | 'repeat' | 'home' | 'palette' | 'mail' | 'phone' | 'lock' | 'download' | 'face' | 'shield';
 
 /** The site's line icons (`ui_icon`), in the size of a row. */
 function Icon({ name, color, size = 18 }: { name: IconName; color: string; size?: number }) {
@@ -805,6 +836,8 @@ function Icon({ name, color, size = 18 }: { name: IconName; color: string; size?
       {name === 'mail' ? <><Rect x={3} y={5} width={18} height={14} rx={2} /><Path d="M3 7l9 6 9-6" /></> : null}
       {name === 'phone' ? <><Rect x={7} y={2} width={10} height={20} rx={2} /><Path d="M11 18h2" /></> : null}
       {name === 'lock' ? <><Rect x={4} y={11} width={16} height={10} rx={2} /><Path d="M8 11V7a4 4 0 0 1 8 0v4" /></> : null}
+      {name === 'face' ? <><Path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" /><Path d="M9 9.5v1.5M15 9.5v1.5M9.5 15a3.6 3.6 0 0 0 5 0" /></> : null}
+      {name === 'shield' ? <Path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /> : null}
       {name === 'download' ? <><Path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><Path d="M7 10l5 5 5-5" /><Path d="M12 15V3" /></> : null}
     </Svg>
   );
@@ -893,6 +926,27 @@ function Warning({ theme, text }: { theme: Theme; text: string }) {
  * read as belonging to that row. Without an icon: one of the quiet rows under
  * "advanced".
  */
+/** The app's own lock: a row like the ones beside it, that ends in a switch and is the switch. */
+function LockRow({ theme, face, label, hint, on, disabled, onChange }: {
+  theme: Theme; face: boolean; label: string; hint: string; on: boolean; disabled: boolean; onChange: (on: boolean) => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="switch" accessibilityLabel={`${label}, ${hint}`} accessibilityState={{ checked: on, disabled }}
+      disabled={disabled} onPress={() => onChange(!on)}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: disabled ? 0.55 : 1 }}>
+      <View style={{ width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.input }}>
+        <Icon name={face ? 'face' : 'shield'} color={theme.goldText} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <T weight="semibold" style={{ fontSize: 15 }}>{label}</T>
+        <T numberOfLines={2} style={{ color: theme.textMuted, fontSize: 12, marginTop: 1 }}>{hint}</T>
+      </View>
+      <SwitchMark theme={theme} on={on} />
+    </Pressable>
+  );
+}
+
 function Row({ theme, icon, label, value, ltr, open, extra, onPress }: {
   theme: Theme; icon?: IconName; label: string; value: string; ltr?: boolean; open?: boolean; extra?: ReactNode; onPress: () => void;
 }) {

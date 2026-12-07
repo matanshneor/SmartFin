@@ -72,6 +72,12 @@
       "expo-font",
       "expo-notifications",
       [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "האפליקציה משתמשת בזיהוי פנים כדי לפתוח את הנעילה שהפעלתם."
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "cameraPermission": "האפליקציה משתמשת במצלמה כדי לצלם קבלה ולמלא ממנה את פרטי ההוצאה.",
