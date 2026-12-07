@@ -1776,14 +1776,16 @@ function recurringRow(r) {
     // tag moved by a fraction of a pixel
     name.textContent = r.owner ? r.name + ' ' : r.name;
     if (r.owner) name.append(make('span', 'owner-pill owner-pill-sm owner-' + r.owner.color, r.owner.name));
+    // An installment purchase in two lines (Matan, 7.12; it was three): how far
+    // along it is and what is left, then the next charge and the last month
     const lines = [];
-    if (r.next) lines.push(make('p', 'recurring-next', r.next));
     if (r.installment) {
         const p = make('p', 'recurring-next');
-        p.append(make('span', 'installment-tag', r.installment.tag), r.installment.until);
+        p.append(make('span', 'installment-tag', r.installment.tag), r.left ? ' · ' + r.left : '');
         lines.push(p);
-    }
-    if (r.left) lines.push(make('p', 'recurring-next', r.left));
+        const when = (r.next || '') + r.installment.until;          // `until` comes as " · עד …"
+        if (when) lines.push(make('p', 'recurring-next', when.replace(/^ · /, '')));
+    } else if (r.next) lines.push(make('p', 'recurring-next', r.next));
     if (r.change) lines.push(make('p', 'recurring-price-change', r.change));
     name.after.apply(name, lines);
     const amount = slot(li, 'amount');
@@ -1795,19 +1797,19 @@ function recurringRow(r) {
 function fillRecurring(rec) {
     if (!rec) { drop('recurring'); return; }
     drop('no-recurring');
-    byId('recurringSummary').replaceChildren.apply(byId('recurringSummary'), rec.summary.map(function (s) {
-        const box = clone('tplRecurringSum');
-        slot(box, 'label').textContent = s.label;
-        const value = slot(box, 'value');
-        value.classList.add(s.type);
-        value.textContent = s.value;
-        return box;
-    }));
     const list = byId('recurringList');
     list.replaceChildren();
+    // The month's total of each list sits beside its own heading: the group's
+    // ("הכנסות"), or the part's when it has no groups (the installments)
+    function heading(tag, cls, text, sum) {
+        const el = make(tag, cls, text);
+        if (sum) el.append(make('span', 'recurring-title-sum', sum));
+        return el;
+    }
     rec.sections.forEach(function (s) {
-        if (s.part) list.appendChild(make('h3', 'recurring-part-title' + (s.part.line ? ' has-line' : ''), s.part.title));
-        if (s.title) list.appendChild(make('p', 'recurring-group-title', s.title));
+        if (s.part) list.appendChild(heading('h3', 'recurring-part-title' + (s.part.line ? ' has-line' : ''),
+                                             s.part.title, s.title ? null : s.sum));
+        if (s.title) list.appendChild(heading('p', 'recurring-group-title', s.title, s.sum));
         const ul = make('ul', 'recurring-list');
         s.rows.forEach(r => ul.appendChild(recurringRow(r)));
         list.appendChild(ul);

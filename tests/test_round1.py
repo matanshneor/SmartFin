@@ -334,11 +334,11 @@ def test_installment_left_counts_what_is_still_to_pay():
 
 def test_installments_have_their_own_list_and_colours_a_swatch():
     st = screen_source("settings")
-    # two parts since 22.11: "קבועות" by type, then "בתשלומים" under a line
+    # two parts since 22.11: "עסקאות קבועות" by type, then "עסקאות בתשלומים" under a line
     assert 'installments = [t for t in recurring if t.get("installments")]' in st
-    assert 'sections.append({"part": {"title": "בתשלומים", "line": bool(fixed)}' in st
-    assert "make('h3', 'recurring-part-title' + (s.part.line ? ' has-line' : ''), s.part.title)" in st
-    assert 'part = {"title": "קבועות", "line": False}' in st
+    assert 'sections.append({"part": {"title": "עסקאות בתשלומים", "line": bool(fixed)}' in st
+    assert "heading('h3', 'recurring-part-title' + (s.part.line ? ' has-line' : '')," in st
+    assert 'part = {"title": "עסקאות קבועות", "line": False}' in st
     assert 'out["left"] = f"נשארו ₪{format_money(inst[\'left\'])}"' in st
     assert "swatch.classList.add('owner-' + o.idx);" in st
     tx = _read(_JS / "transactions.js")

@@ -221,6 +221,11 @@ def test_the_monthly_sums_and_the_installment_lines(client):
         {"label": "נכנס כל חודש", "type": "income", "value": "₪14,200"},
         {"label": "יוצא כל חודש", "type": "expense", "value": "₪1,122"},
         {"label": "נחסך כל חודש", "type": "savings", "value": "₪250"}]
+    # Beside each heading, what that list alone comes to (7.12): the installments
+    # are their own list, so "הוצאות" here is less than the box the app still shows
+    heads = [((s["part"] or {}).get("title"), s["title"], s["sum"]) for s in rec["sections"]]
+    assert heads == [("עסקאות קבועות", "הכנסות", "₪14,200 בחודש"), (None, "הוצאות", "₪572 בחודש"),
+                     (None, "חיסכון", "₪250 בחודש"), ("עסקאות בתשלומים", None, "₪550 בחודש")]
     rows = {r["data"]["id"]: r for s in rec["sections"] for r in s["rows"]}
     assert rows["r5"]["installment"] == {"tag": "שולמו 11 מתוך 12", "until": " · עד דצמבר 2026"}
     assert rows["r5"]["left"] == "נשארו ₪450" and rows["r6"]["left"] is None

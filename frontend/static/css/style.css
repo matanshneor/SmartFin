@@ -3154,35 +3154,17 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
 .recurring-amount.expense { color: var(--color-expense); }
 .recurring-amount.savings { color: var(--color-savings); }
 
-/* Summary and groups (Matan, 11.10, option A): how much comes in, goes out and
-   is saved every month */
-.recurring-summary {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 6px;
-}
-.recurring-sum {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 10px 6px;
-    border-radius: var(--radius-sm);
-    background: var(--color-input);
-    text-align: center;
-}
-.recurring-sum-label { font-size: var(--text-2xs); color: var(--color-text-muted); }
-.recurring-sum-value {
-    font-weight: 700;
-    font-size: var(--text-base);
+/* Each list's monthly total beside its heading (Matan, 7.12). Until then three
+   grey boxes above the list carried them. */
+.recurring-title-sum {
+    font-size: var(--text-xs); font-weight: 500; color: var(--color-text-muted);
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
 }
-.recurring-sum-value.income  { color: var(--color-income); }
-.recurring-sum-value.expense { color: var(--color-expense); }
-.recurring-sum-value.savings { color: var(--color-savings); }
+.recurring-part-title, .recurring-group-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+/* In settings the icon stands bare, as in the categories list above it */
+#recurringList .recurring-icon { width: auto; min-width: 26px; height: auto; background: none; }
 
-/* The two parts of the list: "קבועות" and "בתשלומים" (Matan, 22.11) */
+/* The two parts of the list: "עסקאות קבועות" and "עסקאות בתשלומים" (Matan, 22.11) */
 .recurring-part-title { margin: 6px 0 2px; font-size: var(--text-base); font-weight: 700; color: var(--color-text); }
 .recurring-part-title.has-line { margin-top: 20px; padding-top: 16px; border-top: 1px solid rgba(var(--ink-rgb), 0.12); }
 .recurring-group-title {
