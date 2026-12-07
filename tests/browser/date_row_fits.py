@@ -11,6 +11,7 @@ Run (Playwright is installed in the system Python, not in .venv):
 """
 import os, sys, time, subprocess, signal
 from playwright.sync_api import sync_playwright
+import _phone
 import _accounts  # noqa: F401 (temporary test accounts, deleted at the end of the run)
 
 ROOT = os.getcwd()
@@ -47,7 +48,7 @@ try:
         for width, size in ((320, None), (390, "xlarge"), (390, None)):
             ctx = b.new_context(viewport={"width": width, "height": 760}, has_touch=True, is_mobile=True)
             if size:
-                ctx.add_init_script(f"try {{ localStorage.setItem('sf_text_size', '{size}'); }} catch (e) {{}}")
+                ctx.add_init_script(_phone.text_size_script(size))
             page = ctx.new_page()
             page.goto(BASE + "/login")
             page.fill("#identifier", env["RLS_TEST_EMAIL_A"])

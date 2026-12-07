@@ -36,8 +36,7 @@ try:
         except Exception: time.sleep(0.5)
     with sync_playwright() as p:
         b = p.chromium.launch()
-        ctx = b.new_context(viewport={"width": 390, "height": 844})
-        ctx.add_init_script("try { localStorage.setItem('sf_theme', 'dark') } catch (e) {}")
+        ctx = b.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark")
         page = ctx.new_page()
         page.goto(BASE + "/login"); page.wait_for_timeout(500)
         page.screenshot(path=f"{SHOTS}/login.png")

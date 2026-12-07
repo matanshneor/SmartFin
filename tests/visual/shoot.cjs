@@ -31,11 +31,20 @@ async function ctx(browser, o = {}) {
         deviceScaleFactor: 2, isMobile: true, hasTouch: true,
         locale: 'he-IL', timezoneId: 'Asia/Jerusalem', serviceWorkers: 'block',
         reducedMotion: o.reduced ? 'reduce' : 'no-preference', userAgent: UA,
+        // The site follows the phone (7.12): dark comes from the phone's setting
+        colorScheme: o.theme === 'dark' ? 'dark' : 'light',
     });
+    // The text size follows the phone too; a browser has no switch for it, so
+    // the measurement js/theme.js takes is answered here (iPhone body text in px)
+    if (o.text) await c.addInitScript((px) => {
+        const real = window.getComputedStyle;
+        window.getComputedStyle = function (el) {
+            if (el && el.parentElement && el.parentElement.id === 'sfTextProbe') return { fontSize: px + 'px' };
+            return real.apply(this, arguments);
+        };
+    }, { large: 19, xlarge: 21 }[o.text]);
     await c.addInitScript((s) => {
         try {
-            if (s.theme === 'dark') localStorage.setItem('sf_theme', 'dark');
-            if (s.text) localStorage.setItem('sf_text_size', s.text);
             if (!s.freshNews) localStorage.setItem('sf_whats_new', '2026-10-13');
             if (!s.installBar) sessionStorage.setItem('sf_install_hidden', '1');
             if (s.known) for (const k in s.known) localStorage.setItem(k, s.known[k]);
