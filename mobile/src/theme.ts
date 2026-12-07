@@ -23,9 +23,9 @@ const light = {
   /** A sheet's own background (`--color-bg-elevated`). */
   sheet: '#FFFDF8',
   switchOff: '#8F8777',
-  /** The sheet's save button: dark in light mode, gold in dark (`#modalOverlay .submit-btn`). */
-  submit: '#1C1509',
-  submitText: '#FFF8E7',
+  /** A sheet's save button: gold, as every main action in the Ivory look (Matan, 7.12). */
+  submit: '#A67F24',
+  submitText: '#FFFFFF',
   border: 'rgba(120, 95, 30, 0.10)',
   inputBorder: '#8B8580',
   gold: '#B8902F',
