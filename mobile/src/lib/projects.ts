@@ -131,6 +131,8 @@ export const PROJECTS_TEXT = {
 
 /** How many of a project's transactions show before "show all". */
 export const FIRST_SHOWN = 5;
+/** Up to this many rows, the whole list is shown. */
+export const FOLD_OVER = 10;
 
 /** How long "לא עכשיו" puts off "project finished?": a month, as on the site. */
 export const QUIET_LATER_MS = 30 * 24 * 3600 * 1000;
@@ -161,13 +163,17 @@ export function projectRow(r: ProjectRow): Row {
   };
 }
 
-/** The rows shown: the first few, or all of them once asked. */
+/**
+ * The rows shown: all of them once asked, and all of a short list anyway
+ * (Matan, 7.12: five rows and a button for two more was a tap for nothing).
+ * Only a list longer than `FOLD_OVER` folds to the first few.
+ */
 export function shownRows<T>(rows: T[], all: boolean): T[] {
-  return all ? rows : rows.slice(0, FIRST_SHOWN);
+  return all || rows.length <= FOLD_OVER ? rows : rows.slice(0, FIRST_SHOWN);
 }
 
 /** Whether "show all" is offered at all. */
-export const hasMore = (rows: unknown[]) => rows.length > FIRST_SHOWN;
+export const hasMore = (rows: unknown[]) => rows.length > FOLD_OVER;
 
 /** Whether "project finished?" shows: due, and not put off on this phone in the last month. */
 export function quietShown(quietSince: string | null, putOffAt: number | null, now: number = Date.now()): boolean {

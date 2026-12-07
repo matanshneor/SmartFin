@@ -8,7 +8,7 @@ import { Pressable, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { tick } from '../lib/haptics';
-import { type Card, type CompareRow, type MemberPart, type Tone } from '../lib/recap';
+import { type Card, type CompareRow, type MemberPart, type Part, type Tone } from '../lib/recap';
 import { type Theme } from '../theme';
 import { card as cardStyle, Chevron, Onward } from '../ui/kit';
 import { T } from '../ui/T';
@@ -130,8 +130,12 @@ function Balance({ theme, card }: { theme: Theme; card: Extract<Card, { kind: 'b
 }
 
 /** A plain row of a name and an amount, with a small note after the name. */
-function NameAmount({ theme, name, note, amount, first, small }: {
+function NameAmount({ theme, name, note, amount, first, small, soft, parts }: {
   theme: Theme; name: string; note: string; amount: string; first: boolean; small?: boolean;
+  /** The row that sums up the rest: its name is quieter. */
+  soft?: boolean;
+  /** Amounts that each say what they are, one under the other, instead of the one amount. */
+  parts?: Part[];
 }) {
   const size = small ? 14 : 16;
   return (
@@ -144,10 +148,21 @@ function NameAmount({ theme, name, note, amount, first, small }: {
       }}>
       {/* A long name is cut short; the day after it stays whole */}
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-        <T numberOfLines={1} weight={small ? 'medium' : 'semibold'} style={{ flexShrink: 1, fontSize: size }}>{name}</T>
-        {note ? <T ltr style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>{note}</T> : null}
+        <T numberOfLines={1} weight={small ? 'medium' : 'semibold'} style={{ flexShrink: 1, fontSize: size, color: soft ? theme.textSoft : theme.text }}>{name}</T>
+        {note ? <T style={{ fontSize: 12, color: theme.textMuted, fontVariant: ['tabular-nums'] }}>{note}</T> : null}
       </View>
-      <T ltr weight={small ? 'semibold' : 'bold'} style={{ fontSize: size, fontVariant: ['tabular-nums'] }}>{amount}</T>
+      {parts ? (
+        <View style={{ alignItems: 'flex-end', gap: 2 }}>
+          {parts.map((part) => (
+            <View key={part.label} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+              <T weight="medium" style={{ fontSize: 12, color: theme.textSoft }}>{part.label}</T>
+              <T ltr weight="bold" style={{ fontSize: size, fontVariant: ['tabular-nums'], color: part.saved ? theme.goldText : theme.text }}>{part.amount}</T>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <T ltr weight={small ? 'semibold' : 'bold'} style={{ fontSize: size, fontVariant: ['tabular-nums'] }}>{amount}</T>
+      )}
     </View>
   );
 }
@@ -192,10 +207,11 @@ function Top({ theme, card }: { theme: Theme; card: Extract<Card, { kind: 'top' 
               </View>
             </Pressable>
             {isOpen ? (
-              // In a soft box of its own: where one category's list ends and the next begins stays clear
-              <View style={{ marginTop: 10, marginStart: 36, paddingHorizontal: 14, paddingVertical: 2, borderRadius: 11, backgroundColor: theme.divider }}>
+              // On the card's own white, a thin gold line at its side (Matan, 7.12:
+              // the grey box "does not suit the app")
+              <View style={{ marginTop: 10, marginStart: 36, paddingStart: 12, borderStartWidth: 2, borderStartColor: theme.goldBorder }}>
                 {row.items.map((item, i) => (
-                  <NameAmount key={i} theme={theme} name={item.name} note={item.date} amount={item.amount} first={i === 0} small />
+                  <NameAmount key={i} theme={theme} name={item.name} note={item.note} amount={item.amount} first={i === 0} small soft={item.soft} />
                 ))}
               </View>
             ) : null}
@@ -373,7 +389,7 @@ export function StoryCard({ theme, card, onMore }: { theme: Theme; card: Card; o
                   : (
                     <View style={{ marginBottom: -10 }}>
                       {card.rows.map((row, i) => (
-                        <NameAmount key={i} theme={theme} name={row.name} note={row.note} amount={row.amount} first={i === 0} />
+                        <NameAmount key={i} theme={theme} name={row.name} note={row.note} amount={row.amount} first={i === 0} parts={row.parts} />
                       ))}
                     </View>
                   )}

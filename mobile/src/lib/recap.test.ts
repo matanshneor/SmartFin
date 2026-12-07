@@ -37,7 +37,11 @@ const year = (over: Partial<YearRecap> = {}): YearRecap => ({
   income: 300000, expense: 190000, savings: 24000, remaining: 86000, active_months: 12,
   averages: { income: 25000, expense: 15833.3, savings: 2000 },
   top: [
-    { icon: '🏠', name: 'דיור', share: 34, total: 64800, rows: [{ day: 1, name: 'שכר דירה', total: 5400 }] },
+    {
+      icon: '🏠', name: 'דיור', share: 34, total: 64800,
+      rows: [{ name: 'שכר דירה', count: 12, total: 62400 }, { name: 'ועד בית', count: 2, total: 1400 }, { name: 'אינסטלטור', count: 1, total: 600.4 }],
+      more: { count: 5, total: 399.6 },
+    },
     { icon: '🛒', name: 'סופר', share: 17, total: 32400 },
   ],
   members: { expense: [{ color: 0, name: 'מיכל', share: 55, total: 104500 }, { color: 1, name: 'דניאל', share: 45, total: 85500 }] },
@@ -46,7 +50,11 @@ const year = (over: Partial<YearRecap> = {}): YearRecap => ({
     income: { month: 3, amount: 31000 }, expense: { month: 8, amount: 22400 },
     savings: { month: 12, amount: 4000 }, balance: { month: 3, amount: 12050.4 },
   },
-  projects: [{ icon: '✈️', name: 'חופשה', total: 9400 }],
+  projects: [
+    { icon: '✈️', name: 'חופשה', total: 9400, spent: 9400, saved: 0 },
+    { icon: '🚗', name: 'רכב חדש', total: 3000, spent: 0, saved: 3000 },
+    { icon: '🏠', name: 'שיפוץ', total: 800, spent: 800, saved: 1200 },
+  ],
   ...over,
 });
 
@@ -92,10 +100,10 @@ test('the categories are ranked, each bar against the first, and open to their e
   assert.equal(top.title, 'על מה הוצאתם הכי הרבה');
   assert.deepEqual(top.rows[0], {
     rank: 1, name: '🏠 דיור', amount: '₪5,400', share: '39%', width: 100,
-    items: [{ name: 'שכר דירה', date: '1.11', amount: '₪5,400' }],
+    items: [{ name: 'שכר דירה', note: '1.11', amount: '₪5,400' }],
   });
   assert.equal(top.rows[1].width, 50);
-  assert.deepEqual(top.rows[1].items, [{ name: 'מכולת', date: '14.11', amount: '₪361' }, { name: 'שוק', date: '3.11', amount: '₪89' }]);
+  assert.deepEqual(top.rows[1].items, [{ name: 'מכולת', note: '14.11', amount: '₪361' }, { name: 'שוק', note: '3.11', amount: '₪89' }]);
   // A sliver still shows; a category with no icon has no space before its name
   assert.deepEqual(top.rows[2], { rank: 3, name: 'אחר', amount: '₪20', share: '0%', width: 2, items: [] });
 });
@@ -113,7 +121,8 @@ test("the month's biggest expenses carry their day, the projects do not", () => 
     rows: [{ name: '🏠 שכר דירה', note: '1.11', amount: '₪5,400' }, { name: '🪑 מקרר', note: '9.11', amount: '₪2,000' }],
   });
   assert.deepEqual(card(cards, 'list', 1), {
-    kind: 'list', icon: 'target', title: 'הפרויקטים של החודש', rows: [{ name: '✈️ חופשה', note: '', amount: '₪454' }],
+    kind: 'list', icon: 'target', title: 'הפרויקטים של החודש',
+    rows: [{ name: '✈️ חופשה', note: '', amount: 'יצאו ₪454', parts: [{ label: 'יצאו', amount: '₪454' }] }],
   });
 });
 
@@ -219,13 +228,36 @@ test('a year with nothing beyond its totals shows the balance alone', () => {
   assert.deepEqual(story.cards.map((c) => c.kind), ['balance']);
 });
 
-test("a year's categories do not open, and its split leads nowhere", () => {
+test("a year's category opens to its expenses by name, with how many times and the rest in one row", () => {
+  const top = card(yearStory(year(), NOW).cards, 'top');
+  assert.deepEqual(top.rows[0].items, [
+    { name: 'שכר דירה', note: '12 פעמים', amount: '₪62,400' },
+    { name: 'ועד בית', note: 'פעמיים', amount: '₪1,400' },
+    // Once is not worth saying
+    { name: 'אינסטלטור', note: '', amount: '₪600' },
+    { name: 'עוד 5 הוצאות', note: '', amount: '₪400', soft: true },
+  ]);
+  // A server that sends no rows: the category does not open
+  assert.deepEqual(top.rows[1].items, []);
+});
+
+test("a project's amount says what it is: what went out, what was saved, or both", () => {
+  const rows = card(yearStory(year(), NOW).cards, 'list').rows;
+  assert.deepEqual(rows.map((r) => r.parts), [
+    [{ label: 'יצאו', amount: '₪9,400' }],
+    [{ label: 'נחסכו', amount: '₪3,000', saved: true }],
+    [{ label: 'יצאו', amount: '₪800' }, { label: 'נחסכו', amount: '₪1,200', saved: true }],
+  ]);
+  assert.equal(rows[2].amount, 'יצאו ₪800, נחסכו ₪1,200', 'what a screen reader says');
+});
+
+test("a year's split leads nowhere", () => {
   const cards = yearStory(year(), NOW).cards;
-  assert.deepEqual(card(cards, 'top').rows.map((r) => [r.rank, r.width, r.items.length]), [[1, 100, 0], [2, 50, 0]]);
+  assert.deepEqual(card(cards, 'top').rows.map((r) => [r.rank, r.width]), [[1, 100], [2, 50]]);
   const members = card(cards, 'members');
   assert.equal(members.title, 'מי הוציא יותר');
   assert.deepEqual(members.parts.map((p) => p.more), [null]);
-  assert.deepEqual(card(cards, 'list'), { kind: 'list', icon: 'target', title: 'הפרויקטים של השנה', rows: [{ name: '✈️ חופשה', note: '', amount: '₪9,400' }] });
+  assert.equal(card(cards, 'list').title, 'הפרויקטים של השנה');
 });
 
 test('a year against the one before: a sentence a line, good or bad', () => {
