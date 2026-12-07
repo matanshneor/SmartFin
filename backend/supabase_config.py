@@ -397,13 +397,74 @@ def _forget_auth_session(client):
         logger.exception("_forget_auth_session")
 
 
+# ─── The user's real address for Supabase Auth's rate limits (8.12.2026) ────
+#
+# Sign-in, sign-up, refresh and password reset are called by this server, not
+# by the phone, so Supabase Auth used to see Railway's few outgoing addresses and
+# count every user against the same per-IP budget (30 sign-ins per 5 minutes).
+# On a launch day the 31st person would get an error with the right password.
+#
+# Supabase's answer is the `Sb-Forwarded-For` header, honoured only on requests
+# made with a **new-style secret key** (`sb_secret_...`; the legacy service_role
+# JWT is not supported). With `SUPABASE_SECRET_KEY` set, those calls carry the
+# key and the client's address, so each person gets their own budget. The
+# address is `request.remote_addr`, already the real client thanks to ProxyFix
+# (see app.py), so a value the client invents can't be chosen.
+#
+# Without the variable nothing changes. And if Supabase ever rejects the key
+# (401: rotated, mistyped), the call is retried the old way: a broken variable
+# must never lock anyone out. The first attempt was refused at the gateway, so
+# the retry doesn't consume a refresh token or create a user twice.
+
+def _forwarding_headers():
+    """`{"apikey": <secret>, "Sb-Forwarded-For": <ip>}`, or None when the key
+    isn't configured or there is no request to take an address from."""
+    secret = os.environ.get("SUPABASE_SECRET_KEY", "")
+    if not secret.startswith("sb_secret_"):
+        return None
+    try:
+        from flask import has_request_context, request
+        if not has_request_context():
+            return None
+        ip = request.remote_addr
+    except Exception:
+        logger.exception("_forwarding_headers")
+        return None
+    if not ip:
+        return None
+    return {"apikey": secret, "Sb-Forwarded-For": ip}
+
+
+def _forwarded_auth_call(client, call):
+    """Runs `call()` (a `client.auth` method) with the forwarding headers, and
+    falls back to a plain call if Supabase rejects the key."""
+    extra = _forwarding_headers()
+    if extra:
+        original = client.auth._headers
+        # No Authorization: it carried the anon JWT, which would contradict the
+        # secret apikey. The token and signup endpoints need only the apikey.
+        headers = {k: v for k, v in original.items() if k.lower() != "authorization"}
+        headers.update(extra)
+        client.auth._headers = headers
+        try:
+            return call()
+        except AuthApiError as e:
+            if e.status != 401:
+                raise
+            logger.error("auth forwarding: secret key rejected (401), retrying without it")
+        finally:
+            client.auth._headers = original
+    return call()
+
+
 def sign_in(email: str, password: str):
     """Returns (user_data, error_message)."""
     client = get_client()
     if not client:
         return None, "Database not configured"
     try:
-        response = client.auth.sign_in_with_password({"email": email, "password": password})
+        response = _forwarded_auth_call(client, lambda: client.auth.sign_in_with_password(
+            {"email": email, "password": password}))
         return response, None
     except Exception as e:
         return None, str(e)
@@ -464,11 +525,11 @@ def sign_up(email: str, password: str, name: str, phone: str = None):
     if not client:
         return None, "Database not configured"
     try:
-        response = client.auth.sign_up({
+        response = _forwarded_auth_call(client, lambda: client.auth.sign_up({
             "email": email,
             "password": password,
             "options": {"data": {"name": name, "phone": phone}}
-        })
+        }))
         return response, None
     except Exception as e:
         return None, str(e)
@@ -488,7 +549,7 @@ def refresh_session(refresh_token: str):
     if not client:
         return None, "Database not configured", False
     try:
-        response = client.auth.refresh_session(refresh_token)
+        response = _forwarded_auth_call(client, lambda: client.auth.refresh_session(refresh_token))
         _forget_auth_session(client)
         return response, None, False
     except AuthRetryableError as e:
@@ -527,7 +588,7 @@ def sign_out_session(access_token, refresh_token):
                 raise ValueError("no access token")
             revoke(access_token)
         except Exception:
-            response = client.auth.refresh_session(refresh_token)
+            response = _forwarded_auth_call(client, lambda: client.auth.refresh_session(refresh_token))
             _forget_auth_session(client)
             revoke(response.session.access_token)
         return True
@@ -974,14 +1035,22 @@ def send_reset_email(email: str, redirect_to: str):
     key = os.environ.get("SUPABASE_KEY")
     if not url or not key:
         return False, "Database not configured"
-    try:
-        response = httpx.post(
+    def post(headers):
+        return httpx.post(
             f"{url}/auth/v1/recover",
             params={"redirect_to": redirect_to},
-            headers={"apikey": key, "Content-Type": "application/json"},
+            headers={**headers, "Content-Type": "application/json"},
             json={"email": email},
             timeout=10,
         )
+
+    try:
+        extra = _forwarding_headers()
+        response = post(extra) if extra else None
+        if response is None or response.status_code == 401:
+            if response is not None:
+                logger.error("auth forwarding: secret key rejected (401), retrying without it")
+            response = post({"apikey": key})
         if response.status_code >= 400:
             return False, response.json().get("msg", "שליחת המייל נכשלה")
         return True, None

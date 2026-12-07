@@ -209,6 +209,7 @@ flask --app backend.app run --port 8080
 | `SUPABASE_URL` | `https://<ref>.supabase.co` |
 | `SUPABASE_KEY` | anon public key |
 | `SUPABASE_SERVICE_KEY` | service_role key (server only, never in the app). Used only for the `web_session_*` functions, which are revoked from anon/authenticated since 8.12.2026 |
+| `SUPABASE_SECRET_KEY` | new-style secret key (`sb_secret_...`, backend only). Sign-in, sign-up, refresh and password reset send it with `Sb-Forwarded-For: <client ip>` so Supabase Auth rate-limits each user separately; on a 401 the call falls back to the anon key |
 | `SECRET_KEY` | random string used to sign the session — **required; the app will not start without it** |
 | `OPENAI_API_KEY` | OpenAI key — needed only for receipt scanning (without it the button is disabled) |
 | `FLASK_ENV` | `development` locally only — **never set in production** (controls cookie hardening and HSTS) |
