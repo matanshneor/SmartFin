@@ -23,6 +23,7 @@ import { font, useTheme } from '../theme';
 import { Chip, ErrorState, hebrewField, OfflineNote, ScreenSkeleton } from '../ui/kit';
 import { rowKey, RowLine } from '../ui/Rows';
 import { T } from '../ui/T';
+import { Top } from '../ui/Top';
 
 export default function TransactionsScreen() {
   const theme = useTheme();
@@ -106,17 +107,15 @@ export default function TransactionsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <StatusBar style="light" />
-      <View
-        style={{
-          flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: theme.heroBg,
-          paddingTop: insets.top + 14, paddingHorizontal: 16, paddingBottom: 14,
-        }}>
+      <StatusBar style="auto" />
+      <Top
+        theme={theme}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: insets.top + 14, paddingHorizontal: 16 }}>
         <Pressable
           accessibilityRole="button" accessibilityLabel={ALL_TX_TEXT.back} onPress={back} hitSlop={6}
           style={({ pressed }) => ({
-            width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
-            backgroundColor: theme.heroTrack, opacity: pressed ? 0.6 : 1,
+            width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center',
+            borderWidth: 1, borderColor: theme.topOutline, opacity: pressed ? 0.6 : 1,
           })}>
           {/* Back is to the right: where the screen came from */}
           <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={theme.heroText} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -124,7 +123,7 @@ export default function TransactionsScreen() {
           </Svg>
         </Pressable>
         <View style={{ flex: 1 }}>
-          <T weight="bold" accessibilityRole="header" numberOfLines={1} style={{ color: theme.heroText, fontSize: 20 }}>
+          <T weight="medium" accessibilityRole="header" numberOfLines={1} style={{ color: theme.heroText, fontSize: 20 }}>
             {ALL_TX_TEXT.title}
           </T>
           <T style={{ color: theme.heroTextMuted, fontSize: 14 }}>{monthLabel(shown)}</T>
@@ -132,14 +131,14 @@ export default function TransactionsScreen() {
         {screen ? (
           <View
             accessibilityLiveRegion="polite"
-            style={{ backgroundColor: theme.heroTrack, borderRadius: 12, paddingVertical: 3, paddingHorizontal: 10 }}>
+            style={{ borderWidth: 1, borderColor: theme.topOutline, borderRadius: 12, paddingVertical: 3, paddingHorizontal: 10 }}>
             {/* Not marked left-to-right: "5 · ₪1,070" is read from the right, the count first */}
             <T weight="semibold" style={{ color: theme.heroText, fontSize: 13, fontVariant: ['tabular-nums'] }}>
               {countText(screen.count, rows, filter)}
             </T>
           </View>
         ) : null}
-      </View>
+      </Top>
 
       {offline ? <OfflineNote theme={theme} /> : null}
       {state.kind === 'loading' ? <ScreenSkeleton theme={theme} /> : null}

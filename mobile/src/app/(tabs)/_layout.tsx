@@ -2,7 +2,7 @@ import { Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Line, Path, Polyline } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Polyline, Rect } from 'react-native-svg';
 
 import { screens } from '../../lib/cache';
 import { tick } from '../../lib/haptics';
@@ -11,6 +11,7 @@ import { useTheme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { DOCK_GAP, DOCK_HEIGHT, FAB_SIZE } from '../../ui/kit';
 import { T } from '../../ui/T';
+import { GoldBlock } from '../../ui/Top';
 
 /** The five places, in the site's order and with its icons (`base.html`, `.bottom-nav`). */
 const PLACES: Record<string, { label: string; icon: ReactNode }> = {
@@ -27,8 +28,10 @@ const PLACES: Record<string, { label: string; icon: ReactNode }> = {
     label: 'החודש',
     icon: (
       <>
-        <Path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
-        <Path d="M22 12A10 10 0 0 0 12 2v10z" />
+        <Rect x="3" y="4" width="18" height="18" rx="2" />
+        <Line x1="16" y1="2" x2="16" y2="6" />
+        <Line x1="8" y1="2" x2="8" y2="6" />
+        <Line x1="3" y1="10" x2="21" y2="10" />
       </>
     ),
   },
@@ -56,8 +59,10 @@ const PLACES: Record<string, { label: string; icon: ReactNode }> = {
     label: 'הגדרות',
     icon: (
       <>
-        <Circle cx="12" cy="12" r="3" />
-        <Path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        <Line x1="4" y1="7" x2="14" y2="7" />
+        <Circle cx="17" cy="7" r="2.4" />
+        <Line x1="20" y1="17" x2="10" y2="17" />
+        <Circle cx="7" cy="17" r="2.4" />
       </>
     ),
   },
@@ -90,7 +95,7 @@ function Dock({ state, navigateToTab }: BottomTabBarProps) {
     <View
       pointerEvents="box-none"
       style={{
-        position: 'absolute', bottom: insets.bottom + DOCK_GAP, left: 14, right: 14, height: DOCK_HEIGHT,
+        position: 'absolute', bottom: insets.bottom + DOCK_GAP, left: 16, right: 16, height: DOCK_HEIGHT,
         // Stated here too: the bar is drawn outside the screens' own tree
         direction: 'rtl', flexDirection: 'row', alignItems: 'center', gap: 12,
       }}>
@@ -98,8 +103,8 @@ function Dock({ state, navigateToTab }: BottomTabBarProps) {
         accessibilityRole="tablist"
         style={{
           flex: 1, height: DOCK_HEIGHT, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6,
-          backgroundColor: theme.dock, borderRadius: DOCK_HEIGHT / 2, borderWidth: 1, borderColor: theme.dockBorder,
-          shadowColor: '#1F1808', shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 8 },
+          backgroundColor: theme.dock, borderRadius: 24, borderWidth: 1, borderColor: theme.dockBorder,
+          shadowColor: '#785F1E', shadowOpacity: 0.14, shadowRadius: 18, shadowOffset: { width: 0, height: 10 },
           elevation: 12,
         }}>
         {state.routes.map((route, index) => {
@@ -118,17 +123,13 @@ function Dock({ state, navigateToTab }: BottomTabBarProps) {
                 tick();
                 navigateToTab(route.key);
               }}
-              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: DOCK_HEIGHT, gap: 2 }}>
+              style={{ flex: 1, alignItems: 'center', justifyContent: 'center', height: DOCK_HEIGHT, gap: 3 }}>
               {({ pressed }) => (
                 <>
-                  <View
-                    style={{
-                      width: 40, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center',
-                      backgroundColor: active ? theme.goldDim : 'transparent',
-                      transform: [{ scale: pressed ? 0.94 : 1 }],
-                    }}>
+                  {/* The active tab is marked by its gold colour only (Ivory) */}
+                  <View style={{ height: 24, justifyContent: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] }}>
                     <Svg
-                      width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2}
+                      width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9}
                       strokeLinecap="round" strokeLinejoin="round">
                       {place.icon}
                     </Svg>
@@ -151,10 +152,11 @@ function Dock({ state, navigateToTab }: BottomTabBarProps) {
           tx.openAdd(project ? { projectId: project } : undefined);
         }}
         style={({ pressed }) => ({
-          width: FAB_SIZE, height: FAB_SIZE, borderRadius: FAB_SIZE / 2, alignItems: 'center', justifyContent: 'center',
-          backgroundColor: theme.button, transform: [{ scale: pressed ? 0.92 : 1 }],
-          shadowColor: '#A67C00', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 12,
+          width: FAB_SIZE, height: DOCK_HEIGHT, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
+          transform: [{ scale: pressed ? 0.94 : 1 }],
+          shadowColor: '#B0872A', shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 12,
         })}>
+        <GoldBlock theme={theme} width={FAB_SIZE} height={DOCK_HEIGHT} radius={24} />
         <Svg width={23} height={23} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
           <Line x1="12" y1="5" x2="12" y2="19" />
           <Line x1="5" y1="12" x2="19" y2="12" />

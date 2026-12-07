@@ -27,10 +27,11 @@ import { LegendRow, Section } from '../../month/parts';
 import { CHART_COLORS, useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { Donut } from '../../ui/Donut';
-import { card, ErrorState, FAB_SIZE, OfflineNote, ScreenSkeleton } from '../../ui/kit';
+import { card, DOCK_HEIGHT, ErrorState, FAB_SIZE, OfflineNote, ScreenSkeleton } from '../../ui/kit';
 import { useOverlays } from '../../ui/overlays';
 import { rowKey, RowLine } from '../../ui/Rows';
 import { T } from '../../ui/T';
+import { GoldBlock, Top } from '../../ui/Top';
 
 export default function ProjectScreen() {
   const theme = useTheme();
@@ -101,24 +102,24 @@ export default function ProjectScreen() {
   const hero = view?.hero;
   const quiet = view ? quietShown(view.quiet_since, quietPutOff(view.id)) : false;
   const chipColor = (kind: string) =>
-    kind === 'income' || kind === 'surplus' ? theme.incomeLight
-      : kind === 'expense' || kind === 'deficit' ? theme.expenseLight
-        : kind === 'savings' ? theme.savingsLight : theme.heroText;
+    kind === 'income' || kind === 'surplus' ? theme.income
+      : kind === 'expense' || kind === 'deficit' ? theme.expense
+        : kind === 'savings' ? theme.goldText : theme.heroText;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       <ScrollView
         contentContainerStyle={{ paddingBottom: insets.bottom + FAB_SIZE + 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
-        <View style={{ backgroundColor: theme.heroBg, paddingTop: insets.top + 14, paddingHorizontal: 20, paddingBottom: 22 }}>
+        <Top theme={theme} style={{ paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
             <HeroButton theme={theme} label={PROJECTS_TEXT.back} onPress={leave}>
               {/* Back is to the right: where the screen came from */}
               <Polyline points="9 18 15 12 9 6" />
             </HeroButton>
             <View style={{ flex: 1, minWidth: 0, paddingTop: 4 }}>
-              <T weight="bold" accessibilityRole="header" style={{ color: theme.heroText, fontSize: 22 }}>
+              <T weight="medium" accessibilityRole="header" style={{ color: theme.heroText, fontSize: 21 }}>
                 {hero?.heading ?? ''}
                 {hero?.personal ? (
                   <T weight="semibold" style={{ color: theme.heroTextMuted, fontSize: 12 }}>{'  '}{PROJECTS_TEXT.personal}</T>
@@ -146,14 +147,14 @@ export default function ProjectScreen() {
           {hero?.net ? (
             <View
               accessible accessibilityLabel={`${PROJECTS_TEXT.net}: ${hero.net.text}`}
-              style={{ marginTop: 14, backgroundColor: theme.heroTrack, borderRadius: 14, paddingVertical: 10, alignItems: 'center' }}>
-              <T style={{ color: theme.heroTextMuted, fontSize: 12 }}>{PROJECTS_TEXT.net}</T>
-              <T weight="bold" ltr style={{ fontSize: 22, color: chipColor(hero.net.kind), fontVariant: ['tabular-nums'] }}>{hero.net.text}</T>
+              style={{ marginTop: 14, alignItems: 'center' }}>
+              <T style={{ color: theme.heroTextMuted, fontSize: 13 }}>{PROJECTS_TEXT.net}</T>
+              <T weight="medium" ltr style={{ fontSize: 34, letterSpacing: -0.6, color: chipColor(hero.net.kind), fontVariant: ['tabular-nums'] }}>{hero.net.text}</T>
             </View>
           ) : null}
           {hero?.chips.length ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
-              {hero.chips.map((chip) => (
+              {hero.chips.map((chip, at) => (
                 <View
                   key={chip.label} accessible accessibilityLabel={`${chip.label}: ${chip.value}`}
                   style={{
@@ -161,11 +162,16 @@ export default function ProjectScreen() {
                     flexBasis: `${100 / Math.max(1, hero.columns)}%`, flexGrow: 1, flexShrink: 1, maxWidth: `${100 / Math.max(1, hero.columns)}%`,
                     marginHorizontal: -4, paddingHorizontal: 4,
                   }}>
-                  <View style={{ backgroundColor: theme.heroTrack, borderRadius: 14, paddingVertical: 10, alignItems: 'center' }}>
-                    <T center style={{ color: theme.heroTextMuted, fontSize: 12 }}>{chip.label}</T>
+                  {/* Plain columns between hairlines, no boxes (Ivory) */}
+                  <View
+                    style={{
+                      paddingVertical: 6, alignItems: 'center',
+                      borderStartWidth: at % Math.max(1, hero.columns) ? 1 : 0, borderColor: theme.topOutline,
+                    }}>
+                    <T center style={{ color: theme.heroTextMuted, fontSize: 12, letterSpacing: 0.5 }}>{chip.label}</T>
                     <T
-                      center weight="bold" ltr numberOfLines={1} adjustsFontSizeToFit
-                      style={{ fontSize: 16, marginTop: 2, color: chipColor(chip.kind), fontVariant: ['tabular-nums'] }}>
+                      center weight="medium" ltr numberOfLines={1} adjustsFontSizeToFit
+                      style={{ fontSize: 17, marginTop: 4, color: chipColor(chip.kind), fontVariant: ['tabular-nums'] }}>
                       {chip.value}
                     </T>
                   </View>
@@ -175,18 +181,19 @@ export default function ProjectScreen() {
           ) : null}
           {hero?.bar ? (
             <View accessible accessibilityRole="progressbar" accessibilityLabel={hero.bar.text} style={{ marginTop: 14, gap: 6 }}>
-              <View style={{ height: 8, borderRadius: 4, backgroundColor: theme.heroTrack, overflow: 'hidden' }}>
+              <View style={{ height: 8, borderRadius: 4, backgroundColor: theme.ringTrack, overflow: 'hidden' }}>
                 <View
                   style={{
                     height: 8, borderRadius: 4, width: `${Math.min(100, Math.max(0, hero.bar.width))}%`,
-                    backgroundColor: hero.bar.kind === 'danger' ? theme.expenseLight : hero.bar.kind === 'saving' ? theme.incomeLight : theme.goldBright,
+                    backgroundColor: hero.bar.kind === 'danger' ? theme.expense : hero.bar.kind === 'saving' ? theme.income : theme.gold,
                   }}
                 />
               </View>
               <T style={{ color: theme.heroTextMuted, fontSize: 12 }}>{hero.bar.text}</T>
             </View>
           ) : null}
-        </View>
+          <View style={{ height: 10 }} />
+        </Top>
 
         {offline ? <OfflineNote theme={theme} /> : null}
         {state.kind === 'loading' || gone ? <ScreenSkeleton theme={theme} /> : null}
@@ -290,10 +297,11 @@ export default function ProjectScreen() {
           onPress={() => { tick(); tx.openAdd({ projectId: view.id }); }}
           style={({ pressed }) => ({
             position: 'absolute', bottom: insets.bottom + 16, start: 20,
-            width: FAB_SIZE, height: FAB_SIZE, borderRadius: FAB_SIZE / 2, alignItems: 'center', justifyContent: 'center',
-            backgroundColor: theme.button, transform: [{ scale: pressed ? 0.92 : 1 }],
-            shadowColor: '#A67C00', shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 12,
+            width: FAB_SIZE, height: DOCK_HEIGHT, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
+            transform: [{ scale: pressed ? 0.94 : 1 }],
+            shadowColor: '#B0872A', shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 12,
           })}>
+          <GoldBlock theme={theme} width={FAB_SIZE} height={DOCK_HEIGHT} radius={24} />
           <Svg width={23} height={23} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth={2.5} strokeLinecap="round">
             <Line x1="12" y1="5" x2="12" y2="19" />
             <Line x1="5" y1="12" x2="19" y2="12" />
@@ -304,7 +312,7 @@ export default function ProjectScreen() {
   );
 }
 
-/** A round button on the dark top. `on`: pressed in (a pinned project). */
+/** A round button on the top. `on`: pressed in (a pinned project). */
 function HeroButton({ theme, label, on, onPress, children }: {
   theme: Theme; label: string; on?: boolean; onPress: () => void; children: ReactNode;
 }) {
@@ -313,11 +321,12 @@ function HeroButton({ theme, label, on, onPress, children }: {
       accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }}
       onPress={onPress} hitSlop={6}
       style={({ pressed }) => ({
-        width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: on ? theme.goldBright : theme.heroTrack, opacity: pressed ? 0.6 : 1,
+        width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center',
+        borderWidth: 1, borderColor: on ? theme.button : theme.topOutline,
+        backgroundColor: on ? theme.button : 'transparent', opacity: pressed ? 0.6 : 1,
       })}>
       <Svg
-        width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={on ? theme.heroBg : theme.heroText}
+        width={19} height={19} viewBox="0 0 24 24" fill="none" stroke={on ? '#FFFFFF' : theme.heroText}
         strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
         {children}
       </Svg>

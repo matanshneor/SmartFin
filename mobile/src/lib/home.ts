@@ -96,7 +96,7 @@ export type Home = {
     sub: string;
     surplus: boolean;
     deficit: boolean;
-    bar: { aria: string; spent_width: number; saved_width: number; spent_text: string; saved_text: string; danger: boolean } | null;
+    bar: { aria: string; spent?: number; saved?: number; spent_width: number; saved_width: number; spent_text: string; saved_text: string; danger: boolean } | null;
   } | null;
   cards: { income: string; expense: string; savings: string } | null;
   recap: Recap | null;
@@ -243,4 +243,37 @@ export function openDay(week: Week): number {
   if (marked >= 0) return marked;
   for (let i = week.days.length - 1; i >= 0; i--) if (!week.days[i].ahead) return i;
   return -1;
+}
+
+/** A part of the balance's bar: how wide it is drawn, and the words under it. */
+export type BalancePart = { kind: 'spent' | 'saved' | 'left'; width: number; text: string };
+
+/**
+ * The balance as the home screen draws it (Matan, 7.12): words a first-time
+ * visitor understands. With income: what is left, and a bar in three parts,
+ * each with its word and share. In the red: the overrun, with no "left" part.
+ * With no income yet: what went out, and no bar, as there is nothing to
+ * measure it against.
+ */
+export function balanceView(balance: NonNullable<Home['balance']>): {
+  title: string; amount: string; red: boolean; sub: string; parts: BalancePart[] | null; aria: string;
+} {
+  const { bar } = balance;
+  const red = balance.deficit;
+  // The title says the amount is an overrun, so the minus sign goes
+  const amount = red ? balance.amount.replace(/^-/, '') : balance.amount;
+  const title = red ? 'חריגה החודש' : bar ? 'נשאר החודש' : balance.label;
+  let parts: BalancePart[] | null = null;
+  if (bar) {
+    const spent = bar.spent ?? bar.spent_width;
+    const saved = bar.saved ?? bar.saved_width;
+    const left = Math.max(0, 100 - bar.spent_width - bar.saved_width);
+    parts = [
+      { kind: 'spent', width: bar.spent_width, text: `הוצאות ${spent}%` },
+      { kind: 'saved', width: bar.saved_width, text: `חיסכון ${saved}%` },
+    ];
+    if (!red) parts.push({ kind: 'left', width: left, text: `נשאר ${left}%` });
+  }
+  const said = [`${title}: ${amount}`, balance.sub, ...(parts ?? []).map((part) => part.text)];
+  return { title, amount, red, sub: balance.sub, parts, aria: said.join('. ') };
 }

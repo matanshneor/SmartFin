@@ -21,6 +21,7 @@ import { useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { card, ErrorState, OfflineNote, Onward, ScreenSkeleton, useDockSpace } from '../../ui/kit';
 import { T } from '../../ui/T';
+import { Ring, Top } from '../../ui/Top';
 
 export default function ProjectsScreen() {
   const theme = useTheme();
@@ -45,21 +46,21 @@ export default function ProjectsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       <ScrollView
         contentContainerStyle={{ paddingBottom: dock }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
-        <View style={{ backgroundColor: theme.heroBg, paddingTop: insets.top + 14, paddingHorizontal: 20, paddingBottom: 22 }}>
+        <Top theme={theme} style={{ paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <T weight="bold" accessibilityRole="header" style={{ flex: 1, color: theme.heroText, fontSize: 24 }}>{PROJECTS_TEXT.title}</T>
+            <T weight="medium" accessibilityRole="header" style={{ flex: 1, color: theme.heroText, fontSize: 21 }}>{PROJECTS_TEXT.title}</T>
             {view?.hero.new_button ? (
               <Pressable
                 accessibilityRole="button" onPress={() => startNew()}
                 style={({ pressed }) => ({
                   minHeight: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center',
-                  backgroundColor: theme.gold, opacity: pressed ? 0.75 : 1,
+                  backgroundColor: theme.button, opacity: pressed ? 0.75 : 1,
                 })}>
-                <T weight="bold" style={{ color: '#1A1407', fontSize: 14 }}>{NEW_TEXT.newButton}</T>
+                <T weight="semibold" style={{ color: '#FFFFFF', fontSize: 14 }}>{NEW_TEXT.newButton}</T>
               </Pressable>
             ) : null}
           </View>
@@ -68,20 +69,20 @@ export default function ProjectsScreen() {
               accessible
               style={{
                 marginTop: 14, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 18,
-                backgroundColor: 'rgba(255, 255, 255, 0.06)', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.1)',
+                backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border,
               }}>
               <T style={{ color: theme.heroTextMuted, fontSize: 13 }}>{view.hero.summary.name}</T>
               <T
-                weight="bold"
-                style={{ color: view.hero.summary.over ? '#F2A0A8' : '#E0B84A', fontSize: 22, marginVertical: 2, fontVariant: ['tabular-nums'] }}>
+                weight="medium"
+                style={{ color: view.hero.summary.over ? theme.expense : theme.goldText, fontSize: 22, marginVertical: 2, fontVariant: ['tabular-nums'] }}>
                 {view.hero.summary.main}
               </T>
               {view.hero.summary.sub ? <T style={{ color: theme.heroTextMuted, fontSize: 13 }}>{view.hero.summary.sub}</T> : null}
             </View>
           ) : null}
           {view?.hero.count ? <T style={{ color: theme.heroTextMuted, fontSize: 15, marginTop: 6 }}>{view.hero.count}</T> : null}
-          <T style={{ color: theme.heroTextMuted, fontSize: 13, marginTop: 6, opacity: 0.85 }}>{PROJECTS_TEXT.note}</T>
-        </View>
+          <T style={{ color: theme.heroTextMuted, fontSize: 13, marginTop: 6, marginBottom: 12 }}>{PROJECTS_TEXT.note}</T>
+        </Top>
 
         {offline ? <OfflineNote theme={theme} /> : null}
         {state.kind === 'loading' ? <ScreenSkeleton theme={theme} /> : null}
@@ -182,47 +183,40 @@ function Tile({ theme, tile, onOpen }: { theme: Theme; tile: ProjectTile; onOpen
         <T style={{ fontSize: 20 }}>{tile.icon}</T>
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-          <T weight="bold" numberOfLines={2} style={{ flex: 1, fontSize: 16 }}>{tile.name}</T>
-          {tile.pct !== null ? (
-            <T weight="bold" style={{ fontSize: 15, color: tile.over ? theme.expense : theme.goldText, fontVariant: ['tabular-nums'] }}>
-              {tile.pct}%
-            </T>
-          ) : null}
-        </View>
+        <T weight="bold" numberOfLines={2} style={{ fontSize: 16 }}>{tile.name}</T>
         {tile.description ? <T numberOfLines={2} style={{ color: theme.textMuted, fontSize: 13, marginTop: 2 }}>{tile.description}</T> : null}
         {tile.numbers ? (
           <T style={{ color: theme.textMuted, fontSize: 13, marginTop: 2 }}>
             {tile.numbers.lead} <T weight="bold" style={{ color: theme.text, fontSize: 13 }}>{tile.numbers.amount}</T> {tile.numbers.tail}
           </T>
         ) : null}
-        {tile.bar ? (
-          <View style={{ height: 5, marginTop: 7, borderRadius: 3, backgroundColor: theme.track, overflow: 'hidden' }}>
-            <View
-              style={{
-                height: 5, borderRadius: 3, width: `${Math.min(100, Math.max(0, tile.bar.width))}%`,
-                backgroundColor: tile.bar.kind === 'danger' ? theme.expense : tile.bar.kind === 'saving' ? theme.income : theme.gold,
-              }}
-            />
-          </View>
-        ) : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
-          <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-            {tile.over_tag ? <Tag theme={theme} text={tile.over_tag} over /> : null}
-            {tile.personal ? <Tag theme={theme} text={`🔒 ${PROJECTS_TEXT.personal}`} /> : null}
-            {tile.savings ? <Tag theme={theme} text={PROJECTS_TEXT.savings} /> : null}
-            {tile.last ? <T style={{ color: theme.textMuted, fontSize: 12 }}>{tile.last}</T> : null}
-          </View>
-          <Pressable
-            accessibilityRole="button" accessibilityLabel={tile.add_label} hitSlop={5}
-            onPress={() => { tick(); tx.openAdd({ projectId: tile.id }); }}
-            style={({ pressed }) => ({
-              width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: theme.bg, transform: [{ scale: pressed ? 0.94 : 1 }],
-            })}>
-            <T weight="semibold" style={{ color: theme.goldText, fontSize: 20, lineHeight: 24 }}>＋</T>
-          </Pressable>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 8 }}>
+          {tile.over_tag ? <Tag theme={theme} text={tile.over_tag} over /> : null}
+          {tile.personal ? <Tag theme={theme} text={`🔒 ${PROJECTS_TEXT.personal}`} /> : null}
+          {tile.savings ? <Tag theme={theme} text={PROJECTS_TEXT.savings} /> : null}
+          {tile.last ? <T style={{ color: theme.textMuted, fontSize: 12 }}>{tile.last}</T> : null}
         </View>
+      </View>
+      {/* The end of the tile: how far the project has come, as a ring with its share inside (Ivory), and the + under it */}
+      <View style={{ alignSelf: 'stretch', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        {tile.pct !== null && tile.bar ? (
+          <Ring
+            size={52} width={5} track={theme.track} share={Math.min(100, Math.max(0, tile.bar.width)) / 100}
+            color={tile.bar.kind === 'danger' ? theme.expense : tile.bar.kind === 'saving' ? theme.income : theme.gold}>
+            <T weight="semibold" style={{ fontSize: 13, color: tile.over ? theme.expense : theme.text, fontVariant: ['tabular-nums'] }}>
+              {tile.pct}%
+            </T>
+          </Ring>
+        ) : <View />}
+        <Pressable
+          accessibilityRole="button" accessibilityLabel={tile.add_label} hitSlop={5}
+          onPress={() => { tick(); tx.openAdd({ projectId: tile.id }); }}
+          style={({ pressed }) => ({
+            width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
+            backgroundColor: theme.bg, transform: [{ scale: pressed ? 0.94 : 1 }],
+          })}>
+          <T weight="semibold" style={{ color: theme.goldText, fontSize: 20, lineHeight: 24 }}>＋</T>
+        </Pressable>
       </View>
     </Pressable>
   );

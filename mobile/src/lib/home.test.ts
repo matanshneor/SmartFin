@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  alertsShown, announcement, DISMISSED_MAX, isDismissed, joinedSince, joinedText, openDay, pinnedLine,
+  alertsShown, announcement, balanceView, DISMISSED_MAX, isDismissed, joinedSince, joinedText, openDay, pinnedLine,
   recapLines, shortKey, weekPath, withDismissed, type Home, type Week, type WeekDay,
 } from './home.ts';
 
@@ -129,4 +129,48 @@ test('a week opens on the day the server marked, and never on a locked one', () 
 test('an earlier week is asked for by how far back it is', () => {
   assert.equal(weekPath(0), '/api/screens/week?offset=0');
   assert.equal(weekPath(3), '/api/screens/week?offset=3');
+});
+
+const BALANCE: NonNullable<Home['balance']> = {
+  amount: '₪4,452', label: 'מאזן החודש', sub: 'מתוך ₪14,200 הכנסות החודש', surplus: true, deficit: false,
+  bar: { aria: '', spent: 58, saved: 11, spent_width: 58, saved_width: 11, spent_text: '', saved_text: '', danger: false },
+};
+
+test('a month with income shows what is left, and a bar whose three parts fill it', () => {
+  const view = balanceView(BALANCE);
+  assert.equal(view.title, 'נשאר החודש');
+  assert.equal(view.amount, '₪4,452');
+  assert.equal(view.red, false);
+  assert.deepEqual(view.parts, [
+    { kind: 'spent', width: 58, text: 'הוצאות 58%' },
+    { kind: 'saved', width: 11, text: 'חיסכון 11%' },
+    { kind: 'left', width: 31, text: 'נשאר 31%' },
+  ]);
+  assert.equal(view.aria, 'נשאר החודש: ₪4,452. מתוך ₪14,200 הכנסות החודש. הוצאות 58%. חיסכון 11%. נשאר 31%');
+});
+
+test('a month in the red is an overrun: no minus sign, the true shares, and no part that is left', () => {
+  const view = balanceView({
+    ...BALANCE, amount: '-₪1,340', surplus: false, deficit: true,
+    bar: { ...BALANCE.bar!, spent: 105, saved: 4, spent_width: 100, saved_width: 0 },
+  });
+  assert.equal(view.title, 'חריגה החודש');
+  assert.equal(view.amount, '₪1,340');
+  assert.equal(view.red, true);
+  assert.deepEqual(view.parts, [
+    { kind: 'spent', width: 100, text: 'הוצאות 105%' },
+    { kind: 'saved', width: 0, text: 'חיסכון 4%' },
+  ]);
+});
+
+test('with no income yet there is no bar, and the title is the one the server sent', () => {
+  const view = balanceView({ ...BALANCE, amount: '₪3,120', label: 'יצא החודש', sub: 'עדיין לא הוזנו הכנסות החודש', surplus: false, bar: null });
+  assert.equal(view.title, 'יצא החודש');
+  assert.equal(view.parts, null);
+  assert.equal(view.aria, 'יצא החודש: ₪3,120. עדיין לא הוזנו הכנסות החודש');
+});
+
+test('an older server that sends only the widths still gets shares in the words', () => {
+  const view = balanceView({ ...BALANCE, bar: { ...BALANCE.bar!, spent: undefined, saved: undefined } });
+  assert.deepEqual(view.parts!.map((part) => part.text), ['הוצאות 58%', 'חיסכון 11%', 'נשאר 31%']);
 });

@@ -203,8 +203,9 @@ export const NEW_TEXT = {
   subtitle: 'תקציב נפרד לדבר אחד גדול — טיול, שיפוץ, אירוע ועוד',
   kind: 'איזה פרויקט זה?',
   kinds: {
-    expense: { icon: '🧾', name: 'פרויקט הוצאות', text: 'תקציב נפרד לדבר אחד גדול — טיול, שיפוץ, אירוע.', rule: 'משייכים הוצאות והכנסות' },
-    savings: { icon: '🎯', name: 'פרויקט חיסכון', text: 'חוסכים לקראת יעד — רכב, דירה, קרן.', rule: 'משייכים רק חיסכון' },
+    // `short` and `examples` are what the choice shows: a word, and what such a project is for
+    expense: { name: 'פרויקט הוצאות', short: 'הוצאות', examples: 'להוצאה גדולה שרוצים לעקוב אחריה' },
+    savings: { name: 'פרויקט חיסכון', short: 'חיסכון', examples: 'ליעד גדול שחוסכים אליו' },
   },
   iconAndName: 'אייקון ושם',
   namePlaceholder: { expense: 'לדוגמה: טיול ליפן', savings: 'לדוגמה: קרן לרכב' },

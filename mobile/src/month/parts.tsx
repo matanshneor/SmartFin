@@ -46,8 +46,8 @@ export function Arrow({ theme, label, points, onPress }: { theme: Theme; label: 
     <Pressable
       accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6}
       style={({ pressed }) => ({
-        width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: theme.heroTrack, opacity: pressed ? 0.6 : 1,
+        width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center',
+        borderWidth: 1, borderColor: theme.topOutline, opacity: pressed ? 0.6 : 1,
       })}>
       <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={theme.heroText} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
         <Polyline points={points} />
@@ -281,17 +281,17 @@ export function StickyBar({
     <View
       style={{
         position: 'absolute', top: 0, start: 0, end: 0, paddingTop: top, backgroundColor: theme.heroBg,
-        shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6,
+        shadowColor: '#785F1E', shadowOpacity: 0.14, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6,
       }}>
       <Pressable
         accessibilityRole="button" accessibilityLabel={`${MONTH_TEXT.toTop}, ${title}, ${net.text}`} onPress={onTop}
         style={{ height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 18 }}>
-        <T weight="bold" numberOfLines={1} style={{ flex: 1, color: theme.heroText, fontSize: 16 }}>{title}</T>
+        <T weight="semibold" numberOfLines={1} style={{ flex: 1, color: theme.heroText, fontSize: 16 }}>{title}</T>
         <T
-          weight="bold" ltr
+          weight="semibold" ltr
           style={{
             fontSize: 16, fontVariant: ['tabular-nums'],
-            color: net.kind === 'surplus' ? theme.incomeLight : net.kind === 'deficit' ? theme.expenseLight : theme.heroText,
+            color: net.kind === 'deficit' ? theme.expense : theme.heroText,
           }}>
           {net.text}
         </T>
@@ -306,8 +306,8 @@ export function StickyBar({
                 onPress={() => onJump(jump.id)} hitSlop={{ top: 4, bottom: 4 }}
                 style={({ pressed }) => ({
                   flex: 1, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
-                  borderColor: on ? theme.gold : 'rgba(255, 255, 255, 0.16)',
-                  backgroundColor: on ? theme.gold : 'rgba(255, 255, 255, 0.06)', opacity: pressed ? 0.6 : 1,
+                  borderColor: on ? theme.gold : theme.topOutline,
+                  backgroundColor: on ? theme.gold : 'transparent', opacity: pressed ? 0.6 : 1,
                 })}>
                 <T weight="semibold" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: on ? '#FFFFFF' : theme.heroText, fontSize: 14 }}>
                   {jump.label}

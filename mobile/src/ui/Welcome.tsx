@@ -5,15 +5,16 @@
  */
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image, Pressable, useColorScheme, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Polyline, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { currentMonth, monthLabel } from '../lib/month';
 import { shotBox, WELCOME_TEXT as W } from '../lib/welcome';
 import { useTheme } from '../theme';
 import { LegalLinks } from './LegalLinks';
 import { T } from './T';
+import { Mark } from './Top';
 
 const LIGHT = require('../../assets/welcome-month.webp');
 const DARK = require('../../assets/welcome-month-dark.webp');
@@ -23,7 +24,7 @@ const FADE = 64;
 
 export function Welcome({ onSignup, onLogin }: { onSignup: () => void; onLogin: () => void }) {
   const theme = useTheme();
-  const dark = theme.bg !== '#F7F4ED';
+  const dark = useColorScheme() === 'dark';
   const [room, setRoom] = useState(0);
   const box = shotBox(room - 12 - FRAME, SHOT);
 
@@ -32,13 +33,7 @@ export function Welcome({ onSignup, onLogin }: { onSignup: () => void; onLogin: 
       <StatusBar style="auto" />
       <View style={{ flex: 1, paddingHorizontal: 22, paddingTop: 12, paddingBottom: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-          <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: theme.heroBg, alignItems: 'center', justifyContent: 'center' }}>
-            <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={theme.goldBright}
-              strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" accessibilityElementsHidden>
-              <Polyline points="3,17 9,11 13,15 21,7" />
-              <Polyline points="15,7 21,7 21,13" />
-            </Svg>
-          </View>
+          <Mark theme={theme} size={34} />
           <T weight="bold" style={{ fontSize: 18, writingDirection: 'ltr' }}>SmartFin+</T>
         </View>
 
@@ -50,15 +45,15 @@ export function Welcome({ onSignup, onLogin }: { onSignup: () => void; onLogin: 
             <View
               style={{
                 width: SHOT + FRAME * 2, height: box.height + FRAME, paddingTop: FRAME, paddingHorizontal: FRAME,
-                borderTopLeftRadius: 40, borderTopRightRadius: 40, backgroundColor: theme.heroBg, overflow: 'hidden',
+                borderTopLeftRadius: 40, borderTopRightRadius: 40, backgroundColor: dark ? theme.heroBg : theme.text, overflow: 'hidden',
                 borderWidth: dark ? 1 : 0, borderBottomWidth: 0, borderColor: 'rgba(255, 248, 231, 0.14)',
               }}>
               <View style={{ height: box.height, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden' }}>
                 <Image source={dark ? DARK : LIGHT} style={{ width: SHOT, height: box.full }} />
                 {/* The month's name over the picture, where the screen's own title sits: always this month */}
-                <T weight="bold" style={{
-                  position: 'absolute', top: SHOT * 28 / 390, start: SHOT * 20 / 390,
-                  color: theme.heroText, fontSize: SHOT * 24 / 390, lineHeight: SHOT * 36 / 390,
+                <T weight={dark ? 'bold' : 'medium'} style={{
+                  position: 'absolute', top: SHOT * (dark ? 28 : 29) / 390, start: SHOT * (dark ? 20 : 19) / 390,
+                  color: theme.heroText, fontSize: SHOT * (dark ? 24 : 20.5) / 390, lineHeight: SHOT * (dark ? 36 : 28) / 390,
                 }}>
                   {monthLabel(currentMonth())}
                 </T>

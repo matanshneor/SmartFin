@@ -29,6 +29,7 @@ import { Bars, BarsLegend } from '../../ui/Bars';
 import { useGo } from '../../ui/go';
 import { Button, card, Chevron, Chip, ErrorState, OfflineNote, ScreenSkeleton, useDockSpace } from '../../ui/kit';
 import { T } from '../../ui/T';
+import { Top } from '../../ui/Top';
 
 export default function CompareScreen() {
   const theme = useTheme();
@@ -92,8 +93,8 @@ export default function CompareScreen() {
   if (state.kind === 'loading') {
     return (
       <View style={{ flex: 1, backgroundColor: theme.bg }}>
-        <StatusBar style="light" />
-        <View style={{ backgroundColor: theme.heroBg, height: insets.top + 130 }} />
+        <StatusBar style="auto" />
+        <Top theme={theme} style={{ height: insets.top + 130 }}>{null}</Top>
         <View style={{ marginTop: -40 }}>
           <ScreenSkeleton theme={theme} />
         </View>
@@ -120,14 +121,14 @@ export default function CompareScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       <ScrollView
         ref={scroll} contentContainerStyle={{ paddingBottom: dock }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
-        <View style={{ backgroundColor: theme.heroBg, paddingTop: insets.top + 14, paddingHorizontal: 20, paddingBottom: 60 }}>
-          <T weight="bold" accessibilityRole="header" style={{ color: theme.heroText, fontSize: 24 }}>{COMPARE_TEXT.title}</T>
-          <T style={{ color: theme.heroTextMuted, fontSize: 13, marginTop: 2 }}>{COMPARE_TEXT.subtitle}</T>
-        </View>
+        <Top theme={theme} style={{ paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
+          <T weight="medium" accessibilityRole="header" style={{ color: theme.heroText, fontSize: 21 }}>{COMPARE_TEXT.title}</T>
+          <T style={{ color: theme.heroTextMuted, fontSize: 13, marginTop: 2, marginBottom: 46 }}>{COMPARE_TEXT.subtitle}</T>
+        </Top>
 
         <View
           onLayout={(e) => { cardsTop.current = e.nativeEvent.layout.y; }}

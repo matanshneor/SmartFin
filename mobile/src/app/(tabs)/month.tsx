@@ -35,6 +35,7 @@ import { card, ErrorState, OfflineNote, ScreenSkeleton, SearchButton, useDockSpa
 import { useOverlays } from '../../ui/overlays';
 import { Rows } from '../../ui/Rows';
 import { T } from '../../ui/T';
+import { Top } from '../../ui/Top';
 
 /** Where the screen was asked to stop, until the month's data is here to say where that is. */
 type Want = { section: string };
@@ -306,24 +307,24 @@ export default function MonthScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }} {...pan.panHandlers}>
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       <ScrollView
         ref={scroll} onScroll={onScroll} scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: dock }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
-        {/* The dark band: which month, its balance, and the three totals */}
-        <View style={{ backgroundColor: theme.heroBg, paddingTop: insets.top + 14, paddingHorizontal: 20, paddingBottom: 22 }}>
+        {/* The top (Ivory): which month, its balance, and the three totals */}
+        <Top theme={theme} style={{ paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
           <Animated.View style={moving}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ flex: 1 }}>
-                <T weight="bold" accessibilityRole="header" style={{ color: theme.heroText, fontSize: 24 }}>
+                <T weight="medium" accessibilityRole="header" style={{ color: theme.heroText, fontSize: 21 }}>
                   {monthLabel(shown)}
                 </T>
                 {isCurrent ? (
                   <T style={{ color: theme.heroTextMuted, fontSize: 13 }}>{MONTH_TEXT.current}</T>
                 ) : (
                   <Pressable accessibilityRole="button" onPress={() => turn(now, shown.year * 12 + shown.month > now.year * 12 + now.month)} hitSlop={10}>
-                    <T weight="semibold" style={{ color: theme.goldBright, fontSize: 13 }}>{MONTH_TEXT.backToCurrent}</T>
+                    <T weight="semibold" style={{ color: theme.goldText, fontSize: 13 }}>{MONTH_TEXT.backToCurrent}</T>
                   </Pressable>
                 )}
               </View>
@@ -340,17 +341,17 @@ export default function MonthScreen() {
                   style={{ alignItems: 'center', marginTop: 18 }}>
                   <T style={{ color: theme.heroTextMuted, fontSize: 13 }}>{MONTH_TEXT.net}</T>
                   <T
-                    weight="bold" ltr center
+                    weight="medium" ltr center
                     style={{
-                      fontSize: 38, letterSpacing: -0.8, fontVariant: ['tabular-nums'],
-                      color: view.hero.net.kind === 'surplus' ? theme.incomeLight
-                        : view.hero.net.kind === 'deficit' ? theme.expenseLight : theme.heroText,
+                      fontSize: 42, letterSpacing: -0.8, fontVariant: ['tabular-nums'],
+                      color: view.hero.net.kind === 'deficit' ? theme.expense : theme.heroText,
                     }}>
                     {view.hero.net.text}
                   </T>
                 </View>
-                <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
-                  {view.hero.chips.map((chip) => {
+                {/* Three plain columns between hairlines, as on the home screen */}
+                <View style={{ flexDirection: 'row', marginTop: 14, marginBottom: 6 }}>
+                  {view.hero.chips.map((chip, at) => {
                     // A total leads to its breakdown further down this screen
                     const to = linkTarget(chip.href, 'month');
                     const section = to?.to === 'month' ? to.section : undefined;
@@ -361,16 +362,16 @@ export default function MonthScreen() {
                         accessibilityLabel={`${chip.label}: ${chip.value}`}
                         onPress={() => arrive(section)}
                         style={({ pressed }) => ({
-                          flex: 1, backgroundColor: theme.heroTrack, borderRadius: 14, paddingVertical: 10,
-                          alignItems: 'center', opacity: pressed ? 0.6 : 1,
+                          flex: 1, paddingVertical: 6, alignItems: 'center', opacity: pressed ? 0.6 : 1,
+                          borderStartWidth: at ? 1 : 0, borderColor: theme.topOutline,
                         })}>
-                        <T center style={{ color: theme.heroTextMuted, fontSize: 12 }}>{chip.label}</T>
+                        <T center style={{ color: theme.heroTextMuted, fontSize: 12, letterSpacing: 0.5 }}>{chip.label}</T>
                         <T
-                          center weight="bold" ltr
+                          center weight="medium" ltr
                           style={{
-                            fontSize: 16, marginTop: 2, fontVariant: ['tabular-nums'],
-                            color: chip.kind === 'income' ? theme.incomeLight
-                              : chip.kind === 'expense' ? theme.expenseLight : theme.savingsLight,
+                            fontSize: 17, marginTop: 4, fontVariant: ['tabular-nums'],
+                            color: chip.kind === 'income' ? theme.income
+                              : chip.kind === 'expense' ? theme.expense : theme.goldText,
                           }}>
                           {chip.value}
                         </T>
@@ -390,7 +391,7 @@ export default function MonthScreen() {
               </>
             ) : null}
           </Animated.View>
-        </View>
+        </Top>
 
         <Animated.View style={moving} onLayout={(e) => { bodyTop.current = e.nativeEvent.layout.y; }}>
           {offline ? <OfflineNote theme={theme} /> : null}
