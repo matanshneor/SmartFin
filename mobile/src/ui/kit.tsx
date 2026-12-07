@@ -5,6 +5,7 @@ import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Keyboard, Layou
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path, Polyline } from 'react-native-svg';
 
+import { onScrollHold } from '../lib/scrollHold';
 import { onTabTop } from '../lib/tabTop';
 import { type Theme } from '../theme';
 import { T } from './T';
@@ -320,6 +321,18 @@ export function SearchButton({ theme, label, onPress }: { theme: Theme; label: s
 }
 
 /**
+ * A scroller that holds still while a transaction's row on it is pulled
+ * aside (`lib/scrollHold.ts`), so the screen does not creep up or down with
+ * the finger.
+ */
+export function useScrollHold(scroller: RefObject<ComponentRef<typeof ScrollView> | null>) {
+  useEffect(
+    () => onScrollHold((held) => scroller.current?.setNativeProps({ scrollEnabled: !held })),
+    [scroller],
+  );
+}
+
+/**
  * The scroller of a tab's screen: a touch on the tab while it is in view
  * brings it back to its top (`lib/tabTop.ts`). A screen that already holds
  * its scroller passes it in.
@@ -327,6 +340,7 @@ export function SearchButton({ theme, label, onPress }: { theme: Theme; label: s
 export function useTabTop(name: string, held?: RefObject<ComponentRef<typeof ScrollView> | null>) {
   const own = useRef<ComponentRef<typeof ScrollView>>(null);
   const scroller = held ?? own;
+  useScrollHold(scroller);
   const reduced = useReducedMotion();
   useEffect(
     () => onTabTop(name, () => scroller.current?.scrollTo({ y: 0, animated: !reduced })),
