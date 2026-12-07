@@ -154,9 +154,9 @@ export const CHART_COLORS = [
   '#8F9A3C', '#D0703A', '#7E8FB3', '#8C857D',
 ];
 
-/** The bars of the comparison charts (`frontend/static/js/months.js`); the same in both themes. */
+/** The bars of the comparison charts: the Ivory income, expense and gold, as the home screen's bar; the same in both themes. */
 export const BAR_COLORS = {
-  income: 'rgba(61, 107, 84, 0.9)',
-  expense: 'rgba(160, 69, 69, 0.9)',
-  savings: 'rgba(166, 124, 0, 0.9)',
+  income: '#2E8B62',
+  expense: '#C6513F',
+  savings: '#B8902F',
 };
