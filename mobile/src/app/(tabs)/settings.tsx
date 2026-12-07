@@ -67,6 +67,7 @@ import { Chevron, ErrorState, hebrewField, OfflineNote, Onward, ScreenSkeleton, 
 import { LegalLinks } from '../../ui/LegalLinks';
 import { useOverlays } from '../../ui/overlays';
 import { T } from '../../ui/T';
+import { Top as IvoryTop } from '../../ui/Top';
 
 type Open = 'familyName' | 'move' | 'reset' | 'remove' | 'profile' | 'email' | 'phone' | 'password' | 'delete' | null;
 const NO_PASSWORD: PasswordForm = { current: '', next: '', confirm: '' };
@@ -773,15 +774,17 @@ const cardStyle = (theme: Theme) => ({
 } as const);
 
 /**
- * The title on the page's own colour, the family's name beside it. Settings
- * alone has no dark top (Matan, 7.12); the other screens keep theirs.
+ * The title and the family's name beside it, on the light top every screen
+ * has in the Ivory look.
  */
 function Top({ theme, top, family }: { theme: Theme; top: number; family: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: top + 14, paddingHorizontal: 20, paddingBottom: 14 }}>
-      <T weight="bold" accessibilityRole="header" style={{ flex: 1, fontSize: 24 }}>{S.title}</T>
-      {family ? <T weight="bold" numberOfLines={1} style={{ flexShrink: 1, color: theme.textMuted, fontSize: 18 }}>{family}</T> : null}
-    </View>
+    <IvoryTop theme={theme} style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: top + 14, paddingHorizontal: 20, marginBottom: 12 }}>
+      <T weight="medium" accessibilityRole="header" style={{ flex: 1, color: theme.heroText, fontSize: 21, marginBottom: 14 }}>{S.title}</T>
+      {family ? (
+        <T weight="medium" numberOfLines={1} style={{ flexShrink: 1, color: theme.heroTextMuted, fontSize: 16, marginBottom: 14 }}>{family}</T>
+      ) : null}
+    </IvoryTop>
   );
 }
 
