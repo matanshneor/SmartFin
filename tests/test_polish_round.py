@@ -82,8 +82,10 @@ def test_the_months_page_says_it_in_words():
     js = (_ROOT / "frontend/static/js/months.js").read_text(encoding="utf-8")
     # Short and without brackets since 24.11 (Matan): the sentence broke into three lines
     # "ספטמבר: <b>₪11,700</b> · ממוצע 3 חודשים: ₪11,500 · <b class="deficit">8% יותר</b>"
-    assert "line.textContent = verdict.month_name + ': ';" in js
-    assert "line.append(make('b', '', '₪' + verdict.expense), ' · ' + verdict.of + ': ₪' + verdict.avg);" in js
+    # It opens by saying what the number is (Matan, 7.12)
+    assert "line.textContent = 'הוצאות ב' + verdict.month_name + ': ';" in js
+    # The month on one line, what it is compared with on the next
+    assert "line.append(make('b', '', '₪' + verdict.expense), document.createElement('br'), verdict.of + ': ₪' + verdict.avg);" in js
     assert "line.append(' · ', make('b', up ? 'deficit' : 'surplus', verdict.pct + '% ' + (up ? 'יותר' : 'פחות')));" in js
 
 

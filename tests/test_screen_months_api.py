@@ -160,8 +160,10 @@ def test_the_verdict_line_says_what_the_old_page_said(client, monkeypatch):
 
     # "אוקטובר: ₪21,340 · ממוצע חודשיים: ₪10,500 · 103% יותר", as the old page wrote it
     js = (_ROOT / "frontend/static/js/months.js").read_text(encoding="utf-8")
-    assert "line.textContent = verdict.month_name + ': ';" in js
-    assert "line.append(make('b', '', '₪' + verdict.expense), ' · ' + verdict.of + ': ₪' + verdict.avg);" in js
+    # It opens by saying what the number is (Matan, 7.12)
+    assert "line.textContent = 'הוצאות ב' + verdict.month_name + ': ';" in js
+    # The month on one line, what it is compared with on the next
+    assert "line.append(make('b', '', '₪' + verdict.expense), document.createElement('br'), verdict.of + ': ₪' + verdict.avg);" in js
     assert "verdict.pct + '% ' + (up ? 'יותר' : 'פחות')" in js
 
 
@@ -237,3 +239,9 @@ def test_a_failed_load_offers_another_try_and_shows_no_empty_state():
     assert "byId('monthsRetry').addEventListener('click', load);" in js
     failed = js[js.index("function failed()"):js.index("function load()")]
     assert "monthsEmpty" not in failed
+
+
+def test_the_year_so_far_comes_before_the_tables():
+    """Under twelve rows of months nobody reached it (Matan, 7.12)."""
+    tpl = (_ROOT / "frontend/templates/months_view.html").read_text(encoding="utf-8")
+    assert tpl.index('id="memberTrendCard"') < tpl.index('id="monthsRecap"') < tpl.index('<div id="monthsArchive">')

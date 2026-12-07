@@ -66,8 +66,8 @@
     <p class="member-trend-avgs" id="memberTrendAvgs" aria-live="polite"></p>
 </section>
 
-<div id="monthsArchive"></div>
-
+{# The year so far comes before the tables (Matan, 7.12): under twelve rows of
+   months nobody reached it #}
 <button type="button" class="year-card months-year-card" id="monthsRecap" data-year-recap="">
     <span class="year-card-text">
         <span class="year-card-title" id="monthsRecapTitle"></span>
@@ -75,6 +75,8 @@
     </span>
     <span class="year-card-arrow" aria-hidden="true">›</span>
 </button>
+
+<div id="monthsArchive"></div>
 
 </div>
 
