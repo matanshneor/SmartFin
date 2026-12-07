@@ -491,8 +491,11 @@ const make = (tag, cls, text) => {
 function fill(view) {
     const verdict = view.verdict, line = byId('trendVerdict');
     if (verdict) {
-        line.textContent = verdict.month_name + ': ';
-        line.append(make('b', '', '₪' + verdict.expense), ' · ' + verdict.of + ': ₪' + verdict.avg);
+        // Says what the number is (Matan, 7.12): "נובמבר: ₪13,928" didn't
+        line.textContent = 'הוצאות ב' + verdict.month_name + ': ';
+        // The comparison on a line of its own: with the opening words the
+        // sentence no longer fits one line, and broke before its last number
+        line.append(make('b', '', '₪' + verdict.expense), document.createElement('br'), verdict.of + ': ₪' + verdict.avg);
         if (verdict.direction !== 'same') {
             const up = verdict.direction === 'up';
             line.append(' · ', make('b', up ? 'deficit' : 'surplus', verdict.pct + '% ' + (up ? 'יותר' : 'פחות')));
