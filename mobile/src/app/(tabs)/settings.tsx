@@ -698,7 +698,7 @@ export default function SettingsScreen() {
                                 borderRadius: 12, borderWidth: 1, borderColor: theme.inputBorder, backgroundColor: theme.input,
                               }}>
                               <T numberOfLines={1} style={{ flex: 1 }}>{removeWho.name}</T>
-                              {removable.length > 1 ? <Chevron color={theme.textMuted} /> : null}
+                              {removable.length > 1 ? <Chevron color={theme.textMuted} still /> : null}
                             </Pressable>
                             <SmallButton theme={theme} label={F.removeButton} danger outline disabled={busy} onPress={removeMember} />
                           </View>
@@ -748,7 +748,7 @@ export default function SettingsScreen() {
               style={({ pressed }) => [cardStyle(theme), { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 16, opacity: pressed ? 0.7 : 1 }]}>
               <IconTile theme={theme} name="download" />
               <T weight="semibold" style={{ flex: 1, fontSize: 16 }}>{S.importLink}</T>
-              <Onward color={theme.textMuted} />
+              <Onward color={theme.textMuted} size={16} />
             </Pressable>
             <Pressable
               accessibilityRole="button" onPress={() => { tick(); signOut(); }}

@@ -301,7 +301,7 @@ export default function ImportScreenView() {
                   <T style={{ color: theme.textSoft, fontSize: 14 }}>
                     {mapping[f.key] === undefined ? I.none : columnName(candidate.headers, mapping[f.key]!)}
                   </T>
-                  <Chevron color={theme.textMuted} />
+                  <Chevron color={theme.textMuted} still />
                 </Pressable>
               ))}
               <ErrorText theme={theme} text={error} />
@@ -502,7 +502,7 @@ function Row({ theme, row, choice, importable, flagged, categories, thisYear, on
               <T weight={missing ? 'semibold' : 'regular'} numberOfLines={1} style={{ flexShrink: 1, fontSize: 13, color: missing ? theme.expense : theme.textMuted }}>
                 {cat ? `${cat.icon} ${cat.name}`.trim() : I.pickCategory}
               </T>
-              <Chevron color={missing ? theme.expense : theme.textMuted} size={12} />
+              <Chevron color={missing ? theme.expense : theme.textMuted} size={12} still />
             </Pressable>
           ) : null}
         </View>

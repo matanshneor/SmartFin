@@ -85,13 +85,18 @@ export function ComingSoon({ theme, title, children }: { theme: Theme; title: st
   );
 }
 
-/** `down` opens a list in place; `side` leads on, in the reading direction. */
-export function Chevron({ color, open, size = 16 }: { color: string; open?: boolean; size?: number }) {
+/**
+ * The arrow at the end of a row that opens in place. One rule for the whole
+ * app (the owner, 7.12): a closed row points onward, the way Hebrew reads, as
+ * `Onward` does; an open one points down. `still`: a field that opens a list
+ * of choices, where the arrow always points down.
+ */
+export function Chevron({ color, open, size = 16, still = false }: { color: string; open?: boolean; size?: number; still?: boolean }) {
   return (
     <Svg
       width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.5}
       strokeLinecap="round" strokeLinejoin="round"
-      style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
+      style={{ transform: [{ rotate: open || still ? '0deg' : '90deg' }] }}>
       <Polyline points="6 9 12 15 18 9" />
     </Svg>
   );

@@ -428,7 +428,7 @@ export default function EditProjectScreen() {
                       <View style={{ flex: 1 }} />
                       <Svg
                         width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={theme.textMuted} strokeWidth={2.5}
-                        strokeLinecap="round" strokeLinejoin="round" style={{ transform: [{ rotate: catsOpen ? '180deg' : '0deg' }] }}>
+                        strokeLinecap="round" strokeLinejoin="round" style={{ transform: [{ rotate: catsOpen ? '0deg' : '90deg' }] }}>
                         <Polyline points="6 9 12 15 18 9" />
                       </Svg>
                     </Pressable>
