@@ -36,6 +36,7 @@ import { Segments } from '../tx/fields';
 import { ErrorState, hebrewField } from '../ui/kit';
 import { Sheet } from '../ui/overlays';
 import { T } from '../ui/T';
+import { Mark } from '../ui/Top';
 
 const KINDS: Kind[] = ['expense', 'income', 'savings'];
 /** The icons the settings offer, in one grid, after "none yet". */
@@ -213,17 +214,7 @@ export default function Onboarding() {
           </View>
 
           <View style={{ alignItems: 'center', marginTop: 18 }}>
-            <View
-              style={{
-                width: 112, height: 112, borderRadius: 32, backgroundColor: theme.heroBg,
-                alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.goldBorder,
-              }}>
-              <Svg width={54} height={54} viewBox="0 0 24 24" fill="none" stroke={theme.goldBright}
-                strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" accessibilityElementsHidden>
-                <Polyline points="3,17 9,11 13,15 21,7" />
-                <Polyline points="15,7 21,7 21,13" />
-              </Svg>
-            </View>
+            <Mark theme={theme} size={112} />
             <T weight="bold" style={{ fontSize: 30, marginTop: 18, writingDirection: 'ltr' }}>{O.app}</T>
           </View>
 

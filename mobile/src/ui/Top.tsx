@@ -5,7 +5,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Polyline, Rect, Stop } from 'react-native-svg';
 
 import type { Theme } from '../theme';
 
@@ -86,5 +86,19 @@ export function GoldBlock({ theme, width, height, radius }: { theme: Theme; widt
       </Defs>
       <Rect width={width} height={height} rx={radius} fill="url(#gold)" />
     </Svg>
+  );
+}
+
+/** The app's mark: a line going up, white on the gold block. Drawn, not typed: as a character the iPhone shows a blue emoji. */
+export function Mark({ theme, size }: { theme: Theme; size: number }) {
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <GoldBlock theme={theme} width={size} height={size} radius={size * 0.285} />
+      <Svg width={size * 0.48} height={size * 0.48} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF"
+        strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" accessibilityElementsHidden>
+        <Polyline points="3,17 9,11 13,15 21,7" />
+        <Polyline points="15,7 21,7 21,13" />
+      </Svg>
+    </View>
   );
 }

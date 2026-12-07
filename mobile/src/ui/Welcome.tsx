@@ -14,6 +14,7 @@ import { shotBox, WELCOME_TEXT as W } from '../lib/welcome';
 import { useTheme } from '../theme';
 import { LegalLinks } from './LegalLinks';
 import { T } from './T';
+import { Mark } from './Top';
 
 const LIGHT = require('../../assets/welcome-month.webp');
 const DARK = require('../../assets/welcome-month-dark.webp');
@@ -32,13 +33,7 @@ export function Welcome({ onSignup, onLogin }: { onSignup: () => void; onLogin: 
       <StatusBar style="auto" />
       <View style={{ flex: 1, paddingHorizontal: 22, paddingTop: 12, paddingBottom: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-          <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: theme.heroBg, alignItems: 'center', justifyContent: 'center' }}>
-            <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={theme.goldBright}
-              strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" accessibilityElementsHidden>
-              <Polyline points="3,17 9,11 13,15 21,7" />
-              <Polyline points="15,7 21,7 21,13" />
-            </Svg>
-          </View>
+          <Mark theme={theme} size={34} />
           <T weight="bold" style={{ fontSize: 18, writingDirection: 'ltr' }}>SmartFin+</T>
         </View>
 

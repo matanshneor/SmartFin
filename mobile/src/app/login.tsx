@@ -26,6 +26,7 @@ import {
 import { font, useTheme, type Theme } from '../theme';
 import { hebrewField } from '../ui/kit';
 import { T } from '../ui/T';
+import { Mark } from '../ui/Top';
 import { Welcome } from '../ui/Welcome';
 
 type View_ = 'welcome' | 'login' | 'signup' | 'forgot';
@@ -160,19 +161,7 @@ export default function Login() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, padding: 22, paddingTop: 28 }} keyboardShouldPersistTaps="handled">
           <View style={{ alignItems: 'center', marginTop: view === 'login' ? 56 : 0 }}>
-            <View
-              style={{
-                width: mark, height: mark, borderRadius: mark * 0.285, backgroundColor: theme.heroBg,
-                alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.goldBorder,
-              }}>
-              {/* The site's mark: a line going up. Drawn, not typed: as a character
-                  the iPhone shows it as a blue emoji. */}
-              <Svg width={mark * 0.48} height={mark * 0.48} viewBox="0 0 24 24" fill="none" stroke={theme.goldBright}
-                strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" accessibilityElementsHidden>
-                <Polyline points="3,17 9,11 13,15 21,7" />
-                <Polyline points="15,7 21,7 21,13" />
-              </Svg>
-            </View>
+            <Mark theme={theme} size={mark} />
             <T weight="bold" accessibilityRole={title ? undefined : 'header'}
               style={{ fontSize: view === 'login' ? 30 : 20, marginTop: view === 'login' ? 18 : 10, writingDirection: 'ltr' }}>
               SmartFin+
