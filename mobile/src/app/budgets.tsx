@@ -110,34 +110,37 @@ export default function BudgetsScreen() {
               {error}
             </T>
           ) : null}
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {/* Nothing to save until a field holds something else than it started with */}
-            <Pressable
-              accessibilityRole="button" accessibilityState={{ disabled: !changed || saving, busy: saving }}
-              disabled={!changed || saving} onPress={save}
-              style={({ pressed }) => ({
-                flex: 2, minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10,
-                backgroundColor: changed ? theme.submit : theme.switchOff,
-                opacity: saving ? 0.6 : !changed ? 0.55 : pressed ? 0.85 : 1,
-              })}>
-              {saving ? <ActivityIndicator color={theme.submitText} /> : null}
-              <T weight="bold" style={{ color: theme.submitText, fontSize: 16, letterSpacing: 0.3 }}>
-                {saving ? BUDGET_TEXT.saving : BUDGET_TEXT.save}
-              </T>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button" disabled={saving} onPress={close}
-              style={({ pressed }) => ({
-                flex: 1, minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
-                backgroundColor: theme.field, opacity: pressed ? 0.6 : 1,
-              })}>
-              <T weight="semibold" style={{ color: theme.textSoft, fontSize: 16 }}>{BUDGET_TEXT.cancel}</T>
-            </Pressable>
-          </View>
+          {/* One main button; closing is the ✕ at the top (Matan, 7.12). Nothing
+              to save until a field holds something else than it started with */}
+          <Pressable
+            accessibilityRole="button" accessibilityState={{ disabled: !changed || saving, busy: saving }}
+            disabled={!changed || saving} onPress={save}
+            style={({ pressed }) => ({
+              minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10,
+              backgroundColor: changed ? theme.submit : theme.switchOff,
+              opacity: saving ? 0.6 : !changed ? 0.55 : pressed ? 0.85 : 1,
+            })}>
+            {saving ? <ActivityIndicator color={theme.submitText} /> : null}
+            <T weight="bold" style={{ color: theme.submitText, fontSize: 16, letterSpacing: 0.3 }}>
+              {saving ? BUDGET_TEXT.saving : BUDGET_TEXT.save}
+            </T>
+          </Pressable>
         </View>
       }>
       {rows === null ? <ActivityIndicator color={theme.gold} style={{ paddingVertical: 30 }} /> : null}
       <View pointerEvents={saving ? 'none' : 'auto'}>
+        {/* A heading over each column; the fields say theirs to a screen reader themselves */}
+        {rows?.length ? (
+          <View
+            accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden
+            style={{
+              flexDirection: 'row', justifyContent: 'space-between', paddingBottom: 6,
+              borderBottomWidth: 1, borderBottomColor: theme.divider,
+            }}>
+            <T weight="bold" style={{ color: theme.textMuted, fontSize: 12 }}>{BUDGET_TEXT.colName}</T>
+            <T weight="bold" style={{ color: theme.textMuted, fontSize: 12 }}>{BUDGET_TEXT.colBudget}</T>
+          </View>
+        ) : null}
         {(rows ?? []).map((row, i) => (
           <View
             key={row.category_id}
@@ -150,32 +153,35 @@ export default function BudgetsScreen() {
               <T weight="semibold" numberOfLines={1}>{rowTitle(row)}</T>
               <T style={{ color: theme.textMuted, fontSize: 12, fontVariant: ['tabular-nums'] }}>{spentLine(row)}</T>
             </View>
-            {/* Left to right whatever the screen's direction: the sign, then the number */}
-            <Pressable
-              accessible={false} onPress={() => fields.current[row.category_id]?.focus()}
-              style={{
-                direction: 'ltr', flexDirection: 'row', alignItems: 'center', gap: 6, width: 128, minHeight: 44,
-                paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: theme.inputBorder, backgroundColor: theme.input,
-              }}>
-              <T ltr weight="semibold" style={{ color: theme.textMuted }}>₪</T>
-              <TextInput
-                ref={(node) => { fields.current[row.category_id] = node; }}
-                accessibilityLabel={fieldLabel(row)}
-                value={typed[row.category_id] ?? startValue(row)}
-                onChangeText={(text) => setTyped((was) => ({ ...was, [row.category_id]: typedBudget(text) }))}
-                onFocus={() => {
-                  if (!held) setHeld(rows);
-                  reveal(row.category_id);
-                }}
-                placeholder={BUDGET_TEXT.none} placeholderTextColor={theme.textMuted}
-                keyboardType="number-pad" inputMode="numeric" autoComplete="off" autoCorrect={false}
-                maxLength={10} selectTextOnFocus={row.category_id === wanted}
+            {/* Left to right whatever the screen's direction: the sign, then the
+                box. The sign stands outside the box (Matan, 7.12), the number
+                in the box's middle */}
+            <View style={{ direction: 'ltr', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <T ltr weight="bold" style={{ color: theme.textMuted, fontSize: 16 }}>₪</T>
+              <Pressable
+                accessible={false} onPress={() => fields.current[row.category_id]?.focus()}
                 style={{
-                  flex: 1, padding: 0, fontFamily: font.medium, fontSize: 16, color: theme.text,
-                  textAlign: 'left', writingDirection: 'ltr', fontVariant: ['tabular-nums'],
-                }}
-              />
-            </Pressable>
+                  width: 96, minHeight: 44, justifyContent: 'center', paddingHorizontal: 6,
+                  borderRadius: 12, borderWidth: 1, borderColor: theme.inputBorder, backgroundColor: theme.input,
+                }}>
+                <TextInput
+                  ref={(node) => { fields.current[row.category_id] = node; }}
+                  accessibilityLabel={fieldLabel(row)}
+                  value={typed[row.category_id] ?? startValue(row)}
+                  onChangeText={(text) => setTyped((was) => ({ ...was, [row.category_id]: typedBudget(text) }))}
+                  onFocus={() => {
+                    if (!held) setHeld(rows);
+                    reveal(row.category_id);
+                  }}
+                  keyboardType="number-pad" inputMode="numeric" autoComplete="off" autoCorrect={false}
+                  maxLength={10} selectTextOnFocus={row.category_id === wanted}
+                  style={{
+                    padding: 0, fontFamily: font.medium, fontSize: 16, color: theme.text,
+                    textAlign: 'center', writingDirection: 'ltr', fontVariant: ['tabular-nums'],
+                  }}
+                />
+              </Pressable>
+            </View>
           </View>
         ))}
       </View>

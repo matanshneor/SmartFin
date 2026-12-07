@@ -93,12 +93,16 @@ const shekels = (value: number) => `₪${money(Math.round(value))}`;
 /** A piece of the sentence under the first title: plain, or strong, or strong and coloured. */
 export type Piece = { text: string; strong?: boolean; tone?: 'deficit' | 'surplus' };
 
-/** "נובמבר: ₪13,928 · ממוצע 3 חודשים: ₪14,126 · 12% יותר" */
+/**
+ * Two lines, as on the site (Matan, 7.12): "הוצאות בנובמבר: ₪13,928", and under
+ * it "ממוצע 3 חודשים: ₪14,126 · 12% יותר". It says what the sum is of: under
+ * the title "הכנסות, הוצאות וחיסכון" a bare month name did not.
+ */
 export function verdictLine(verdict: Verdict): Piece[] {
   const pieces: Piece[] = [
-    { text: `${verdict.month_name}: ` },
+    { text: `הוצאות ב${verdict.month_name}: ` },
     { text: `₪${verdict.expense}`, strong: true },
-    { text: ` · ${verdict.of}: ₪${verdict.avg}` },
+    { text: `\n${verdict.of}: ₪${verdict.avg}` },
   ];
   if (verdict.direction !== 'same') {
     const up = verdict.direction === 'up';

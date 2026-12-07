@@ -12,9 +12,9 @@ const quiet: BudgetRow = { category_id: 'c-fun', icon: null, name: 'בילויי
 test('a row says its category, what went on it, and what its field is for', () => {
   assert.equal(rowTitle(food), '🛒 סופר');
   assert.equal(rowTitle(quiet), '📦 בילויים', 'a category with no icon gets the box');
-  assert.equal(spentLine(food), 'החודש: ₪2,310.50');
-  assert.equal(spentLine(fuel), 'החודש: ₪0');
-  assert.equal(spentLine({ category_id: 'x', name: 'x' }), 'החודש: ₪0');
+  assert.equal(spentLine(food), 'יצא החודש: ₪2,311', 'whole shekels, like the budget beside it');
+  assert.equal(spentLine(fuel), 'יצא החודש: ₪0');
+  assert.equal(spentLine({ category_id: 'x', name: 'x' }), 'יצא החודש: ₪0');
   assert.equal(fieldLabel(fuel), 'תקציב חודשי לדלק');
 });
 
