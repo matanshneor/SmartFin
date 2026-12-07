@@ -6316,11 +6316,12 @@ body.tx-screen-open { overflow: hidden; }
                 border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
 .yr-rank-btn[aria-expanded="true"] .yr-rank-chev { transform: translateY(1px) rotate(-135deg); }
 /* Under `.yr-rank`: `.yr-projects` (the same list look) comes later in the file */
-/* In a soft box of its own (Matan, 4.12, option B): the open list ended right
-   against the next category, and where one stopped and the other began wasn't
-   clear */
-.yr-rank .yr-rank-rows { margin: 10px 0 8px; margin-inline-start: 36px; padding: 2px 14px;
-                         background: rgba(var(--ink-rgb), 0.04); border-radius: var(--radius-sm); }
+/* The open list is set apart by a thin gold line down its side, on the card's
+   own white (Matan, 7.12: the grey box "doesn't fit the app"). It still has to
+   read as one group: without any mark it ended right against the next
+   category (Matan, 4.12). */
+.yr-rank .yr-rank-rows { margin: 10px 0 10px; margin-inline-start: 46px; padding: 0 12px 0 0; padding-inline: 12px 0;
+                         border-inline-start: 2px solid var(--color-gold-border); }
 .yr-rank .yr-rank-rows[hidden] { display: none; }
 .yr-rank .yr-rank-rows li { padding: 7px 0; font-size: var(--text-sm); }
 .yr-rank .yr-rank-rows li:first-child { padding-top: 9px; }
@@ -6637,3 +6638,10 @@ html.small-sheet-typing body > :not(.color-sheet):not(.toast) { visibility: hidd
    the family has the question (the frontend/backend split, step 3): `hidden`
    holds over the form-group's display */
 .import-owner[hidden] { display: none !important; }
+
+/* The year's summary (Matan, 7.12): the word before a project's amount, and the
+   row that sums up what a category's list left out */
+.yr-projects .yr-project-amounts { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; overflow: visible; }
+.yr-projects b.saved { color: var(--color-savings); }
+.yr-projects b small { margin-inline-end: 4px; font-size: var(--text-xs); font-weight: 500; color: var(--color-text-soft); }
+.yr-rank .yr-rank-rows .yr-rank-more span { color: var(--color-text-soft); }

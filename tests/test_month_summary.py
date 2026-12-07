@@ -57,7 +57,7 @@ def test_the_month_in_numbers(monkeypatch):
     assert d["biggest"] == [{"name": "דירה", "icon": "🏠", "day": 7, "total": 5000.0},
                             {"name": "שופרסל", "icon": "🛒", "day": 5, "total": 2000.0},
                             {"name": "סופר", "icon": "🛒", "day": 9, "total": 300.0}]
-    assert d["projects"] == [{"name": "חופשה", "icon": "🏖️", "total": 3000.0}]
+    assert d["projects"] == [{"name": "חופשה", "icon": "🏖️", "spent": 3000.0, "saved": 0.0, "total": 3000.0}]
     assert d["compare"] is None                         # nothing in October
 
 
@@ -284,11 +284,74 @@ def test_each_top_category_carries_its_expenses_newest_first(monkeypatch):
     assert by["דירה"] == [{"name": "דירה", "day": 7, "total": 5000.0}]
 
 
-def test_the_year_recap_has_no_rows_under_its_categories():
-    """A year's would be hundreds of rows: the month's summary only."""
+def test_a_years_category_opens_to_its_expenses_by_description():
+    """Matan, 7.12: "a tap on a category should open the expenses that make it
+    up". One by one a year's would be hundreds of rows: the same description is
+    one row with how many times it came, biggest first."""
+    rows = [{"description": "שופרסל", "amount": 300}, {"description": " שופרסל ", "amount": 200},
+            {"description": "רמי לוי", "amount": 450}, {"description": None, "amount": 40},
+            {"description": "  ", "amount": 10}]
+    shown, more = db._recap_year_rows(rows, "סופר ומזון")
+    assert shown == [{"name": "שופרסל", "count": 2, "total": 500.0},
+                     {"name": "רמי לוי", "count": 1, "total": 450.0},
+                     {"name": "סופר ומזון", "count": 2, "total": 50.0}]      # no description: the category's name
+    assert more is None
+
+
+def test_a_long_list_ends_in_one_sum_of_what_is_left():
+    rows = [{"description": f"חנות {i}", "amount": 100 - i} for i in range(db._YEAR_ROWS + 3)]
+    rows.append({"description": f"חנות {db._YEAR_ROWS}", "amount": 1})      # a second expense in a row left out
+    shown, more = db._recap_year_rows(rows, "אחר")
+    assert [g["name"] for g in shown] == [f"חנות {i}" for i in range(db._YEAR_ROWS)]
+    # Expenses, not descriptions: 3 single ones and one more
+    assert more == {"count": 4, "total": float(sum(100 - i for i in range(db._YEAR_ROWS, db._YEAR_ROWS + 3)) + 1)}
+
+
+def test_the_year_recap_sends_each_top_category_its_rows():
+    """Household expenses of that category only, as the month's summary picks them."""
     code = (ROOT / "backend/supabase_config.py").read_text(encoding="utf-8")
     year = code[code.index("def year_recap("):code.index("def month_summary(")]
-    assert '"rows"' not in year
+    assert '"id, amount, type, date, description, category_id,' in year
+    assert ('c["rows"], c["more"] = _recap_year_rows(\n'
+            '            [r for r in _household_rows(cur) if r["type"] == "expense" and (r.get("category_id") or "") == key],\n'
+            '            c["name"])') in year
+
+
+def test_the_years_rows_say_how_many_times_and_what_is_left():
+    js = (ROOT / "frontend/static/js/year-recap.js").read_text(encoding="utf-8")
+    assert "const times = n => n === 2 ? 'פעמיים' : n + ' פעמים';" in js
+    # The month's rows keep their day; the year's say how often, and once says nothing
+    assert "const note = month ? r.day + '.' + month : (r.count > 1 ? times(r.count) : '');" in js
+    assert "if (c.more) list += '<li class=\"yr-rank-more\"><span>עוד ' + c.more.count + ' הוצאות</span><b>' + money(c.more.total) + '</b></li>';" in js
+
+
+def test_a_projects_amount_says_it_went_out_and_the_screen_closes_at_the_top_only():
+    js = (ROOT / "frontend/static/js/year-recap.js").read_text(encoding="utf-8")
+    assert "(p.spent ? '<b><small>יצאו</small> ' + money(p.spent) + '</b>' : '')" in js
+    assert "(p.saved ? '<b class=\"saved\"><small>נחסכו</small> ' + money(p.saved) + '</b>' : '')" in js
+    assert "yr-done" not in js and "סגירה</button>" not in js
+    assert "e.target.closest('#yrClose, [data-yr-close]')" in js       # the ✕ still closes
+
+
+def test_a_savings_project_is_in_the_summary_too():
+    """Matan, 7.12: summing expenses alone left a savings project out altogether."""
+    def row(pid, typ, amount, name):
+        return {"project_id": pid, "type": typ, "amount": amount, "projects": {"name": name, "icon": "🎯"}}
+    got = db._recap_projects([row("a", "expense", 400, "חופשה"), row("b", "savings", 1500, "קרן"),
+                              row("b", "savings", 500, "קרן"), row("a", "income", 9000, "חופשה"),
+                              row("c", "expense", 100, "שיפוץ"), row("c", "savings", 50, "שיפוץ"),
+                              row(None, "savings", 7000, "-")])
+    assert got == [{"name": "קרן", "icon": "🎯", "spent": 0.0, "saved": 2000.0, "total": 2000.0},      # biggest first
+                   {"name": "חופשה", "icon": "🎯", "spent": 400.0, "saved": 0.0, "total": 400.0},      # income isn't summed
+                   {"name": "שיפוץ", "icon": "🎯", "spent": 100.0, "saved": 50.0, "total": 100.0}]
+
+
+def test_the_open_list_sits_on_the_cards_white():
+    """Matan, 7.12: the grey box under an open category "doesn't fit the app"."""
+    css = (ROOT / "frontend/static/css/style.css").read_text(encoding="utf-8")
+    rule = css[css.index(".yr-rank .yr-rank-rows {"):]
+    rule = rule[:rule.index("}")]
+    assert "background" not in rule and "border-inline-start: 2px solid var(--color-gold-border)" in rule
 
 
 def test_a_category_row_opens_and_closes_in_the_summary():

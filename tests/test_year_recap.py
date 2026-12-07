@@ -45,7 +45,7 @@ def test_the_year_in_numbers(monkeypatch):
     assert d["savings_rate"] == 5 and d["count"] == 6
     assert d["best"] == 3 and d["costliest"] == 8
     assert [c["name"] for c in d["top"]] == ["דירה", "סופר"]
-    assert d["projects"] == [{"name": "חופשה", "icon": "🏖️", "total": 3000.0}]
+    assert d["projects"] == [{"name": "חופשה", "icon": "🏖️", "spent": 3000.0, "saved": 0.0, "total": 3000.0}]
 
 
 def test_no_comparison_without_a_full_previous_year(monkeypatch):

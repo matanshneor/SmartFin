@@ -5156,16 +5156,46 @@ def _recap_compare(totals, cats, prev, minimum):
 
 
 def _recap_projects(rows):
+    """The period's projects: what went out on each (`spent`) and what was put
+    aside in it (`saved`). A savings project counts too (Matan, 7.12): summing
+    expenses alone left it out of the summary altogether. Biggest first.
+    `total` is the one amount the phone app's older builds show: what went out,
+    or for a project with savings alone, what was saved."""
     projects = {}
     for r in rows:
-        if not r.get("project_id") or r["type"] != "expense":
+        if not r.get("project_id") or r["type"] not in ("expense", "savings"):
             continue
         p = r.get("projects") or {}
         e = projects.setdefault(r["project_id"], {"name": p.get("name") or "פרויקט",
-                                                  "icon": p.get("icon") or "🎯", "total": 0.0})
-        e["total"] += float(r["amount"])
-    return sorted(({**p, "total": round(p["total"], 2)} for p in projects.values()),
-                  key=lambda p: -p["total"])
+                                                  "icon": p.get("icon") or "🎯", "spent": 0.0, "saved": 0.0})
+        e["spent" if r["type"] == "expense" else "saved"] += float(r["amount"])
+    out = [{**p, "spent": round(p["spent"], 2), "saved": round(p["saved"], 2), "total": round(p["spent"] or p["saved"], 2)}
+           for p in projects.values()]
+    return sorted(out, key=lambda p: -(p["spent"] + p["saved"]))
+
+
+# How many rows a category opens to in the year's summary
+_YEAR_ROWS = 8
+
+
+def _recap_year_rows(rows, fallback):
+    """A category's expenses over a year, the same description as one row:
+    `[{"name", "count", "total"}]`, biggest first, at most `_YEAR_ROWS`; and
+    what is left over as `{"count", "total"}` (expenses, not rows), or `None`.
+    An expense with no description goes under `fallback`, the category's name."""
+    groups = {}
+    for r in rows:
+        name = (r.get("description") or "").strip() or fallback
+        g = groups.setdefault(name, {"name": name, "count": 0, "total": 0.0})
+        g["count"] += 1
+        g["total"] += float(r["amount"])
+    ordered = sorted(groups.values(), key=lambda g: (-g["total"], g["name"]))
+    shown, rest = ordered[:_YEAR_ROWS], ordered[_YEAR_ROWS:]
+    for g in shown:
+        g["total"] = round(g["total"], 2)
+    more = ({"count": sum(g["count"] for g in rest), "total": round(sum(g["total"] for g in rest), 2)}
+            if rest else None)
+    return shown, more
 
 
 def year_recap_due(today):
@@ -5201,7 +5231,7 @@ def year_recap(family_id: str, viewer_user_id: str, year: int, today=None, attri
         raise DataUnavailable("year_recap: no client")
     try:
         rows = _fetch_all(lambda: client.table("transactions")
-                          .select("id, amount, type, date, category_id, project_id, user_id, "
+                          .select("id, amount, type, date, description, category_id, project_id, user_id, "
                                   "categories(name, icon), projects(owner_id, name, icon), profiles(name)")
                           .eq("family_id", family_id)
                           .gte("date", f"{year - 1}-01-01").lt("date", f"{year + 1}-01-01")
@@ -5256,7 +5286,17 @@ def year_recap(family_id: str, viewer_user_id: str, year: int, today=None, attri
 
     members = _recap_members(cur, attribution)
     cats = _recap_by_category(cur)
+    keys = {id(v): k for k, v in cats.items()}
     top = _recap_top(cats, totals["expense"])
+    # What each of the biggest categories is made of (Matan, 7.12: "a tap on a
+    # category should open the expenses that make it up"). A year's expenses
+    # one by one would be hundreds of rows, so the same description is one row
+    # with how many times it came: the biggest ones, and the rest in one sum.
+    for c in top:
+        key = keys.get(id(c))
+        c["rows"], c["more"] = _recap_year_rows(
+            [r for r in _household_rows(cur) if r["type"] == "expense" and (r.get("category_id") or "") == key],
+            c["name"])
 
     compare = None
     if any(str(r["date"])[5:7] == "01" for r in _household_rows(prev)):
