@@ -394,6 +394,17 @@ TestFlight build.
   brought to match the site, the new sign-in, sign-up, onboarding and welcome
   screens, the invitation link that opens the app, and the contact address.
   Not yet looked at on his iPhone.
+- **Build 4** (1.0.0): built and sent to TestFlight on 2026-12-08 from main
+  (`e5052d3`). It adds the lock with Face ID (off by default, a switch in the
+  account card), the name SmartFin+ on the phone's own screens, the gold app
+  icon, uniform row arrows, one settings box open at a moment, the swipe on a
+  transaction row, sheets that follow the finger, the tab that scrolls back
+  to the top and the shared haptics. The lock was checked in a simulator
+  build only; the passcode fallback, the haptics and the feel of the sheets
+  wait for his iPhone.
+- **Sending a build**: `ascAppId` is in `mobile/eas.json` and the App Store
+  Connect key is kept on Expo's servers, so `eas build --auto-submit
+  --non-interactive` needs no Apple sign-in.
 - A lawyer's reading of the terms and the privacy policy; then the store
   submission (screenshots, a demo account for the reviewer).
 
