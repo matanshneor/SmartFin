@@ -64,7 +64,9 @@ def test_the_groups_are_thin_rows_in_one_card():
     assert "padding: 11px 16px;" in _rule(".settings-group-header")
     icon = _rule(".group-icon")
     assert "width: 32px;" in icon and "height: 32px;" in icon
-    assert "font-weight: 500;" in _rule(".group-title")
+    # thin rows, but the names as heavy as names elsewhere on the site (Matan,
+    # 7.12: at 500 the page looked like another font)
+    assert "font-weight: 600;" in _rule(".group-title")
 
 
 def test_the_card_holds_only_the_groups():
