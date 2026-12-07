@@ -19,7 +19,7 @@ import { IDEAS, NEW_TEXT, PROJECTS_PATH, PROJECTS_TEXT, type ProjectsList, type 
 import { useScreen } from '../../lib/useScreen';
 import { useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
-import { card, ErrorState, OfflineNote, Onward, ScreenSkeleton, useDockSpace } from '../../ui/kit';
+import { card, ErrorState, OfflineNote, Onward, ScreenSkeleton, useDockSpace, useTabTop } from '../../ui/kit';
 import { T } from '../../ui/T';
 import { Ring, Top } from '../../ui/Top';
 
@@ -27,6 +27,7 @@ export default function ProjectsScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const dock = useDockSpace();
+  const scroller = useTabTop('projects');
   const router = useRouter();
   const { state, refreshing, refresh, retry, offline } = useScreen<ProjectsList>(PROJECTS_PATH);
   const view = state.kind === 'ready' ? state.data : null;
@@ -48,7 +49,7 @@ export default function ProjectsScreen() {
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <StatusBar style="auto" />
       <ScrollView
-        contentContainerStyle={{ paddingBottom: dock }}
+        ref={scroller} contentContainerStyle={{ paddingBottom: dock }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
         <Top theme={theme} style={{ paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

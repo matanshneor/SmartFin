@@ -19,7 +19,7 @@ import Svg, { Path, Polyline } from 'react-native-svg';
 import { ApiError, failureText } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { screens } from '../../lib/cache';
-import { tick } from '../../lib/haptics';
+import { done, refused, removed, tick } from '../../lib/haptics';
 import { iconForName, type IconField } from '../../lib/icons';
 import {
   addCat, afterStep, catCount, catsChanged, catsFrom, catTag, deletedToast, deletionMessage, deletionPlan,
@@ -266,11 +266,13 @@ export default function EditProjectScreen() {
         held = afterStep(held, step, (answer as { id?: string } | null)?.id);
         if (step.kind === 'ownership') setOwnership(null);
       }
+      done();
       leaving.current = true;
       screens.invalidate();
       overlays.toast(EDIT_TEXT.saved);
       back();
     } catch (e) {
+      refused();
       setSaveError(failureText(e instanceof ApiError ? e : null, EDIT_TEXT.saveFailed));
       setSaving(false);
     } finally {
@@ -286,11 +288,13 @@ export default function EditProjectScreen() {
     setDeleteError('');
     try {
       const answer = await api.delete<{ deleted?: number }>(`/api/projects/${encodeURIComponent(view.id)}`);
+      removed();
       leaving.current = true;
       screens.invalidate();
       overlays.toast(deletedToast(answer?.deleted ?? 0));
       router.dismissTo('/projects');
     } catch (e) {
+      refused();
       setDeleteError(failureText(e instanceof ApiError ? e : null, EDIT_TEXT.deleteFailed));
       setDeleting(false);
     }

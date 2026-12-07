@@ -13,7 +13,7 @@ import Svg, { Defs, Line, LinearGradient, RadialGradient, Rect, Stop } from 'rea
 
 import { RECAP_TEXT, type Figure } from '../lib/recap';
 import { useTheme, type Theme } from '../theme';
-import { useSheetMotion } from '../ui/overlays';
+import { SheetUnder, useSheetMotion } from '../ui/overlays';
 import { T } from '../ui/T';
 
 const STRIP = 46;
@@ -98,6 +98,7 @@ export function StorySheet({ visible, onClose, onGone, kicker, title, sub, figur
             ...moving,
             shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: -6 }, elevation: 24,
           }}>
+          <SheetUnder color={theme.bg} />
           <View
             {...handle}
             style={{
