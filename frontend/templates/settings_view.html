@@ -77,27 +77,30 @@
         </button>
 
         <div class="settings-group-body">
-            <!-- the family name -->
-            <div class="group-row">
-                <div class="group-row-info">
-                    <p class="group-row-label">שם המשפחה</p>
-                    <p class="group-row-value" id="familyNameDisplay"></p>
-                </div>
-                <button class="btn-sm btn-ghost" id="editFamilyNameBtn">עדכון</button>
-            </div>
-
-            <div class="family-name-edit" id="familyNameEdit">
-                {# Without a label, a screen reader reads "text field" and nothing more. The
-                   heading next to the field exists visually but isn't linked
-                   to it. #}
-                <label class="sr-only" for="familyNameInput">שם המשפחה</label>
-                <input class="form-input" type="text" id="familyNameInput"
-                       value="" maxlength="50">
-                <div class="edit-actions">
-                    <button class="btn-sm btn-primary" id="saveFamilyNameBtn">שמירה</button>
-                    <button class="btn-sm btn-ghost"   id="cancelFamilyNameBtn">ביטול</button>
-                </div>
-            </div>
+            {# The family name is a row that opens its editor, like the rows of
+               "my account" (Matan, 7.12), instead of a grey "update" button #}
+            <ul class="acct-list">
+                <li>
+                    <button type="button" class="acct-row" id="editFamilyNameBtn" aria-controls="familyNameEdit">
+                        <span class="acct-icon">{{ ui_icon("users") }}</span>
+                        <span class="acct-text">
+                            <span class="acct-label">שם המשפחה</span>
+                            <span class="acct-value" id="familyNameDisplay"></span>
+                        </span>
+                        <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+                    </button>
+                    <div class="family-name-edit" id="familyNameEdit">
+                        {# Without a label, a screen reader reads "text field" and nothing more #}
+                        <label class="sr-only" for="familyNameInput">שם המשפחה</label>
+                        <input class="form-input" type="text" id="familyNameInput"
+                               value="" maxlength="50">
+                        <div class="edit-actions">
+                            <button class="btn-sm btn-primary" id="saveFamilyNameBtn">שמירה</button>
+                            <button class="btn-sm btn-ghost"   id="cancelFamilyNameBtn">ביטול</button>
+                        </div>
+                    </div>
+                </li>
+            </ul>
 
             <div class="group-divider" data-part="members"></div>
             <p class="group-row-label members-title" data-part="members">בני המשפחה</p>
@@ -112,42 +115,13 @@
                     <p class="group-row-label">הזמנת בן משפחה</p>
                     <p class="group-row-hint" id="inviteHint"></p>
                 </div>
-                <div class="invite-actions">
-                <span class="invite-code-inline" id="inviteCode"></span>
-                <button class="btn-sm btn-ghost" id="copyCodeBtn">העתקה</button>
-                <button class="btn-sm btn-ghost" id="rotateCodeBtn" data-part="rotate">קוד חדש</button>
+                {# The code large in its own frame with one main action; a new code
+                   is rare, so it is a quiet link below (Matan, 7.12) #}
+                <div class="invite-box">
+                    <span class="invite-code-inline" id="inviteCode"></span>
+                    <button class="btn-sm btn-primary" id="copyCodeBtn">העתקה</button>
                 </div>
-            </div>
-
-            {# Leaving and joining another family: one row (Matan, 11.10). Joining is a
-               once-in-a-lifetime action, and in practice it is the same move as
-               leaving: you leave this family, and move to another or to a new,
-               empty one. Someone alone in the family doesn't "leave": for them
-               the row is only joining. `#join-family` stays: an invite link
-               (`/join/<code>`) opens the panel and fills in the code. #}
-            <div class="group-divider"></div>
-            <div class="group-row">
-                <div class="group-row-info">
-                    <p class="group-row-label" id="familyMoveLabel"></p>
-                    <p class="group-row-hint" id="familyMoveHint"></p>
-                </div>
-                <button class="btn-sm" id="toggleFamilyMoveBtn"
-                        aria-expanded="false" aria-controls="familyMoveForm"></button>
-            </div>
-            <div class="password-form" id="familyMoveForm">
-                <div class="join-family-row" id="join-family">
-                    <label class="sr-only" for="joinCodeInput">קוד הזמנה</label>
-                    <input class="form-input invite-code-input" type="text" id="joinCodeInput"
-                           maxlength="12" placeholder="קוד הזמנה" autocomplete="off"
-                           autocapitalize="characters" autocorrect="off" spellcheck="false" dir="ltr">
-                    <button class="btn-sm btn-primary" id="joinFamilyBtn">הצטרפות</button>
-                </div>
-                <p class="form-error" id="joinFamilyError" role="alert"></p>
-                <p class="family-move-or" data-part="leave">או</p>
-                <div class="family-move-new" data-part="leave">
-                    <p class="group-row-hint">תיפתח לכם משפחה חדשה וריקה, והחשבון נשאר.</p>
-                    <button class="btn-sm btn-danger-ghost" id="leaveFamilyBtn">פתיחת משפחה חדשה</button>
-                </div>
+                <button type="button" class="invite-rotate-link" id="rotateCodeBtn" data-part="rotate">יצירת קוד חדש</button>
             </div>
 
             {# The family's rare actions: collapsed (Matan, 11.10). The transaction reset
@@ -158,14 +132,48 @@
             <div class="group-divider"></div>
             <details class="advanced-options">
                 <summary class="advanced-summary">אפשרויות מתקדמות</summary>
-                <!-- transaction reset: deletes all transactions, the account is kept -->
-                <div class="group-row">
-                    <div class="group-row-info">
-                        <p class="group-row-label">איפוס עסקאות</p>
-                        <p class="group-row-hint">מחיקת כל העסקאות — החשבונות, הקטגוריות וההגדרות נשמרים</p>
+                {# Three quiet rows, each opening its own panel when tapped (Matan, 7.12:
+                   with a red button on every row and the panels in a pile, the open
+                   list was "messy and unclear") #}
+                <ul class="acct-list acct-list-plain">
+                <li>
+                {# Leaving and joining another family: one row (Matan, 11.10). Joining is a
+                   once-in-a-lifetime action, and in practice it is the same move as
+                   leaving: you leave this family, and move to another or to a new,
+                   empty one. Someone alone in the family doesn't "leave": for them
+                   the row is only joining. Folded with the rare actions (Matan, 7.12).
+                   `#join-family` stays: an invite link
+                   (`/join/<code>`) opens the panel and fills in the code. #}
+                <button type="button" class="acct-row" id="toggleFamilyMoveBtn"
+                        aria-expanded="false" aria-controls="familyMoveForm">
+                    <span class="acct-text">
+                        <span class="acct-label" id="familyMoveLabel"></span>
+                        <span class="acct-value" id="familyMoveHint"></span>
+                    </span>
+                    <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+                </button>
+                <div class="password-form" id="familyMoveForm">
+                    <div class="join-family-row" id="join-family">
+                        <label class="sr-only" for="joinCodeInput">קוד הזמנה</label>
+                        <input class="form-input invite-code-input" type="text" id="joinCodeInput"
+                               maxlength="12" placeholder="קוד הזמנה" autocomplete="off"
+                               autocapitalize="characters" autocorrect="off" spellcheck="false" dir="ltr">
+                        <button class="btn-sm btn-primary" id="joinFamilyBtn">הצטרפות</button>
                     </div>
-                    <button class="btn-sm btn-ghost btn-danger-ghost" id="toggleResetAccountBtn">איפוס</button>
+                    <p class="form-error" id="joinFamilyError" role="alert"></p>
+                    <p class="family-move-or" data-part="leave">או</p>
+                    <button class="btn-sm btn-danger-ghost family-move-new" id="leaveFamilyBtn" data-part="leave">עזיבת המשפחה</button>
                 </div>
+                </li>
+                <li>
+                <!-- transaction reset: deletes all transactions, the account is kept -->
+                <button type="button" class="acct-row" id="toggleResetAccountBtn" aria-controls="resetAccountForm">
+                    <span class="acct-text">
+                        <span class="acct-label">איפוס עסקאות</span>
+                        <span class="acct-value">מחיקת כל העסקאות. הקטגוריות וההגדרות נשמרות.</span>
+                    </span>
+                    <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+                </button>
 
                 <div class="password-form" id="resetAccountForm" data-tx-count="">
                     <p class="delete-account-warning">
@@ -193,18 +201,24 @@
                         <button class="btn-sm btn-ghost" id="cancelResetAccountBtn">ביטול</button>
                     </div>
                 </div>
-                <div class="group-divider" data-part="remove"></div>
-                <div class="group-row group-row-stack" data-part="remove">
-                    <div class="group-row-info">
-                        <p class="group-row-label">הסרת בן משפחה</p>
-                        <p class="group-row-hint">למקרה חירום — למשל אם מישהו שלא אמור לראות את התקציב נכנס למשפחה. בדרך כלל עדיף שבן המשפחה יצא בעצמו.</p>
-                    </div>
+                </li>
+                <li data-part="remove">
+                <button type="button" class="acct-row" id="toggleRemoveMemberBtn" aria-controls="removeMemberForm">
+                    <span class="acct-text">
+                        <span class="acct-label">הסרת בן משפחה</span>
+                        <span class="acct-value">בן המשפחה לא יראה עוד את התקציב המשותף.</span>
+                    </span>
+                    <span class="acct-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></span>
+                </button>
+                <div class="password-form" id="removeMemberForm">
                     <div class="join-family-row">
                         <label class="sr-only" for="removeMemberSelect">בן המשפחה להסרה</label>
                         <select class="form-input" id="removeMemberSelect"></select>
                         <button class="btn-sm btn-danger-ghost" id="removeMemberBtn">הסרה</button>
                     </div>
                 </div>
+                </li>
+                </ul>
             </details>
         </div>
     </section>

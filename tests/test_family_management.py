@@ -299,7 +299,12 @@ def test_leaving_is_hidden_for_a_family_of_one(settings_client):
     assert s._api(settings_client)["family"]["alone"] is False
     assert "if (f.alone) drop('leave');" in (_ROOT / "frontend/static/js/settings.js").read_text(encoding="utf-8")
     page = screen_source("settings")
-    leave = page[page.index('<div class="family-move-new" data-part="leave">'):]
-    assert 'id="leaveFamilyBtn"' in leave[:leave.index("</div>")]
+    # the button itself is the part that is dropped (7.12: no wrapper, no hint)
+    assert 'id="leaveFamilyBtn" data-part="leave">עזיבת המשפחה<' in page
+    # ...and whoever left is sent to the first choice: a new family, or joining one
+    js = (_ROOT / "frontend/static/js/settings.js").read_text(encoding="utf-8")
+    left = js[js.index("sendDeparture('/api/family/leave'"):]
+    assert "window.location.href = '/onboarding';" in left[:left.index("} else {")]
+    assert '<p class="family-move-or" data-part="leave">' in page
 
 

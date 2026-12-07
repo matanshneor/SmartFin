@@ -4612,7 +4612,7 @@ def _settings_payload(view: dict, user) -> dict:
         if view["invite_expired"]:
             expiry = {"strong": "הקוד פג. הפיקו חדש כדי להזמין."}
         elif view["invite_expires_in"] is not None:
-            expiry = {"text": f"תקף עוד {count_of(view['invite_expires_in'], 'יום אחד', 'ימים')}."}
+            expiry = {"text": f"בתוקף עוד {count_of(view['invite_expires_in'], 'יום אחד', 'ימים')}."}
         else:
             expiry = None
         invite = {"code": family["invite_code"], "expiry": expiry, "rotate": manager}

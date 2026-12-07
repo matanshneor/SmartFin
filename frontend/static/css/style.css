@@ -4002,15 +4002,30 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
     letter-spacing: 0.16em;
     color: var(--color-gold-text);
     direction: ltr;
-    margin-inline-start: auto;
-    margin-inline-end: 10px;
 }
 
-.invite-actions {
+/* The code in a frame of its own, large, with the one action beside it */
+.invite-box {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--color-gold-border);
+    border-radius: var(--radius);
 }
+.invite-box .invite-code-inline {
+    flex: 1;
+    text-align: center;
+    font-size: var(--text-lg);
+    letter-spacing: 0.3em;
+}
+.invite-rotate-link {
+    align-self: flex-start;
+    margin: 0; padding: 4px 0; min-height: 0; border: 0;
+    background: none; font: inherit; font-size: var(--text-sm);
+    color: var(--color-text-muted); text-decoration: underline; cursor: pointer;
+}
+.acct-list .family-name-edit.visible { padding-bottom: 12px; }
 
 .group-row-stack {
     flex-direction: column;
@@ -4038,13 +4053,12 @@ a.btn-sm { display: inline-flex; align-items: center; justify-content: center; t
     font-size: var(--text-sm);
     color: var(--color-text-muted);
 }
-.family-move-new {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-.family-move-new .btn-sm { white-space: nowrap; }
+.family-move-new { display: block; width: 100%; }
+.leave-only .join-family-row,
+.leave-only #joinFamilyError,
+.leave-only .family-move-or { display: none; }
+/* The rare actions: rows with no icon, under "advanced options" */
+.acct-list-plain { margin-top: 4px; }
 
 .onboarding-type-tabs {
     margin-bottom: 10px;

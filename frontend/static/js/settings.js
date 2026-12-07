@@ -79,8 +79,7 @@ const cancelBtn     = document.getElementById('cancelFamilyNameBtn');
 
 if (editBtn) {
     editBtn.addEventListener('click', function () {
-        nameEdit.classList.add('visible');
-        nameInput.focus();
+        if (nameEdit.classList.toggle('visible')) nameInput.focus();
     });
 }
 
@@ -764,6 +763,8 @@ function toggleForm(btnId, formId, onClose) {
     });
 }
 
+toggleForm('toggleRemoveMemberBtn', 'removeMemberForm', function () {});
+
 // Leaving/joining: one panel (Matan, 11.10)
 
 (function () {
@@ -1228,8 +1229,8 @@ attrSwitches.forEach(function (sw) {
         leaveBtn.addEventListener('click', function () {
             window.appConfirm({
                 title: 'לעזוב את המשפחה?',
-                message: 'תאבדו גישה לתקציב המשפחתי. תיפתח לכם משפחה חדשה וריקה, '
-                       + 'והחשבון נשאר. אפשר לחזור בקוד הזמנה.',
+                message: 'לא תראו עוד את התקציב המשותף. החשבון שלכם נשאר, ותוכלו '
+                       + 'לפתוח משפחה חדשה או להצטרף למשפחה אחרת.',
                 confirmText: 'המשך לעזיבה',
             }).then(function (ok) {
                 if (!ok) return null;
@@ -1244,7 +1245,9 @@ attrSwitches.forEach(function (sw) {
                     .then(function (res) {
                         if (!res) { leaveBtn.disabled = false; return; }
                         if (res.ok) {
-                            window.location.href = '/';
+                            // Out of the family for good: back to the very first
+                            // choice, a new family or joining one (Matan, 7.12)
+                            window.location.href = '/onboarding';
                         } else {
                             leaveBtn.disabled = false;
                             window.showToast(res.data.error || 'העזיבה נכשלה — נסו שוב', 'error');
@@ -1436,6 +1439,9 @@ attrSwitches.forEach(function (sw) {
     // The code sits in the "leave/join" panel: open it
 
     const moveForm = document.getElementById('familyMoveForm');
+    // The panel is folded with the rare actions: unfold them first
+    const folded = moveForm && moveForm.closest('details');
+    if (folded) folded.open = true;
     if (moveForm && !moveForm.classList.contains('visible')) {
         moveForm.classList.add('visible');
         const moveBtn = document.getElementById('toggleFamilyMoveBtn');
@@ -1583,7 +1589,7 @@ function fillFamily(f) {
 
     if (f.invite) {
         const hint = byId('inviteHint');
-        const base = 'מוסרים את הקוד, והוא מצטרף למשפחה — בהרשמה או דרך המסך הזה.';
+        const base = 'קוד הזמנה למשפחה.';
         const expiry = f.invite.expiry || {};
         hint.textContent = expiry.text ? base + ' ' + expiry.text : expiry.strong ? base + ' ' : base;
         if (expiry.strong) hint.append(make('strong', '', expiry.strong));
@@ -1594,11 +1600,14 @@ function fillFamily(f) {
     // Someone alone in the family doesn't "leave": the row is only joining
     byId('familyMoveLabel').textContent = f.alone ? 'הצטרפות למשפחה אחרת' : 'עזיבת המשפחה';
     byId('familyMoveHint').textContent = f.alone ? 'קיבלתם קוד הזמנה? מצטרפים איתו כאן'
-        : 'עוברים למשפחה אחרת עם קוד הזמנה, או פותחים משפחה חדשה וריקה';
-    const move = byId('toggleFamilyMoveBtn');
-    move.classList.add(f.alone ? 'btn-ghost' : 'btn-danger-ghost');
-    move.textContent = f.alone ? 'הצטרפות' : 'עזיבה';
+        : 'יציאה מהתקציב המשותף. החשבון שלכם נשאר.';
     if (f.alone) drop('leave');
+    // In a family with others the panel is the leave button alone: whoever leaves
+    // lands on the first choice, where joining with a code already is (Matan,
+    // 7.12). The code field shows only for someone who came from an invite link.
+    let invited = null;
+    try { invited = new URLSearchParams(location.search).get('join'); } catch (err) { /* no link */ }
+    if (!f.alone && !invited) byId('familyMoveForm').classList.add('leave-only');
 
     byId('resetAccountForm').dataset.txCount = f.tx_count;
     // Deleting the whole family's history is the manager's only
