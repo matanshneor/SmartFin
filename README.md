@@ -30,7 +30,7 @@ SmartFin/
 │   ├── wording.py              # Hebrew counts, percentages that sum to 100, day labels, month names
 │   ├── logs.py                 # logging setup
 │   ├── supabase_config.py      # data layer: queries, auth, analytics, recurring engine
-│   └── supabase/migrations/    # source of truth for the database schema (88 migrations)
+│   └── supabase/migrations/    # source of truth for the database schema (89 migrations)
 ├── frontend/
 │   ├── templates/              # base, login, onboarding, reset_password, landing,
 │   │                           # privacy, terms, error, import, project_new, index
@@ -208,6 +208,7 @@ flask --app backend.app run --port 8080
 |----------|-------------|
 | `SUPABASE_URL` | `https://<ref>.supabase.co` |
 | `SUPABASE_KEY` | anon public key |
+| `SUPABASE_SERVICE_KEY` | service_role key (server only, never in the app). Used only for the `web_session_*` functions, which are revoked from anon/authenticated since 8.12.2026 |
 | `SECRET_KEY` | random string used to sign the session — **required; the app will not start without it** |
 | `OPENAI_API_KEY` | OpenAI key — needed only for receipt scanning (without it the button is disabled) |
 | `FLASK_ENV` | `development` locally only — **never set in production** (controls cookie hardening and HSTS) |
