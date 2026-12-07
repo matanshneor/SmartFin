@@ -2367,9 +2367,11 @@ a.submit-btn {
 .year-title::-webkit-details-marker { display: none; }
 .year-block[open] > .year-title { border-bottom: 1px solid rgba(var(--ink-rgb), 0.07); }
 
-.year-chevron { display: flex; color: var(--color-gold-text); transition: transform 0.2s; }
+/* One rule for every row that opens in place (the owner, 7.12): closed, the
+   arrow points onward (to the left, as Hebrew reads); open, it points down */
+.year-chevron { display: flex; color: var(--color-gold-text); transition: transform 0.2s; transform: rotate(90deg); }
 .year-chevron svg { width: 18px; height: 18px; }
-.year-block[open] > .year-title .year-chevron { transform: rotate(180deg); }
+.year-block[open] > .year-title .year-chevron { transform: rotate(0deg); }
 
 .months-table-wrap { padding: 0 12px 8px; }
 
@@ -2553,12 +2555,15 @@ a.submit-btn {
     color: var(--color-text-muted);
     transition: transform 0.25s;
     vertical-align: middle;
+    transform: rotate(90deg);
 }
+/* A row that leads to another page: its arrow is drawn pointing on already */
+.expand-chevron.expand-chevron-side { transform: none; }
 
 .expand-chevron svg { width: 14px; height: 14px; }
 
 .legend-item-wrap.open .expand-chevron {
-    transform: rotate(180deg);
+    transform: rotate(0deg);
 }
 
 .cat-tx-list {
@@ -2702,7 +2707,7 @@ a.submit-btn {
 
 .zero-toggle .expand-chevron svg { width: 13px; height: 13px; }
 
-.zero-toggle.open .expand-chevron { transform: rotate(180deg); }
+.zero-toggle.open .expand-chevron { transform: rotate(0deg); }
 
 li.zero-cat-row { display: none; }
 
@@ -2809,11 +2814,12 @@ li.zero-cat-row { display: none; }
     display: flex;
     transition: transform 0.25s;
     flex-shrink: 0;
+    transform: rotate(90deg);
 }
 
 .group-chevron svg { width: 16px; height: 16px; }
 
-.settings-group.open .group-chevron { transform: rotate(180deg); }
+.settings-group.open .group-chevron { transform: rotate(0deg); }
 
 .settings-group-body {
     display: none;
@@ -4834,7 +4840,7 @@ li.transaction-item.swipe-ready > .swipe-content {
 }
 .settings-collapse-count { color: var(--color-text-muted); font-weight: 500; font-size: var(--text-body); }
 .settings-collapse .expand-chevron { margin-inline-start: auto; transition: transform 0.2s; }
-.settings-collapse[aria-expanded="true"] .expand-chevron { transform: rotate(180deg); }
+.settings-collapse[aria-expanded="true"] .expand-chevron { transform: rotate(0deg); }
 
 /* Changes not saved yet: marked on screen until "save changes" */
 .cat-pending-tag {
@@ -6403,8 +6409,8 @@ body.tx-screen-open { overflow: hidden; }
 .yr-rank-btn { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center;
                width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
 .yr-rank-chev { display: inline-block; width: 7px; height: 7px; margin-inline-start: 8px; border: solid var(--color-text-muted);
-                border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
-.yr-rank-btn[aria-expanded="true"] .yr-rank-chev { transform: translateY(1px) rotate(-135deg); }
+                border-width: 0 2px 2px 0; transform: rotate(135deg); transition: transform .2s; }
+.yr-rank-btn[aria-expanded="true"] .yr-rank-chev { transform: translateY(-2px) rotate(45deg); }
 /* Under `.yr-rank`: `.yr-projects` (the same list look) comes later in the file */
 /* The open list is set apart by a thin gold line down its side, on the card's
    own white (Matan, 7.12: the grey box "doesn't fit the app"). It still has to
