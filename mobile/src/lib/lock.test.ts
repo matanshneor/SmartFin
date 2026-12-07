@@ -33,5 +33,9 @@ test('a phone with nothing set up cannot lock, whatever it could recognise', () 
 test('the switch is named after the way in', () => {
   assert.equal(LOCK_TEXT.label('face'), 'נעילה בזיהוי פנים');
   assert.equal(LOCK_TEXT.label('finger'), 'נעילה בטביעת אצבע');
+  assert.equal(LOCK_TEXT.open('face'), 'פתיחה בזיהוי פנים');
+  assert.equal(LOCK_TEXT.open('none'), 'פתיחה בזיהוי פנים');
+  assert.equal(LOCK_TEXT.open('finger'), 'פתיחה בטביעת אצבע');
+  assert.equal(LOCK_TEXT.open('code'), 'פתיחה בקוד הטלפון');
   assert.equal(LOCK_TEXT.label('code'), 'נעילה בקוד הטלפון');
 });

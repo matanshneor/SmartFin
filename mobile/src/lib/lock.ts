@@ -36,7 +36,7 @@ export const LOCK_TEXT = {
   unavailable: 'קודם צריך להגדיר בטלפון קוד או זיהוי פנים',
   prompt: 'פתיחת SmartFin+',
   cancel: 'ביטול',
-  locked: 'האפליקציה נעולה',
-  open: 'פתיחה',
+  open: (kind: LockKind) =>
+    kind === 'finger' ? 'פתיחה בטביעת אצבע' : kind === 'code' ? 'פתיחה בקוד הטלפון' : 'פתיחה בזיהוי פנים',
   signOut: 'התנתקות',
 };
