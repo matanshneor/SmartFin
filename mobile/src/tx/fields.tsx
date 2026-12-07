@@ -240,20 +240,20 @@ export function DetailRow({
   );
 }
 
-/** A switch with its name and one line on what it does. */
+/** A switch with its name and, when there is one, a line on what it does. */
 export function SwitchRow({
   theme, label, hint, value, onChange, disabled,
-}: { theme: Theme; label: string; hint: string; value: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
+}: { theme: Theme; label: string; hint?: string; value: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
   return (
     // The whole row is the switch, as the site's label is
     <Pressable
-      accessibilityRole="switch" accessibilityLabel={`${label}, ${hint}`}
+      accessibilityRole="switch" accessibilityLabel={hint ? `${label}, ${hint}` : label}
       accessibilityState={{ checked: value, disabled: Boolean(disabled) }}
       disabled={disabled} onPress={() => onChange(!value)}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, opacity: disabled ? 0.55 : 1 }}>
       <View style={{ flex: 1 }}>
         <T weight="semibold" style={{ color: theme.textSoft, fontSize: 14 }}>{label}</T>
-        <T style={{ color: theme.textMuted, fontSize: 13, marginTop: 2 }}>{hint}</T>
+        {hint ? <T style={{ color: theme.textMuted, fontSize: 13, marginTop: 2 }}>{hint}</T> : null}
       </View>
       <SwitchMark theme={theme} on={value} />
     </Pressable>

@@ -1,16 +1,16 @@
 /**
  * The settings' recurring transactions and installments (the site's group in
- * `settings_view.html`, `fillRecurring` in `settings.js`): a box a type with
- * what comes in, goes out and is saved every month, then the parts ("קבועות",
- * "בתשלומים"), each with its types and their rows. A tap on a row opens the
- * series for editing, where a change applies from this month on, or it can
- * be stopped (the transaction window, `openSeries`). With none, the site's
- * empty sentence.
+ * `settings_view.html`, `fillRecurring` in `settings.js`): the parts ("עסקאות
+ * קבועות", "עסקאות בתשלומים"), each with its types and their rows, and beside
+ * each list's heading what it comes to in a month (Matan, 7.12: the three
+ * grey boxes above the list went). A tap on a row opens the series for
+ * editing, where a change applies from this month on, or it can be stopped
+ * (the transaction window, `openSeries`). With none, the site's empty sentence.
  */
 import { Pressable, View } from 'react-native';
 
 import { tick } from '../lib/haptics';
-import { RECURRING_TEXT as R, recurringLabel, recurringLines, type RecurringRow, type RecurringView } from '../lib/recurring';
+import { RECURRING_TEXT as R, recurringLabel, recurringLines, sectionHeadings, type RecurringRow, type RecurringView } from '../lib/recurring';
 import { type Theme } from '../theme';
 import { useTx } from '../tx/TxProvider';
 import { Onward } from '../ui/kit';
@@ -28,51 +28,52 @@ export function Recurring({ theme, view }: { theme: Theme; view: RecurringView }
   }
   return (
     <View>
-      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 6 }}>
-        {view.summary.map((s) => (
-          <View key={s.type} style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 10, backgroundColor: theme.track }}>
-            <T numberOfLines={1} style={{ color: theme.textMuted, fontSize: 12 }}>{s.label}</T>
-            <T weight="bold" ltr numberOfLines={1} style={{ color: kindColor(theme, s.type), fontSize: 15 }}>{s.value}</T>
+      {view.sections.map((section, i) => {
+        const { part, title } = sectionHeadings(section);
+        return (
+          <View key={i}>
+            {part ? (
+              <View
+                style={[
+                  { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 6, marginBottom: 2 },
+                  part.line ? { marginTop: 20, paddingTop: 16, borderTopWidth: 1, borderTopColor: theme.border } : null,
+                ]}>
+                <T weight="bold" accessibilityRole="header" style={{ fontSize: 16 }}>{part.title}</T>
+                {part.sum ? <Sum theme={theme} text={part.sum} /> : null}
+              </View>
+            ) : null}
+            {title ? (
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginTop: 14, marginBottom: 4 }}>
+                <T weight="bold" style={{ color: theme.textMuted, fontSize: 12 }}>{title.text}</T>
+                {title.sum ? <Sum theme={theme} text={title.sum} /> : null}
+              </View>
+            ) : null}
+            {section.rows.map((row, at) => <Row key={row.data.id} theme={theme} row={row} first={at === 0} />)}
           </View>
-        ))}
-      </View>
-      {view.sections.map((section, i) => (
-        <View key={i}>
-          {section.part ? (
-            <T
-              weight="bold" accessibilityRole="header"
-              style={[
-                { fontSize: 16, marginTop: 6, marginBottom: 2 },
-                section.part.line ? { marginTop: 20, paddingTop: 16, borderTopWidth: 1, borderTopColor: theme.divider } : null,
-              ]}>
-              {section.part.title}
-            </T>
-          ) : null}
-          {section.title ? (
-            <T weight="bold" style={{ color: theme.textMuted, fontSize: 12, marginTop: 14, marginBottom: 8 }}>{section.title}</T>
-          ) : null}
-          <View style={{ gap: 6 }}>
-            {section.rows.map((row) => <Row key={row.data.id} theme={theme} row={row} />)}
-          </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }
 
-function Row({ theme, row }: { theme: Theme; row: RecurringRow }) {
+/** "₪26,000 בחודש", beside a heading. */
+function Sum({ theme, text }: { theme: Theme; text: string }) {
+  return <T weight="medium" style={{ color: theme.textMuted, fontSize: 12, fontVariant: ['tabular-nums'] }}>{text}</T>;
+}
+
+function Row({ theme, row, first }: { theme: Theme; row: RecurringRow; first: boolean }) {
   const tx = useTx();
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={recurringLabel(row)}
       onPress={() => { tick(); tx.openSeries(row.data.id); }}
+      // A line between rows and no grey tile: the rows sit on the card itself
       style={({ pressed }) => ({
-        flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52,
-        paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12,
-        backgroundColor: theme.track, opacity: pressed ? 0.6 : 1,
+        flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11,
+        borderTopWidth: first ? 0 : 1, borderTopColor: theme.divider, opacity: pressed ? 0.6 : 1,
       })}>
-      <T style={{ fontSize: 22 }}>{row.icon}</T>
-      <View style={{ flex: 1, gap: 2 }}>
+      <T style={{ fontSize: 20, minWidth: 26, textAlign: 'center' }}>{row.icon}</T>
+      <View style={{ flex: 1, gap: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
           <T weight="semibold" style={{ fontSize: 15, flexShrink: 1 }}>{row.name}</T>
           {row.owner ? <OwnerTag theme={theme} owner={row.owner} /> : null}

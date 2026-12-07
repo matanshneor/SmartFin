@@ -47,7 +47,6 @@ export type SettingsView = {
 
 export const SETTINGS_TEXT = {
   title: 'הגדרות',
-  account: 'החשבון שלי',
   details: 'פרטים',
   signIn: 'התחברות',
   nameAndWork: 'שם ומקום עבודה',
@@ -69,14 +68,17 @@ export const SETTINGS_TEXT = {
   emailPending: (to: string) =>
     `ממתין לאישור: ${to} — המייל יתחלף אחרי הלחיצה על הקישור שנשלח אליו. אם הגיע מייל אישור גם לכתובת הנוכחית, צריך ללחוץ גם עליו.`,
   phone: 'טלפון',
+  noPhone: 'לא הוזן',
   phoneLabel: 'מספר טלפון',
   phoneHint: 'אפשר להתחבר גם עם המספר הזה במקום המייל',
   phoneSaved: 'הטלפון עודכן',
   password: 'סיסמה',
-  passwordSub: 'שינוי סיסמת ההתחברות שלך',
+  passwordSub: 'שינוי סיסמת ההתחברות',
   currentPassword: 'סיסמה נוכחית',
   currentPasswordLong: 'הסיסמה הנוכחית',
-  newPassword: 'סיסמה חדשה (לפחות 8 תווים, אותיות וספרות)',
+  newPassword: 'סיסמה חדשה',
+  /** Under the field, as on sign-up (the site, 7.12). */
+  passwordRules: 'לפחות 8 תווים, עם אותיות וספרות',
   newPasswordConfirm: 'אימות סיסמה חדשה',
   passwordUpdate: 'עדכון הסיסמה',
   passwordUpdating: 'מעדכן…',
@@ -86,10 +88,9 @@ export const SETTINGS_TEXT = {
   cancel: 'ביטול',
   advanced: 'אפשרויות מתקדמות',
   deleteAccount: 'מחיקת חשבון',
-  deleteAccountHint: 'מחיקה לצמיתות של החשבון וכל הנתונים שלו',
-  deleteAccountButton: 'מחיקת החשבון',
+  deleteAccountHint: 'מחיקה לצמיתות של החשבון וכל הנתונים שלו.',
   deleteWarning:
-    'המחיקה סופית ולא ניתנת לביטול. החשבון וכל הנתונים שלו יימחקו לצמיתות. אם יש בני משפחה נוספים — הנתונים המשפחתיים יישארו אצלם, והעסקאות שלך יסומנו כמשותפות. אם אין — כל נתוני המשפחה יימחקו גם הם.',
+    'המחיקה סופית ואי אפשר לבטל אותה. החשבון וכל הנתונים שלו יימחקו. אם יש עוד בני משפחה, הנתונים המשפחתיים יישארו אצלם, והעסקאות שלכם יסומנו כמשותפות. אם אין, יימחקו גם כל נתוני המשפחה.',
   deletePasswordLabel: 'אישור עם הסיסמה הנוכחית',
   deleteForever: 'מחיקה לצמיתות',
   deleting: 'מוחק…',
@@ -106,6 +107,7 @@ export const SETTINGS_TEXT = {
   emailFailed: 'שליחת מייל האישור נכשלה',
   passwordFailed: 'עדכון הסיסמה נכשל',
   signOut: 'התנתקות',
+  importLink: 'ייבוא עסקאות מחברת האשראי',
   contact: 'משהו לא עובד, או שאלה על הנתונים שלכם?',
   contactLink: 'כתבו לנו',
   /** The site's support address (`settings_view.html`). */
@@ -180,16 +182,15 @@ export const legalUrl = (page: 'terms' | 'privacy') => `${SITE_URL}/${page}`;
 export const FAMILY_TEXT = {
   title: 'המשפחה שלי',
   name: 'שם המשפחה',
-  nameEdit: 'עדכון',
   nameFailed: 'השמירה נכשלה — נסו שוב',
   needName: 'נא להזין שם',
   members: 'בני המשפחה',
   me: 'אני',
   manager: 'מנהל המשפחה',
   invite: 'הזמנת בן משפחה',
-  inviteHint: 'מוסרים את הקוד, והוא מצטרף למשפחה — בהרשמה או דרך המסך הזה.',
+  inviteHint: 'קוד הזמנה למשפחה.',
   share: 'שליחה',
-  rotate: 'קוד חדש',
+  rotate: 'יצירת קוד חדש',
   rotateTitle: 'ליצור קוד הזמנה חדש?',
   rotateMessage: 'הקוד הנוכחי יפסיק לעבוד מיד. מי שכבר הצטרף נשאר במשפחה.',
   rotateYes: 'יצירת קוד חדש',
@@ -203,10 +204,9 @@ export const FAMILY_TEXT = {
   joinTitle: 'לעבור למשפחה אחרת?',
   joinYes: 'מעבר למשפחה החדשה',
   or: 'או',
-  newFamilyHint: 'תיפתח לכם משפחה חדשה וריקה, והחשבון נשאר.',
-  newFamily: 'פתיחת משפחה חדשה',
+  leave: 'עזיבת המשפחה',
   leaveTitle: 'לעזוב את המשפחה?',
-  leaveMessage: 'תאבדו גישה לתקציב המשפחתי. תיפתח לכם משפחה חדשה וריקה, והחשבון נשאר. אפשר לחזור בקוד הזמנה.',
+  leaveMessage: 'לא תראו עוד את התקציב המשותף. החשבון שלכם נשאר, ותוכלו לפתוח משפחה חדשה או להצטרף למשפחה אחרת.',
   leaveYes: 'המשך לעזיבה',
   leaveTxTitle: 'העסקאות שלכם',
   leaveTxMessage: 'העסקאות שרשמתם נרשמו מהתקציב המשותף ויישארו אצל המשפחה.',
@@ -219,8 +219,7 @@ export const FAMILY_TEXT = {
   projectsKeep: 'להשאיר כמשותפים',
   advanced: 'אפשרויות מתקדמות',
   reset: 'איפוס עסקאות',
-  resetHint: 'מחיקת כל העסקאות — החשבונות, הקטגוריות וההגדרות נשמרים',
-  resetButton: 'איפוס',
+  resetHint: 'מחיקת כל העסקאות. הקטגוריות וההגדרות נשמרות.',
   resetWarning: 'האיפוס מוחק לצמיתות את כל העסקאות — הכנסות, הוצאות וחיסכון, כולל עסקאות קבועות. הקטגוריות, הפרויקטים וההגדרות נשמרים.',
   resetWhat: 'מה לאפס?',
   resetFamily: 'כל עסקאות המשפחה',
@@ -231,7 +230,8 @@ export const FAMILY_TEXT = {
   resetDone: 'כל העסקאות נמחקו',
   resetFailed: 'האיפוס נכשל — נסו שוב',
   remove: 'הסרת בן משפחה',
-  removeHint: 'למקרה חירום — למשל אם מישהו שלא אמור לראות את התקציב נכנס למשפחה. בדרך כלל עדיף שבן המשפחה יצא בעצמו.',
+  removeHint: 'בן המשפחה לא יראה עוד את התקציב המשותף.',
+  removeLabel: 'בן המשפחה להסרה',
   removeButton: 'הסרה',
   removeWho: 'את מי להסיר?',
   removeYes: 'המשך להסרה',
@@ -254,11 +254,24 @@ export function inviteHint(invite: NonNullable<FamilyView['invite']>): { text: s
   return { text: FAMILY_TEXT.inviteHint, strong: expiry.strong ?? '' };
 }
 
-/** Someone alone in the family doesn't "leave": for them the row is only joining. */
+/**
+ * The row that opens leaving or joining (the site, 7.12): a quiet row, no red
+ * button. Someone alone in the family doesn't "leave": for them it is only joining.
+ */
 export function moveRow(alone: boolean) {
   return alone
-    ? { label: 'הצטרפות למשפחה אחרת', hint: 'קיבלתם קוד הזמנה? מצטרפים איתו כאן', button: 'הצטרפות', danger: false }
-    : { label: 'עזיבת המשפחה', hint: 'עוברים למשפחה אחרת עם קוד הזמנה, או פותחים משפחה חדשה וריקה', button: 'עזיבה', danger: true };
+    ? { label: 'הצטרפות למשפחה אחרת', hint: 'קיבלתם קוד הזמנה? מצטרפים איתו כאן' }
+    : { label: 'עזיבת המשפחה', hint: 'יציאה מהתקציב המשותף. החשבון שלכם נשאר.' };
+}
+
+/**
+ * What the opened panel holds. In a family with others it is the leave button
+ * alone: whoever leaves lands on the first choice, where joining with a code
+ * already is. The code field shows for someone alone, or who came from an
+ * invite link.
+ */
+export function movePanel(alone: boolean, invited: boolean) {
+  return { code: alone || invited, leave: !alone };
 }
 
 /** Joining when the current family has transactions: the number, or no made-up one. */
@@ -305,22 +318,21 @@ export type AttributionType = 'expense' | 'income' | 'savings';
 
 export const ATTRIBUTION_TEXT = {
   title: 'שיוך עסקאות',
+  /** One explanation for the three switches (Matan, 7.12, his wording). */
+  intro: 'הפעילו שיוך, ותוכלו לבחור למי שייכת כל עסקה.',
   saved: 'ההעדפות נשמרו',
   failed: 'שמירת ההעדפות נכשלה — נסו שוב',
 };
 
-const ATTRIBUTION_ROWS: { type: AttributionType; label: string; noun: string }[] = [
-  { type: 'expense', label: 'שיוך הוצאות', noun: 'הוצאה' },
-  { type: 'income', label: 'שיוך הכנסות', noun: 'הכנסה' },
-  { type: 'savings', label: 'שיוך חיסכון', noun: 'חיסכון' },
+const ATTRIBUTION_ROWS: { type: AttributionType; label: string }[] = [
+  { type: 'expense', label: 'שיוך הוצאות' },
+  { type: 'income', label: 'שיוך הכנסות' },
+  { type: 'savings', label: 'שיוך חיסכון' },
 ];
 
 /** The three switches, in the site's order, each with what the family chose. */
 export function attributionRows(saved: Partial<Record<AttributionType, boolean>> | undefined) {
-  return ATTRIBUTION_ROWS.map(({ type, label, noun }) => ({
-    type, label, on: Boolean(saved?.[type]),
-    hint: `בוחרים "של מי" כל ${noun}, ובעמוד החודש מופיע גרף חלוקה`,
-  }));
+  return ATTRIBUTION_ROWS.map(({ type, label }) => ({ type, label, on: Boolean(saved?.[type]) }));
 }
 
 /** One switch changed: only it is sent, and the server merges it into the rest. */

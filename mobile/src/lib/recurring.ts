@@ -1,8 +1,8 @@
 /**
  * The settings' recurring transactions and installments ("עסקאות קבועות
  * ותשלומים"; the site's `fillRecurring` and `recurringRow` in `settings.js`):
- * what `/api/screens/settings` sends as `recurring`, and the lines under a
- * row's name. Every sentence comes from the server, ready; a tap on a row
+ * what `/api/screens/settings` sends as `recurring`, the total beside each
+ * heading and the lines under a row's name. Every sentence comes from the server, ready; a tap on a row
  * opens the series for editing (`openSeries`), as on the site.
  */
 
@@ -27,18 +27,29 @@ export type RecurringRow = {
 };
 
 export type RecurringSection = {
-  /** A part's heading ("קבועות", "בתשלומים"); `line`: a rule above it. */
+  /** A part's heading ("עסקאות קבועות", "עסקאות בתשלומים"); `line`: a rule above it. */
   part: { title: string; line: boolean } | null;
   /** The type's heading inside the part ("הכנסות"). */
   title: string | null;
+  /** What the section's own rows come to: "₪26,000 בחודש". */
+  sum?: string | null;
   rows: RecurringRow[];
 };
 
-export type RecurringView = {
-  /** "נכנס כל חודש ₪26,000", one box a type. */
-  summary: { label: string; value: string; type: RecurringKind }[];
-  sections: RecurringSection[];
-} | null;
+export type RecurringView = { sections: RecurringSection[] } | null;
+
+/**
+ * A section's headings, each with the month's total that sits beside it
+ * (Matan, 7.12: the three boxes above the list went): beside the type's
+ * heading ("הכנסות"), or the part's when it has no types (the installments).
+ */
+export function sectionHeadings(section: RecurringSection) {
+  const sum = section.sum ?? null;
+  return {
+    part: section.part ? { ...section.part, sum: section.title ? null : sum } : null,
+    title: section.title ? { text: section.title, sum } : null,
+  };
+}
 
 export const RECURRING_TEXT = {
   title: 'עסקאות קבועות ותשלומים',
@@ -49,12 +60,19 @@ export const RECURRING_TEXT = {
 /** One line under a row's name; `tag` is the installment's count, in gold, before the rest of its line. */
 export type RecurringLine = { text: string; tag?: string; muted?: boolean };
 
-/** The lines under a row's name, in the site's order: next, installments, what is left, a price change. */
+/**
+ * The lines under a row's name. An installment purchase is two (Matan, 7.12;
+ * it was three): how far along it is and what is left, then the next charge
+ * and the last month. Anything else: when it comes next. A price change last.
+ */
 export function recurringLines(row: RecurringRow): RecurringLine[] {
   const lines: RecurringLine[] = [];
-  if (row.next) lines.push({ text: row.next });
-  if (row.installment) lines.push({ tag: row.installment.tag, text: row.installment.until });
-  if (row.left) lines.push({ text: row.left });
+  if (row.installment) {
+    lines.push({ tag: row.installment.tag, text: row.left ? ` · ${row.left}` : '' });
+    // `until` comes as " · עד …"
+    const when = `${row.next ?? ''}${row.installment.until}`.replace(/^ · /, '');
+    if (when) lines.push({ text: when });
+  } else if (row.next) lines.push({ text: row.next });
   if (row.change) lines.push({ text: row.change, muted: true });
   return lines;
 }

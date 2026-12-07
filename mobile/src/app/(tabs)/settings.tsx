@@ -1,37 +1,36 @@
 /**
- * Settings (the site's `settings_view.html` and `settings.js`). The top says
- * who is signed in and to which family; under it the groups, each opening in
- * place, as on the site.
+ * Settings (the site's `settings_view.html` and `settings.js`), as redesigned
+ * on 7.12 (Matan: "לא אהבתי… חלק שחור למעלה… עבה מדי"). This screen alone has
+ * no dark top: the title sits on the page's own colour. The account (name and
+ * email) is the first card and opens in place; under it the groups are thin
+ * rows in one card with a hairline between them, each opening in place.
  *
- * "המשפחה שלי": the family's name, its members, the invite code (sent through
- * the phone's share window, a new one by the manager), joining another family
- * or leaving this one, and under "advanced" resetting the transactions and
- * (the manager) removing a member. Every step asks what the site asks, and a
- * retreat from any question sends nothing. Moving family, or a reset, goes
+ * The account: name and workplace (a changed workplace asks whether the
+ * salary history changes too), my colour (chosen over the screen,
+ * `app/member-color.tsx`), the email (a confirmation link, the change waits
+ * for it), the phone, the password, and under "advanced" deleting the account
+ * (Apple requires it inside the app). One editor is open at a time, under its
+ * row, whose arrow turns down.
+ *
+ * "המשפחה שלי": the family's name (a row that opens its editor), its members,
+ * the invite code in a gold frame (sent through the phone's share window; a
+ * new one, by the manager, is a quiet link), and under "advanced" three quiet
+ * rows, each opening its own panel: leaving (or, alone, joining another
+ * family), resetting the transactions, and (the manager) removing a member.
+ * Every step asks what the site asks, and a retreat from any question sends
+ * nothing. Leaving lands on the first choice screen; joining or a reset goes
  * back to the home screen with everything asked again.
  *
- * "קטגוריות": the three tabs of categories, with managing them
- * (`settings/Categories.tsx`).
+ * "קטגוריות" (`settings/Categories.tsx`), "עסקאות קבועות ותשלומים"
+ * (`settings/Recurring.tsx`), "שיוך עסקאות": one line, then three switches,
+ * whether a transaction of each type asks whose it is; each saves at once
+ * (shown at once, put back if it fails). "התראות": this phone's switch.
  *
- * "עסקאות קבועות ותשלומים": what comes in, goes out and is saved every month,
- * and every recurring transaction and installment purchase; a tap opens one
- * for editing (`settings/Recurring.tsx`).
+ * No "תצוגה": light or dark and the text size are the phone's own.
  *
- * "שיוך עסקאות": three switches, whether a transaction of each type asks
- * whose it is; each saves at once (shown at once, put back if it fails), and
- * the add window learns it with everything asked again.
- *
- * "תצוגה": the look (light, dark, as the phone is) and the text size, kept on
- * this phone and applied at once (`lib/useDisplay.ts`).
- *
- * "החשבון שלי": name and workplace (a changed workplace asks whether the
- * salary history changes too), my colour, the email (a confirmation link, the
- * change waits for it), the phone, the password, and deleting the account
- * (Apple requires it inside the app). One form is open at a time; the colour
- * is chosen over the screen (`app/member-color.tsx`). Under the
- * groups: signing out, and writing to us.
- *
- * Every check and sentence is `lib/settings.ts`; the server checks again.
+ * Under the list: importing from the card company and signing out, each a
+ * row, then writing to us. Every check and sentence is `lib/settings.ts`; the
+ * server checks again.
  */
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -49,15 +48,12 @@ import { screens } from '../../lib/cache';
 import { tick } from '../../lib/haptics';
 import {
   ATTRIBUTION_TEXT, attributionBody, attributionRows, type AttributionType,
-  emailFormProblem, FAMILY_TEXT as F, inviteHint, inviteMessage, joinMessage, moveRow, projectsMessage,
+  emailFormProblem, FAMILY_TEXT as F, inviteHint, inviteMessage, joinMessage, movePanel, moveRow, projectsMessage,
   removeTexts, resetQuestion, type ResetScope, passwordFormProblem, profileBody, profileChanged, profileForm, profileProblem,
   SETTINGS_PATH, SETTINGS_TEXT as S, workplaceChanged, type PasswordForm, type ProfileForm, type SettingsView,
 } from '../../lib/settings';
 import { CATEGORY_TEXT } from '../../lib/categories';
-import { DISPLAY_TEXT as D } from '../../lib/display';
-import { chooseTextSize, chooseTheme, useDisplay } from '../../lib/useDisplay';
 import { useScreen } from '../../lib/useScreen';
-import { IMPORT_TEXT } from '../../lib/importing';
 import { RECURRING_TEXT } from '../../lib/recurring';
 import { Categories } from '../../settings/Categories';
 import { Recurring } from '../../settings/Recurring';
@@ -65,14 +61,14 @@ import { useInvite } from '../../lib/invite';
 import { useGo } from '../../ui/go';
 import { PushProblem, pushIsOn, pushSupported, turnPushOff, turnPushOn } from '../../lib/notifications';
 import { PUSH_TEXT } from '../../lib/push';
-import { Segments, SwitchRow } from '../../tx/fields';
+import { SwitchRow } from '../../tx/fields';
 import { font, useTheme, type Theme } from '../../theme';
 import { Chevron, ErrorState, hebrewField, OfflineNote, Onward, ScreenSkeleton, useDockSpace } from '../../ui/kit';
 import { LegalLinks } from '../../ui/LegalLinks';
 import { useOverlays } from '../../ui/overlays';
 import { T } from '../../ui/T';
 
-type Open = 'familyName' | 'move' | 'reset' | 'profile' | 'email' | 'phone' | 'password' | 'delete' | null;
+type Open = 'familyName' | 'move' | 'reset' | 'remove' | 'profile' | 'email' | 'phone' | 'password' | 'delete' | null;
 const NO_PASSWORD: PasswordForm = { current: '', next: '', confirm: '' };
 
 export default function SettingsScreen() {
@@ -90,7 +86,6 @@ export default function SettingsScreen() {
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [recurringOpen, setRecurringOpen] = useState(false);
   const [attributionOpen, setAttributionOpen] = useState(false);
-  const [displayOpen, setDisplayOpen] = useState(false);
   const [pushOpen, setPushOpen] = useState(false);
   const [pushOn, setPushOn] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
@@ -101,7 +96,6 @@ export default function SettingsScreen() {
     pushIsOn().then((on) => { if (alive) setPushOn(on); });
     return () => { alive = false; };
   }, []);
-  const display = useDisplay();
   // A switch moved and not yet in what the server sent: shown as moved
   const [moved, setMoved] = useState<Partial<Record<AttributionType, boolean>>>({});
   const [familyAdvanced, setFamilyAdvanced] = useState(false);
@@ -122,6 +116,11 @@ export default function SettingsScreen() {
   const [joinCode, setJoinCode] = useState('');
   const [resetPassword, setResetPassword] = useState('');
   const [resetScope, setResetScope] = useState<ResetScope>('family');
+  const [removeId, setRemoveId] = useState('');
+  // An invite link brought a code: the leave panel shows the code field too
+  const [invited, setInvited] = useState(false);
+  // A category is being dragged: the screen stays where it is
+  const [locked, setLocked] = useState(false);
 
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const content = useRef<ComponentRef<typeof View>>(null);
@@ -143,6 +142,8 @@ export default function SettingsScreen() {
   // An invitation link: "join another family" open, the code filled in; the tap is theirs
   useInvite(Boolean(view), (code) => {
     setFamilyOpen(true);
+    setFamilyAdvanced(true);
+    setInvited(true);
     setError('');
     setDone('');
     setJoinCode(code);
@@ -160,8 +161,8 @@ export default function SettingsScreen() {
   if (!view) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.bg }}>
-        <StatusBar style="light" />
-        <Hero theme={theme} top={insets.top} view={null} />
+        <StatusBar style="auto" />
+        <Top theme={theme} top={insets.top} family="" />
         {offline ? <OfflineNote theme={theme} /> : null}
         {state.kind === 'error' ? <ErrorState theme={theme} message={state.message} onRetry={retry} /> : <ScreenSkeleton theme={theme} cards={2} />}
       </View>
@@ -186,6 +187,7 @@ export default function SettingsScreen() {
     setResetScope(view.family.manager ? 'family' : 'mine');
     setProfile(saved);
     setPhone(view.account.phone);
+    setRemoveId(view.family.removable?.[0]?.id ?? '');
     setOpen((held) => (held === which ? null : which));
   };
   const close = () => { setOpen(null); setError(''); };
@@ -266,6 +268,7 @@ export default function SettingsScreen() {
 
   const family = view.family;
   const move = moveRow(family.alone);
+  const panel = movePanel(family.alone, invited);
   const hint = family.invite ? inviteHint(family.invite) : null;
 
   /** Another family, or this family emptied: every screen is asked again, from home. */
@@ -362,7 +365,11 @@ export default function SettingsScreen() {
         if (!projects) return;
         await api.post('/api/family/leave', { ...body, projects });
       }
-      movedFamily();
+      // Out of the family for good: back to the very first choice, a new
+      // family or joining one (Matan, 7.12)
+      screens.invalidate();
+      close();
+      router.replace('/onboarding');
     } catch (e) {
       overlays.toast(failureText(e instanceof ApiError ? e : null, F.leaveFailed), { error: true });
     } finally {
@@ -425,10 +432,7 @@ export default function SettingsScreen() {
   const removeMember = async () => {
     const list = family.removable ?? [];
     tick();
-    // One to choose from is not a question
-    const id = list.length === 1 ? list[0].id
-      : await overlays.pick({ title: F.removeWho, options: list.map((m) => ({ key: m.id, label: m.name })), selected: '' });
-    const who = list.find((m) => m.id === id);
+    const who = list.find((m) => m.id === removeId) ?? list[0];
     if (!who) return;
     const t = removeTexts(who.name);
     if (!(await overlays.confirm({ title: t.title, message: t.message, yes: F.removeYes, danger: true }))) return;
@@ -441,6 +445,7 @@ export default function SettingsScreen() {
       await api.delete(`/api/family/members/${encodeURIComponent(who.id)}`, { keep_transactions: answer.keep });
       screens.invalidate();
       overlays.toast(t.done);
+      close();
       refresh();
     } catch (e) {
       overlays.toast(failureText(e instanceof ApiError ? e : null, F.removeFailed), { error: true });
@@ -450,277 +455,306 @@ export default function SettingsScreen() {
   };
 
   const formProps = { theme, error, busy, onCancel: close };
+  const removable = family.removable ?? [];
+  const removeWho = removable.find((m) => m.id === removeId) ?? removable[0];
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
-          ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive"
+          ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" scrollEnabled={!locked}
           contentContainerStyle={{ paddingBottom: dock }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
-          <Hero theme={theme} top={insets.top} view={view} />
+          <Top theme={theme} top={insets.top} family={view.hero.family} />
           {offline ? <OfflineNote theme={theme} /> : null}
-          <View ref={content} style={{ padding: 16, gap: 12 }}>
-            <Group theme={theme} title={F.title} icon="users" open={familyOpen} onToggle={() => { tick(); setFamilyOpen((o) => !o); }}>
-              <Row theme={theme} icon="home" label={F.name} value={family.name} open={open === 'familyName'} onPress={() => toggle('familyName')} />
-              {open === 'familyName' ? (
-                <Form {...formProps} formRef={form} saveLabel={S.save} onSave={saveFamilyName} canSave={familyName.trim() !== '' && familyName.trim() !== family.name}>
-                  <Field theme={theme} label={F.name} value={familyName} maxLength={50} onChangeText={setFamilyName} />
-                </Form>
-              ) : null}
-
-              {family.members.length ? (
-                <>
-                  <Subtitle theme={theme} text={F.members} />
-                  {family.members.map((m) => (
-                    <View key={`${m.email}-${m.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
-                      <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: m.me ? theme.goldDim : theme.track }}>
-                        <T weight="bold" style={{ color: m.me ? theme.goldText : theme.textSoft, fontSize: 15 }}>{m.initial}</T>
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-                          <T weight="semibold" style={{ fontSize: 15 }}>{m.name}</T>
-                          {m.me ? <Badge theme={theme} text={F.me} /> : null}
-                          {m.manager ? <Badge theme={theme} text={F.manager} gold /> : null}
-                        </View>
-                        {m.email ? <T ltr numberOfLines={1} style={{ color: theme.textMuted, fontSize: 13, marginTop: 1 }}>{m.email}</T> : null}
-                      </View>
-                    </View>
-                  ))}
-                </>
-              ) : null}
-
-              {family.invite && hint ? (
-                <>
-                  <Divider theme={theme} />
-                  <T weight="semibold" style={{ fontSize: 15 }}>{F.invite}</T>
-                  <T style={{ color: theme.textMuted, fontSize: 13, lineHeight: 19, marginTop: 2 }}>
-                    {hint.text}{hint.strong ? <T weight="bold" style={{ color: theme.expense, fontSize: 13 }}>{` ${hint.strong}`}</T> : null}
-                  </T>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-                    <T ltr weight="bold" selectable accessibilityLabel={`${F.joinCode}: ${family.invite.code.split('').join(' ')}`} style={{ fontSize: 20, letterSpacing: 2, color: theme.goldText, marginEnd: 'auto' }}>{family.invite.code}</T>
-                    <SmallButton theme={theme} label={F.share} primary onPress={() => shareInvite(family.invite!.code)} />
-                    {family.invite.rotate ? <SmallButton theme={theme} label={F.rotate} disabled={busy} onPress={rotateCode} /> : null}
-                  </View>
-                </>
-              ) : null}
-
-              <Divider theme={theme} />
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View ref={content} style={{ paddingHorizontal: 16 }}>
+            {/* The account is the top of the page (Matan, 7.12): the name and
+                email that used to stand in the dark top are this card's
+                heading, and a tap opens what "החשבון שלי" used to hold */}
+            <View style={[cardStyle(theme), { marginBottom: 14 }]}>
+              <Pressable
+                accessibilityRole="button" accessibilityState={{ expanded: accountOpen }}
+                accessibilityLabel={`${view.hero.name}, ${view.hero.email}`}
+                onPress={() => { tick(); setAccountOpen((o) => !o); }}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16, opacity: pressed ? 0.7 : 1 })}>
+                <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.button }}>
+                  <T weight="bold" style={{ color: '#FFFFFF', fontSize: 22 }}>{view.hero.initial}</T>
+                </View>
                 <View style={{ flex: 1 }}>
-                  <T weight="semibold" style={{ fontSize: 15 }}>{move.label}</T>
-                  <T style={{ color: theme.textMuted, fontSize: 13, marginTop: 2 }}>{move.hint}</T>
+                  <T weight="bold" style={{ fontSize: 18 }}>{view.hero.name}</T>
+                  {/* The email says which account is signed in */}
+                  <Latin><T ltr numberOfLines={1} style={{ flexShrink: 1, color: theme.textMuted, fontSize: 14, marginTop: 2 }}>{view.hero.email}</T></Latin>
                 </View>
-                <SmallButton theme={theme} label={move.button} danger={move.danger} outline onPress={() => toggle('move')} />
-              </View>
-              {open === 'move' ? (
-                <View ref={form} style={{ gap: 10, paddingTop: 12 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-                    <Field
-                      theme={theme} label={F.joinCode} value={joinCode} ltr maxLength={12} placeholder={F.joinCode}
-                      autoCapitalize="characters" autoComplete="off" onChangeText={setJoinCode} onSubmitEditing={join} returnKeyType="go"
-                    />
-                    <SmallButton theme={theme} label={busy ? F.joining : F.join} primary disabled={busy} onPress={join} />
-                  </View>
-                  {error ? <T accessibilityRole="alert" style={{ color: theme.expense, fontSize: 13 }}>{error}</T> : null}
-                  {family.alone ? null : (
-                    <>
-                      <T style={{ color: theme.textMuted, fontSize: 13, textAlign: 'center' }}>{F.or}</T>
-                      <T style={{ color: theme.textMuted, fontSize: 13 }}>{F.newFamilyHint}</T>
-                      <View style={{ flexDirection: 'row', gap: 8 }}>
-                        <SmallButton theme={theme} label={F.newFamily} danger outline disabled={busy} onPress={leave} />
-                        <SmallButton theme={theme} label={S.cancel} onPress={close} />
+                <Chevron color={theme.textMuted} open={accountOpen} />
+              </Pressable>
+              {accountOpen ? (
+                <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
+                  <Subtitle theme={theme} text={S.details} />
+                  <Row
+                    theme={theme} icon="user" label={S.nameAndWork} open={open === 'profile'} onPress={() => toggle('profile')}
+                    value={[view.account.full_name, view.account.workplace].filter(Boolean).join(' · ')}
+                  />
+                  {open === 'profile' ? (
+                    <Form
+                      {...formProps} formRef={form} saveLabel={S.save} onSave={saveProfile}
+                      canSave={profileChanged(profile, saved)}>
+                      <View style={{ flexDirection: 'row', gap: 10 }}>
+                        <Field theme={theme} label={S.firstName} value={profile.first} maxLength={40} textContentType="givenName" onChangeText={(first) => setProfile((p) => ({ ...p, first }))} />
+                        <Field theme={theme} label={S.lastName} value={profile.last} maxLength={40} textContentType="familyName" onChangeText={(last) => setProfile((p) => ({ ...p, last }))} />
                       </View>
-                    </>
-                  )}
-                </View>
-              ) : null}
-
-              <Advanced theme={theme} label={F.advanced} open={familyAdvanced} onPress={() => { tick(); setFamilyAdvanced((a) => !a); if (open === 'reset') close(); }} />
-              {familyAdvanced ? (
-                <View style={{ gap: 10 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <View style={{ flex: 1 }}>
-                      <T weight="semibold" style={{ fontSize: 15 }}>{F.reset}</T>
-                      <T style={{ color: theme.textMuted, fontSize: 13, marginTop: 2 }}>{F.resetHint}</T>
-                    </View>
-                    <SmallButton theme={theme} label={F.resetButton} danger outline onPress={() => toggle('reset')} />
-                  </View>
-                  {open === 'reset' ? (
-                    <View ref={form} style={{ gap: 10 }}>
-                      <T style={{ color: theme.expense, fontSize: 14, lineHeight: 21 }}>{F.resetWarning}</T>
-                      <T weight="semibold" style={{ color: theme.textSoft, fontSize: 13 }}>{F.resetWhat}</T>
-                      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6, padding: 4, borderRadius: 12, backgroundColor: theme.track }}>
-                        {(family.manager ? (['family', 'mine'] as const) : (['mine'] as const)).map((scope) => (
-                          <Pressable
-                            key={scope} accessibilityRole="radio" accessibilityState={{ checked: resetScope === scope }}
-                            onPress={() => { tick(); setResetScope(scope); }}
-                            style={{ flex: 1, minHeight: 38, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: resetScope === scope ? theme.card : 'transparent' }}>
-                            <T weight="semibold" style={{ fontSize: 14, color: resetScope === scope ? theme.text : theme.textMuted }}>{scope === 'family' ? F.resetFamily : F.resetMine}</T>
-                          </Pressable>
-                        ))}
-                      </View>
-                      <T style={{ color: theme.textMuted, fontSize: 12, lineHeight: 18 }}>{F.resetMineHint}</T>
-                      <Field theme={theme} label={S.deletePasswordLabel} value={resetPassword} secret textContentType="password" autoComplete="current-password" onChangeText={setResetPassword} />
-                      {error ? <T accessibilityRole="alert" style={{ color: theme.expense, fontSize: 13 }}>{error}</T> : null}
-                      <View style={{ flexDirection: 'row', gap: 8 }}>
-                        <SmallButton theme={theme} label={busy ? F.resetting : F.resetYes} danger disabled={busy} onPress={reset} />
-                        <SmallButton theme={theme} label={S.cancel} onPress={close} />
-                      </View>
-                    </View>
+                      <Field
+                        theme={theme} label={S.workplace} value={profile.workplace} maxLength={60} placeholder={S.workplacePlaceholder}
+                        textContentType="organizationName" onChangeText={(workplace) => setProfile((p) => ({ ...p, workplace }))}
+                      />
+                    </Form>
                   ) : null}
-                  {family.removable?.length ? (
+                  <Row
+                    theme={theme} icon="palette" label={S.myColor} value={S.myColorSub} onPress={() => { tick(); router.push('/member-color'); }}
+                    extra={<View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: view.color.swatch }} />}
+                  />
+
+                  <Subtitle theme={theme} text={S.signIn} />
+                  <Row theme={theme} icon="mail" label={S.email} value={view.account.email} ltr open={open === 'email'} onPress={() => toggle('email')} />
+                  {view.account.pending_email ? (
+                    <T style={{ color: theme.textMuted, fontSize: 13, lineHeight: 19, marginBottom: 4 }}>{S.emailPending(view.account.pending_email)}</T>
+                  ) : null}
+                  {open === 'email' ? (
+                    <Form {...formProps} formRef={form} saveLabel={S.emailSend} onSave={saveEmail} canSave hint={S.emailHint}>
+                      <Field theme={theme} label={S.newEmail} value={email} ltr placeholder="name@example.com" maxLength={254} keyboardType="email-address" textContentType="emailAddress" autoComplete="email" onChangeText={setEmail} />
+                      <Field theme={theme} label={S.currentPasswordLong} value={emailPassword} secret textContentType="password" autoComplete="current-password" onChangeText={setEmailPassword} />
+                    </Form>
+                  ) : null}
+                  <Row theme={theme} icon="phone" label={S.phone} value={view.account.phone || S.noPhone} ltr={Boolean(view.account.phone)} open={open === 'phone'} onPress={() => toggle('phone')} />
+                  {open === 'phone' ? (
+                    <Form {...formProps} formRef={form} saveLabel={S.save} onSave={savePhone} canSave={phone.trim() !== view.account.phone} hint={S.phoneHint}>
+                      <Field theme={theme} label={S.phoneLabel} value={phone} ltr placeholder="050-1234567" keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel" onChangeText={setPhone} />
+                    </Form>
+                  ) : null}
+                  <Row theme={theme} icon="lock" label={S.password} value={S.passwordSub} open={open === 'password'} onPress={() => toggle('password')} />
+                  {open === 'password' ? (
+                    <Form
+                      {...formProps} formRef={form} saveLabel={busy ? S.passwordUpdating : S.passwordUpdate} onSave={savePassword}
+                      canSave={Boolean(password.current || password.next || password.confirm)} done={done}>
+                      <Field theme={theme} label={S.currentPassword} value={password.current} secret textContentType="password" autoComplete="current-password" onChangeText={(current) => setPassword((p) => ({ ...p, current }))} />
+                      {/* The rules under the field, as on sign-up */}
+                      <Field theme={theme} label={S.newPassword} note={S.passwordRules} value={password.next} secret textContentType="newPassword" autoComplete="new-password" onChangeText={(next) => setPassword((p) => ({ ...p, next }))} />
+                      <Field theme={theme} label={S.newPasswordConfirm} value={password.confirm} secret textContentType="newPassword" autoComplete="new-password" onChangeText={(confirm) => setPassword((p) => ({ ...p, confirm }))} />
+                    </Form>
+                  ) : null}
+
+                  <Advanced theme={theme} label={S.advanced} open={advanced} onPress={() => { tick(); setAdvanced((a) => !a); if (open === 'delete') close(); }} />
+                  {advanced ? (
                     <>
-                      <Divider theme={theme} />
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                        <View style={{ flex: 1 }}>
-                          <T weight="semibold" style={{ fontSize: 15 }}>{F.remove}</T>
-                          <T style={{ color: theme.textMuted, fontSize: 13, lineHeight: 19, marginTop: 2 }}>{F.removeHint}</T>
+                      {/* Deleting the account for good: a quiet row, not a red button in view */}
+                      <Row theme={theme} label={S.deleteAccount} value={S.deleteAccountHint} open={open === 'delete'} onPress={() => toggle('delete')} />
+                      {open === 'delete' ? (
+                        <View ref={form} style={{ gap: 12, paddingBottom: 6 }}>
+                          <Warning theme={theme} text={S.deleteWarning} />
+                          <Field theme={theme} label={S.deletePasswordLabel} value={deletePassword} secret textContentType="password" autoComplete="current-password" onChangeText={setDeletePassword} />
+                          {error ? <T accessibilityRole="alert" style={{ color: theme.expense, fontSize: 13 }}>{error}</T> : null}
+                          <View style={{ flexDirection: 'row', gap: 8 }}>
+                            <SmallButton theme={theme} label={busy ? S.deleting : S.deleteForever} danger onPress={deleteAccount} />
+                            <SmallButton theme={theme} label={S.cancel} onPress={close} />
+                          </View>
                         </View>
-                        <SmallButton theme={theme} label={F.removeButton} danger outline disabled={busy} onPress={removeMember} />
-                      </View>
+                      ) : null}
                     </>
                   ) : null}
                 </View>
               ) : null}
-            </Group>
+            </View>
 
-            <Group theme={theme} title={CATEGORY_TEXT.title} icon="tag" open={categoriesOpen} onToggle={() => { tick(); setCategoriesOpen((o) => !o); }}>
-              <Categories theme={theme} cats={view.categories} manager={view.family.manager} onChanged={refresh} />
-            </Group>
+            {/* The groups: thin rows in one card, a hairline between them */}
+            <View style={cardStyle(theme)}>
+              <Group theme={theme} first title={F.title} icon="home" open={familyOpen} onToggle={() => { tick(); setFamilyOpen((o) => !o); }}>
+                {/* The family's name is a row that opens its editor, like the account's */}
+                <Row theme={theme} icon="users" label={F.name} value={family.name} open={open === 'familyName'} onPress={() => toggle('familyName')} />
+                {open === 'familyName' ? (
+                  <Form {...formProps} formRef={form} saveLabel={S.save} onSave={saveFamilyName} canSave={familyName.trim() !== '' && familyName.trim() !== family.name}>
+                    <Field theme={theme} label={F.name} bare value={familyName} maxLength={50} onChangeText={setFamilyName} />
+                  </Form>
+                ) : null}
 
-            <Group theme={theme} title={RECURRING_TEXT.title} icon="repeat" open={recurringOpen} onToggle={() => { tick(); setRecurringOpen((o) => !o); }}>
-              <Recurring theme={theme} view={view.recurring} />
-            </Group>
+                {family.members.length ? (
+                  <>
+                    <Divider theme={theme} />
+                    <T weight="semibold" accessibilityRole="header" style={{ fontSize: 15, marginBottom: 2 }}>{F.members}</T>
+                    {family.members.map((m) => (
+                      <View key={`${m.email}-${m.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}>
+                        <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: m.me ? theme.goldDim : theme.track }}>
+                          <T weight="bold" style={{ color: m.me ? theme.goldText : theme.textSoft, fontSize: 15 }}>{m.initial}</T>
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                            <T weight="semibold" style={{ fontSize: 15 }}>{m.name}</T>
+                            {m.me ? <Badge theme={theme} text={F.me} /> : null}
+                            {m.manager ? <Badge theme={theme} text={F.manager} gold /> : null}
+                          </View>
+                          {m.email ? <Latin><T ltr numberOfLines={1} style={{ flexShrink: 1, color: theme.textMuted, fontSize: 13, marginTop: 1 }}>{m.email}</T></Latin> : null}
+                        </View>
+                      </View>
+                    ))}
+                  </>
+                ) : null}
 
-            <Group
-              theme={theme} title={ATTRIBUTION_TEXT.title} icon="sliders" open={attributionOpen}
-              onToggle={() => { tick(); setAttributionOpen((o) => !o); }}>
-              <View style={{ gap: 6 }}>
+                {family.invite && hint ? (
+                  <>
+                    <Divider theme={theme} />
+                    <T weight="semibold" style={{ fontSize: 15 }}>{F.invite}</T>
+                    <T style={{ color: theme.textMuted, fontSize: 13, lineHeight: 19, marginTop: 2 }}>
+                      {hint.text}{hint.strong ? <T weight="bold" style={{ color: theme.expense, fontSize: 13 }}>{` ${hint.strong}`}</T> : null}
+                    </T>
+                    {/* The code large in its own frame with one main action; a
+                        new code is rare, so it is a quiet link below */}
+                    <View style={{
+                      flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10, paddingVertical: 10, paddingHorizontal: 14,
+                      borderWidth: 1, borderColor: theme.goldBorder, borderRadius: 16,
+                    }}>
+                      <T
+                        ltr center weight="bold" selectable accessibilityLabel={`${F.joinCode}: ${family.invite.code.split('').join(' ')}`}
+                        style={{ flex: 1, fontSize: 20, letterSpacing: 5, color: theme.goldText }}>
+                        {family.invite.code}
+                      </T>
+                      <SmallButton theme={theme} label={F.share} primary onPress={() => shareInvite(family.invite!.code)} />
+                    </View>
+                    {family.invite.rotate ? (
+                      <Pressable
+                        accessibilityRole="button" disabled={busy} onPress={rotateCode} hitSlop={6}
+                        style={({ pressed }) => ({ alignSelf: 'flex-start', marginTop: 8, paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}>
+                        <T style={{ color: theme.textMuted, fontSize: 13, textDecorationLine: 'underline' }}>{F.rotate}</T>
+                      </Pressable>
+                    ) : null}
+                  </>
+                ) : null}
+
+                {/* The family's rare actions, folded: three quiet rows, each
+                    opening its own panel (with a red button on every row and
+                    the panels in a pile it was "ממש מבולגן ולא ברור") */}
+                <Advanced theme={theme} label={F.advanced} open={familyAdvanced} onPress={() => { tick(); setFamilyAdvanced((a) => !a); if (open === 'move' || open === 'reset' || open === 'remove') close(); }} />
+                {familyAdvanced ? (
+                  <>
+                    <Row theme={theme} label={move.label} value={move.hint} open={open === 'move'} onPress={() => toggle('move')} />
+                    {open === 'move' ? (
+                      <View ref={form} style={{ gap: 10, paddingBottom: 6 }}>
+                        {panel.code ? (
+                          <>
+                            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+                              <Field
+                                theme={theme} label={F.joinCode} bare value={joinCode} ltr maxLength={12} placeholder={F.joinCode}
+                                autoCapitalize="characters" autoComplete="off" onChangeText={setJoinCode} onSubmitEditing={join} returnKeyType="go"
+                              />
+                              <SmallButton theme={theme} label={busy ? F.joining : F.join} primary disabled={busy} onPress={join} />
+                            </View>
+                            {error ? <T accessibilityRole="alert" style={{ color: theme.expense, fontSize: 13 }}>{error}</T> : null}
+                          </>
+                        ) : null}
+                        {panel.code && panel.leave ? <T center style={{ color: theme.textMuted, fontSize: 13 }}>{F.or}</T> : null}
+                        {panel.leave ? <SmallButton theme={theme} label={F.leave} danger outline wide disabled={busy} onPress={leave} /> : null}
+                      </View>
+                    ) : null}
+
+                    <Row theme={theme} label={F.reset} value={F.resetHint} open={open === 'reset'} onPress={() => toggle('reset')} />
+                    {open === 'reset' ? (
+                      <View ref={form} style={{ gap: 10, paddingBottom: 6 }}>
+                        <Warning theme={theme} text={F.resetWarning} />
+                        <T weight="semibold" style={{ color: theme.textSoft, fontSize: 13 }}>{F.resetWhat}</T>
+                        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 3, padding: 3, borderRadius: 11, backgroundColor: theme.field }}>
+                          {(family.manager ? (['family', 'mine'] as const) : (['mine'] as const)).map((scope) => (
+                            <Pressable
+                              key={scope} accessibilityRole="radio" accessibilityState={{ checked: resetScope === scope }}
+                              onPress={() => { tick(); setResetScope(scope); }}
+                              style={{ flex: 1, minHeight: 38, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: resetScope === scope ? theme.card : 'transparent' }}>
+                              <T weight="semibold" style={{ fontSize: 14, color: resetScope === scope ? theme.goldText : theme.textSoft }}>{scope === 'family' ? F.resetFamily : F.resetMine}</T>
+                            </Pressable>
+                          ))}
+                        </View>
+                        <T style={{ color: theme.textMuted, fontSize: 12, lineHeight: 18 }}>{F.resetMineHint}</T>
+                        <Field theme={theme} label={S.deletePasswordLabel} value={resetPassword} secret textContentType="password" autoComplete="current-password" onChangeText={setResetPassword} />
+                        {error ? <T accessibilityRole="alert" style={{ color: theme.expense, fontSize: 13 }}>{error}</T> : null}
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <SmallButton theme={theme} label={busy ? F.resetting : F.resetYes} danger disabled={busy} onPress={reset} />
+                          <SmallButton theme={theme} label={S.cancel} onPress={close} />
+                        </View>
+                      </View>
+                    ) : null}
+
+                    {removable.length && removeWho ? (
+                      <>
+                        <Row theme={theme} label={F.remove} value={F.removeHint} open={open === 'remove'} onPress={() => toggle('remove')} />
+                        {open === 'remove' ? (
+                          <View ref={form} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 6 }}>
+                            {/* Who: one to choose from is not a question */}
+                            <Pressable
+                              accessibilityRole="button" accessibilityLabel={`${F.removeLabel}: ${removeWho.name}`} disabled={removable.length < 2}
+                              onPress={async () => {
+                                tick();
+                                const id = await overlays.pick({ title: F.removeWho, options: removable.map((m) => ({ key: m.id, label: m.name })), selected: removeWho.id });
+                                if (id) setRemoveId(id);
+                              }}
+                              style={{
+                                flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12,
+                                borderRadius: 12, borderWidth: 1, borderColor: theme.inputBorder, backgroundColor: theme.input,
+                              }}>
+                              <T numberOfLines={1} style={{ flex: 1 }}>{removeWho.name}</T>
+                              {removable.length > 1 ? <Chevron color={theme.textMuted} /> : null}
+                            </Pressable>
+                            <SmallButton theme={theme} label={F.removeButton} danger outline disabled={busy} onPress={removeMember} />
+                          </View>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </>
+                ) : null}
+              </Group>
+
+              <Group theme={theme} title={CATEGORY_TEXT.title} icon="tag" open={categoriesOpen} onToggle={() => { tick(); setCategoriesOpen((o) => !o); }}>
+                <Categories theme={theme} cats={view.categories} manager={view.family.manager} onChanged={refresh} onDragging={setLocked} />
+              </Group>
+
+              <Group theme={theme} title={RECURRING_TEXT.title} icon="repeat" open={recurringOpen} onToggle={() => { tick(); setRecurringOpen((o) => !o); }}>
+                <Recurring theme={theme} view={view.recurring} />
+              </Group>
+
+              <Group
+                theme={theme} title={ATTRIBUTION_TEXT.title} icon="sliders" open={attributionOpen}
+                onToggle={() => { tick(); setAttributionOpen((o) => !o); }}>
+                {/* One explanation for the three switches (his wording): each
+                    used to repeat the same two lines with one word changed */}
+                <T style={{ color: theme.textMuted, fontSize: 14, lineHeight: 21, marginBottom: 6 }}>{ATTRIBUTION_TEXT.intro}</T>
                 {attributionRows({ ...view.attribution, ...moved }).map((row) => (
                   <SwitchRow
-                    key={row.type} theme={theme} label={row.label} hint={row.hint} value={row.on}
+                    key={row.type} theme={theme} label={row.label} value={row.on}
                     onChange={(on) => setAttribution(row.type, on)}
                   />
                 ))}
-              </View>
-            </Group>
-
-            {pushSupported ? (
-              <Group theme={theme} title={PUSH_TEXT.title} icon="bell" open={pushOpen} onToggle={() => { tick(); setPushOpen((o) => !o); }}>
-                <SwitchRow
-                  theme={theme} label={PUSH_TEXT.label} hint={pushNote || PUSH_TEXT.hint} value={pushOn}
-                  disabled={pushBusy} onChange={setPush}
-                />
               </Group>
-            ) : null}
 
-            <Group theme={theme} title={D.title} icon="moon" open={displayOpen} onToggle={() => { tick(); setDisplayOpen((o) => !o); }}>
-              <View style={{ gap: 14 }}>
-                <View style={{ gap: 8 }}>
-                  <T weight="semibold" style={{ color: theme.textSoft, fontSize: 14 }}>{D.look}</T>
-                  <Segments theme={theme} label={D.look} options={D.themes} value={display.theme} onChange={(k) => { tick(); chooseTheme(k); }} />
-                </View>
-                <View style={{ gap: 8 }}>
-                  <T weight="semibold" style={{ color: theme.textSoft, fontSize: 14 }}>{D.size}</T>
-                  <Segments theme={theme} label={D.size} options={D.sizes} value={display.size} onChange={(k) => { tick(); chooseTextSize(k); }} />
-                </View>
-              </View>
-            </Group>
-
-            <Group theme={theme} title={S.account} icon="user" open={accountOpen} onToggle={() => { tick(); setAccountOpen((o) => !o); }}>
-              <Subtitle theme={theme} text={S.details} />
-              <Row
-                theme={theme} icon="user" label={S.nameAndWork} open={open === 'profile'} onPress={() => toggle('profile')}
-                value={[view.account.full_name, view.account.workplace].filter(Boolean).join(' · ')}
-              />
-              {open === 'profile' ? (
-                <Form
-                  {...formProps} formRef={form} saveLabel={S.save} onSave={saveProfile}
-                  canSave={profileChanged(profile, saved)}>
-                  <View style={{ flexDirection: 'row', gap: 10 }}>
-                    <Field theme={theme} label={S.firstName} value={profile.first} maxLength={40} textContentType="givenName" onChangeText={(first) => setProfile((p) => ({ ...p, first }))} />
-                    <Field theme={theme} label={S.lastName} value={profile.last} maxLength={40} textContentType="familyName" onChangeText={(last) => setProfile((p) => ({ ...p, last }))} />
-                  </View>
-                  <Field
-                    theme={theme} label={S.workplace} value={profile.workplace} maxLength={60} placeholder={S.workplacePlaceholder}
-                    textContentType="organizationName" onChangeText={(workplace) => setProfile((p) => ({ ...p, workplace }))}
+              {pushSupported ? (
+                <Group theme={theme} title={PUSH_TEXT.title} icon="bell" open={pushOpen} onToggle={() => { tick(); setPushOpen((o) => !o); }}>
+                  <SwitchRow
+                    theme={theme} label={PUSH_TEXT.label} hint={pushNote || PUSH_TEXT.hint} value={pushOn}
+                    disabled={pushBusy} onChange={setPush}
                   />
-                </Form>
+                </Group>
               ) : null}
-              <Row
-                theme={theme} icon="palette" label={S.myColor} value={S.myColorSub} onPress={() => { tick(); router.push('/member-color'); }}
-                extra={<View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: view.color.swatch }} />}
-              />
+            </View>
 
-              <Subtitle theme={theme} text={S.signIn} />
-              <Row theme={theme} icon="mail" label={S.email} value={view.account.email} ltr open={open === 'email'} onPress={() => toggle('email')} />
-              {view.account.pending_email ? (
-                <T style={{ color: theme.textMuted, fontSize: 13, lineHeight: 19, marginBottom: 4 }}>{S.emailPending(view.account.pending_email)}</T>
-              ) : null}
-              {open === 'email' ? (
-                <Form {...formProps} formRef={form} saveLabel={S.emailSend} onSave={saveEmail} canSave hint={S.emailHint}>
-                  <Field theme={theme} label={S.newEmail} value={email} ltr placeholder="name@example.com" maxLength={254} keyboardType="email-address" textContentType="emailAddress" autoComplete="email" onChangeText={setEmail} />
-                  <Field theme={theme} label={S.currentPasswordLong} value={emailPassword} secret textContentType="password" autoComplete="current-password" onChangeText={setEmailPassword} />
-                </Form>
-              ) : null}
-              <Row theme={theme} icon="phone" label={S.phone} value={view.account.phone} ltr open={open === 'phone'} onPress={() => toggle('phone')} />
-              {open === 'phone' ? (
-                <Form {...formProps} formRef={form} saveLabel={S.save} onSave={savePhone} canSave={phone.trim() !== view.account.phone} hint={S.phoneHint}>
-                  <Field theme={theme} label={S.phoneLabel} value={phone} ltr placeholder="050-1234567" keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel" onChangeText={setPhone} />
-                </Form>
-              ) : null}
-              <Row theme={theme} icon="lock" label={S.password} value={S.passwordSub} open={open === 'password'} onPress={() => toggle('password')} />
-              {open === 'password' ? (
-                <Form
-                  {...formProps} formRef={form} saveLabel={busy ? S.passwordUpdating : S.passwordUpdate} onSave={savePassword}
-                  canSave={Boolean(password.current || password.next || password.confirm)} done={done}>
-                  <Field theme={theme} label={S.currentPassword} value={password.current} secret textContentType="password" autoComplete="current-password" onChangeText={(current) => setPassword((p) => ({ ...p, current }))} />
-                  <Field theme={theme} label={S.newPassword} value={password.next} secret textContentType="newPassword" autoComplete="new-password" onChangeText={(next) => setPassword((p) => ({ ...p, next }))} />
-                  <Field theme={theme} label={S.newPasswordConfirm} value={password.confirm} secret textContentType="newPassword" autoComplete="new-password" onChangeText={(confirm) => setPassword((p) => ({ ...p, confirm }))} />
-                </Form>
-              ) : null}
-
-              <Advanced theme={theme} label={S.advanced} open={advanced} onPress={() => { tick(); setAdvanced((a) => !a); if (open === 'delete') close(); }} />
-              {advanced ? (
-                <View style={{ gap: 10 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <View style={{ flex: 1 }}>
-                      <T weight="semibold" style={{ fontSize: 15 }}>{S.deleteAccount}</T>
-                      <T style={{ color: theme.textMuted, fontSize: 13, marginTop: 2 }}>{S.deleteAccountHint}</T>
-                    </View>
-                    <SmallButton theme={theme} label={S.deleteAccountButton} danger outline onPress={() => toggle('delete')} />
-                  </View>
-                  {open === 'delete' ? (
-                    <View ref={form} style={{ gap: 10 }}>
-                      <T style={{ color: theme.expense, fontSize: 14, lineHeight: 21 }}>{S.deleteWarning}</T>
-                      <Field theme={theme} label={S.deletePasswordLabel} value={deletePassword} secret textContentType="password" autoComplete="current-password" onChangeText={setDeletePassword} />
-                      {error ? <T accessibilityRole="alert" style={{ color: theme.expense, fontSize: 13 }}>{error}</T> : null}
-                      <View style={{ flexDirection: 'row', gap: 8 }}>
-                        <SmallButton theme={theme} label={busy ? S.deleting : S.deleteForever} danger onPress={deleteAccount} />
-                        <SmallButton theme={theme} label={S.cancel} onPress={close} />
-                      </View>
-                    </View>
-                  ) : null}
-                </View>
-              ) : null}
-            </Group>
-
+            {/* Right under the list, each a row like the ones above: importing
+                (a once-a-month action) and signing out, quiet, in red words */}
             <Pressable
-              accessibilityRole="link" onPress={() => { tick(); router.push('/import'); }} hitSlop={8}
-              style={({ pressed }) => ({ marginTop: 10, alignSelf: 'center', opacity: pressed ? 0.6 : 1 })}>
-              <T weight="semibold" style={{ color: theme.goldText, fontSize: 14, textDecorationLine: 'underline' }}>{IMPORT_TEXT.settingsLink}</T>
+              accessibilityRole="link" onPress={() => { tick(); router.push('/import'); }}
+              style={({ pressed }) => [cardStyle(theme), { marginTop: 14, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 16, opacity: pressed ? 0.7 : 1 }]}>
+              <IconTile theme={theme} name="download" />
+              <T weight="semibold" style={{ flex: 1, fontSize: 16 }}>{S.importLink}</T>
+              <Onward color={theme.textMuted} />
             </Pressable>
             <Pressable
               accessibilityRole="button" onPress={() => { tick(); signOut(); }}
-              style={({ pressed }) => ({
-                marginTop: 10, alignSelf: 'center', paddingVertical: 14, paddingHorizontal: 32, borderRadius: 16,
-                borderWidth: 1, borderColor: theme.goldBorder, opacity: pressed ? 0.7 : 1,
-              })}>
-              <T weight="semibold" style={{ color: theme.goldText }}>{S.signOut}</T>
+              style={({ pressed }) => [cardStyle(theme), { marginTop: 10, minHeight: 50, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 }]}>
+              <T weight="semibold" style={{ color: theme.expense, fontSize: 15 }}>{S.signOut}</T>
             </Pressable>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 4, marginTop: 4 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 4, marginTop: 16 }}>
               <T style={{ color: theme.textMuted, fontSize: 13 }}>{S.contact}</T>
               <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL(S.contactHref).catch(() => undefined)}>
                 <T weight="semibold" style={{ color: theme.goldText, fontSize: 13, textDecorationLine: 'underline' }}>{S.contactLink}</T>
@@ -730,72 +764,84 @@ export default function SettingsScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-
     </View>
   );
 }
 
-function Hero({ theme, top, view }: { theme: Theme; top: number; view: SettingsView | null }) {
+const cardStyle = (theme: Theme) => ({
+  backgroundColor: theme.card, borderRadius: 18, borderWidth: 1, borderColor: theme.border, overflow: 'hidden',
+} as const);
+
+/**
+ * The title on the page's own colour, the family's name beside it. Settings
+ * alone has no dark top (Matan, 7.12); the other screens keep theirs.
+ */
+function Top({ theme, top, family }: { theme: Theme; top: number; family: string }) {
   return (
-    <View style={{ backgroundColor: theme.heroBg, paddingTop: top + 14, paddingHorizontal: 20, paddingBottom: 22, gap: 16 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
-        <T weight="bold" accessibilityRole="header" style={{ flex: 1, color: theme.heroText, fontSize: 24 }}>{S.title}</T>
-        {view?.hero.family ? <T style={{ color: theme.heroTextMuted, fontSize: 15 }}>{view.hero.family}</T> : null}
-      </View>
-      {view ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: view.color.swatch }}>
-            <T weight="bold" style={{ color: '#FFFFFF', fontSize: 22 }}>{view.hero.initial}</T>
-          </View>
-          <View style={{ flex: 1 }}>
-            <T weight="semibold" style={{ color: theme.heroText, fontSize: 18 }}>{view.hero.name}</T>
-            <T ltr style={{ color: theme.heroTextMuted, fontSize: 14, marginTop: 2 }}>{view.hero.email}</T>
-          </View>
-        </View>
-      ) : null}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: top + 14, paddingHorizontal: 20, paddingBottom: 14 }}>
+      <T weight="bold" accessibilityRole="header" style={{ flex: 1, fontSize: 24 }}>{S.title}</T>
+      {family ? <T weight="bold" numberOfLines={1} style={{ flexShrink: 1, color: theme.textMuted, fontSize: 18 }}>{family}</T> : null}
     </View>
   );
 }
 
-type IconName = 'user' | 'users' | 'sliders' | 'moon' | 'bell' | 'tag' | 'repeat' | 'home' | 'palette' | 'mail' | 'phone' | 'lock';
+type IconName = 'user' | 'users' | 'sliders' | 'bell' | 'tag' | 'repeat' | 'home' | 'palette' | 'mail' | 'phone' | 'lock' | 'download';
 
 /** The site's line icons (`ui_icon`), in the size of a row. */
-function Icon({ name, color }: { name: IconName; color: string }) {
+function Icon({ name, color, size = 18 }: { name: IconName; color: string; size?: number }) {
   return (
-    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       {name === 'user' ? <><Path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><Circle cx={12} cy={7} r={4} /></> : null}
       {name === 'tag' ? <><Path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><Path d="M7 7h.01" /></> : null}
       {name === 'repeat' ? <><Path d="M17 1l4 4-4 4" /><Path d="M3 11V9a4 4 0 0 1 4-4h14" /><Path d="M7 23l-4-4 4-4" /><Path d="M21 13v2a4 4 0 0 1-4 4H3" /></> : null}
       {name === 'bell' ? <><Path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><Path d="M13.73 21a2 2 0 0 1-3.46 0" /></> : null}
-      {name === 'moon' ? <Path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /> : null}
       {name === 'sliders' ? <><Path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></> : null}
       {name === 'users' ? <><Path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><Circle cx={9} cy={7} r={4} /><Path d="M23 21v-2a4 4 0 0 0-3-3.87" /><Path d="M16 3.13a4 4 0 0 1 0 7.75" /></> : null}
-      {name === 'home' ? <><Path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><Path d="M9 22V12h6v10" /></> : null}
+      {name === 'home' ? <><Path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><Path d="M9 22V12h6v10" /></> : null}
       {name === 'palette' ? <><Path d="M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-1.5a1.5 1.5 0 0 0-1.1 2.5A1.5 1.5 0 0 1 14.3 21 10 10 0 0 1 12 22z" /><Circle cx={7.5} cy={11} r={1} /><Circle cx={11} cy={7} r={1} /><Circle cx={16} cy={8.5} r={1} /></> : null}
       {name === 'mail' ? <><Rect x={3} y={5} width={18} height={14} rx={2} /><Path d="M3 7l9 6 9-6" /></> : null}
       {name === 'phone' ? <><Rect x={7} y={2} width={10} height={20} rx={2} /><Path d="M11 18h2" /></> : null}
       {name === 'lock' ? <><Rect x={4} y={11} width={16} height={10} rx={2} /><Path d="M8 11V7a4 4 0 0 1 8 0v4" /></> : null}
+      {name === 'download' ? <><Path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><Path d="M7 10l5 5 5-5" /><Path d="M12 15V3" /></> : null}
     </Svg>
   );
 }
 
-function Group({ theme, title, icon, open, onToggle, children }: {
-  theme: Theme; title: string; icon: IconName; open: boolean; onToggle: () => void; children: ReactNode;
+/** A group's icon, in its small gold tile. */
+function IconTile({ theme, name }: { theme: Theme; name: IconName }) {
+  return (
+    <View style={{ width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.goldDim }}>
+      <Icon name={name} color={theme.goldText} size={17} />
+    </View>
+  );
+}
+
+/** One group: a thin row in the shared card, opening in place. */
+function Group({ theme, title, icon, open, first, onToggle, children }: {
+  theme: Theme; title: string; icon: IconName; open: boolean; first?: boolean; onToggle: () => void; children: ReactNode;
 }) {
   return (
-    <View style={{ backgroundColor: theme.card, borderRadius: 18, borderWidth: 1, borderColor: theme.border, overflow: 'hidden' }}>
+    <View style={{ borderTopWidth: first ? 0 : 1, borderTopColor: theme.divider }}>
       <Pressable
         accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, opacity: pressed ? 0.7 : 1 })}>
-        <View style={{ width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.goldDim }}>
-          <Icon name={icon} color={theme.goldText} />
-        </View>
-        <T weight="bold" style={{ flex: 1, fontSize: 16 }}>{title}</T>
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 16, opacity: pressed ? 0.7 : 1 })}>
+        <IconTile theme={theme} name={icon} />
+        {/* Weight 600: lighter, settings looked like a different font from the rest */}
+        <T weight="semibold" style={{ flex: 1, fontSize: 16 }}>{title}</T>
         <Chevron color={theme.textMuted} open={open} />
       </Pressable>
       {open ? <View style={{ paddingHorizontal: 16, paddingBottom: 16 }}>{children}</View> : null}
     </View>
   );
+}
+
+/**
+ * An email or a phone number under a Hebrew name: written left to right, but
+ * standing at the line's start like the Hebrew above it. A row lays it out
+ * from the start, whichever side the phone calls "right".
+ */
+function Latin({ children }: { children: ReactNode }) {
+  return <View style={{ flexDirection: 'row' }}>{children}</View>;
 }
 
 function Divider({ theme }: { theme: Theme }) {
@@ -806,11 +852,11 @@ function Divider({ theme }: { theme: Theme }) {
 function Advanced({ theme, label, open, onPress }: { theme: Theme; label: string; open: boolean; onPress: () => void }) {
   return (
     <>
-      <View style={{ height: 1, backgroundColor: theme.divider, marginVertical: 8 }} />
+      <View style={{ height: 1, backgroundColor: theme.divider, marginTop: 8 }} />
       <Pressable
         accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onPress}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 }}>
-        <T weight="semibold" style={{ flex: 1, color: theme.textMuted, fontSize: 14 }}>{label}</T>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 }}>
+        <T style={{ flex: 1, color: theme.textMuted, fontSize: 15 }}>{label}</T>
         <Chevron color={theme.textMuted} open={open} />
       </Pressable>
     </>
@@ -826,23 +872,41 @@ function Badge({ theme, text, gold }: { theme: Theme; text: string; gold?: boole
 }
 
 function Subtitle({ theme, text }: { theme: Theme; text: string }) {
-  return <T weight="semibold" accessibilityRole="header" style={{ color: theme.textMuted, fontSize: 13, marginTop: 8, marginBottom: 2 }}>{text}</T>;
+  return <T weight="bold" accessibilityRole="header" style={{ color: theme.textMuted, fontSize: 12, marginTop: 10, marginBottom: 2 }}>{text}</T>;
 }
 
-/** A row that says what is recorded and opens its form (the site's `.acct-row`). */
+/** What a final action takes away, in red on its own ground (the site's `.delete-account-warning`). */
+function Warning({ theme, text }: { theme: Theme; text: string }) {
+  return (
+    <View style={{ backgroundColor: theme.dangerBg, borderStartWidth: 3, borderStartColor: theme.expense, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12 }}>
+      <T style={{ color: theme.expense, fontSize: 14, lineHeight: 21 }}>{text}</T>
+    </View>
+  );
+}
+
+/**
+ * A row that says what is recorded and opens its editor under it (the site's
+ * `.acct-row`); the arrow turns down while the editor is open, so the fields
+ * read as belonging to that row. Without an icon: one of the quiet rows under
+ * "advanced".
+ */
 function Row({ theme, icon, label, value, ltr, open, extra, onPress }: {
-  theme: Theme; icon: IconName; label: string; value: string; ltr?: boolean; open?: boolean; extra?: ReactNode; onPress: () => void;
+  theme: Theme; icon?: IconName; label: string; value: string; ltr?: boolean; open?: boolean; extra?: ReactNode; onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} accessibilityState={{ expanded: open }} onPress={onPress}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: pressed ? 0.6 : 1 })}>
-      <View style={{ width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.track }}>
-        <Icon name={icon} color={theme.textSoft} />
-      </View>
+      {icon ? (
+        <View style={{ width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.input }}>
+          <Icon name={icon} color={theme.goldText} />
+        </View>
+      ) : null}
       <View style={{ flex: 1 }}>
         <T weight="semibold" style={{ fontSize: 15 }}>{label}</T>
-        {value ? <T ltr={ltr} numberOfLines={1} style={{ color: theme.textMuted, fontSize: 13, marginTop: 1 }}>{value}</T> : null}
+        {!value ? null : ltr
+          ? <Latin><T ltr numberOfLines={1} style={{ flexShrink: 1, color: theme.textMuted, fontSize: 12, marginTop: 1 }}>{value}</T></Latin>
+          : <T numberOfLines={icon ? 1 : 2} style={{ color: theme.textMuted, fontSize: 12, marginTop: 1 }}>{value}</T>}
       </View>
       {extra}
       <View style={{ transform: [{ rotate: open ? '-90deg' : '0deg' }] }}><Onward color={theme.textMuted} /></View>
@@ -850,12 +914,13 @@ function Row({ theme, icon, label, value, ltr, open, extra, onPress }: {
   );
 }
 
+/** A row's editor. The line for an error takes no room until there is one. */
 function Form({ theme, formRef, error, done, hint, busy, saveLabel, canSave, onSave, onCancel, children }: {
   theme: Theme; formRef: React.RefObject<ComponentRef<typeof View> | null>; error: string; done?: string; hint?: string;
   busy: boolean; saveLabel: string; canSave: boolean; onSave: () => void; onCancel: () => void; children: ReactNode;
 }) {
   return (
-    <View ref={formRef} style={{ gap: 12, paddingTop: 4, paddingBottom: 10, paddingStart: 46 }}>
+    <View ref={formRef} style={{ gap: 12, paddingTop: 4, paddingBottom: 10 }}>
       {children}
       {hint ? <T style={{ color: theme.textMuted, fontSize: 13, lineHeight: 19 }}>{hint}</T> : null}
       {error ? <T accessibilityRole="alert" style={{ color: theme.expense, fontSize: 13 }}>{error}</T> : null}
@@ -868,10 +933,13 @@ function Form({ theme, formRef, error, done, hint, busy, saveLabel, canSave, onS
   );
 }
 
-function Field({ theme, label, ltr, secret, ...input }: TextInputProps & { theme: Theme; label: string; ltr?: boolean; secret?: boolean }) {
+/** `bare`: the row above already names the field, so only a screen reader hears its label. `note`: a line under it. */
+function Field({ theme, label, ltr, secret, bare, note, ...input }: TextInputProps & {
+  theme: Theme; label: string; ltr?: boolean; secret?: boolean; bare?: boolean; note?: string;
+}) {
   return (
     <View style={{ flex: 1, gap: 6 }}>
-      <T weight="semibold" style={{ color: theme.textSoft, fontSize: 13 }}>{label}</T>
+      {bare ? null : <T weight="semibold" style={{ color: theme.textSoft, fontSize: 13 }}>{label}</T>}
       <TextInput
         accessibilityLabel={label} placeholderTextColor={theme.textMuted} secureTextEntry={secret}
         autoCapitalize={ltr || secret ? 'none' : 'sentences'} autoCorrect={!(ltr || secret)}
@@ -885,21 +953,23 @@ function Field({ theme, label, ltr, secret, ...input }: TextInputProps & { theme
           },
         ]}
       />
+      {note ? <T style={{ color: theme.textMuted, fontSize: 12 }}>{note}</T> : null}
     </View>
   );
 }
 
-function SmallButton({ theme, label, primary, danger, outline, disabled, onPress }: {
-  theme: Theme; label: string; primary?: boolean; danger?: boolean; outline?: boolean; disabled?: boolean; onPress: () => void;
+function SmallButton({ theme, label, primary, danger, outline, wide, disabled, onPress }: {
+  theme: Theme; label: string; primary?: boolean; danger?: boolean; outline?: boolean; wide?: boolean; disabled?: boolean; onPress: () => void;
 }) {
   const filled = (primary || danger) && !outline;
   return (
     <Pressable
       accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => ({
-        minHeight: 42, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: filled ? (danger ? theme.expense : theme.button) : outline ? 'transparent' : theme.track,
-        borderWidth: outline ? 1 : 0, borderColor: danger ? theme.expense : theme.border,
+        minHeight: 44, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
+        alignSelf: wide ? 'stretch' : 'auto',
+        backgroundColor: filled ? (danger ? theme.expense : theme.button) : 'transparent',
+        borderWidth: filled ? 0 : 1, borderColor: danger ? theme.expense : theme.border,
         opacity: disabled ? 0.45 : pressed ? 0.7 : 1,
       })}>
       <T weight="semibold" style={{ fontSize: 14, color: filled ? (danger ? '#FFFFFF' : theme.buttonText) : danger ? theme.expense : theme.text }}>{label}</T>

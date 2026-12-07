@@ -1,6 +1,5 @@
-import { StyleSheet, Text, type TextProps } from 'react-native';
+import { Text, type TextProps } from 'react-native';
 
-import { useTextScale } from '../lib/useDisplay';
 import { font, useTheme } from '../theme';
 
 type Props = TextProps & {
@@ -19,15 +18,17 @@ type Props = TextProps & {
  * came out on the left (5.12). `auto` follows the writing direction, which is
  * stated here, so Hebrew starts on the right everywhere.
  *
- * The text size chosen in the settings ("גודל טקסט") multiplies every size
- * and line height here, as the site's `rem` does.
+ * The text size is the phone's own (Matan, 7.12: no setting of ours, as on the
+ * site): the phone enlarges every text by itself, here up to the site's
+ * largest size, 125%.
  */
+export const LARGEST_TEXT = 1.25;
+
 export function T({ style, weight = 'regular', ltr, center, ...rest }: Props) {
   const theme = useTheme();
-  const scale = useTextScale();
-  const own = StyleSheet.flatten(style) ?? {};
   return (
     <Text
+      maxFontSizeMultiplier={LARGEST_TEXT}
       {...rest}
       style={[
         {
@@ -36,11 +37,8 @@ export function T({ style, weight = 'regular', ltr, center, ...rest }: Props) {
           textAlign: center ? 'center' : 'auto',
           writingDirection: ltr ? 'ltr' : 'rtl',
         },
+        { fontSize: 16 },
         style,
-        {
-          fontSize: (own.fontSize ?? 16) * scale,
-          ...(own.lineHeight ? { lineHeight: own.lineHeight * scale } : null),
-        },
       ]}
     />
   );

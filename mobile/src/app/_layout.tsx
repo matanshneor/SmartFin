@@ -7,7 +7,6 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider, useAuth } from '../lib/auth';
 import { loadSeen, markSeen } from '../lib/seen';
-import { loadDisplay, useDisplay } from '../lib/useDisplay';
 import { useTheme } from '../theme';
 import { TxProvider } from '../tx/TxProvider';
 import { NotificationTaps } from '../ui/NotificationTaps';
@@ -15,8 +14,8 @@ import { OverlayProvider } from '../ui/overlays';
 import { T } from '../ui/T';
 
 SplashScreen.preventAutoHideAsync();
-// The look chosen on this phone, before anything is drawn
-loadDisplay();
+// Light or dark is the phone's own (`userInterfaceStyle: automatic`), and so
+// is the text size (`ui/T.tsx`): the app has no setting of its own (Matan, 7.12)
 
 export default function RootLayout() {
   const [fontsReady] = useFonts({ Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold, Rubik_700Bold });
@@ -36,7 +35,6 @@ export default function RootLayout() {
 function Screens({ fontsReady }: { fontsReady: boolean }) {
   const { status, update } = useAuth();
   const theme = useTheme();
-  const display = useDisplay();
   // Whether this phone has been signed in on before: read before the first screen is chosen
   const [seenRead, setSeenRead] = useState(false);
   useEffect(() => {
@@ -45,7 +43,7 @@ function Screens({ fontsReady }: { fontsReady: boolean }) {
   useEffect(() => {
     if (seenRead && status === 'signed-in') markSeen();
   }, [seenRead, status]);
-  const ready = fontsReady && display.ready && seenRead && status !== 'loading';
+  const ready = fontsReady && seenRead && status !== 'loading';
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -86,9 +84,9 @@ function Screens({ fontsReady }: { fontsReady: boolean }) {
             name="member-color"
             options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }}
           />
-          {/* The icon grid, over the settings' categories */}
+          {/* A category's name and icon, over the settings' categories */}
           <Stack.Screen
-            name="icon-pick"
+            name="category-edit"
             options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }}
           />
           {/* A month's summary or a year's, over whichever screen opened it */}

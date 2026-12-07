@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  attributionBody, attributionRows, emailFormProblem, inviteHint, inviteMessage, joinMessage, moveRow, passwordFormProblem, passwordProblem,
+  ATTRIBUTION_TEXT, attributionBody, attributionRows, emailFormProblem, inviteHint, inviteMessage, joinMessage, movePanel, moveRow, passwordFormProblem, passwordProblem,
   profileBody, profileChanged, profileForm, profileProblem, projectsMessage, removeTexts, resetQuestion,
   legalUrl, SETTINGS_TEXT, workplaceChanged,
 } from './settings.ts';
@@ -75,18 +75,22 @@ test('the invite: a link to the site and the code, with the family\'s name', () 
 });
 
 test('the invite\'s hint says how long the code works, or that it no longer does', () => {
-  const base = 'מוסרים את הקוד, והוא מצטרף למשפחה — בהרשמה או דרך המסך הזה.';
+  const base = 'קוד הזמנה למשפחה.';
   assert.deepEqual(inviteHint({ code: 'X', rotate: false, expiry: null }), { text: base, strong: '' });
   assert.deepEqual(inviteHint({ code: 'X', rotate: false, expiry: { text: 'תקף עוד 3 ימים.' } }), { text: `${base} תקף עוד 3 ימים.`, strong: '' });
   assert.deepEqual(inviteHint({ code: 'X', rotate: false, expiry: { strong: 'הקוד פג.' } }), { text: base, strong: 'הקוד פג.' });
 });
 
 test('alone in the family the row only joins; otherwise it leaves', () => {
-  assert.equal(moveRow(true).label, 'הצטרפות למשפחה אחרת');
-  assert.equal(moveRow(true).danger, false);
-  assert.equal(moveRow(false).label, 'עזיבת המשפחה');
-  assert.equal(moveRow(false).button, 'עזיבה');
-  assert.equal(moveRow(false).danger, true);
+  assert.deepEqual(moveRow(true), { label: 'הצטרפות למשפחה אחרת', hint: 'קיבלתם קוד הזמנה? מצטרפים איתו כאן' });
+  assert.deepEqual(moveRow(false), { label: 'עזיבת המשפחה', hint: 'יציאה מהתקציב המשותף. החשבון שלכם נשאר.' });
+});
+
+test('in a family with others the opened panel is the leave button alone, unless an invite link brought the code', () => {
+  assert.deepEqual(movePanel(false, false), { code: false, leave: true });
+  assert.deepEqual(movePanel(false, true), { code: true, leave: true });
+  // Alone: nothing to leave, only the code
+  assert.deepEqual(movePanel(true, false), { code: true, leave: false });
 });
 
 test('moving family says how many transactions are cut off, and makes none up', () => {
@@ -119,8 +123,9 @@ test('the attribution switches: the site\'s order, its words, and what the famil
   assert.deepEqual(rows.map((r) => [r.type, r.label, r.on]), [
     ['expense', 'שיוך הוצאות', false], ['income', 'שיוך הכנסות', true], ['savings', 'שיוך חיסכון', false],
   ]);
-  assert.equal(rows[0].hint, 'בוחרים "של מי" כל הוצאה, ובעמוד החודש מופיע גרף חלוקה');
-  assert.equal(rows[2].hint, 'בוחרים "של מי" כל חיסכון, ובעמוד החודש מופיע גרף חלוקה');
+  // One explanation above the three, and none of their own (Matan, 7.12)
+  assert.equal(ATTRIBUTION_TEXT.intro, 'הפעילו שיוך, ותוכלו לבחור למי שייכת כל עסקה.');
+  assert.deepEqual(Object.keys(rows[0]).sort(), ['label', 'on', 'type']);
   // Nothing sent (an older server): every switch is off
   assert.deepEqual(attributionRows(undefined).map((r) => r.on), [false, false, false]);
 });
