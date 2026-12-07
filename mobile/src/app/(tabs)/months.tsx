@@ -233,15 +233,16 @@ export default function CompareScreen() {
                 </Section>
               ) : null}
 
-              {data.years.map((year) => (
-                <YearBlock key={year.year} theme={theme} year={year.year} open={year.open} months={year.months} onMonth={(href) => { tick(); go(href); }} />
-              ))}
-
-              {/* The year in one summary: "2026 עד עכשיו" during it, "סיכום 2026" once it is over */}
+              {/* The year in one summary: "2026 עד עכשיו" during it, "סיכום 2026" once it is over.
+                  Above the month tables (Matan, 7.12): under them it was never reached */}
               <YearCard
                 theme={theme} title={data.recap.title} sub={data.recap.sub}
                 onPress={() => { tick(); router.push({ pathname: '/recap', params: { year: String(data.recap.year) } }); }}
               />
+
+              {data.years.map((year) => (
+                <YearBlock key={year.year} theme={theme} year={year.year} open={year.open} months={year.months} onMonth={(href) => { tick(); go(href); }} />
+              ))}
             </>
           )}
         </View>

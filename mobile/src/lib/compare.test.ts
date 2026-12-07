@@ -38,13 +38,13 @@ test('the range is offered only when there are more months than its smallest', (
 test('the sentence under the title says the month, the average, and how far apart they are', () => {
   const verdict = { month_name: 'נובמבר', expense: '13,928', avg: '12,400', of: 'ממוצע 3 חודשים', direction: 'up' as const, pct: 12 };
   assert.deepEqual(verdictLine(verdict), [
-    { text: 'נובמבר: ' }, { text: '₪13,928', strong: true }, { text: ' · ממוצע 3 חודשים: ₪12,400' },
+    { text: 'הוצאות בנובמבר: ' }, { text: '₪13,928', strong: true }, { text: '\nממוצע 3 חודשים: ₪12,400' },
     { text: ' · ' }, { text: '12% יותר', strong: true, tone: 'deficit' },
   ]);
   assert.deepEqual(verdictLine({ ...verdict, direction: 'down', pct: 8 }).slice(-1), [{ text: '8% פחות', strong: true, tone: 'surplus' }]);
   // About the same: no percentage, a "1% more" would be noise
   assert.deepEqual(verdictLine({ ...verdict, direction: 'same', pct: 1 }).map((piece) => piece.text),
-    ['נובמבר: ', '₪13,928', ' · ממוצע 3 חודשים: ₪12,400']);
+    ['הוצאות בנובמבר: ', '₪13,928', '\nממוצע 3 חודשים: ₪12,400']);
 });
 
 test('the top chart shows the last months of the range, each with its three totals', () => {

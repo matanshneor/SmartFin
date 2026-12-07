@@ -25,18 +25,22 @@ export type BudgetRow = {
 
 export const BUDGET_TEXT = {
   open: 'קביעת תקציבים',
-  title: 'תקציב חודשי לכל קטגוריה',
-  hint: 'סכום לחודש. שדה ריק — בלי תקציב לקטגוריה.',
-  none: 'אין',
+  // Says what the amount is and that it holds for every month, with a heading
+  // over each column (Matan, 7.12: "it has to be clearer"). An empty field
+  // shows nothing: "אין" read as a value someone had typed
+  title: 'תקציבים חודשיים',
+  hint: 'כמה אתם מתכננים להוציא על כל קטגוריה בחודש. הסכום חל על כל חודש, עד שתשנו אותו.',
+  colName: 'קטגוריה',
+  colBudget: 'תקציב לחודש',
   save: 'שמירה',
   saving: 'שומר…',
-  cancel: 'ביטול',
   failed: 'שמירת התקציבים נכשלה — נסו שוב',
   saved: 'התקציבים נשמרו',
 } as const;
 
 export const rowTitle = (row: BudgetRow) => `${row.icon || '📦'} ${row.name}`;
-export const spentLine = (row: BudgetRow) => `החודש: ₪${money(row.total || 0)}`;
+/** What went on the category this month, in whole shekels like the budget beside it. */
+export const spentLine = (row: BudgetRow) => `יצא החודש: ₪${money(Math.round(row.total || 0))}`;
 export const fieldLabel = (row: BudgetRow) => `תקציב חודשי ל${row.name}`;
 
 /**

@@ -282,6 +282,28 @@ export default function MonthScreen() {
     setLanded({ ...to, at: shown, middle: true, seq: landings.current });
   };
 
+  // What is still to come: counted in none of the sums. It comes right under
+  // the expenses (Matan, 7.12: on top it pushed the expense chart off the
+  // first screen); an empty month has no parts, so there it stands alone
+  const ahead = view?.ahead ? (
+    <Section theme={theme} title={view.ahead.title} note={MONTH_TEXT.aheadNote}>
+      {view.ahead.parts.map((part) => (
+        <View key={part.kind} style={{ marginTop: 6 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 }}>
+            <T weight="semibold" style={{ color: theme.textSoft, fontSize: 14 }}>{part.title}</T>
+            {/* One transaction is its own total: the same amount twice reads as two sums */}
+            {part.rows.length === 1 ? null : (
+              <T weight="bold" ltr style={{ color: kindColor(part.kind), fontSize: 14, fontVariant: ['tabular-nums'] }}>
+                {part.total}
+              </T>
+            )}
+          </View>
+          <Rows theme={theme} rows={part.rows} />
+        </View>
+      ))}
+    </Section>
+  ) : null;
+
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }} {...pan.panHandlers}>
       <StatusBar style="light" />
@@ -398,25 +420,7 @@ export default function MonthScreen() {
                 </View>
               ) : null}
 
-              {/* What is still to come: counted in none of the sums, so an empty month has it too */}
-              {view.ahead ? (
-                <Section theme={theme} title={view.ahead.title} note={MONTH_TEXT.aheadNote}>
-                  {view.ahead.parts.map((part) => (
-                    <View key={part.kind} style={{ marginTop: 6 }}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 }}>
-                        <T weight="semibold" style={{ color: theme.textSoft, fontSize: 14 }}>{part.title}</T>
-                        {/* One transaction is its own total: the same amount twice reads as two sums */}
-                        {part.rows.length === 1 ? null : (
-                          <T weight="bold" ltr style={{ color: kindColor(part.kind), fontSize: 14, fontVariant: ['tabular-nums'] }}>
-                            {part.total}
-                          </T>
-                        )}
-                      </View>
-                      <Rows theme={theme} rows={part.rows} />
-                    </View>
-                  ))}
-                </Section>
-              ) : null}
+              {view.empty ? ahead : null}
 
               {!view.empty && view.expense ? (
                 <Section
@@ -478,6 +482,8 @@ export default function MonthScreen() {
                   {view.expense.zero ? <Zero theme={theme} zero={view.expense.zero} /> : null}
                 </Section>
               ) : null}
+
+              {view.empty ? null : ahead}
 
               {view.empty ? null : view.income ? (
                 <Section
