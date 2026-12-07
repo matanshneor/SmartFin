@@ -424,25 +424,17 @@ export function TxProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const pickProject = async () => {
-    if (!frame || !opened) return;
-    const offered = projectsFor(
-      frame.lists.projects, form.type,
-      opened.original && opened.original.type === form.type ? opened.original.projectId : '',
-    );
-    const id = await overlays.pick({
-      title: 'שייך לפרויקט',
-      options: [{ key: '', label: 'ללא' }, ...offered.map((p) => ({ key: p.id, label: p.name }))],
-      selected: form.projectId,
-    });
-    if (id === null || id === form.projectId) return;
+  /**
+   * A project chosen in the row above the categories (Matan, 7.12): the grid
+   * right under it becomes the project's, so there is nowhere to scroll to.
+   */
+  const chooseProject = (id: string) => {
+    if (!frame || !opened || id === form.projectId) return;
     const cats = frame.lists.categories.filter((c) => c.type === form.type);
     change({
       projectId: id, projectCategoryId: '',
       categoryId: id ? '' : defaultCategory(cats, form.type, '', lastCategory(form.type), false),
     });
-    // The categories above just became the project's: bring them into sight
-    scroll.current?.scrollTo({ y: Math.max(0, (places.current.category ?? 0) - 14), animated: true });
   };
 
   const pickFrequency = async () => {
@@ -849,7 +841,7 @@ export function TxProvider({ children }: { children: ReactNode }) {
           descriptions={screens.peek<{ descriptions?: string[] }>(DESCRIPTIONS)?.descriptions ?? []}
           scroll={scroll} amountInput={amountInput} countInput={countInput} places={places}
           change={change} reveal={reveal} setTyping={setTyping} setCalendar={setCalendar}
-          switchType={switchType} pickProject={pickProject} pickFrequency={pickFrequency}
+          switchType={switchType} chooseProject={chooseProject} pickFrequency={pickFrequency}
           loadProjectCats={loadProjectCats} clearDraft={() => { draftAt.current = 0; openAdd(); }}
           openSeries={openSeries} stopAfterThisMonth={stopAfterThisMonth} duplicate={duplicate} remove={remove}
           submit={submit} dismiss={dismiss}
