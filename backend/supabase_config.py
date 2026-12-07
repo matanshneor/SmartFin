@@ -551,6 +551,46 @@ def sign_out_session(access_token, refresh_token):
 # before even reaching the function.
 # Every failure here is swallowed with a log entry: this is a safety net, not a
 # condition for getting in.
+#
+# Since 8.12.2026 (security review before the App Store launch) the calls go
+# through the server's own secret key, `SUPABASE_SERVICE_KEY`, on a client of
+# their own. The anon key ships inside the app, so anyone holding it could call
+# these four functions directly: fill `web_sessions` with junk rows, or turn a
+# leaked session id into the user's tokens. Once the variable is set on Railway,
+# the functions are revoked from `anon`/`authenticated` and only the server can
+# reach them. Without the variable the old anon path is kept, so deploying this
+# before the variable exists breaks nothing.
+
+_service_client = None
+
+
+def _get_service_client():
+    global _service_client
+    if _service_client is not None:
+        return _service_client
+    url = os.environ.get("SUPABASE_URL")
+    key = os.environ.get("SUPABASE_SERVICE_KEY")
+    if not url or not key:
+        return None
+    try:
+        from supabase import create_client
+        from supabase.lib.client_options import ClientOptions
+        # Never signs anyone in: only calls the session functions. Its own client,
+        # so the shared client's per-request user token is never touched.
+        _service_client = create_client(url, key, options=ClientOptions(
+            auto_refresh_token=False, persist_session=False))
+    except Exception:
+        logger.exception("service client")
+        return None
+    return _service_client
+
+
+def _session_rpc(name: str, params: dict):
+    client = _get_service_client()
+    if client is None:
+        return _anon_rpc(name, params)
+    return client.rpc(name, params).execute()
+
 
 def _sid_hash(sid: str) -> str:
     return hashlib.sha256(sid.encode("utf-8")).hexdigest()
@@ -575,7 +615,7 @@ def _anon_rpc(name: str, params: dict):
 
 def web_session_open(sid, user_id, access_token, refresh_token, expires_at):
     try:
-        _anon_rpc("web_session_open", {
+        _session_rpc("web_session_open", {
             "p_sid_hash": _sid_hash(sid), "p_user_id": user_id, "p_access": access_token,
             "p_refresh": refresh_token, "p_expires": int(expires_at or 0)})
     except Exception:
@@ -585,7 +625,7 @@ def web_session_open(sid, user_id, access_token, refresh_token, expires_at):
 def web_session_get(sid):
     """The session's latest tokens, or `None` (no row, or a failure)."""
     try:
-        result = _anon_rpc("web_session_get", {"p_sid_hash": _sid_hash(sid)})
+        result = _session_rpc("web_session_get", {"p_sid_hash": _sid_hash(sid)})
     except Exception:
         logger.exception("web_session_get")
         return None
@@ -598,7 +638,7 @@ def web_session_get(sid):
 
 def web_session_rotate(sid, old_refresh, access_token, refresh_token, expires_at):
     try:
-        _anon_rpc("web_session_rotate", {
+        _session_rpc("web_session_rotate", {
             "p_sid_hash": _sid_hash(sid), "p_old_refresh": old_refresh, "p_access": access_token,
             "p_refresh": refresh_token, "p_expires": int(expires_at or 0)})
     except Exception:
@@ -607,7 +647,7 @@ def web_session_rotate(sid, old_refresh, access_token, refresh_token, expires_at
 
 def web_session_close(sid):
     try:
-        _anon_rpc("web_session_close", {"p_sid_hash": _sid_hash(sid)})
+        _session_rpc("web_session_close", {"p_sid_hash": _sid_hash(sid)})
     except Exception:
         logger.exception("web_session_close")
 
