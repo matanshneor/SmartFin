@@ -64,7 +64,7 @@ export default function HomeScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: theme.bg }}>
         <StatusBar style="auto" />
-        <View style={{ backgroundColor: theme.heroBg, height: insets.top + 190 }} />
+        <Top theme={theme} style={{ height: insets.top + 190 }}>{null}</Top>
         <View style={{ marginTop: -40 }}>
           <ScreenSkeleton theme={theme} />
         </View>
