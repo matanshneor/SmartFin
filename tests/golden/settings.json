@@ -534,7 +534,7 @@
    "invite": {
     "code": "AB12CD34",
     "expiry": {
-     "text": "תקף עוד 5 ימים."
+     "text": "בתוקף עוד 5 ימים."
     },
     "rotate": true
    },
@@ -962,7 +962,7 @@
    "invite": {
     "code": "XY",
     "expiry": {
-     "text": "תקף עוד 5 ימים."
+     "text": "בתוקף עוד 5 ימים."
     },
     "rotate": false
    },
@@ -1787,7 +1787,7 @@
    "invite": {
     "code": "AB12CD34",
     "expiry": {
-     "text": "תקף עוד 5 ימים."
+     "text": "בתוקף עוד 5 ימים."
     },
     "rotate": true
    },
