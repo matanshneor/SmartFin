@@ -70,7 +70,7 @@ export default function NewProjectScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: theme.heroBg, paddingTop: insets.top + 14, paddingHorizontal: 16, paddingBottom: 18 }}>
         <Pressable
           accessibilityRole="button" accessibilityLabel={PROJECTS_TEXT.back} onPress={leave} hitSlop={6}

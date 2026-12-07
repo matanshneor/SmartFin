@@ -306,7 +306,7 @@ export default function MonthScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }} {...pan.panHandlers}>
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       <ScrollView
         ref={scroll} onScroll={onScroll} scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: dock }}

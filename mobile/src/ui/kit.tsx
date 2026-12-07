@@ -9,10 +9,10 @@ import { type Theme } from '../theme';
 import { T } from './T';
 
 /** The floating bar at the bottom (`(tabs)/_layout.tsx`). */
-export const DOCK_HEIGHT = 62;
+export const DOCK_HEIGHT = 66;
 export const DOCK_GAP = 10;
 /** The + beside the bar. */
-export const FAB_SIZE = 52;
+export const FAB_SIZE = 64;
 
 /** How much room a screen leaves at its end so the bar never covers content. */
 export function useDockSpace() {
@@ -22,10 +22,12 @@ export function useDockSpace() {
 export function card(theme: Theme) {
   return {
     backgroundColor: theme.card,
-    borderRadius: 18,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: theme.border,
     padding: 16,
+    // A soft, warm shadow instead of a hard edge (Ivory)
+    shadowColor: '#785F1E', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 8 },
   } as const;
 }
 
@@ -68,7 +70,7 @@ export function ComingSoon({ theme, title, children }: { theme: Theme; title: st
   const dock = useDockSpace();
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       <View style={{ backgroundColor: theme.heroBg, paddingTop: insets.top + 14, paddingHorizontal: 20, paddingBottom: 22 }}>
         <T weight="bold" accessibilityRole="header" style={{ color: theme.heroText, fontSize: 24 }}>
           {title}
@@ -272,10 +274,10 @@ export function SearchButton({ theme, label, onPress }: { theme: Theme; label: s
     <Pressable
       accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6}
       style={({ pressed }) => ({
-        width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: theme.heroTrack, opacity: pressed ? 0.6 : 1,
+        width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center',
+        borderWidth: 1, borderColor: theme.topOutline, opacity: pressed ? 0.6 : 1,
       })}>
-      <Glass color={theme.heroText} weight={2.2} />
+      <Glass color={theme.heroText} weight={2} />
     </Pressable>
   );
 }

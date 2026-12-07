@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertCard, JoinedNote, PinnedCard, RecapCard, UpcomingCard } from '../../home/cards';
 import { WeekCard } from '../../home/WeekCard';
 import { tick } from '../../lib/haptics';
-import { alertsShown, announcement, HOME_TEXT, joinedSince, shortKey, type Home, type Member } from '../../lib/home';
+import { alertsShown, announcement, balanceView, HOME_TEXT, joinedSince, shortKey, type Home, type Member } from '../../lib/home';
 import { linkTarget } from '../../lib/links';
 import { RECAP_TEXT } from '../../lib/recap';
 import { SEARCH_TEXT } from '../../lib/search';
@@ -21,6 +21,7 @@ import { useGo } from '../../ui/go';
 import { card, ErrorState, OfflineNote, Onward, ScreenSkeleton, SearchButton, useDockSpace } from '../../ui/kit';
 import { OwnerTag, ReceiptMark } from '../../ui/Rows';
 import { T } from '../../ui/T';
+import { Top } from '../../ui/Top';
 
 export default function HomeScreen() {
   const theme = useTheme();
@@ -62,7 +63,7 @@ export default function HomeScreen() {
   if (state.kind === 'loading' || toOnboarding) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.bg }}>
-        <StatusBar style="light" />
+        <StatusBar style="auto" />
         <View style={{ backgroundColor: theme.heroBg, height: insets.top + 190 }} />
         <View style={{ marginTop: -40 }}>
           <ScreenSkeleton theme={theme} />
@@ -89,14 +90,14 @@ export default function HomeScreen() {
   const alerts = remembered ? alertsShown(home.alerts, gone) : [];
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       <ScrollView
         contentContainerStyle={{ paddingBottom: dock }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
-        {/* The dark band: the month and its balance */}
-        <View style={{ backgroundColor: theme.heroBg, paddingTop: insets.top + 14, paddingHorizontal: 20, paddingBottom: 56 }}>
+        {/* The top (Ivory): the month, and its balance inside a ring */}
+        <Top theme={theme} style={{ paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <T weight="bold" accessibilityRole="header" style={{ flex: 1, color: theme.heroText, fontSize: 24 }}>
+            <T weight="medium" accessibilityRole="header" style={{ flex: 1, color: theme.heroText, fontSize: 21 }}>
               {home.month_label}
             </T>
             <SearchButton theme={theme} label={SEARCH_TEXT.open} onPress={() => router.push('/search')} />
@@ -105,36 +106,23 @@ export default function HomeScreen() {
             <Start theme={theme} onAdd={() => { tick(); tx.openAdd({ type: 'expense' }); }} onImport={() => { tick(); router.push('/import'); }} />
           ) : null}
           {balance ? (
-            <View style={{ alignItems: 'center', marginTop: 14 }}>
-              <T style={{ color: theme.heroTextMuted, fontSize: 13 }}>{balance.label}</T>
-              <T
-                weight="bold"
-                ltr
-                center
-                style={{
-                  fontSize: 38, letterSpacing: -0.8, fontVariant: ['tabular-nums'],
-                  color: balance.surplus ? theme.incomeLight : balance.deficit ? theme.expenseLight : theme.heroText,
-                }}>
-                {balance.amount}
-              </T>
-              <T style={{ color: theme.heroTextMuted, fontSize: 15 }}>{balance.sub}</T>
-              {balance.bar ? <BalanceBar theme={theme} bar={balance.bar} /> : null}
-            </View>
+            <Balance theme={theme} balance={balance} />
           ) : null}
-        </View>
+        </Top>
 
-        <View style={{ paddingHorizontal: 16, marginTop: -40, gap: 14 }}>
+        <View style={{ paddingHorizontal: 16, marginTop: 4, gap: 14 }}>
           {offline ? (
-            <View style={{ marginHorizontal: -16, marginTop: 40 }}>
+            <View style={{ marginHorizontal: -16 }}>
               <OfflineNote theme={theme} />
             </View>
           ) : null}
           {home.cards ? (
-            <View style={[card(theme), { flexDirection: 'row', padding: 0 }]}>
+            // Three plain columns between hairlines, no card (Ivory)
+            <View style={{ flexDirection: 'row', marginHorizontal: 4, borderBottomWidth: 1, borderColor: theme.divider }}>
               <Stat theme={theme} label="הכנסות" value={home.cards.income} color={theme.income} onPress={() => go('/month#income-breakdown')} />
-              <View style={{ width: 1, backgroundColor: theme.border }} />
+              <View style={{ width: 1, marginVertical: 12, backgroundColor: theme.divider }} />
               <Stat theme={theme} label="הוצאות" value={home.cards.expense} color={theme.expense} onPress={() => go('/month#expense-breakdown')} />
-              <View style={{ width: 1, backgroundColor: theme.border }} />
+              <View style={{ width: 1, marginVertical: 12, backgroundColor: theme.divider }} />
               <Stat theme={theme} label="חיסכון" value={home.cards.savings} color={theme.goldText} onPress={() => go('/month#savings-breakdown')} />
             </View>
           ) : null}
@@ -251,9 +239,9 @@ function Stat({ theme, label, value, color, onPress }: { theme: Theme; label: st
       accessibilityLabel={`${label}: ${value}`}
       accessibilityHint="פתיחת החודש"
       onPress={onPress}
-      style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 16, opacity: pressed ? 0.55 : 1 })}>
-      <T center style={{ color: theme.textMuted, fontSize: 13 }}>{label}</T>
-      <T center weight="bold" ltr style={{ color, fontSize: 18, marginTop: 4, fontVariant: ['tabular-nums'] }}>
+      style={({ pressed }) => ({ flex: 1, alignItems: 'center', paddingVertical: 12, opacity: pressed ? 0.55 : 1 })}>
+      <T center style={{ color: theme.textMuted, fontSize: 12, letterSpacing: 0.5 }}>{label}</T>
+      <T center weight="medium" ltr style={{ color, fontSize: 17, marginTop: 4, fontVariant: ['tabular-nums'] }}>
         {value}
       </T>
     </Pressable>
@@ -291,17 +279,31 @@ function Start({ theme, onAdd, onImport }: { theme: Theme; onAdd: () => void; on
   );
 }
 
-function BalanceBar({ theme, bar }: { theme: Theme; bar: NonNullable<NonNullable<Home['balance']>['bar']> }) {
+/** The month's balance on the top: the amount, and where the income went as a bar in three parts. */
+function Balance({ theme, balance }: { theme: Theme; balance: NonNullable<Home['balance']> }) {
+  const view = balanceView(balance);
+  const colors = { spent: theme.expense, saved: theme.gold, left: theme.income };
   return (
-    <View style={{ alignSelf: 'stretch', marginTop: 12 }} accessible accessibilityLabel={bar.aria}>
-      <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: theme.heroTrack, gap: 2 }}>
-        <View style={{ width: `${bar.spent_width}%`, backgroundColor: theme.expenseLight, borderRadius: 4 }} />
-        <View style={{ width: `${bar.saved_width}%`, backgroundColor: theme.savingsLight, borderRadius: 4 }} />
-      </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
-        <Legend theme={theme} color={theme.expenseLight} text={bar.spent_text} />
-        <Legend theme={theme} color={theme.savingsLight} text={bar.saved_text} />
-      </View>
+    <View style={{ alignItems: 'center', marginTop: 18, marginBottom: 10 }} accessible accessibilityLabel={view.aria}>
+      <T style={{ color: theme.heroTextMuted, fontSize: 13 }}>{view.title}</T>
+      <T
+        weight="medium" ltr center
+        style={{ fontSize: 42, letterSpacing: -0.8, fontVariant: ['tabular-nums'], color: view.red ? theme.expense : theme.heroText }}>
+        {view.amount}
+      </T>
+      <T style={{ color: theme.heroTextMuted, fontSize: 15 }}>{view.sub}</T>
+      {view.parts ? (
+        <View style={{ alignSelf: 'stretch', marginTop: 16 }}>
+          <View style={{ flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: theme.ringTrack, gap: 2 }}>
+            {view.parts.filter((part) => part.width > 0).map((part) => (
+              <View key={part.kind} style={{ width: `${part.width}%`, flexShrink: 1, backgroundColor: colors[part.kind], borderRadius: 5 }} />
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
+            {view.parts.map((part) => <Legend key={part.kind} theme={theme} color={colors[part.kind]} text={part.text} />)}
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }

@@ -92,7 +92,7 @@ export default function CompareScreen() {
   if (state.kind === 'loading') {
     return (
       <View style={{ flex: 1, backgroundColor: theme.bg }}>
-        <StatusBar style="light" />
+        <StatusBar style="auto" />
         <View style={{ backgroundColor: theme.heroBg, height: insets.top + 130 }} />
         <View style={{ marginTop: -40 }}>
           <ScreenSkeleton theme={theme} />
@@ -120,7 +120,7 @@ export default function CompareScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       <ScrollView
         ref={scroll} contentContainerStyle={{ paddingBottom: dock }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>

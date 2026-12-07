@@ -106,7 +106,7 @@ export default function TransactionsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       <View
         style={{
           flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: theme.heroBg,
