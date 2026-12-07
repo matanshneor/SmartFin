@@ -5791,6 +5791,41 @@ body.tx-screen-open { overflow: hidden; }
     flex: 1 1 150px; min-width: 0; border: 0; background: transparent; box-shadow: none;
     padding-inline: 0; font-size: max(1rem, 16px);
 }
+/* The project, above the categories (Matan, 7.12): words on a hairline, a gold
+   line under the chosen one. No boxes: the grid right under it is all boxes. */
+#modalOverlay .project-pick {
+    display: flex; align-items: stretch; gap: 14px;
+    margin-bottom: 14px; border-bottom: 1px solid var(--divider-subtle);
+}
+#modalOverlay .project-pick-label {
+    flex: none; align-self: center; padding-inline-end: 14px;
+    /* Clearly a divider (Matan, 7.12): on the faint hairline "פרויקט" read as
+       one more project in the row */
+    border-inline-end: 2px solid rgba(var(--ink-rgb), .22);
+    font-size: var(--text-sm); font-weight: 600; color: var(--color-text-soft);
+}
+#modalOverlay .project-tabs {
+    display: flex; gap: 20px; flex: 1; min-width: 0; margin-bottom: -1px;
+    overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+#modalOverlay .project-tabs::-webkit-scrollbar { display: none; }
+#modalOverlay .project-tabs.scrolls {
+    -webkit-mask-image: linear-gradient(to left, transparent, #000 28px);
+    mask-image: linear-gradient(to left, transparent, #000 28px);
+}
+#modalOverlay .project-tab {
+    flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 44px; padding: 0 1px; border: 0; border-bottom: 2px solid transparent; background: none;
+    font: inherit; font-size: var(--text-md); color: var(--color-text-muted); white-space: nowrap;
+    cursor: pointer; transition: color .15s ease, border-color .15s ease;
+}
+/* The bold width is reserved, so the row doesn't jump when the choice moves */
+#modalOverlay .project-tab::after {
+    content: attr(data-label); height: 0; overflow: hidden; visibility: hidden; font-weight: 700;
+}
+#modalOverlay .project-tab.active {
+    color: var(--color-text); font-weight: 700; border-bottom-color: var(--color-gold);
+}
 #modalOverlay .detail-row .desc-suggest { flex-basis: 100%; margin: 0 0 6px; }
 #modalOverlay .detail-row .owner-toggle {
     flex: 1 1 190px; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));

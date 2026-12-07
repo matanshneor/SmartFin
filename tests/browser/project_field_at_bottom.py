@@ -1,5 +1,6 @@
-"""A real browser test: "שייך לפרויקט" at the bottom of the add form: choosing it
-takes you to the project's categories.
+"""A real browser test: the project in the add form: choosing it shows the
+project's categories. Since 7.12 it is a row of words right above the
+categories, not a field at the bottom (the file keeps its old name).
 
 Run (Playwright is installed in the system Python, not in .venv):
     /Library/Frameworks/Python.framework/Versions/3.14/bin/python3 tests/browser/project_field_at_bottom.py
@@ -58,7 +59,7 @@ try:
         print("order (expense):", order)
 
         page.fill("#txAmount", "77")
-        page.select_option("#txProject", pid)
+        page.locator(f'#projectTabs .project-tab[data-value="{pid}"]').click()
         page.wait_for_timeout(1200)
         label_top = page.eval_on_selector("#categoryLabel", "e => e.getBoundingClientRect().top")
         print("label:", page.inner_text("#categoryLabel"), "| label on screen at", round(label_top),

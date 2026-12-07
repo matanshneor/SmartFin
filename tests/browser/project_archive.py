@@ -76,13 +76,13 @@ try:
 
         # an old transaction in a finished project opens for editing and stays in it
         page.locator(".cat-tx-row:visible, .transaction-item:visible", has_text="PA-TEST").first.click(); page.wait_for_timeout(1200)
-        print("editing old tx — project kept:", page.locator("#txProject option:checked").inner_text())
+        print("editing old tx — project kept:", page.locator("#projectTabs .project-tab.active").inner_text())
         page.keyboard.press("Escape"); page.wait_for_timeout(400)
 
         # a new transaction: the project isn't offered
         page.goto(BASE + "/"); page.wait_for_timeout(800)
         page.click("#fabBtn"); page.wait_for_timeout(900)
-        opts = page.locator("#txProject option").all_inner_texts() if page.locator("#txProject").is_visible() else []
+        opts = page.locator("#projectTabs .project-tab").all_inner_texts() if page.locator("#projectGroup").is_visible() else []
         print("new tx project options:", opts)
         page.keyboard.press("Escape"); page.wait_for_timeout(300)
 

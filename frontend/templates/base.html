@@ -210,7 +210,9 @@
 
                 {# The amount large and centred, in the department's colour (Matan, 11.10) #}
                 <div class="form-group amount-group">
-                    <label class="form-label" for="txAmount">סכום</label>
+                    {# No heading on screen (Matan, 7.12): the large number under the type says
+                       it is the amount. Kept for the screen reader. #}
+                    <label class="form-label sr-only" for="txAmount">סכום</label>
                     <div class="amount-input-wrap">
                         <span class="amount-currency">₪</span>
                         {# `type="text"` and not `number`: commas while typing ("48,000", Matan
@@ -222,6 +224,21 @@
                                placeholder="0" inputmode="decimal" enterkeyhint="done"
                                autocomplete="off" spellcheck="false" required>
                     </div>
+                </div>
+
+                {# The project above the categories (Matan, 7.12): choosing one replaces
+                   the grid under it, so it can't come after the grid and the
+                   details (it sat at the bottom since 30.9, and the form
+                   scrolled back up). Words with a gold line under the chosen
+                   one, his pick of three looks. Hidden entirely when no
+                   project tracks the type (`buildProjectSelect`). The select
+                   stays as the value the rest of the form reads. #}
+                <div class="form-group project-pick" id="projectGroup" style="display:none;">
+                    <span class="project-pick-label" id="projectLabel">פרויקט</span>
+                    <div class="project-tabs" id="projectTabs" role="radiogroup" aria-labelledby="projectLabel"></div>
+                    <select id="txProject" hidden aria-hidden="true" tabindex="-1">
+                        <option value="">ללא</option>
+                    </select>
                 </div>
 
                 <div class="form-group">
@@ -239,7 +256,7 @@
                 <div class="form-group detail-row">
                     <label class="form-label" for="txDescription">תיאור קצר</label>
                     <input class="form-input" type="text" id="txDescription"
-                           placeholder="למשל: שופרסל, משכורת…" maxlength="80" enterkeyhint="done"
+                           placeholder="שופרסל, דלק…" maxlength="80" enterkeyhint="done"
                            autocomplete="off" aria-autocomplete="list" aria-controls="descSuggest">
                     {# Autocomplete from earlier descriptions (Matan, 3.10, idea 41): only the
    description, not the category #}
@@ -348,17 +365,6 @@
                 </div>
 
                 </div>{# ‎.tx-details‎ #}
-
-                {# At the bottom and not after the amount (Matan, 30.9): most transactions
-                   aren't in a project. Hidden entirely when no project tracks
-                   the type (`buildProjectSelect`). A choice here replaces the
-                   category grid above; the JS scrolls to it. #}
-                <div class="form-group" id="projectGroup" style="display:none;">
-                    <label class="form-label" for="txProject">שייך לפרויקט (אופציונלי)</label>
-                    <select class="form-input" id="txProject">
-                        <option value="">ללא</option>
-                    </select>
-                </div>
 
                 <div class="form-error" id="formError" role="alert"></div>
 

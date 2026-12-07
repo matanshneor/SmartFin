@@ -11,7 +11,10 @@
     const txReceiptPath = document.getElementById('txReceiptPath');
     const scannerThumbnail = document.getElementById('scannerThumbnail');
     const AMOUNT_PLACEHOLDER_DEFAULT = '0';
-    const DESCRIPTION_PLACEHOLDER_DEFAULT = 'למשל: שופרסל, משכורת…';
+    // An example that fits what is being added (Matan, 7.12): "משכורת" under an
+    // expense made no sense, and the examples carry no "למשל"
+    const DESCRIPTION_PLACEHOLDERS = { expense: 'שופרסל, דלק…', income: 'משכורת, מתנה…', savings: 'קופת גמל, פיקדון…' };
+    function descriptionPlaceholder() { return DESCRIPTION_PLACEHOLDERS[currentType] || DESCRIPTION_PLACEHOLDERS.expense; }
     const toggleExp    = document.getElementById('toggleExpense');
     const toggleInc    = document.getElementById('toggleIncome');
     const toggleSav    = document.getElementById('toggleSavings');
@@ -24,6 +27,7 @@
     const projectGroup = document.getElementById('projectGroup');
     const categoryLabel = document.getElementById('categoryLabel');
     const txProject    = document.getElementById('txProject');
+    const projectTabs  = document.getElementById('projectTabs');
     const ownerGroup   = document.getElementById('ownerGroup');
     const ownerToggle  = document.getElementById('ownerToggle');
     const txOwner      = document.getElementById('txOwner');
@@ -642,11 +646,41 @@
         // `ownerGroup` in `setType`): the pattern existed and wasn't applied here.
 
         projectGroup.style.display = projects.length ? '' : 'none';
-        if (!projects.length) { txProject.value = ''; return; }
+        if (!projects.length) { txProject.value = ''; projectTabs.innerHTML = ''; return; }
 
         txProject.innerHTML = '<option value="">ללא</option>' +
             projects.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
         txProject.value = projects.some(p => p.id === selectedProjectId) ? selectedProjectId : '';
+        // What is on screen: a word per project (Matan, 7.12). `data-label`
+        // holds the bold width, so choosing one doesn't shift its neighbours.
+        projectTabs.innerHTML = Array.from(txProject.options).map(o =>
+            `<button type="button" class="project-tab" role="radio" data-value="${escapeHtml(o.value)}"`
+            + ` data-label="${escapeHtml(o.textContent)}">${escapeHtml(o.textContent)}</button>`).join('');
+        syncProjectTabs();
+    }
+
+    function syncProjectTabs() {
+        let chosen = null;
+        projectTabs.querySelectorAll('.project-tab').forEach(function (tab) {
+            const on = tab.dataset.value === txProject.value;
+            tab.classList.toggle('active', on);
+            tab.setAttribute('aria-checked', on ? 'true' : 'false');
+            tab.tabIndex = on ? 0 : -1;
+            if (on) chosen = tab;
+        });
+        // A long list scrolls sideways: the fade says there is more, and the
+        // chosen project is brought into sight (within the row only)
+        projectTabs.classList.toggle('scrolls', projectTabs.scrollWidth > projectTabs.clientWidth + 1);
+        if (chosen && projectTabs.classList.contains('scrolls')) {
+            projectTabs.scrollLeft += chosen.getBoundingClientRect().left
+                - projectTabs.getBoundingClientRect().left - 24;
+        }
+    }
+
+    function chooseProject(tab) {
+        if (!tab || tab.dataset.value === txProject.value) return;
+        txProject.value = tab.dataset.value;
+        txProject.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
     let modalLastFocused = null;
@@ -788,7 +822,7 @@
             scannerThumbnail.removeAttribute('src');
         }
         txAmount.placeholder = AMOUNT_PLACEHOLDER_DEFAULT;
-        txDescription.placeholder = DESCRIPTION_PLACEHOLDER_DEFAULT;
+        txDescription.placeholder = descriptionPlaceholder();
         clearFromReceipt();
         fitAmount();
     }
@@ -1020,6 +1054,8 @@
         modalSheet.classList.toggle('income-mode', type === 'income');
         modalSheet.classList.toggle('expense-mode', type === 'expense');
         modalSheet.classList.toggle('savings-mode', type === 'savings');
+        // not over "מפענח נתונים…" while a receipt is being read
+        if (!/מפענח/.test(txDescription.placeholder)) txDescription.placeholder = descriptionPlaceholder();
         buildProjectSelect(selectedProjectId, keepOriginal);
         refreshCategoryGrid(selectedCategoryId, keepOriginal);
         // Installments are for an expense only: switching type takes the row
@@ -1576,13 +1612,27 @@
     // them with a household category no longer selected and a new grid they
     // don't see
 
+    // Since 7.12 the project sits right above the grid, so there is nowhere to
+    // scroll to: the grid changes under the finger, and flashes once
+
     txProject.addEventListener('change', function () {
+        syncProjectTabs();
         refreshCategoryGrid();
-        const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        categoryLabel.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
         categoryGrid.classList.remove('flash');
         void categoryGrid.offsetWidth;
         categoryGrid.classList.add('flash');
+    });
+    projectTabs.addEventListener('click', function (e) { chooseProject(e.target.closest('.project-tab')); });
+    // One stop for the keyboard, arrows move the choice, like any radio group
+    projectTabs.addEventListener('keydown', function (e) {
+        const step = { ArrowLeft: 1, ArrowDown: 1, ArrowRight: -1, ArrowUp: -1 }[e.key];
+        if (!step) return;
+        const tabs = Array.from(projectTabs.querySelectorAll('.project-tab'));
+        const next = tabs[(tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length];
+        if (!next) return;
+        e.preventDefault();
+        chooseProject(next);
+        next.focus();
     });
 
     // Recurring
