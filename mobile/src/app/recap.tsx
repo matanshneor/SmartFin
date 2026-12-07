@@ -10,7 +10,6 @@
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable } from 'react-native';
 
 import { monthStory, RECAP_TEXT, recapAsked, yearStory, type MonthRecap, type YearRecap } from '../lib/recap';
 import { useScreen } from '../lib/useScreen';
@@ -73,14 +72,7 @@ function Summary({ asked }: { asked: Asked }) {
               }}
             />
           ))}
-          <Pressable
-            accessibilityRole="button" onPress={close}
-            style={({ pressed }) => ({
-              marginTop: 4, minHeight: 50, borderRadius: 11, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: theme.text, opacity: pressed ? 0.8 : 1,
-            })}>
-            <T weight="bold" style={{ color: theme.bg, fontSize: 16 }}>{RECAP_TEXT.close}</T>
-          </Pressable>
+          {/* Closing is the ✕ at the top alone (Matan, 7.12) */}
         </>
       ) : state.kind === 'error' ? (
         <ErrorState theme={theme} message={state.message} onRetry={retry} />

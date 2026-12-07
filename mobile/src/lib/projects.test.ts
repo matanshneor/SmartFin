@@ -51,13 +51,15 @@ test('income and savings keep their kind; anything else is an expense', () => {
   assert.equal(projectRow(row({}, { type: 'other' })).kind, 'expense');
 });
 
-test('the first five rows show, and all of them once asked', () => {
-  const rows = [1, 2, 3, 4, 5, 6, 7];
+test('a list of up to ten rows shows whole; a longer one folds to the first five until asked', () => {
+  const ten = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const eleven = [...ten, 11];
   assert.equal(FIRST_SHOWN, 5);
-  assert.deepEqual(shownRows(rows, false), [1, 2, 3, 4, 5]);
-  assert.deepEqual(shownRows(rows, true), rows);
-  assert.equal(hasMore(rows), true);
-  assert.equal(hasMore([1, 2, 3, 4, 5]), false);
+  assert.deepEqual(shownRows(ten, false), ten);
+  assert.equal(hasMore(ten), false);
+  assert.deepEqual(shownRows(eleven, false), [1, 2, 3, 4, 5]);
+  assert.deepEqual(shownRows(eleven, true), eleven);
+  assert.equal(hasMore(eleven), true);
 });
 
 test('"project finished?" shows when due, unless put off on this phone within a month', () => {

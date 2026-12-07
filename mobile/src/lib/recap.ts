@@ -16,11 +16,18 @@ export type Split = { income?: Person[] | null; expense?: Person[] | null };
 
 export type Ranked = {
   icon: string; name: string; share: number; total: number;
-  /** In a month's summary: the category's expenses, which open under it. */
-  rows?: { day: number; name: string; total: number }[] | null;
+  /**
+   * What the category is made of, which opens under it. In a month's summary:
+   * its expenses one by one, each with its `day`. In a year's: the same
+   * description as one row, with how many times it came (`count`).
+   */
+  rows?: { day?: number; count?: number; name: string; total: number }[] | null;
+  /** A year's summary: the expenses left out of `rows`, in one sum. */
+  more?: { count: number; total: number } | null;
 };
 
-export type Project = { icon: string; name: string; total: number };
+/** `spent`: what went out on the project; `saved`: what was put aside in it. `total` is what older servers sent alone. */
+export type Project = { icon: string; name: string; total: number; spent?: number; saved?: number };
 type Changed = { icon: string; name: string; now: number; before: number; pct: number };
 type Peak = { month: number; amount: number };
 
@@ -103,10 +110,13 @@ export type Card =
   /** The biggest categories, ranked; `width` is against the first, not against everything. */
   | {
     kind: 'top'; title: string;
-    rows: { rank: number; name: string; amount: string; share: string; width: number; items: { name: string; date: string; amount: string }[] }[];
+    rows: { rank: number; name: string; amount: string; share: string; width: number; items: Item[] }[];
   }
-  /** A plain list of names and amounts: the month's biggest expenses, the projects. */
-  | { kind: 'list'; icon: 'star' | 'target'; title: string; rows: { name: string; note: string; amount: string }[] }
+  /**
+   * A plain list of names and amounts: the month's biggest expenses, the
+   * projects. A project's row says what each amount is (`parts`).
+   */
+  | { kind: 'list'; icon: 'star' | 'target'; title: string; rows: { name: string; note: string; amount: string; parts?: Part[] }[] }
   | { kind: 'members'; title: string; parts: MemberPart[] }
   | { kind: 'compare'; title: string; rows: CompareRow[]; label: string; categories: CompareRow[] }
   /** A year against the one before: a sentence a line, its number at the end. */
@@ -116,6 +126,11 @@ export type Card =
     kind: 'peaks'; title: string;
     rows: { of: 'income' | 'expense' | 'savings' | 'balance'; kind: string; what: string; answer: string; amount: string; hint: string | null }[];
   };
+
+/** A row under an open category. `note`: the day, or how many times. `soft`: the row that sums up the rest. */
+export type Item = { name: string; note: string; amount: string; soft?: boolean };
+/** One amount of a project, with the word that says what it is. */
+export type Part = { label: string; amount: string; saved?: boolean };
 
 /** A whole summary: the dark top with its three numbers, and the cards under it. */
 export type Story = { kicker: string; title: string; sub: string; figures: Figure[]; cards: Card[] };
@@ -138,9 +153,25 @@ function asOf(partial: boolean, now: Date): string {
   return `נכון ל-${day}.${month} · `;
 }
 
-/** `month`: a month's summary, where a category opens its expenses under it; a year's has none. */
+const times = (count: number) => (count === 2 ? 'פעמיים' : `${count} פעמים`);
+
+/**
+ * A category opens to what it is made of. `month`: a month's summary, its
+ * expenses one by one with the day. A year's (Matan, 7.12): the same
+ * description as one row with how many times it came, and whatever is left in
+ * one last row.
+ */
 function topCard(top: Ranked[], month?: number): Card {
   const lead = top[0].total || 1;
+  const items = (c: Ranked): Item[] => {
+    const rows: Item[] = (c.rows ?? []).map((r) => ({
+      name: r.name,
+      note: month !== undefined ? `${r.day}.${month}` : (r.count ?? 0) > 1 ? times(r.count ?? 0) : '',
+      amount: shekels(r.total),
+    }));
+    if (month === undefined && c.more) rows.push({ name: `עוד ${c.more.count} הוצאות`, note: '', amount: shekels(c.more.total), soft: true });
+    return rows;
+  };
   return {
     kind: 'top',
     title: 'על מה הוצאתם הכי הרבה',
@@ -150,7 +181,7 @@ function topCard(top: Ranked[], month?: number): Card {
       amount: shekels(c.total),
       share: `${c.share}%`,
       width: Math.max(2, Math.round((c.total / lead) * 100)),
-      items: month === undefined ? [] : (c.rows ?? []).map((r) => ({ name: r.name, date: `${r.day}.${month}`, amount: shekels(r.total) })),
+      items: items(c),
     })),
   };
 }
@@ -243,7 +274,16 @@ function versusCard(k: NonNullable<YearRecap['compare']>, title: string): Card |
 function projectsCard(projects: Project[], title: string): Card {
   return {
     kind: 'list', icon: 'target', title,
-    rows: projects.map((p) => ({ name: `${p.icon} ${p.name}`.trim(), note: '', amount: shekels(p.total) })),
+    rows: projects.map((p) => {
+      // Says what the amount is (Matan, 7.12): what went out on the project,
+      // what was put aside in it, or each on a line of its own
+      const parts: Part[] = [];
+      if (p.spent) parts.push({ label: 'יצאו', amount: shekels(p.spent) });
+      if (p.saved) parts.push({ label: 'נחסכו', amount: shekels(p.saved), saved: true });
+      // A server that sends the one total alone: it is what went out
+      if (!parts.length) parts.push({ label: 'יצאו', amount: shekels(p.total) });
+      return { name: `${p.icon} ${p.name}`.trim(), note: '', amount: parts.map((part) => `${part.label} ${part.amount}`).join(', '), parts };
+    }),
   };
 }
 
