@@ -86,7 +86,7 @@ def test_sign_in_never_checks_the_password_rules(client, monkeypatch):
         user=SimpleNamespace(id="u1", email="old@gmail.com"),
         session=SimpleNamespace(access_token="a", refresh_token="r", expires_at=9999999999))
     monkeypatch.setattr(app_module.db, "sign_in", lambda e, p: (ok, None))
-    monkeypatch.setattr(app_module, "_begin_session", lambda *a: None)
+    monkeypatch.setattr(app_module, "_begin_session", lambda *a, **k: None)
     for old_password in ("123456", "abcdefgh"):
         with client.session_transaction() as s:
             s.clear()

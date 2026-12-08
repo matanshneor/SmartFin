@@ -88,6 +88,7 @@
             {# `?reset=1` (back from setting a new password): "הסיסמה עודכנה" is
                put here by `login.js`; the page is the same file for every address #}
             <template id="resetDoneNotice"><div class="alert alert-success">הסיסמה עודכנה. אפשר להתחבר.</div></template>
+            <template id="confirmedNotice"><div class="alert alert-success">המייל אושר. אפשר להתחבר.</div></template>
 
             {% if error %}
             <div class="alert alert-error" role="alert">{{ error }}</div>

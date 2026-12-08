@@ -14,6 +14,16 @@ if (window.location.hash.includes('type=recovery')) {
     // `?reset=1`: back from setting a new password
     const done = document.getElementById('resetDoneNotice');
     if (done && p.get('reset')) done.parentNode.replaceChild(done.content.cloneNode(true), done);
+    // `?confirmed=1`: back from the email-confirmation link. Supabase appends
+    // the new session's tokens in the hash; we sign in through the form, so
+    // drop them from the address bar and history.
+    const confirmed = document.getElementById('confirmedNotice');
+    if (confirmed && p.get('confirmed')) {
+        confirmed.parentNode.replaceChild(confirmed.content.cloneNode(true), confirmed);
+        if (window.location.hash) {
+            try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+        }
+    }
     // `?invite=` (from `/join/<code>`): the code, cleaned as `_clean_invite`
     // does (letters and digits, up to 12, upper-case). What was typed wins.
     const invite = document.getElementById('invite_code');

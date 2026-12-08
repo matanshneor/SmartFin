@@ -66,15 +66,30 @@ def test_an_invite_that_failed_is_still_said_out_loud(anon, monkeypatch):
         assert "הקוד פג" in session.get("sf_notice", "")
 
 
-@pytest.mark.parametrize("why", ["no session (email confirmation on)", "sign-in failed"])
-def test_otherwise_it_is_the_login_screen_like_before(anon, monkeypatch, why):
-    with_session = why != "no session (email confirmation on)"
-    monkeypatch.setattr(app_module.db, "sign_up", lambda *a, **k: (_response(with_session), None))
-    monkeypatch.setattr(app_module, "_begin_session", lambda *a: "לא הצלחנו")
+def test_if_sign_in_fails_it_is_the_login_screen_like_before(anon, monkeypatch):
+    monkeypatch.setattr(app_module.db, "sign_up", lambda *a, **k: (_response(True), None))
+    monkeypatch.setattr(app_module, "_begin_session", lambda *a, **k: "לא הצלחנו")
 
     html = anon.post("/signup", data=_form()).get_data(as_text=True)
 
     assert "נרשמתם בהצלחה. אפשר להתחבר." in html
+
+
+def test_with_email_confirmation_it_says_to_check_the_email(anon, monkeypatch):
+    """8.12.2026: confirmation is on, so no session. "You can sign in now"
+    would be a lie: the person must click the link first."""
+    seen = {}
+    monkeypatch.setattr(app_module.db, "sign_up",
+                        lambda *a, **k: (seen.update(k) or (_response(False), None)))
+    monkeypatch.setattr(app_module.db, "join_family_by_code",
+                        lambda code: pytest.fail("joined without a session"))
+    monkeypatch.setattr(app_module, "_begin_session", lambda *a, **k: pytest.fail("signed in"))
+
+    html = anon.post("/signup", data=_form(invite_code="AB12CD")).get_data(as_text=True)
+
+    assert "שלחנו מייל" in html and "נרשמתם בהצלחה. אפשר להתחבר." not in html
+    assert seen["invite_code"] == "AB12CD"
+    assert seen["email_redirect_to"].endswith("/login?confirmed=1")
 
 
 def test_the_password_is_typed_twice(anon, monkeypatch):
@@ -140,3 +155,52 @@ def test_a_new_family_starts_with_matans_categories():
                              "ריהוט ואביזרים לבית", "חופשות", "אירועים ומתנות", "אחר"]
     assert by("income") == ["משכורת", "הכנסה נוספת"]
     assert by("savings") == ["השקעות", "פיקדון בנקאי"]
+
+
+# ─── Joining the family at the first sign-in (email confirmation, 8.12.2026) ──
+
+def _first_sign_in(monkeypatch, profile_family, join_answer):
+    calls = {"joined": [], "cleared": [], "ensured": []}
+    monkeypatch.setattr(app_module.db, "set_auth_token", lambda t: None)
+    monkeypatch.setattr(app_module.db, "log_login_event", lambda *a: None)
+    monkeypatch.setattr(app_module.db, "fetch_profile",
+                        lambda uid: ({"name": "דנה כהן", "family_id": profile_family}, True))
+    monkeypatch.setattr(app_module.db, "join_family_by_code",
+                        lambda code: (calls["joined"].append(code) or join_answer))
+    monkeypatch.setattr(app_module.db, "clear_pending_invite",
+                        lambda tok: calls["cleared"].append(tok))
+    monkeypatch.setattr(app_module.db, "ensure_family",
+                        lambda uid: (calls["ensured"].append(uid) or "own-fam"))
+    monkeypatch.setattr(app_module.db, "web_session_open", lambda *a: None)
+    monkeypatch.setattr(app_module, "_notify_owner_about_family", lambda *a, **k: None)
+    return calls
+
+
+def test_the_saved_invite_joins_the_family_at_first_sign_in(monkeypatch):
+    calls = _first_sign_in(monkeypatch, None, ("fam-9", None))
+    with app.test_request_context("/login"):
+        from flask import session
+        assert app_module._begin_session(_NEW, "dana@gmail.com", "tok", "ref", 1,
+                                         pending_invite="AB12CD") is None
+        assert session["family_id"] == "fam-9"
+    assert calls == {"joined": ["AB12CD"], "cleared": ["tok"], "ensured": []}
+
+
+def test_a_failed_join_still_signs_in_with_a_family_and_says_so(monkeypatch):
+    calls = _first_sign_in(monkeypatch, None, (None, "הקוד פג"))
+    with app.test_request_context("/login"):
+        from flask import session
+        assert app_module._begin_session(_NEW, "dana@gmail.com", "tok", "ref", 1,
+                                         pending_invite="OLD123") is None
+        assert session["family_id"] == "own-fam"
+        assert "הקוד פג" in session["sf_notice"]
+    assert calls["cleared"] == ["tok"]
+
+
+def test_someone_with_a_family_never_rejoins_by_an_old_code(monkeypatch):
+    calls = _first_sign_in(monkeypatch, "my-fam", ("other-fam", None))
+    with app.test_request_context("/login"):
+        from flask import session
+        app_module._begin_session(_NEW, "dana@gmail.com", "tok", "ref", 1, pending_invite="AB12CD")
+        assert session["family_id"] == "my-fam"
+    assert calls["joined"] == [] and calls["cleared"] == ["tok"]
