@@ -27,7 +27,7 @@ import { LegendRow, Section } from '../../month/parts';
 import { CHART_COLORS, useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { Donut } from '../../ui/Donut';
-import { card, DOCK_HEIGHT, ErrorState, FAB_SIZE, OfflineNote, ScreenSkeleton, useScrollHold } from '../../ui/kit';
+import { card, DOCK_HEIGHT, ErrorState, FAB_SIZE, OfflineNote, ScreenSkeleton, useScrollHold, PULL_TINT, PullSpinner } from '../../ui/kit';
 import { useOverlays } from '../../ui/overlays';
 import { rowKey, RowLine } from '../../ui/Rows';
 import { T } from '../../ui/T';
@@ -114,7 +114,7 @@ export default function ProjectScreen() {
       <ScrollView
         ref={scroller}
         contentContainerStyle={{ paddingBottom: insets.bottom + FAB_SIZE + 40 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={PULL_TINT} />}>
         <Top theme={theme} style={{ paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
             <HeroButton theme={theme} label={PROJECTS_TEXT.back} onPress={leave}>
@@ -292,6 +292,7 @@ export default function ProjectScreen() {
           </View>
         ) : null}
       </ScrollView>
+      <PullSpinner refreshing={refreshing} />
 
       {/* + on a project adds into it, as on the site; a finished one takes nothing new */}
       {view && !view.archived ? (

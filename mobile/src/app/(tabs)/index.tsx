@@ -18,7 +18,7 @@ import { RecapButton, YearCard } from '../../recap/entry';
 import { useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { useGo } from '../../ui/go';
-import { card, ErrorState, OfflineNote, Onward, ScreenSkeleton, SearchButton, useDockSpace, useTabTop } from '../../ui/kit';
+import { card, ErrorState, OfflineNote, Onward, ScreenSkeleton, SearchButton, useDockSpace, useTabTop, PULL_TINT, PullSpinner } from '../../ui/kit';
 import { OwnerTag, ReceiptMark } from '../../ui/Rows';
 import { SwipeRow } from '../../ui/SwipeRow';
 import { T } from '../../ui/T';
@@ -97,7 +97,7 @@ export default function HomeScreen() {
       <StatusBar style="auto" />
       <ScrollView
         ref={scroller} contentContainerStyle={{ paddingBottom: dock }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={PULL_TINT} />}>
         {/* The top (Ivory): the month, and its balance inside a ring */}
         <Top theme={theme} style={{ minHeight: insets.top + TOP_TALL, paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -235,6 +235,7 @@ export default function HomeScreen() {
           )}
         </View>
       </ScrollView>
+      <PullSpinner refreshing={refreshing} />
     </View>
   );
 }
