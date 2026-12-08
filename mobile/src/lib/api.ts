@@ -172,6 +172,16 @@ export function createApi(options: ApiOptions) {
     verifyCode: (email: string, code: string) =>
       request<{ status: 'ok'; user: AppUser }>('POST', '/api/auth/verify', { email, code }),
 
+    /** Sign in with Apple / Google: an ID token from the system's sheet. `needs_profile`: a first sign-in, which answers one short screen. */
+    oauth: (provider: 'apple' | 'google', idToken: string, nonce: string, name: string) =>
+      request<{ status: 'ok'; user: AppUser; needs_profile: boolean }>('POST', '/api/auth/oauth', {
+        provider, id_token: idToken, nonce, name,
+      }),
+
+    /** The short screen after a first Apple / Google sign-in: name, phone, optional family code. */
+    completeProfile: (body: { first_name: string; last_name: string; phone: string; invite_code: string }) =>
+      request<{ status: 'ok'; user: AppUser }>('POST', '/api/auth/complete-profile', body),
+
     /** Sends the sign-up code again. Always answers "ok". */
     resendCode: (email: string) => request<{ status: 'ok' }>('POST', '/api/auth/resend', { email }),
 

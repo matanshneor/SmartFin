@@ -8,7 +8,7 @@ import * as Linking from 'expo-linking';
 import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, useColorScheme, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path, Polyline } from 'react-native-svg';
 
@@ -28,13 +28,17 @@ import { hebrewField } from '../ui/kit';
 import { T } from '../ui/T';
 import { Mark } from '../ui/Top';
 import { Welcome } from '../ui/Welcome';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { appleAvailable, appleCancelled } from '../lib/apple';
+import { splitName } from '../lib/oauth';
 
-type View_ = 'welcome' | 'login' | 'signup' | 'forgot' | 'code';
+type View_ = 'welcome' | 'login' | 'signup' | 'forgot' | 'code' | 'profile';
 type Input = ComponentRef<typeof TextInput>;
 
 export default function Login() {
   const theme = useTheme();
-  const { api, signIn, signUp, verifyCode } = useAuth();
+  const scheme = useColorScheme();
+  const { api, signIn, signUp, verifyCode, signInWithApple, completeProfile } = useAuth();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const params = useLocalSearchParams<{ invite?: string; at?: string }>();
   // A phone nobody has signed in on opens on the welcome, as the site's landing page
@@ -57,6 +61,17 @@ export default function Login() {
   // Forgot
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+
+  // Sign in with Apple, and the short screen after a first one (8.12.2026)
+  const [appleReady, setAppleReady] = useState(false);
+  const [profile, setProfile] = useState({ first_name: '', last_name: '', phone: '', invite_code: '' });
+  useEffect(() => {
+    let live = true;
+    appleAvailable().then((ok) => live && setAppleReady(ok));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // The code from the sign-up email (email confirmation, 8.12.2026)
   const [codeEmail, setCodeEmail] = useState('');
@@ -147,6 +162,43 @@ export default function Login() {
     }
   }
 
+  async function startApple() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const answer = await signInWithApple();
+      if (answer.needsProfile) {
+        const { first, last } = splitName(answer.name);
+        setProfile({ first_name: first, last_name: last, phone: '',
+          invite_code: form.invite_code || cleanInvite(params.invite) });
+        setBusy(false);
+        show('profile');
+      }
+    } catch (e) {
+      setBusy(false);
+      if (appleCancelled(e)) return;
+      if (view === 'welcome') show('login');
+      setError(e instanceof ApiError ? e.message : 'ההתחברות עם Apple לא הצליחה — נסו שוב');
+    }
+  }
+
+  async function submitProfile() {
+    if (busy) return;
+    if (!profile.first_name.trim() || !profile.last_name.trim() || !profile.phone.trim()) {
+      setError('נא למלא שם פרטי, שם משפחה וטלפון');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await completeProfile(profile);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : MESSAGES.server);
+      setBusy(false);
+    }
+  }
+
   async function submitCode() {
     if (busy) return;
     const digits = codeDigits(code);
@@ -203,11 +255,15 @@ export default function Login() {
 
   // Signing in shows the mark and the name alone (Matan, 6.12.2026); the
   // other two views say what they are, under a smaller mark.
-  const title = view === 'signup' ? S.title : view === 'forgot' ? F.title : view === 'code' ? C.title : null;
-  const sub = view === 'forgot' ? F.lede : view === 'code' ? C.lede(codeEmail) : null;
+  const title = view === 'signup' ? S.title : view === 'forgot' ? F.title : view === 'code' ? C.title
+    : view === 'profile' ? 'כמעט סיימנו' : null;
+  const sub = view === 'forgot' ? F.lede : view === 'code' ? C.lede(codeEmail)
+    : view === 'profile' ? 'עוד כמה פרטים והחשבון מוכן' : null;
   const mark = view === 'login' ? 112 : 64;
 
-  if (view === 'welcome') return <Welcome onSignup={() => show('signup')} onLogin={() => show('login')} />;
+  if (view === 'welcome') {
+    return <Welcome onSignup={() => show('signup')} onLogin={() => show('login')} onApple={appleReady ? startApple : undefined} />;
+  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
@@ -234,6 +290,15 @@ export default function Login() {
 
           {view === 'login' ? (
             <>
+              {appleReady ? (
+                <AppleAuthentication.AppleAuthenticationButton
+                  buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                  buttonStyle={scheme === 'dark' ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                  cornerRadius={16}
+                  style={{ height: 52, width: '100%', marginTop: 16 }}
+                  onPress={startApple}
+                />
+              ) : null}
               <Field theme={theme} label="מייל או טלפון">
                 <TextInput
                   accessibilityLabel="מייל או טלפון"
@@ -362,6 +427,37 @@ export default function Login() {
             </>
           ) : null}
 
+          {view === 'profile' ? (
+            <>
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <View style={{ flex: 1 }}>
+                  <Field theme={theme} label={S.first}>
+                    <TextInput accessibilityLabel={S.first} value={profile.first_name} autoComplete="given-name"
+                      onChangeText={(v) => setProfile((p) => ({ ...p, first_name: v }))} style={inputStyle(theme)} />
+                  </Field>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Field theme={theme} label={S.last}>
+                    <TextInput accessibilityLabel={S.last} value={profile.last_name} autoComplete="family-name"
+                      onChangeText={(v) => setProfile((p) => ({ ...p, last_name: v }))} style={inputStyle(theme)} />
+                  </Field>
+                </View>
+              </View>
+              <Field theme={theme} label={S.phone}>
+                <TextInput accessibilityLabel={S.phone} value={profile.phone} keyboardType="phone-pad" autoComplete="tel"
+                  textContentType="telephoneNumber" onChangeText={(v) => setProfile((p) => ({ ...p, phone: v }))}
+                  style={[inputStyle(theme), ltr]} />
+              </Field>
+              <Field theme={theme} label="קוד הזמנה למשפחה (לא חובה)">
+                <TextInput accessibilityLabel="קוד הזמנה למשפחה" value={profile.invite_code} autoCapitalize="characters"
+                  autoCorrect={false} onChangeText={(v) => setProfile((p) => ({ ...p, invite_code: v }))}
+                  style={[inputStyle(theme), ltr]} />
+              </Field>
+              <ErrorBox theme={theme} text={error} />
+              <Submit theme={theme} busy={busy} label="סיום" onPress={submitProfile} />
+            </>
+          ) : null}
+
           {view === 'code' ? (
             <>
               <Field theme={theme} label={C.code}>
@@ -386,7 +482,7 @@ export default function Login() {
           ) : null}
 
           <View style={{ flex: 1 }} />
-          {view !== 'forgot' && view !== 'code' ? (
+          {view !== 'forgot' && view !== 'code' && view !== 'profile' ? (
             <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 32 }}>
               <T style={{ color: theme.textMuted, fontSize: 15 }}>{view === 'login' ? S.toSignup : S.toLogin}</T>
               <LinkButton
