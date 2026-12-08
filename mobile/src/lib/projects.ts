@@ -34,6 +34,7 @@ export type ProjectTile = {
 /** What `/api/screens/projects` answers. */
 export type ProjectsList = {
   hero: {
+    /** The site's own: the app shows its button up top always. */
     new_button: boolean;
     /** Several projects: only how many. */
     count: string | null;
@@ -100,7 +101,7 @@ export const projectPath = (id: string) => `/api/screens/project/${encodeURIComp
 export const PROJECTS_TEXT = {
   edit: 'עריכת פרויקט',
   title: 'פרויקטים',
-  note: 'העסקאות של הפרויקטים לא נכללות במאזן החודש',
+  note: 'מעקב אחרי עסקאות של פרויקט, בנפרד מהמאזן החודשי',
   active: 'פרויקטים פעילים',
   finished: 'הסתיימו',
   personal: 'אישי',
@@ -222,9 +223,6 @@ export const NEW_TEXT = {
   noName: 'נא להזין שם לפרויקט',
   failed: 'יצירת הפרויקט נכשלה — נסו שוב',
   /** The list with no active project: an invitation, and ideas to start from. */
-  first: 'הפרויקט הראשון שלכם',
-  another: 'פרויקט חדש',
-  inviteSub: 'תקציב נפרד לדבר אחד גדול — בלי לבלבל את החודש',
   ideas: 'רעיונות להתחלה',
   ideaSub: 'התחלה מכאן',
   newButton: '＋ פרויקט חדש',

@@ -9,6 +9,14 @@ import Svg, { Circle, Defs, LinearGradient, Path, Polyline, Rect, Stop } from 'r
 
 import type { Theme } from '../theme';
 
+/**
+ * How tall the top stands under the status bar, so the curve sits at one
+ * height across tabs: the tall one where the month's figures live (Home,
+ * Month), the short one where a title and a line do (Compare, Projects). Settings, a title alone, keeps its own.
+ */
+export const TOP_TALL = 236;
+export const TOP_SHORT = 113;
+
 /** How deep the curve at the bottom dips, at its middle. */
 const CURVE = 20;
 

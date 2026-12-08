@@ -35,7 +35,7 @@ import { card, ErrorState, OfflineNote, ScreenSkeleton, SearchButton, useDockSpa
 import { useOverlays } from '../../ui/overlays';
 import { Rows } from '../../ui/Rows';
 import { T } from '../../ui/T';
-import { Top } from '../../ui/Top';
+import { Top, TOP_TALL } from '../../ui/Top';
 
 /** Where the screen was asked to stop, until the month's data is here to say where that is. */
 type Want = { section: string };
@@ -314,7 +314,7 @@ export default function MonthScreen() {
         contentContainerStyle={{ paddingBottom: dock }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
         {/* The top (Ivory): which month, its balance, and the three totals */}
-        <Top theme={theme} style={{ paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
+        <Top theme={theme} style={{ minHeight: insets.top + TOP_TALL, paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
           <Animated.View style={moving}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View style={{ flex: 1 }}>
