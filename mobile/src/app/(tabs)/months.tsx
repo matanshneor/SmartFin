@@ -29,7 +29,7 @@ import { Bars, BarsLegend } from '../../ui/Bars';
 import { useGo } from '../../ui/go';
 import { Button, card, Chevron, Chip, ErrorState, OfflineNote, ScreenSkeleton, useDockSpace, useTabTop } from '../../ui/kit';
 import { T } from '../../ui/T';
-import { Top } from '../../ui/Top';
+import { Top, TOP_SHORT } from '../../ui/Top';
 
 export default function CompareScreen() {
   const theme = useTheme();
@@ -126,7 +126,7 @@ export default function CompareScreen() {
       <ScrollView
         ref={scroll} contentContainerStyle={{ paddingBottom: dock }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
-        <Top theme={theme} style={{ paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
+        <Top theme={theme} style={{ minHeight: insets.top + TOP_SHORT, paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
           <T weight="medium" accessibilityRole="header" style={{ color: theme.heroText, fontSize: 21 }}>{COMPARE_TEXT.title}</T>
           <T style={{ color: theme.heroTextMuted, fontSize: 13, marginTop: 2, marginBottom: 46 }}>{COMPARE_TEXT.subtitle}</T>
         </Top>

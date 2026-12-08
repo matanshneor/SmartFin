@@ -22,7 +22,7 @@ import { card, ErrorState, OfflineNote, Onward, ScreenSkeleton, SearchButton, us
 import { OwnerTag, ReceiptMark } from '../../ui/Rows';
 import { SwipeRow } from '../../ui/SwipeRow';
 import { T } from '../../ui/T';
-import { Top } from '../../ui/Top';
+import { Top, TOP_TALL } from '../../ui/Top';
 
 export default function HomeScreen() {
   const theme = useTheme();
@@ -97,7 +97,7 @@ export default function HomeScreen() {
         ref={scroller} contentContainerStyle={{ paddingBottom: dock }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
         {/* The top (Ivory): the month, and its balance inside a ring */}
-        <Top theme={theme} style={{ paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
+        <Top theme={theme} style={{ minHeight: insets.top + TOP_TALL, paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <T weight="medium" accessibilityRole="header" style={{ flex: 1, color: theme.heroText, fontSize: 21 }}>
               {home.month_label}
