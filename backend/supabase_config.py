@@ -2526,11 +2526,18 @@ def get_recurring_transactions(family_id: str, viewer_user_id: str, settings: di
             .eq("is_recurring", True) \
             .order("amount", desc=True) \
             .execute()
-        return _format_transactions(
-            _filter_hidden_personal_projects(result.data, viewer_user_id), settings)
+        return recurring_from_rows(result.data, viewer_user_id, settings)
     except Exception as e:
         logger.exception("get_recurring_transactions")
         raise DataUnavailable("get_recurring_transactions") from e
+
+
+def recurring_from_rows(rows: list, viewer_user_id: str, settings: dict = None) -> list:
+    """The templates the viewer may see, from rows already fetched: by
+    `get_recurring_transactions`, or brought along by `get_home_page`
+    (`recurring`, 8.12.2026). One filter for both, so the home page can never
+    show a personal project's payment that the query would have hidden."""
+    return _format_transactions(_filter_hidden_personal_projects(rows or [], viewer_user_id), settings)
 
 
 def is_active_template(row: dict, today=None) -> bool:
@@ -4411,6 +4418,10 @@ def fetch_home_page(family_id: str, today, recent_limit: int, viewer_user_id: st
         "week":       week_from_rows(data.get("week_rows") or [],
                                      data.get("week_has_older"), today),
         "is_new":     not data.get("has_transactions"),
+        # The recurring templates, raw, only on a day a charge is due by
+        # Saturday (`20261208220000_home_page_recurring.sql`); None otherwise,
+        # and from a database that doesn't send them yet
+        "recurring":  data.get("recurring"),
     }
 
 
