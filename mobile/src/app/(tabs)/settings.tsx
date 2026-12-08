@@ -831,7 +831,7 @@ const cardStyle = (theme: Theme) => ({
  */
 function Top({ theme, top, family }: { theme: Theme; top: number; family: string }) {
   return (
-    <IvoryTop theme={theme} style={{ minHeight: top + TOP_SHORT, flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingTop: top + 14, paddingHorizontal: 20, marginBottom: 12 }}>
+    <IvoryTop theme={theme} style={{ minHeight: top + TOP_SHORT, flexDirection: 'row', alignItems: 'flex-start', gap: 16, paddingTop: top + 24, paddingHorizontal: 20, marginBottom: 12 }}>
       <T weight="medium" accessibilityRole="header" style={{ flex: 1, color: theme.heroText, fontSize: 21, marginBottom: 14 }}>{S.title}</T>
       {family ? (
         <T weight="medium" numberOfLines={1} style={{ flexShrink: 1, color: theme.heroTextMuted, fontSize: 16, marginBottom: 14 }}>{family}</T>
