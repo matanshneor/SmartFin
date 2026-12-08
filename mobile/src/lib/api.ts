@@ -27,7 +27,25 @@ export type ApiOptions = {
   onSignedOut?: () => void;
   /** This version is too old to be served. */
   onUpdateRequired?: (info: { message: string; storeUrl: string | null }) => void;
+  /**
+   * How long a read (`GET`) may wait for its answer, in milliseconds, before
+   * it counts as "no connection". Default `READ_TIMEOUT_MS`.
+   */
+  readTimeoutMs?: number;
 };
+
+/**
+ * A read that has had no answer by now is treated as no connection (8.12.2026).
+ * Without it the phone waited as long as iOS lets a request hang (about a
+ * minute) on a network that is there but carries nothing: a lift, a car park,
+ * a weak signal. The screen sat on its skeleton instead of saying "no
+ * connection" with a retry button. Pages answer in well under a second.
+ *
+ * Only reads. A write that runs out of time may still have been carried out
+ * on the server, and "no connection" would invite saving it a second time: a
+ * transaction recorded twice. Writes keep the system's own limit.
+ */
+export const READ_TIMEOUT_MS = 15_000;
 
 export class ApiError extends Error {
   status: number;
@@ -73,6 +91,7 @@ export type Api = ReturnType<typeof createApi>;
 export function createApi(options: ApiOptions) {
   const { baseUrl, client, store } = options;
   const doFetch = options.fetch ?? fetch;
+  const readTimeoutMs = options.readTimeoutMs ?? READ_TIMEOUT_MS;
 
   // Requests run in parallel, and each answer may carry a renewed session.
   // Writes to the store go through one queue, in the order the answers came,
@@ -103,52 +122,69 @@ export function createApi(options: ApiOptions) {
     const form = typeof FormData !== 'undefined' && body instanceof FormData;
     if (body !== undefined && !form) headers['Content-Type'] = 'application/json';
 
-    let response: Response;
+    // A read gives up after `readTimeoutMs`; the body counts too, so the
+    // clock stops only once the answer has been read (`finally` below)
+    const abort = method === 'GET' && typeof AbortController !== 'undefined' ? new AbortController() : null;
+    let timedOut = false;
+    const timer = abort
+      ? setTimeout(() => {
+          timedOut = true;
+          abort.abort();
+        }, readTimeoutMs)
+      : null;
     try {
-      response = await doFetch(baseUrl + path, {
-        method,
-        headers,
-        body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
-        // The session lives in the Keychain, never in a cookie jar
-        credentials: 'omit',
-      });
-    } catch {
-      throw new ApiError(MESSAGES.network, 0, 'network');
-    }
-
-    const renewed = response.headers.get('X-SF-Session');
-    if (renewed === '') {
-      await end();
-    } else if (renewed !== null && sentIn === ended) {
-      await queue(() => store.set(renewed));
-    }
-
-    let data: any = null;
-    try {
-      data = await response.json();
-    } catch {
-      // Not JSON: a proxy's error page, or an empty body
-    }
-
-    if (response.ok) return data as T;
-
-    const sent: Record<string, unknown> | null = data !== null && typeof data === 'object' && !Array.isArray(data) ? data : null;
-    const message = typeof data?.error === 'string' && data.error ? data.error : MESSAGES.server;
-    if (response.status === 426) {
-      options.onUpdateRequired?.({ message, storeUrl: data?.store_url ?? null });
-      throw new ApiError(message, 426, 'update-required', sent);
-    }
-    // A wrong password is also a 401, but there was no session to end
-    if (response.status === 401 && session) {
-      // Only the session that was refused is ended: after a new sign-in, a
-      // late 401 for the old one says nothing about the new one
-      if (sentIn === ended) {
-        await end();
-        options.onSignedOut?.();
+      let response: Response;
+      try {
+        response = await doFetch(baseUrl + path, {
+          method,
+          headers,
+          body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
+          // The session lives in the Keychain, never in a cookie jar
+          credentials: 'omit',
+          ...(abort ? { signal: abort.signal } : {}),
+        });
+      } catch {
+        throw new ApiError(MESSAGES.network, 0, 'network');
       }
-      throw new ApiError(message || MESSAGES.signedOut, 401, 'signed-out', sent);
+
+      const renewed = response.headers.get('X-SF-Session');
+      if (renewed === '') {
+        await end();
+      } else if (renewed !== null && sentIn === ended) {
+        await queue(() => store.set(renewed));
+      }
+
+      let data: any = null;
+      try {
+        data = await response.json();
+      } catch {
+        // Not JSON: a proxy's error page, or an empty body. Or the read ran out
+        // of time halfway through the body: that is no answer at all
+        if (timedOut) throw new ApiError(MESSAGES.network, 0, 'network');
+      }
+
+      if (response.ok) return data as T;
+
+      const sent: Record<string, unknown> | null = data !== null && typeof data === 'object' && !Array.isArray(data) ? data : null;
+      const message = typeof data?.error === 'string' && data.error ? data.error : MESSAGES.server;
+      if (response.status === 426) {
+        options.onUpdateRequired?.({ message, storeUrl: data?.store_url ?? null });
+        throw new ApiError(message, 426, 'update-required', sent);
+      }
+      // A wrong password is also a 401, but there was no session to end
+      if (response.status === 401 && session) {
+        // Only the session that was refused is ended: after a new sign-in, a
+        // late 401 for the old one says nothing about the new one
+        if (sentIn === ended) {
+          await end();
+          options.onSignedOut?.();
+        }
+        throw new ApiError(message || MESSAGES.signedOut, 401, 'signed-out', sent);
+      }
+      throw new ApiError(message, response.status, response.status >= 500 ? 'server' : 'refused', sent);
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    throw new ApiError(message, response.status, response.status >= 500 ? 'server' : 'refused', sent);
   }
 
   return {

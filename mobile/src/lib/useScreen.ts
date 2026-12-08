@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { ApiError, MESSAGES } from './api';
 import { useAuth } from './auth';
 import { screens } from './cache';
+import { tabsToWarm, warmInTurn } from './warm';
 
 export type ScreenState<T> =
   | { kind: 'loading' }
@@ -109,3 +110,35 @@ export function usePrefetch() {
     [api],
   );
 }
+
+/**
+ * Once `ready` (the home screen is up), asks for the other tabs ahead, one at
+ * a time, so the first visit to each is immediate (`warm.ts`). Once per time
+ * the screen is mounted: after a sign-in the screen mounts again.
+ */
+export function useWarmTabs(ready: boolean) {
+  const { api, status } = useAuth();
+  const done = useRef(false);
+  const signedIn = useRef(status === 'signed-in');
+  signedIn.current = status === 'signed-in';
+  useEffect(() => {
+    if (!ready || done.current) return;
+    done.current = true;
+    let alive = true;
+    // A moment after the home screen is drawn, so it has the connection to itself
+    const timer = setTimeout(() => {
+      warmInTurn(
+        tabsToWarm(),
+        (path) => screens.peek(path) !== undefined,
+        (path) => screens.load(path, () => api.get(path)),
+        () => alive && signedIn.current,
+      ).catch(() => {});
+    }, WARM_AFTER_MS);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [ready, api]);
+}
+
+const WARM_AFTER_MS = 400;
