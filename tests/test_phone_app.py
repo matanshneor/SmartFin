@@ -373,7 +373,7 @@ _NEW = {"first_name": "נועה", "last_name": "כהן", "email": "noa@example.c
 def signups(server, monkeypatch):
     made = []
 
-    def sign_up(email, password, name, phone):
+    def sign_up(email, password, name, phone, **_):
         made.append({"email": email, "name": name, "phone": phone})
         return _auth_answer(), None
     monkeypatch.setattr(app_module.db, "sign_up", sign_up)
@@ -413,7 +413,7 @@ def test_signup_with_an_invite_code_joins_that_family(signups, monkeypatch):
 
 
 def test_an_account_that_exists_gets_the_site_s_careful_message(server, monkeypatch):
-    monkeypatch.setattr(app_module.db, "sign_up", lambda *a: (None, "User already registered"))
+    monkeypatch.setattr(app_module.db, "sign_up", lambda *a, **k: (None, "User already registered"))
     answer = app.test_client().post("/api/auth/signup", json=_NEW, headers=_IOS)
     assert answer.status_code == 422 and "ייתכן שכבר יש חשבון" in answer.get_json()["error"]
 
@@ -422,11 +422,12 @@ def test_signup_without_a_session_sends_the_app_to_sign_in(server, monkeypatch):
     """Email confirmation turned on one day: the account exists, nobody is signed
     in, and the app must say so instead of opening an empty home."""
     monkeypatch.setattr(app_module.db, "sign_up",
-                        lambda *a: (_Obj(user=_Obj(id=_USER, email="noa@example.com"), session=None), None))
+                        lambda *a, **k: (_Obj(user=_Obj(id=_USER, email="noa@example.com"), session=None), None))
     answer = app.test_client().post("/api/auth/signup", json=_NEW, headers=_IOS)
 
     body = answer.get_json()
     assert answer.status_code == 200 and body["signed_in"] is False and body["message"]
+    assert "שלחנו מייל" in body["message"] and "noa@example.com" in body["message"]
     assert not answer.headers.get("X-SF-Session")
 
 

@@ -1187,9 +1187,14 @@ def _looks_like_phone(normalized: str) -> bool:
     return bool(_PHONE_RE.match(normalized or ""))
 
 
-def _begin_session(user_id, email, access_token, refresh_token, expires_at):
+def _begin_session(user_id, email, access_token, refresh_token, expires_at,
+                   pending_invite=None):
     """Opens the Flask session after sign-in. Returns an error message, or
-    `None` when everything succeeded."""
+    `None` when everything succeeded.
+
+    `pending_invite`: an invite code saved at sign-up when no session could be
+    opened then (email confirmation). Used only by someone with no family yet,
+    then cleared from the metadata."""
     # Set JWT before querying profiles (RLS requires auth.uid())
     db.set_auth_token(access_token)
     db.log_login_event()  # internal sign-in record (for the site owner)
@@ -1212,6 +1217,18 @@ def _begin_session(user_id, email, access_token, refresh_token, expires_at):
     session["user_name"]      = db.first_name(profile.get("name", "משתמש")) if profile else "משתמש"
     session["avatar_initial"] = (profile.get("avatar_initial") or "מ") if profile else "מ"
     session["family_id"]      = profile.get("family_id") if profile else None
+
+    if pending_invite:
+        if not session["family_id"]:
+            joined_id, join_err = db.join_family_by_code(pending_invite)
+            if joined_id and not join_err:
+                session["family_id"] = joined_id
+                _notify_owner_about_family("joined", joined_id, person_id=user_id)
+            else:
+                logger.warning("first sign-in join failed for %s: %s", email, join_err)
+                session["sf_notice"] = (f"לא הצלחנו לצרף אתכם למשפחה: {join_err}. "
+                                        "אפשר להצטרף דרך ההגדרות עם קוד חדש.")
+        db.clear_pending_invite(access_token)
 
     # Auto-create family if user doesn't have one
     if not session["family_id"]:
@@ -1243,9 +1260,11 @@ def _sign_in(identifier: str, password: str):
     response, err = db.sign_in(email, password) if email else (None, "not found")
     if err:
         return _login_error(err)
+    metadata = getattr(response.user, "user_metadata", None) or {}
     return _begin_session(response.user.id, response.user.email,
                           response.session.access_token, response.session.refresh_token,
-                          response.session.expires_at)
+                          response.session.expires_at,
+                          pending_invite=_clean_invite(metadata.get("invite_code") or ""))
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -1358,7 +1377,8 @@ def _sign_up(first_name, last_name, email, phone, password, invite_code, passwor
         error = "הסיסמאות אינן תואמות"
     else:
         name = f"{first_name} {last_name}"
-        response, err = db.sign_up(email, password, name, phone)
+        response, err = db.sign_up(email, password, name, phone, invite_code=invite_code or None,
+                                   email_redirect_to=PUBLIC_SITE_URL + "/login?confirmed=1")
         if err:
             # Map known Supabase errors to a Hebrew message. In the past every
             # error (rate limit, invalid format, etc.) was always shown as
@@ -1400,6 +1420,14 @@ def _sign_up(first_name, last_name, email, phone, password, invite_code, passwor
             # family of their own.
             success = "נרשמתם בהצלחה. אפשר להתחבר."
             join_err = None
+            session_obj = getattr(response, "session", None) if response else None
+            if response and response.user and not (session_obj and session_obj.access_token):
+                # Email confirmation is on (8.12.2026): no session until the
+                # link is clicked. The invite code waits in the user's metadata
+                # and is used at the first sign-in (`_begin_session`).
+                return None, False, (
+                    f"כמעט סיימנו! שלחנו מייל אל {email}. לחצו על הקישור שבו כדי "
+                    "להפעיל את החשבון, ואז התחברו. לא הגיע? כדאי לבדוק בספאם.")
             if invite_code and response and response.user:
                 # The RPC identifies the joiner through auth.uid(), so the
                 # client must carry the new user's token. Don't rely on the

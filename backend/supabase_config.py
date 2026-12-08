@@ -523,16 +523,28 @@ def delete_my_account():
         return False, str(e)
 
 
-def sign_up(email: str, password: str, name: str, phone: str = None):
-    """Returns (user_data, error_message)."""
+def sign_up(email: str, password: str, name: str, phone: str = None,
+            invite_code: str = None, email_redirect_to: str = None):
+    """Returns (user_data, error_message).
+
+    `invite_code` is kept in the user's metadata: with email confirmation on,
+    sign-up opens no session, so the family can only be joined at the first
+    sign-in (`_begin_session`). `email_redirect_to` is where the confirmation
+    link lands."""
     client = get_client()
     if not client:
         return None, "Database not configured"
+    data = {"name": name, "phone": phone}
+    if invite_code:
+        data["invite_code"] = invite_code
+    options = {"data": data}
+    if email_redirect_to:
+        options["email_redirect_to"] = email_redirect_to
     try:
         response = _forwarded_auth_call(client, lambda: client.auth.sign_up({
             "email": email,
             "password": password,
-            "options": {"data": {"name": name, "phone": phone}}
+            "options": options,
         }))
         return response, None
     except Exception as e:
@@ -885,6 +897,17 @@ def _auth_user_request(method: str, access_token: str, **kwargs):
         headers={"apikey": key, "Authorization": f"Bearer {access_token}",
                  "Content-Type": "application/json"},
         timeout=10, **kwargs)
+
+
+def clear_pending_invite(access_token: str):
+    """Removes `invite_code` from the user's metadata once it was used (or
+    failed), so leaving the family one day never rejoins it by an old code."""
+    try:
+        r = _auth_user_request("put", access_token, json={"data": {"invite_code": None}})
+        if r is None or r.status_code >= 400:
+            logger.warning("clear_pending_invite: %s", getattr(r, "status_code", "no client"))
+    except Exception:
+        logger.exception("clear_pending_invite")
 
 
 def get_auth_email(access_token: str):

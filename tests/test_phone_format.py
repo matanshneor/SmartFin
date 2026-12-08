@@ -86,7 +86,7 @@ def test_a_valid_number_reaches_supabase(monkeypatch):
     limiter.reset()
     seen = []
     monkeypatch.setattr(app_module.db, "sign_up",
-                        lambda e, p, n, phone=None: (seen.append(phone) or (None, "stop")))
+                        lambda e, p, n, phone=None, **_: (seen.append(phone) or (None, "stop")))
 
     _signup(app.test_client(), "050-1234567")
 
