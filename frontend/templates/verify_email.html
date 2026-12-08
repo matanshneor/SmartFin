@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+    <meta name="theme-color" content="#141007">
+    <meta name="robots" content="noindex">
+    <title>SmartFin+&lrm; – אימות המייל</title>
+    <link rel="icon" href="{{ url_for('static', filename='icons/icon-192.svg') }}" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-180.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='fonts/rubik.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</head>
+<body class="auth-body auth-light">
+    {# After signing up with email confirmation on (8.12.2026): the code from the
+       email is typed here, and the account is confirmed and signed in at once.
+       Plain forms, no JS needed. #}
+    <div class="auth-container auth-shell" data-view="login">
+        <a class="auth-back" href="{{ url_for('login') }}">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            חזרה
+        </a>
+
+        <main class="auth-main">
+            <header class="auth-head">
+                <div class="auth-logo-icon" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+                        <path d="M5 21L12.5 13.5L17.5 18.5L27 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M20 9H27V16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <p class="auth-wordmark" dir="ltr">SmartFin+&lrm;</p>
+                <h1 class="auth-title">אימות המייל</h1>
+            </header>
+
+            <p class="auth-sub">שלחנו קוד אימות אל <bdi dir="ltr">{{ email }}</bdi>.
+                הקלידו אותו כאן כדי להפעיל את החשבון. לא הגיע? כדאי לבדוק בספאם.</p>
+
+            {% if notice %}
+            <div class="alert alert-success" role="status">{{ notice }}</div>
+            {% endif %}
+            {% if error %}
+            <div class="alert alert-error" role="alert">{{ error }}</div>
+            {% endif %}
+
+            <form class="auth-form" method="POST" action="{{ url_for('verify_email') }}" novalidate>
+                <input type="hidden" name="email" value="{{ email }}">
+                <div class="form-group">
+                    <label class="form-label" for="code">קוד אימות</label>
+                    <input class="form-input" type="text" id="code" name="code" dir="ltr"
+                           inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*"
+                           maxlength="10" required autofocus
+                           style="text-align:center;font-size:24px;letter-spacing:6px">
+                </div>
+                <button type="submit" class="submit-btn">אישור</button>
+            </form>
+
+            <form method="POST" action="{{ url_for('verify_email') }}" class="auth-forgot" style="text-align:center;margin-top:16px">
+                <input type="hidden" name="email" value="{{ email }}">
+                <input type="hidden" name="resend" value="1">
+                <button type="submit" class="auth-link" style="background:none;border:0;cursor:pointer;font:inherit">שליחת קוד חדש</button>
+            </form>
+        </main>
+    </div>
+</body>
+</html>

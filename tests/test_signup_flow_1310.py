@@ -75,9 +75,9 @@ def test_if_sign_in_fails_it_is_the_login_screen_like_before(anon, monkeypatch):
     assert "נרשמתם בהצלחה. אפשר להתחבר." in html
 
 
-def test_with_email_confirmation_it_says_to_check_the_email(anon, monkeypatch):
-    """8.12.2026: confirmation is on, so no session. "You can sign in now"
-    would be a lie: the person must click the link first."""
+def test_with_email_confirmation_it_goes_to_the_code_screen(anon, monkeypatch):
+    """8.12.2026: confirmation is on, so no session: the site asks for the code
+    from the email instead of saying "you can sign in now"."""
     seen = {}
     monkeypatch.setattr(app_module.db, "sign_up",
                         lambda *a, **k: (seen.update(k) or (_response(False), None)))
@@ -85,9 +85,10 @@ def test_with_email_confirmation_it_says_to_check_the_email(anon, monkeypatch):
                         lambda code: pytest.fail("joined without a session"))
     monkeypatch.setattr(app_module, "_begin_session", lambda *a, **k: pytest.fail("signed in"))
 
-    html = anon.post("/signup", data=_form(invite_code="AB12CD")).get_data(as_text=True)
+    answer = anon.post("/signup", data=_form(invite_code="AB12CD"))
 
-    assert "שלחנו מייל" in html and "נרשמתם בהצלחה. אפשר להתחבר." not in html
+    assert answer.status_code == 302
+    assert "/verify-email" in answer.headers["Location"] and "dana@gmail.com" in answer.headers["Location"]
     assert seen["invite_code"] == "AB12CD"
     assert seen["email_redirect_to"].endswith("/login?confirmed=1")
 

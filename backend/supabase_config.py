@@ -1085,6 +1085,72 @@ def send_reset_email(email: str, redirect_to: str):
         return False, str(e)
 
 
+def _auth_post(path: str, payload: dict):
+    """POST to Supabase Auth with the user's address forwarded when the secret
+    key is set, falling back to the anon key on a 401 (see `_forwarding_headers`).
+    Returns the httpx response, or None when not configured."""
+    import httpx
+
+    url = os.environ.get("SUPABASE_URL")
+    key = os.environ.get("SUPABASE_KEY")
+    if not url or not key:
+        return None
+
+    def post(headers):
+        return httpx.post(f"{url}/auth/v1/{path}",
+                          headers={**headers, "Content-Type": "application/json"},
+                          json=payload, timeout=10)
+
+    extra = _forwarding_headers()
+    response = post(extra) if extra else None
+    if response is None or response.status_code == 401:
+        if response is not None:
+            logger.error("auth forwarding: secret key rejected (401), retrying without it")
+        response = post({"apikey": key})
+    return response
+
+
+def verify_signup_code(email: str, code: str):
+    """Confirms a new account with the code from the email (8.12.2026: a code
+    typed in the app/site, not a link). Returns `(session_dict, error)`; the
+    dict holds access_token, refresh_token, expires_at and user."""
+    try:
+        r = _auth_post("verify", {"type": "signup", "email": email, "token": code})
+    except Exception as e:
+        logger.exception("verify_signup_code")
+        return None, str(e)
+    if r is None:
+        return None, "Database not configured"
+    try:
+        data = r.json()
+    except Exception:
+        data = {}
+    if r.status_code >= 400:
+        return None, (data.get("msg") or data.get("error_description") or data.get("error_code")
+                      or f"http {r.status_code}")
+    if not data.get("access_token") or not (data.get("user") or {}).get("id"):
+        return None, "no session"
+    return data, None
+
+
+def resend_signup_code(email: str):
+    """Sends the signup code again. Returns `(ok, error)`."""
+    try:
+        r = _auth_post("resend", {"type": "signup", "email": email})
+    except Exception as e:
+        logger.exception("resend_signup_code")
+        return False, str(e)
+    if r is None:
+        return False, "Database not configured"
+    if r.status_code >= 400:
+        try:
+            msg = r.json().get("msg") or ""
+        except Exception:
+            msg = ""
+        return False, msg or f"http {r.status_code}"
+    return True, None
+
+
 def ensure_family(user_id: str, family_name: str = "המשפחה שלי"):
     """Creates a family and attaches the user to it, if they don't have one yet.
 

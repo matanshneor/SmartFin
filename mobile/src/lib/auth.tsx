@@ -27,8 +27,10 @@ type Auth = {
   /** Set when the server refuses this version: nothing else is shown. */
   update: Update | null;
   signIn(identifier: string, password: string): Promise<void>;
-  /** Opens an account and signs in; when no session opened, the server's sentence for the sign-in form. */
-  signUp(body: Record<string, string>): Promise<{ signedIn: true } | { signedIn: false; message: string }>;
+  /** Opens an account and signs in; when no session opened, the server's sentence, and whether a code from the email is needed. */
+  signUp(body: Record<string, string>): Promise<{ signedIn: true } | { signedIn: false; message: string; needsCode: boolean; email: string }>;
+  /** The code from the sign-up email: confirms the account and signs in. */
+  verifyCode(email: string, code: string): Promise<void>;
   signOut(): Promise<void>;
 };
 
@@ -90,9 +92,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async signUp(body) {
         const answer = await api.signUp(body);
-        if (!answer?.signed_in) return { signedIn: false, message: answer?.message ?? '' };
+        if (!answer?.signed_in) {
+          return { signedIn: false, message: answer?.message ?? '', needsCode: Boolean(answer?.needs_code), email: answer?.email ?? '' };
+        }
         await enter();
         return { signedIn: true };
+      },
+      async verifyCode(email, code) {
+        await api.verifyCode(email, code);
+        await enter();
       },
       async signOut() {
         try {

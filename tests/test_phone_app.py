@@ -427,7 +427,8 @@ def test_signup_without_a_session_sends_the_app_to_sign_in(server, monkeypatch):
 
     body = answer.get_json()
     assert answer.status_code == 200 and body["signed_in"] is False and body["message"]
-    assert "שלחנו מייל" in body["message"] and "noa@example.com" in body["message"]
+    assert body["needs_code"] is True and body["email"] == "noa@example.com"
+    assert "noa@example.com" in body["message"]
     assert not answer.headers.get("X-SF-Session")
 
 
