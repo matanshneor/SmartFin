@@ -1110,15 +1110,8 @@ def _auth_post(path: str, payload: dict):
     return response
 
 
-def verify_signup_code(email: str, code: str):
-    """Confirms a new account with the code from the email (8.12.2026: a code
-    typed in the app/site, not a link). Returns `(session_dict, error)`; the
-    dict holds access_token, refresh_token, expires_at and user."""
-    try:
-        r = _auth_post("verify", {"type": "signup", "email": email, "token": code})
-    except Exception as e:
-        logger.exception("verify_signup_code")
-        return None, str(e)
+def _session_from(r):
+    """`(session_dict, error)` from an Auth response that should open a session."""
     if r is None:
         return None, "Database not configured"
     try:
@@ -1131,6 +1124,44 @@ def verify_signup_code(email: str, code: str):
     if not data.get("access_token") or not (data.get("user") or {}).get("id"):
         return None, "no session"
     return data, None
+
+
+def sign_in_with_id_token(provider: str, id_token: str, nonce: str = None):
+    """Sign in with Apple / Google from the phone app (8.12.2026): the app gets
+    an ID token from the system's own sheet, and Supabase checks it and opens a
+    session, creating the account the first time. `nonce` is the raw value
+    whose hash Apple put in the token. Returns `(session_dict, error)`."""
+    payload = {"provider": provider, "id_token": id_token}
+    if nonce:
+        payload["nonce"] = nonce
+    try:
+        return _session_from(_auth_post("token?grant_type=id_token", payload))
+    except Exception as e:
+        logger.exception("sign_in_with_id_token")
+        return None, str(e)
+
+
+def exchange_oauth_code(auth_code: str, code_verifier: str):
+    """The site's Google sign-in (PKCE): trades the code Supabase sent back
+    for a session. Returns `(session_dict, error)`."""
+    try:
+        return _session_from(_auth_post("token?grant_type=pkce",
+                                        {"auth_code": auth_code, "code_verifier": code_verifier}))
+    except Exception as e:
+        logger.exception("exchange_oauth_code")
+        return None, str(e)
+
+
+def verify_signup_code(email: str, code: str):
+    """Confirms a new account with the code from the email (8.12.2026: a code
+    typed in the app/site, not a link). Returns `(session_dict, error)`; the
+    dict holds access_token, refresh_token, expires_at and user."""
+    try:
+        r = _auth_post("verify", {"type": "signup", "email": email, "token": code})
+    except Exception as e:
+        logger.exception("verify_signup_code")
+        return None, str(e)
+    return _session_from(r)
 
 
 def resend_signup_code(email: str):

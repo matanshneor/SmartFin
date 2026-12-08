@@ -5,6 +5,7 @@
  * decided only once it is known, so a signed-in person never sees the sign-in
  * form flash.
  */
+import { askApple } from './apple';
 import Constants from 'expo-constants';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
@@ -31,6 +32,10 @@ type Auth = {
   signUp(body: Record<string, string>): Promise<{ signedIn: true } | { signedIn: false; message: string; needsCode: boolean; email: string }>;
   /** The code from the sign-up email: confirms the account and signs in. */
   verifyCode(email: string, code: string): Promise<void>;
+  /** Sign in with Apple. A first sign-in comes back with `needsProfile` and Apple's name, and stays at the door until `completeProfile`. */
+  signInWithApple(): Promise<{ needsProfile: boolean; name: string }>;
+  /** Finishes a first Apple / Google sign-in and enters. */
+  completeProfile(body: { first_name: string; last_name: string; phone: string; invite_code: string }): Promise<void>;
   signOut(): Promise<void>;
 };
 
@@ -100,6 +105,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async verifyCode(email, code) {
         await api.verifyCode(email, code);
+        await enter();
+      },
+      async signInWithApple() {
+        const apple = await askApple();
+        const answer = await api.oauth('apple', apple.idToken, apple.nonce, apple.name);
+        if (answer?.needs_profile) return { needsProfile: true, name: apple.name || answer.user?.name || '' };
+        await enter();
+        return { needsProfile: false, name: '' };
+      },
+      async completeProfile(body) {
+        await api.completeProfile(body);
         await enter();
       },
       async signOut() {

@@ -3,6 +3,7 @@
  * phone, one sentence, and the two ways in. The picture takes the height the
  * words leave and is cut there, fading out, so the buttons are always in view.
  */
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Image, Pressable, useColorScheme, View } from 'react-native';
@@ -22,7 +23,8 @@ const SHOT = 264;
 const FRAME = 8;
 const FADE = 64;
 
-export function Welcome({ onSignup, onLogin }: { onSignup: () => void; onLogin: () => void }) {
+/** `onApple`: given only on a phone that can show Apple's button (8.12.2026). */
+export function Welcome({ onSignup, onLogin, onApple }: { onSignup: () => void; onLogin: () => void; onApple?: () => void }) {
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';
   const [room, setRoom] = useState(0);
@@ -79,6 +81,16 @@ export function Welcome({ onSignup, onLogin }: { onSignup: () => void; onLogin: 
         <T center style={{ color: theme.textMuted, fontSize: 16, lineHeight: 25, marginTop: 10, marginBottom: 20 }}>{W.lede}</T>
 
         <View style={{ gap: 10 }}>
+          {onApple ? (
+            // Apple's own button, as its guidelines ask; it signs up the first time and signs in after
+            <AppleAuthentication.AppleAuthenticationButton
+              buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+              buttonStyle={dark ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+              cornerRadius={16}
+              style={{ height: 56, width: '100%' }}
+              onPress={onApple}
+            />
+          ) : null}
           <Pressable
             accessibilityRole="button" onPress={onSignup}
             style={({ pressed }) => ({ height: 56, borderRadius: 16, backgroundColor: theme.button, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>

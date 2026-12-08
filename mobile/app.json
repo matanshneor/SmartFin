@@ -52,7 +52,8 @@
             ]
           }
         ]
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -94,7 +95,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#141007"
         }
-      ]
+      ],
+      "expo-apple-authentication"
     ],
     "scheme": "smartfin",
     "extra": {

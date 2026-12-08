@@ -1735,6 +1735,172 @@ def api_resend():
     return jsonify({"status": "ok"})
 
 
+# ─── Sign in with Apple / Google (8.12.2026) ────────────────────────────────
+#
+# One button signs up the first time and signs in after that. The app asks the
+# system's own sheet (Face ID for Apple) for an ID token and sends it here;
+# Supabase checks it and opens the session. The site uses Google's redirect
+# (PKCE). Apple and Google don't give a phone number, and Apple gives the name
+# only once and only to the app, so a new account answers one short screen
+# (name, phone, optional family code) before its first page: `needs_profile`.
+
+_OAUTH_PROVIDERS = ("apple", "google")
+_DEFAULT_NAME = "משתמש"
+
+
+def _needs_profile(profile) -> bool:
+    profile = profile or {}
+    return not profile.get("phone") or (profile.get("name") or _DEFAULT_NAME) == _DEFAULT_NAME
+
+
+def _oauth_begin(data, given_name: str = ""):
+    """Opens the session from an Auth session dict. Returns `(error, needs_profile)`."""
+    user = data.get("user") or {}
+    error = _begin_session(user["id"], user.get("email") or "", data["access_token"],
+                           data.get("refresh_token"), data.get("expires_at"))
+    if error:
+        return error, False
+    profile = db.get_profile(user["id"]) or {}
+    given_name = " ".join((given_name or "").split())[:80]
+    if given_name and (profile.get("name") or _DEFAULT_NAME) == _DEFAULT_NAME:
+        ok, _ = db.update_profile(user["id"], given_name, profile.get("phone"), profile.get("workplace"))
+        if ok:
+            profile["name"] = given_name
+            session["user_name"] = db.first_name(given_name)
+    return None, _needs_profile(profile)
+
+
+def _oauth_error(err: str) -> str:
+    logger.warning("oauth sign-in: %s", err)
+    if "rate" in (err or "").lower():
+        return "יותר מדי ניסיונות בזמן קצר — נסו שוב בעוד כמה דקות"
+    return "ההתחברות לא הצליחה — נסו שוב"
+
+
+@app.route("/api/auth/oauth", methods=["POST"])
+@limiter.limit("10 per minute")
+def api_oauth():
+    """The app's Apple / Google button: an ID token from the system's sheet."""
+    refused = _app_only()
+    if refused:
+        return refused
+    body = request.get_json(silent=True) or {}
+    provider = _field(body, "provider").strip().lower()
+    id_token = _field(body, "id_token").strip()
+    if provider not in _OAUTH_PROVIDERS or not id_token:
+        return jsonify({"error": "ההתחברות לא הצליחה — נסו שוב"}), 400
+    previous = dict(session)
+    data, err = db.sign_in_with_id_token(provider, id_token, _field(body, "nonce").strip() or None)
+    if err:
+        return jsonify({"error": _oauth_error(err)}), 401
+    error, needs_profile = _oauth_begin(data, _field(body, "name"))
+    if error:
+        return jsonify({"error": error}), 401
+    _replace_session(previous)
+    return jsonify({"status": "ok", "user": _app_user(), "needs_profile": needs_profile})
+
+
+def _complete_profile(first_name, last_name, phone, invite_code):
+    """The short screen after a first Apple / Google sign-in. Returns an error or None."""
+    user = get_current_user()
+    first_name, last_name = " ".join(first_name.split()), " ".join(last_name.split())
+    phone = _normalize_phone(phone)
+    if not first_name or not last_name or not phone:
+        return "נא למלא שם פרטי, שם משפחה וטלפון"
+    if not _looks_like_phone(phone):
+        return "מספר הטלפון אינו תקין — למשל 050-1234567"
+    profile = db.get_profile(user["id"]) or {}
+    full_name = f"{first_name} {last_name}"
+    ok, err = db.update_profile(user["id"], full_name, phone, profile.get("workplace"))
+    if not ok:
+        return _user_message(err, "שמירת הפרטים נכשלה")
+    session["user_name"] = db.first_name(full_name)
+    code = _clean_invite(invite_code or "")
+    if code:
+        joined_id, join_err = db.join_family_by_code(code)
+        if not joined_id or join_err:
+            return join_err or "קוד ההזמנה לא נמצא או שפג תוקפו"
+        session["family_id"] = joined_id
+        _notify_owner_about_family("joined", joined_id, person_id=user["id"])
+    return None
+
+
+@app.route("/api/auth/complete-profile", methods=["POST"])
+@limiter.limit("10 per minute")
+@login_required
+def api_complete_profile():
+    body = request.get_json(silent=True) or {}
+    error = _complete_profile(_field(body, "first_name"), _field(body, "last_name"),
+                              _field(body, "phone"), _field(body, "invite_code"))
+    if error:
+        return jsonify({"error": error}), 422
+    return jsonify({"status": "ok", "user": _app_user()})
+
+
+@app.route("/auth/google")
+@limiter.limit("10 per minute")
+def auth_google():
+    """The site's Google button: off to Google through Supabase (PKCE)."""
+    url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    if not url:
+        return redirect(url_for("login"))
+    verifier = secrets.token_urlsafe(48)
+    session["oauth_verifier"] = verifier
+    import base64
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+    from urllib.parse import urlencode
+    query = urlencode({"provider": "google", "redirect_to": PUBLIC_SITE_URL + "/auth/callback",
+                       "code_challenge": challenge, "code_challenge_method": "s256"})
+    return redirect(f"{url}/auth/v1/authorize?{query}")
+
+
+@app.route("/auth/callback")
+@limiter.limit("10 per minute")
+def auth_callback():
+    """Back from Google: the code becomes a session."""
+    def failed(message):
+        response = make_response(render_template("login.html", error=message, active_tab="login"))
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    verifier = session.pop("oauth_verifier", None)
+    code = request.args.get("code", "")
+    if not verifier or not code:
+        return failed("ההתחברות עם Google לא הושלמה — נסו שוב")
+    data, err = db.exchange_oauth_code(code, verifier)
+    if err:
+        return failed(_oauth_error(err))
+    error, needs_profile = _oauth_begin(data)
+    if error:
+        return failed(error)
+    email = (data.get("user") or {}).get("email") or ""
+    target = url_for("complete_profile") if needs_profile else url_for("dashboard")
+    return _remember_device(redirect(target), email)
+
+
+@app.route("/complete-profile", methods=["GET", "POST"])
+@limiter.limit("10 per minute", methods=["POST"])
+@login_required
+def complete_profile():
+    """The site's short screen after a first Google sign-in."""
+    error = None
+    if request.method == "POST":
+        error = _complete_profile(request.form.get("first_name", ""), request.form.get("last_name", ""),
+                                  request.form.get("phone", ""), request.form.get("invite_code", ""))
+        if not error:
+            return redirect(url_for("dashboard"))
+    profile = db.get_profile(get_current_user()["id"]) or {}
+    name = (profile.get("name") or "").strip()
+    first, _, last = ("" if name == _DEFAULT_NAME else name).partition(" ")
+    response = make_response(render_template(
+        "complete_profile.html", error=error,
+        first_name=request.form.get("first_name", first), last_name=request.form.get("last_name", last),
+        phone=request.form.get("phone", profile.get("phone") or ""),
+        invite_code=request.form.get("invite_code", "")))
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.route("/verify-email", methods=["GET", "POST"])
 @limiter.limit("10 per minute", methods=["POST"])
 def verify_email():
