@@ -348,3 +348,24 @@ export function useTabTop(name: string, held?: RefObject<ComponentRef<typeof Scr
   );
   return scroller;
 }
+
+/**
+ * The pull-to-refresh wheel (Matan, 9.12): the iPhone's own, grey, centred
+ * just under the Dynamic Island. The system draws its wheel at the very top
+ * of the scroller, and on these screens the golden top runs up behind the
+ * status bar, so it fell behind the island and nobody saw a refresh happen.
+ * The scroller's own wheel is made transparent (`PULL_TINT`) and this one
+ * stands over the screen while the refresh runs.
+ */
+export function PullSpinner({ refreshing }: { refreshing: boolean }) {
+  const insets = useSafeAreaInsets();
+  if (!refreshing) return null;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: Math.max(insets.top, 20) + 4, left: 0, right: 0, alignItems: 'center' }}>
+      <ActivityIndicator size="small" color="#8E8E93" />
+    </View>
+  );
+}
+
+/** For the scroller's own wheel, which `PullSpinner` replaces. */
+export const PULL_TINT = 'transparent';

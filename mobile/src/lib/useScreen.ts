@@ -71,7 +71,12 @@ export function useScreen<T>(path: string) {
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
+    const started = Date.now();
     await ask(true);
+    // The answer often comes in a fifth of a second: the wheel would only
+    // flicker, and a refresh nobody sees looks like none (Matan, 9.12)
+    const left = REFRESH_SHOWN_MS - (Date.now() - started);
+    if (left > 0) await new Promise((resolve) => setTimeout(resolve, left));
     setRefreshing(false);
   }, [ask]);
 
@@ -142,3 +147,6 @@ export function useWarmTabs(ready: boolean) {
 }
 
 const WARM_AFTER_MS = 400;
+
+/** The least time the pull-to-refresh wheel is shown. */
+const REFRESH_SHOWN_MS = 700;

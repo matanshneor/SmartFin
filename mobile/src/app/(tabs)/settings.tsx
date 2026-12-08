@@ -65,7 +65,7 @@ import { PushProblem, pushIsOn, pushSupported, turnPushOff, turnPushOn } from '.
 import { PUSH_TEXT } from '../../lib/push';
 import { SwitchRow } from '../../tx/fields';
 import { font, useTheme, type Theme } from '../../theme';
-import { Chevron, moveNextLayout, ErrorState, hebrewField, OfflineNote, Onward, ScreenSkeleton, SwitchMark, useDockSpace, useTabTop } from '../../ui/kit';
+import { Chevron, moveNextLayout, ErrorState, hebrewField, OfflineNote, Onward, ScreenSkeleton, SwitchMark, useDockSpace, useTabTop, PULL_TINT, PullSpinner } from '../../ui/kit';
 import { LegalLinks } from '../../ui/LegalLinks';
 import { useOverlays } from '../../ui/overlays';
 import { T } from '../../ui/T';
@@ -510,7 +510,7 @@ export default function SettingsScreen() {
         <ScrollView
           ref={scroller} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" scrollEnabled={!locked}
           contentContainerStyle={{ paddingBottom: dock }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={PULL_TINT} />}>
           <Top theme={theme} top={insets.top} family={view.hero.family} />
           {offline ? <OfflineNote theme={theme} /> : null}
           <View ref={content} onLayout={(e) => { starts.current.content = e.nativeEvent.layout.y; }} style={{ paddingHorizontal: 16 }}>
@@ -818,6 +818,7 @@ export default function SettingsScreen() {
             <LegalLinks theme={theme} />
           </View>
         </ScrollView>
+        <PullSpinner refreshing={refreshing} />
       </KeyboardAvoidingView>
     </View>
   );

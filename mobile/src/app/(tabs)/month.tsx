@@ -31,7 +31,7 @@ import { CHART_COLORS, useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
 import { Donut } from '../../ui/Donut';
 import { useGo } from '../../ui/go';
-import { card, ErrorState, OfflineNote, ScreenSkeleton, SearchButton, useDockSpace, useReducedMotion, useTabTop } from '../../ui/kit';
+import { card, ErrorState, OfflineNote, ScreenSkeleton, SearchButton, useDockSpace, useReducedMotion, useTabTop, PULL_TINT, PullSpinner } from '../../ui/kit';
 import { useOverlays } from '../../ui/overlays';
 import { Rows } from '../../ui/Rows';
 import { T } from '../../ui/T';
@@ -312,7 +312,7 @@ export default function MonthScreen() {
       <ScrollView
         ref={scroll} onScroll={onScroll} scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: dock }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={PULL_TINT} />}>
         {/* The top (Ivory): which month, its balance, and the three totals */}
         <Top theme={theme} style={{ minHeight: insets.top + TOP_TALL, paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
           <Animated.View style={moving}>
@@ -615,6 +615,7 @@ export default function MonthScreen() {
           ) : null}
         </Animated.View>
       </ScrollView>
+      <PullSpinner refreshing={refreshing} />
 
       {stuck && view ? (
         <StickyBar

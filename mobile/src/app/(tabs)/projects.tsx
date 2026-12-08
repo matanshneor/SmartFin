@@ -19,7 +19,7 @@ import { IDEAS, NEW_TEXT, PROJECTS_PATH, PROJECTS_TEXT, type ProjectsList, type 
 import { useScreen } from '../../lib/useScreen';
 import { useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
-import { card, ErrorState, OfflineNote, Onward, ScreenSkeleton, useDockSpace, useTabTop } from '../../ui/kit';
+import { card, ErrorState, OfflineNote, Onward, ScreenSkeleton, useDockSpace, useTabTop, PULL_TINT, PullSpinner } from '../../ui/kit';
 import { T } from '../../ui/T';
 import { Ring, Top, TOP_SHORT } from '../../ui/Top';
 
@@ -50,7 +50,7 @@ export default function ProjectsScreen() {
       <StatusBar style="auto" />
       <ScrollView
         ref={scroller} contentContainerStyle={{ paddingBottom: dock }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={PULL_TINT} />}>
         <Top theme={theme} style={{ minHeight: insets.top + TOP_SHORT, paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <T weight="medium" accessibilityRole="header" style={{ flex: 1, color: theme.heroText, fontSize: 21 }}>{PROJECTS_TEXT.title}</T>
@@ -118,6 +118,7 @@ export default function ProjectsScreen() {
           </View>
         ) : null}
       </ScrollView>
+      <PullSpinner refreshing={refreshing} />
     </View>
   );
 }
