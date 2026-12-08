@@ -106,3 +106,51 @@ def test_it_sits_under_the_week_card_and_opens_the_series():
     assert tpl.index('{% include "_week_card.html" %}') < tpl.index('class="chart-card upcoming-card"')
     assert tpl.index('class="chart-card upcoming-card"') < tpl.index("עסקאות אחרונות")
     assert """href="{{ url_for('settings') }}?series={{ item.id }}\"""" in tpl
+
+
+# ─── The templates brought along by `get_home_page` (8.12.2026) ─────────────
+
+def test_templates_from_the_home_page_query_need_no_trip_of_their_own(monkeypatch):
+    calls = []
+    monkeypatch.setattr(db, "get_recurring_transactions", lambda *a, **k: calls.append(1) or [])
+    with app_module.app.test_request_context("/"):
+        near = {"recurring_next": {"due": "2026-11-23", "checked": "2026-11-22"}}
+        out = app_module._upcoming_for_home("f", "u", near, _TODAY, rows=[_tpl()])
+        assert _rows(out)[0]["day"] == "מחר"
+        assert calls == [], "the rows came with the home page: no second query"
+        # An empty list is an answer too: no templates, no query
+        assert app_module._upcoming_for_home("f", "u", near, _TODAY, rows=[]) is None
+        assert calls == []
+        # Not sent (an older database, or the separate-queries fallback): asked as before
+        app_module._upcoming_for_home("f", "u", near, _TODAY, rows=None)
+        assert calls == [1]
+
+
+def test_templates_from_the_home_page_query_hide_others_personal_projects(monkeypatch):
+    """The same filter as the query: someone else's personal project stays hidden."""
+    seen = []
+    real = db._filter_hidden_personal_projects
+    monkeypatch.setattr(db, "_filter_hidden_personal_projects",
+                        lambda rows, viewer: seen.append(viewer) or real(rows, viewer))
+    with app_module.app.test_request_context("/"):
+        near = {"recurring_next": {"due": "2026-11-23", "checked": "2026-11-22"}}
+        app_module._upcoming_for_home("f", "me", near, _TODAY, rows=[_tpl()])
+    assert seen == ["me"]
+
+
+def test_bad_rows_from_the_home_page_query_leave_the_page_standing(monkeypatch):
+    def boom(*a, **k):
+        raise KeyError("amount")
+    monkeypatch.setattr(db, "_format_transactions", boom)
+    with app_module.app.test_request_context("/"):
+        near = {"recurring_next": {"due": "2026-11-23", "checked": "2026-11-22"}}
+        assert app_module._upcoming_for_home("f", "u", near, _TODAY, rows=[_tpl()]) is None
+
+
+def test_the_home_page_function_brings_the_templates_only_when_due():
+    sql = (_ROOT / "backend/supabase/migrations/20261208220000_home_page_recurring.sql").read_text(encoding="utf-8")
+    assert "'recurring', case" in sql
+    assert "<= p_week_to::text" in sql, "only when the next charge falls by Saturday"
+    assert "and t.is_recurring = true" in sql
+    assert "where p_family_id = public.get_my_family_id();" in sql, "still only the caller's family"
+    assert "from public, anon;" in sql and "to authenticated;" in sql

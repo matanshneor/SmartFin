@@ -455,10 +455,14 @@ def upcoming_charges(templates, today) -> dict:
     return {"parts": parts}
 
 
-def _upcoming_for_home(family_id, user_id, settings, today):
+def _upcoming_for_home(family_id, user_id, settings, today, rows=None):
     """The templates are fetched only when a charge is due by Saturday: the
     family's settings already hold the date of the next one (`recurring_next`,
-    kept by the recurring engine), so most days this costs the home page nothing."""
+    kept by the recurring engine), so most days this costs the home page nothing.
+
+    `rows`: the templates `get_home_page` brought along on such a day (8.12.2026),
+    so no trip of their own; None (not sent, or an older database): asked for
+    as before."""
     nxt = (settings or {}).get("recurring_next")
     nxt = nxt if isinstance(nxt, dict) else {}
     try:
@@ -470,7 +474,15 @@ def _upcoming_for_home(family_id, user_id, settings, today):
     if due is None or due > _week_end(today):
         return None
     try:
-        templates = _timed("upcoming", lambda: db.get_recurring_transactions(family_id, user_id, settings))
+        if rows is not None:
+            try:
+                templates = db.recurring_from_rows(rows, user_id, settings)
+            except Exception as e:
+                # The same guard the query has: a card of its own never breaks the page
+                logger.exception("upcoming: the templates from get_home_page")
+                raise db.DataUnavailable("upcoming") from e
+        else:
+            templates = _timed("upcoming", lambda: db.get_recurring_transactions(family_id, user_id, settings))
     except db.DataUnavailable:
         return None                         # a card of its own: the home page stands without it
     out = upcoming_charges(templates, today)
@@ -2520,7 +2532,8 @@ def _home_view(user) -> dict:
         year_recap_year=db.year_recap_due(clock.today()),
         hebrew_months=_HEBREW_MONTHS,
         pinned_project=pinned_project,
-        upcoming=_upcoming_for_home(family_id, user["id"], batch["settings"], clock.today()),
+        upcoming=_upcoming_for_home(family_id, user["id"], batch["settings"], clock.today(),
+                                    rows=batch.get("recurring")),
         # For "a family member joined" (`whats-new.js`): id, first name and
         # colour, no other details
         home_members=[{"id": m["id"], "name": m.get("name") or "",

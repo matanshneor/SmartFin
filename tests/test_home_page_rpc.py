@@ -185,3 +185,11 @@ def test_each_part_mirrors_the_query_it_replaces():
     assert "and t.is_recurring = false" in _SQL
     # Categories: the same order as `_fetch_categories`
     assert "order by c.sort_order nulls last, c.name" in _SQL
+
+
+def test_the_recurring_templates_ride_along_when_sent(real_fetch):
+    """`recurring` (8.12.2026): passed through raw; missing or null stays None,
+    and the home page then asks for the templates the old way."""
+    assert real_fetch(_payload(recurring=[{"id": "rent"}]))[0]["recurring"] == [{"id": "rent"}]
+    assert real_fetch(_payload(recurring=None))[0]["recurring"] is None
+    assert real_fetch(_payload())[0]["recurring"] is None, "an older database: no key at all"
