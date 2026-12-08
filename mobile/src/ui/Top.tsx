@@ -15,7 +15,7 @@ import type { Theme } from '../theme';
  * Month), the short one where only a title does (Compare, Projects, Settings).
  */
 export const TOP_TALL = 236;
-export const TOP_SHORT = 123;
+export const TOP_SHORT = 108;
 
 /** How deep the curve at the bottom dips, at its middle. */
 const CURVE = 20;
