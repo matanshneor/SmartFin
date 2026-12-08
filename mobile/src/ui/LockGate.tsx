@@ -98,14 +98,17 @@ export function LockGate() {
   }, [wanted, seen]);
   useEffect(() => {
     if (wanted) return;
-    if (prefersLessMotion()) {
+    // Back within the minute, never locked: the app is simply there (Matan,
+    // 9.12). The cover only hid it from the app switcher; fading it out read
+    // as a pause on the lock screen. The fade is for an unlock.
+    if (prefersLessMotion() || !withButton) {
       setStanding(false);
       return;
     }
     const fading = Animated.timing(seen, { toValue: 0, duration: FADE_MS, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
     fading.start(({ finished }) => { if (finished) setStanding(false); });
     return () => fading.stop();
-  }, [wanted, seen]);
+  }, [wanted, seen, withButton]);
 
   if (!wanted && !standing) return null;
   const face = kind === 'face' || kind === 'none';

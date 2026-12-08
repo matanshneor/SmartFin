@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import {
   ATTRIBUTION_TEXT, attributionBody, attributionRows, emailFormProblem, inviteHint, inviteMessage, joinMessage, movePanel, moveRow, passwordFormProblem, passwordProblem,
   profileBody, profileChanged, profileForm, profileProblem, projectsMessage, removeTexts, resetQuestion,
-  legalUrl, SETTINGS_TEXT, workplaceChanged,
+  legalUrl, opensBox, SETTINGS_TEXT, workplaceChanged,
 } from './settings.ts';
 
 test('a new password follows the site\'s rules, in its order', () => {
@@ -68,8 +68,8 @@ test('what saving the details sends: trimmed, and the scope only when asked', ()
 test('the invite: a link to the site and the code, with the family\'s name', () => {
   assert.equal(
     inviteMessage('AB CD', 'כהן'),
-    'הצטרפו אליי ל-SmartFin+\u200e — התקציב המשותף של \u200f"כהן".\n\nלהצטרפות בלחיצה:\n'
-      + 'https://smartfinplus.com/join/AB%20CD\n\nאו קוד ההזמנה:\nAB CD',
+    'הצטרפו אליי ל SmartFin+\u200e — התקציב המשותף של \u200f"כהן".\nלהצטרפות בלחיצה:\n'
+      + 'https://smartfinplus.com/join/AB%20CD\n\nאו הזינו את קוד ההזמנה:\nAB CD',
   );
   assert.match(inviteMessage('X1', ''), /של \u200fהמשפחה שלנו\./);
 });
@@ -158,4 +158,11 @@ test('the screen follows a box only when one above it closes', async () => {
   assert.equal(closesAbove('push', 'family'), false);
   assert.equal(closesAbove('family', 'family'), false);
   assert.equal(closesAbove(null, 'recurring'), false);
+});
+
+test('opening a box brings it up; closing the open one moves nothing', () => {
+  assert.equal(opensBox(null, 'push'), true);
+  assert.equal(opensBox('account', 'family'), true, 'a box below the open one');
+  assert.equal(opensBox('push', 'family'), true, 'a box above the open one');
+  assert.equal(opensBox('family', 'family'), false, 'the open one, closed');
 });

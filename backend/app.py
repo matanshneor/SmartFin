@@ -1369,6 +1369,13 @@ def apple_app_site_association():
     response.headers["Cache-Control"] = "public, max-age=3600"
     return response
 
+# The fetchers that turn a link into a card: WhatsApp, iMessage (which sends
+# Facebook's and Twitter's names), Telegram, Facebook, Slack, Discord, LinkedIn
+_LINK_PREVIEWER = re.compile(
+    r"WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|SkypeUriPreview|redditbot",
+    re.IGNORECASE)
+
+
 
 @app.route("/join/<code>")
 def join_link(code):
@@ -1377,6 +1384,16 @@ def join_link(code):
     "join another family" row with the code filled in; the join itself is on
     their tap, not automatic."""
     code = _clean_invite(code)
+    # The invitation goes out as text only (Matan, 9.12): WhatsApp, iMessage
+    # and the like follow the link to draw a card, and the sign-up page's card
+    # (picture, name, description) stood above the message. Their fetcher gets
+    # a page with nothing to draw, so no card; a person still lands on signup.
+    # The site's own pages keep their previews (`test_link_preview.py`).
+    if _LINK_PREVIEWER.search(request.headers.get("User-Agent", "")):
+        response = app.make_response(("<!doctype html><meta charset=\"utf-8\">", 200))
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Robots-Tag"] = "noindex"
+        return response
     if "user_id" in session:
         return redirect(url_for("settings", join=code) + "#join-family")
     return redirect(url_for("signup", invite=code))
