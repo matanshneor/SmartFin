@@ -13,7 +13,7 @@ import { RECAP_TEXT } from '../../lib/recap';
 import { SEARCH_TEXT } from '../../lib/search';
 import { dismiss, dismissed, knownMembers, loadPrefs, prefsKnown, prefsRevision, rememberMembers, subscribePrefs } from '../../lib/prefs';
 import { txFromHome } from '../../lib/tx';
-import { useScreen } from '../../lib/useScreen';
+import { useScreen, useWarmTabs } from '../../lib/useScreen';
 import { RecapButton, YearCard } from '../../recap/entry';
 import { useTheme, type Theme } from '../../theme';
 import { useTx } from '../../tx/TxProvider';
@@ -30,6 +30,8 @@ export default function HomeScreen() {
   const dock = useDockSpace();
   const scroller = useTabTop('index');
   const { state, refreshing, refresh, retry, offline } = useScreen<Home>('/api/screens/home');
+  // The other tabs, asked for behind it, so opening each is immediate
+  useWarmTabs(state.kind === 'ready');
   const tx = useTx();
   const go = useGo();
   const router = useRouter();

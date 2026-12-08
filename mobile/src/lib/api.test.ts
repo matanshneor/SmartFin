@@ -307,3 +307,58 @@ test('a delete sends a body only when given one (the account\'s password)', asyn
   assert.equal(calls[1].init.body, JSON.stringify({ password: 'pw' }));
   assert.equal(header(calls[1], 'Content-Type'), 'application/json');
 });
+
+// A fetch that never answers on its own, and gives up when its signal fires,
+// as the phone's does
+function hanging() {
+  const calls: Call[] = [];
+  const fake = ((url: any, init: any) => {
+    calls.push({ url: String(url), init: init ?? {} });
+    return new Promise<Response>((_, reject) => {
+      const signal: AbortSignal | undefined = init?.signal;
+      signal?.addEventListener('abort', () => reject(new Error('aborted')));
+    });
+  }) as typeof fetch;
+  return { fake, calls };
+}
+
+test('a read with no answer gives up and says there is no connection', async () => {
+  const { fake } = hanging();
+  const started = Date.now();
+  await assert.rejects(
+    api(memoryStore('abc'), fake, { readTimeoutMs: 30 }).get('/api/screens/home'),
+    (e: any) => e instanceof ApiError && e.kind === 'network' && e.message === MESSAGES.network,
+  );
+  assert.ok(Date.now() - started < 2000, 'it must not wait for the system limit');
+});
+
+test('a write is never cut short: it may still be carried out on the server', async () => {
+  const { fake, calls } = server(() => new Promise((resolve) => setTimeout(() => resolve(json({ ok: true })), 60)));
+  const answer = await api(memoryStore('abc'), fake, { readTimeoutMs: 10 }).post<{ ok: boolean }>('/api/transactions', { a: 1 });
+  assert.deepEqual(answer, { ok: true });
+  assert.equal(calls[0].init.signal, undefined, 'a write carries no timer');
+});
+
+test('a read that answers in time is not affected by its timer', async () => {
+  const { fake, calls } = server(() => json({ fine: true }));
+  const answer = await api(memoryStore('abc'), fake, { readTimeoutMs: 1000 }).get<{ fine: boolean }>('/api/frame');
+  assert.deepEqual(answer, { fine: true });
+  assert.ok(calls[0].init.signal, 'a read carries the signal');
+});
+
+test('a read whose body stops halfway is no answer, not an empty one', async () => {
+  const fake = ((url: any, init: any) => {
+    const signal: AbortSignal = init.signal;
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"half":'));
+        signal.addEventListener('abort', () => controller.error(new Error('aborted')));
+      },
+    });
+    return Promise.resolve(new Response(stream, { status: 200, headers: { 'Content-Type': 'application/json' } }));
+  }) as typeof fetch;
+  await assert.rejects(
+    api(memoryStore('abc'), fake, { readTimeoutMs: 30 }).get('/api/screens/month'),
+    (e: any) => e instanceof ApiError && e.kind === 'network',
+  );
+});
