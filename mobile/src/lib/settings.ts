@@ -240,11 +240,16 @@ export const FAMILY_TEXT = {
 } as const;
 
 /** The site's `sfInviteMessage`: what is sent to whoever is invited. */
+/**
+ * The invitation as WhatsApp shows it (Matan, 9.12, word for word). The marks:
+ * U+200E after the plus keeps it beside the name in right-to-left text, U+200F
+ * before the quote keeps the family's name on its side of the sentence.
+ */
 export function inviteMessage(code: string, familyName: string): string {
-  const who = familyName ? `‏"${familyName}"` : '‏המשפחה שלנו';
-  return `הצטרפו אליי ל-SmartFin+\u200e — התקציב המשותף של ${who}.\n\n`
+  const who = familyName ? `\u200f"${familyName}"` : '\u200fהמשפחה שלנו';
+  return `הצטרפו אליי ל SmartFin+\u200e — התקציב המשותף של ${who}.\n`
     + `להצטרפות בלחיצה:\n${SITE_URL}/join/${encodeURIComponent(code)}\n\n`
-    + `או קוד ההזמנה:\n${code}`;
+    + `או הזינו את קוד ההזמנה:\n${code}`;
 }
 
 /** Under "invite": how to use the code, and how long it still works (bold when it no longer does). */
@@ -361,4 +366,12 @@ const BOX_ORDER: Exclude<Box, null>[] = ['account', 'family', 'categories', 'rec
  */
 export function closesAbove(held: Box, touched: Exclude<Box, null>): boolean {
   return held !== null && BOX_ORDER.indexOf(held) < BOX_ORDER.indexOf(touched);
+}
+
+/**
+ * True when a touch opens a box (Matan, 9.12): the screen then brings it up to
+ * the top, wherever it was. A touch that closes the open box moves nothing.
+ */
+export function opensBox(held: Box, touched: Exclude<Box, null>): boolean {
+  return nextBox(held, touched) !== null;
 }

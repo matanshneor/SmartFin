@@ -15,9 +15,10 @@
 const sfPublicUrl = (document.currentScript && document.currentScript.dataset.publicUrl) || '';
 window.sfInviteMessage = function (code, familyName) {
     const who = familyName ? ('\u200f"' + familyName + '"') : '\u200fהמשפחה שלנו';
-    return 'הצטרפו אליי ל-SmartFin+\u200e — התקציב המשותף של ' + who + '.\n\n'
+    // Word for word as the app's (`inviteMessage`, Matan 9.12)
+    return 'הצטרפו אליי ל SmartFin+\u200e — התקציב המשותף של ' + who + '.\n'
          + 'להצטרפות בלחיצה:\n' + (sfPublicUrl || window.location.origin) + '/join/' + encodeURIComponent(code) + '\n\n'
-         + 'או קוד ההזמנה:\n' + code;
+         + 'או הזינו את קוד ההזמנה:\n' + code;
 };
 
 /* Copying to the clipboard, with a fallback.

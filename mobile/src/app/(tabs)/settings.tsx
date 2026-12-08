@@ -48,7 +48,7 @@ import { screens } from '../../lib/cache';
 import { tick } from '../../lib/haptics';
 import {
   ATTRIBUTION_TEXT, attributionBody, attributionRows, type AttributionType, type Box,
-  emailFormProblem, FAMILY_TEXT as F, inviteHint, inviteMessage, joinMessage, movePanel, moveRow, nextBox, closesAbove, projectsMessage,
+  emailFormProblem, FAMILY_TEXT as F, inviteHint, inviteMessage, joinMessage, movePanel, moveRow, nextBox, opensBox, projectsMessage,
   removeTexts, resetQuestion, type ResetScope, passwordFormProblem, profileBody, profileChanged, profileForm, profileProblem,
   SETTINGS_PATH, SETTINGS_TEXT as S, workplaceChanged, type PasswordForm, type ProfileForm, type SettingsView,
 } from '../../lib/settings';
@@ -95,14 +95,16 @@ export default function SettingsScreen() {
   const starts = useRef<{ content: number; card: number; group: Partial<Record<Exclude<Box, null>, number>> }>({ content: 0, card: 0, group: {} });
   const flip = (which: Exclude<Box, null>) => {
     tick();
-    // A box above it closes: the page shortens and the new box would slide
-    // out of view, so the page follows it once the layout has settled
-    const follows = closesAbove(box, which);
+    // A box that opens comes up to the top of the screen, with what it holds
+    // under it (Matan, 9.12: it used to open where it stood, often half below
+    // the fold). Once the layout has settled: a box above it may have closed
+    // and moved it. Closing one leaves the page where it is.
+    const follows = opensBox(box, which);
     moveNextLayout();
     setBox((held) => nextBox(held, which));
     if (follows) {
       setTimeout(() => {
-        const at = starts.current.content + starts.current.card + (starts.current.group[which] ?? 0);
+        const at = starts.current.content + (which === 'account' ? 0 : starts.current.card + (starts.current.group[which] ?? 0));
         scroller.current?.scrollTo({ y: Math.max(0, at - 12), animated: true });
       }, 60);
     }

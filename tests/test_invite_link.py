@@ -88,3 +88,32 @@ def test_settings_fills_the_code_and_does_not_join_by_itself():
     part = js[js.index("new URLSearchParams(location.search).get('join')"):]
     assert "input.value = code.replace(/[^A-Za-z0-9]/g, '').slice(0, 12).toUpperCase();" in part
     assert "joinBtn.click()" not in part and "/api/family/join" not in part
+
+
+# ─── No card above the invitation (Matan, 9.12) ─────────────────────────────
+
+@pytest.mark.parametrize("agent", [
+    "WhatsApp/2.24.25.80 i",
+    "facebookexternalhit/1.1 Facebot Twitterbot/1.0",       # iMessage
+    "TelegramBot (like TwitterBot)",
+])
+def test_a_link_preview_fetcher_gets_nothing_to_draw(client, agent):
+    res = client.get("/join/K4F2QX", headers={"User-Agent": agent})
+    assert res.status_code == 200
+    body = res.get_data(as_text=True)
+    assert "og:" not in body and "<title" not in body, "nothing for a card"
+    assert res.headers["Cache-Control"] == "no-store"
+
+
+def test_a_person_still_lands_on_signup(client):
+    res = client.get("/join/K4F2QX", headers={
+        "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"})
+    assert res.status_code == 302
+    assert "invite=K4F2QX" in res.headers["Location"]
+
+
+def test_the_invitation_text_is_word_for_word():
+    msg = _copied_message("https://smartfinplus.com")
+    assert msg == ('הצטרפו אליי ל SmartFin+‎ — התקציב המשותף של ‏"משפחת כהן".\n'
+                   'להצטרפות בלחיצה:\nhttps://smartfinplus.com/join/K4F2QX\n\n'
+                   'או הזינו את קוד ההזמנה:\nK4F2QX')
