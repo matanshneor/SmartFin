@@ -13,6 +13,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { currentMonth, monthLabel } from '../lib/month';
 import { shotBox, WELCOME_TEXT as W } from '../lib/welcome';
 import { useTheme } from '../theme';
+import { GoogleButton } from './GoogleButton';
 import { LegalLinks } from './LegalLinks';
 import { T } from './T';
 import { Mark } from './Top';
@@ -23,8 +24,10 @@ const SHOT = 264;
 const FRAME = 8;
 const FADE = 64;
 
-/** `onApple`: given only on a phone that can show Apple's button (8.12.2026). */
-export function Welcome({ onSignup, onLogin, onApple }: { onSignup: () => void; onLogin: () => void; onApple?: () => void }) {
+/** `onApple` / `onGoogle`: given only on a phone that can show that button (8.12.2026). */
+export function Welcome({ onSignup, onLogin, onApple, onGoogle }: {
+  onSignup: () => void; onLogin: () => void; onApple?: () => void; onGoogle?: () => void;
+}) {
   const theme = useTheme();
   const dark = useColorScheme() === 'dark';
   const [room, setRoom] = useState(0);
@@ -91,6 +94,7 @@ export function Welcome({ onSignup, onLogin, onApple }: { onSignup: () => void; 
               onPress={onApple}
             />
           ) : null}
+          {onGoogle ? <GoogleButton onPress={onGoogle} /> : null}
           <Pressable
             accessibilityRole="button" onPress={onSignup}
             style={({ pressed }) => ({ height: 56, borderRadius: 16, backgroundColor: theme.button, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>

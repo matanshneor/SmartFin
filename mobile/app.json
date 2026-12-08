@@ -96,7 +96,13 @@
           "backgroundColor": "#141007"
         }
       ],
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.958858507013-sr8q26irqnbkrlkvf2er0a6g0emgvh54"
+        }
+      ]
     ],
     "scheme": "smartfin",
     "extra": {

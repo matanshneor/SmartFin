@@ -6,6 +6,7 @@
  * form flash.
  */
 import { askApple } from './apple';
+import { askGoogle, forgetGoogle } from './google';
 import Constants from 'expo-constants';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
@@ -34,6 +35,8 @@ type Auth = {
   verifyCode(email: string, code: string): Promise<void>;
   /** Sign in with Apple. A first sign-in comes back with `needsProfile` and Apple's name, and stays at the door until `completeProfile`. */
   signInWithApple(): Promise<{ needsProfile: boolean; name: string }>;
+  /** The same with Google; null when the person closed Google's sheet. */
+  signInWithGoogle(): Promise<{ needsProfile: boolean; name: string } | null>;
   /** Finishes a first Apple / Google sign-in and enters. */
   completeProfile(body: { first_name: string; last_name: string; phone: string; invite_code: string }): Promise<void>;
   signOut(): Promise<void>;
@@ -114,6 +117,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await enter();
         return { needsProfile: false, name: '' };
       },
+      async signInWithGoogle() {
+        const google = await askGoogle();
+        if (!google) return null;
+        const answer = await api.oauth('google', google.idToken, '', google.name);
+        if (answer?.needs_profile) return { needsProfile: true, name: google.name || answer.user?.name || '' };
+        await enter();
+        return { needsProfile: false, name: '' };
+      },
       async completeProfile(body) {
         await api.completeProfile(body);
         await enter();
@@ -130,6 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         forgetPush();
         forgetLock();
         forgetInvite();
+        forgetGoogle();
         setStatus('guest');
       },
     };
