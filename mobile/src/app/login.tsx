@@ -31,6 +31,8 @@ import { Welcome } from '../ui/Welcome';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { appleAvailable, appleCancelled } from '../lib/apple';
 import { splitName } from '../lib/oauth';
+import { googleAvailable, googleCancelled } from '../lib/google';
+import { GoogleButton } from '../ui/GoogleButton';
 
 type View_ = 'welcome' | 'login' | 'signup' | 'forgot' | 'code' | 'profile';
 type Input = ComponentRef<typeof TextInput>;
@@ -38,7 +40,7 @@ type Input = ComponentRef<typeof TextInput>;
 export default function Login() {
   const theme = useTheme();
   const scheme = useColorScheme();
-  const { api, signIn, signUp, verifyCode, signInWithApple, completeProfile } = useAuth();
+  const { api, signIn, signUp, verifyCode, signInWithApple, signInWithGoogle, completeProfile } = useAuth();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const params = useLocalSearchParams<{ invite?: string; at?: string }>();
   // A phone nobody has signed in on opens on the welcome, as the site's landing page
@@ -163,11 +165,23 @@ export default function Login() {
   }
 
   async function startApple() {
+    return startProvider('apple');
+  }
+
+  async function startGoogle() {
+    return startProvider('google');
+  }
+
+  async function startProvider(provider: 'apple' | 'google') {
     if (busy) return;
     setBusy(true);
     setError(null);
     try {
-      const answer = await signInWithApple();
+      const answer = provider === 'apple' ? await signInWithApple() : await signInWithGoogle();
+      if (!answer) {
+        setBusy(false);
+        return;
+      }
       if (answer.needsProfile) {
         const { first, last } = splitName(answer.name);
         setProfile({ first_name: first, last_name: last, phone: '',
@@ -177,9 +191,10 @@ export default function Login() {
       }
     } catch (e) {
       setBusy(false);
-      if (appleCancelled(e)) return;
+      if (appleCancelled(e) || googleCancelled(e)) return;
       if (view === 'welcome') show('login');
-      setError(e instanceof ApiError ? e.message : 'ההתחברות עם Apple לא הצליחה — נסו שוב');
+      setError(e instanceof ApiError ? e.message
+        : `ההתחברות עם ${provider === 'apple' ? 'Apple' : 'Google'} לא הצליחה — נסו שוב`);
     }
   }
 
@@ -262,7 +277,8 @@ export default function Login() {
   const mark = view === 'login' ? 112 : 64;
 
   if (view === 'welcome') {
-    return <Welcome onSignup={() => show('signup')} onLogin={() => show('login')} onApple={appleReady ? startApple : undefined} />;
+    return <Welcome onSignup={() => show('signup')} onLogin={() => show('login')} onApple={appleReady ? startApple : undefined}
+      onGoogle={googleAvailable() ? startGoogle : undefined} />;
   }
 
   return (
@@ -298,6 +314,9 @@ export default function Login() {
                   style={{ height: 52, width: '100%', marginTop: 16 }}
                   onPress={startApple}
                 />
+              ) : null}
+              {googleAvailable() ? (
+                <View style={{ marginTop: 10 }}><GoogleButton height={52} onPress={startGoogle} /></View>
               ) : null}
               <Field theme={theme} label="מייל או טלפון">
                 <TextInput
