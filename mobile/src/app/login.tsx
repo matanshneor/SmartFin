@@ -20,7 +20,7 @@ import { opensOnWelcome } from '../lib/welcome';
 import { legalUrl } from '../lib/settings';
 import { LegalLinks } from '../ui/LegalLinks';
 import {
-  EMPTY_SIGNUP, FORGOT_TEXT as F, SIGNUP_TEXT as S, firstProblem, forgotEmailFrom, formProblems,
+  CODE_TEXT as C, EMPTY_SIGNUP, FORGOT_TEXT as F, SIGNUP_TEXT as S, codeDigits, firstProblem, forgotEmailFrom, formProblems,
   signupBody, type SignupField, type SignupForm,
 } from '../lib/signup';
 import { font, useTheme, type Theme } from '../theme';
@@ -29,12 +29,12 @@ import { T } from '../ui/T';
 import { Mark } from '../ui/Top';
 import { Welcome } from '../ui/Welcome';
 
-type View_ = 'welcome' | 'login' | 'signup' | 'forgot';
+type View_ = 'welcome' | 'login' | 'signup' | 'forgot' | 'code';
 type Input = ComponentRef<typeof TextInput>;
 
 export default function Login() {
   const theme = useTheme();
-  const { api, signIn, signUp } = useAuth();
+  const { api, signIn, signUp, verifyCode } = useAuth();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const params = useLocalSearchParams<{ invite?: string; at?: string }>();
   // A phone nobody has signed in on opens on the welcome, as the site's landing page
@@ -58,6 +58,11 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
 
+  // The code from the sign-up email (email confirmation, 8.12.2026)
+  const [codeEmail, setCodeEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [resent, setResent] = useState(false);
+
   // An invitation link (`app/join/[code].tsx`): opening an account, the code
   // carried along, as the site's `/signup?invite=`. `at` is new for every link.
   const { invite, at } = params;
@@ -74,6 +79,7 @@ export default function Login() {
     setView(next);
     setError(null);
     setSent(false);
+    setResent(false);
     if (next === 'forgot' && !email) setEmail(forgotEmailFrom(identifier));
     if (next !== 'login') setNotice(null);
     scroll.current?.scrollTo({ y: 0, animated: false });
@@ -90,8 +96,18 @@ export default function Login() {
     try {
       await signIn(identifier.trim(), password);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : MESSAGES.server);
       setBusy(false);
+      // An account that never typed the code from the email: a fresh code was
+      // sent, so ask for it here instead of a dead end
+      if (e instanceof ApiError && e.data?.needs_code && typeof e.data.email === 'string') {
+        setCodeEmail(e.data.email);
+        setCode('');
+        show('code');
+        setNotice(null);
+        setResent(true);
+        return;
+      }
+      setError(e instanceof ApiError ? e.message : MESSAGES.server);
     }
   }
 
@@ -108,6 +124,15 @@ export default function Login() {
     setError(null);
     try {
       const answer = await signUp(signupBody(form));
+      if (!answer.signedIn && answer.needsCode) {
+        // The account waits for the code from the email: ask for it here,
+        // without leaving the app
+        setCodeEmail(answer.email || form.email.trim());
+        setCode('');
+        setBusy(false);
+        show('code');
+        return;
+      }
       if (!answer.signedIn) {
         // The account exists, but no session opened: sign in with it
         setIdentifier(form.email.trim());
@@ -119,6 +144,35 @@ export default function Login() {
     } catch (e) {
       setError(e instanceof ApiError ? e.message : MESSAGES.server);
       setBusy(false);
+    }
+  }
+
+  async function submitCode() {
+    if (busy) return;
+    const digits = codeDigits(code);
+    if (!digits) {
+      setError(C.needCode);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setResent(false);
+    try {
+      await verifyCode(codeEmail, digits);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : MESSAGES.server);
+      setBusy(false);
+    }
+  }
+
+  async function resendCode() {
+    if (busy) return;
+    setError(null);
+    try {
+      await api.resendCode(codeEmail);
+      setResent(true);
+    } catch (e) {
+      setError(failureText(e instanceof ApiError ? e : null, MESSAGES.server));
     }
   }
 
@@ -149,8 +203,8 @@ export default function Login() {
 
   // Signing in shows the mark and the name alone (Matan, 6.12.2026); the
   // other two views say what they are, under a smaller mark.
-  const title = view === 'signup' ? S.title : view === 'forgot' ? F.title : null;
-  const sub = view === 'forgot' ? F.lede : null;
+  const title = view === 'signup' ? S.title : view === 'forgot' ? F.title : view === 'code' ? C.title : null;
+  const sub = view === 'forgot' ? F.lede : view === 'code' ? C.lede(codeEmail) : null;
   const mark = view === 'login' ? 112 : 64;
 
   if (view === 'welcome') return <Welcome onSignup={() => show('signup')} onLogin={() => show('login')} />;
@@ -308,8 +362,31 @@ export default function Login() {
             </>
           ) : null}
 
+          {view === 'code' ? (
+            <>
+              <Field theme={theme} label={C.code}>
+                <TextInput
+                  accessibilityLabel={C.code} value={code} onChangeText={(v) => setCode(codeDigits(v))}
+                  autoFocus keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode"
+                  returnKeyType="go" onSubmitEditing={submitCode} maxLength={10}
+                  style={[inputStyle(theme), ltr, { textAlign: 'center', fontSize: 24, letterSpacing: 6 }]}
+                />
+              </Field>
+              <ErrorBox theme={theme} text={error} />
+              {resent ? (
+                <View accessibilityRole="alert" style={{ backgroundColor: theme.track, borderRadius: 12, padding: 12, marginTop: 16 }}>
+                  <T style={{ color: theme.income, fontSize: 15 }}>{C.resent}</T>
+                </View>
+              ) : null}
+              <Submit theme={theme} busy={busy} label={C.submit} onPress={submitCode} />
+              <LinkButton theme={theme} label={C.resend} onPress={resendCode} style={{ alignSelf: 'center', marginTop: 16 }} />
+              <LinkButton theme={theme} label={C.back} onPress={() => { setIdentifier(codeEmail); show('login'); }}
+                style={{ alignSelf: 'center', marginTop: 12 }} />
+            </>
+          ) : null}
+
           <View style={{ flex: 1 }} />
-          {view !== 'forgot' ? (
+          {view !== 'forgot' && view !== 'code' ? (
             <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 32 }}>
               <T style={{ color: theme.textMuted, fontSize: 15 }}>{view === 'login' ? S.toSignup : S.toLogin}</T>
               <LinkButton

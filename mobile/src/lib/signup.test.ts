@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
-  cleanInvite, EMPTY_SIGNUP, fieldProblem, firstProblem, forgotEmailFrom, formProblems, phoneDigits, signupBody,
+  cleanInvite, CODE_TEXT, codeDigits, EMPTY_SIGNUP, fieldProblem, firstProblem, forgotEmailFrom, formProblems, phoneDigits, signupBody,
   type SignupForm,
 } from './signup.ts';
 
@@ -84,4 +84,15 @@ test('the password is typed twice, and the second typing is never sent', () => {
   assert.deepEqual(formProblems(good, { password_confirm: true }), {});
   assert.equal(firstProblem(good), null);
   assert.equal('password_confirm' in signupBody(good), false);
+});
+
+test('the code from the email keeps only its digits', () => {
+  assert.equal(codeDigits('4821 3590'), '48213590');
+  assert.equal(codeDigits('קוד: 48213590'), '48213590');
+  assert.equal(codeDigits('abc'), '');
+  assert.equal(codeDigits('123456789012'), '1234567890');
+});
+
+test('the code screen names the address the code went to', () => {
+  assert.match(CODE_TEXT.lede('noa@example.com'), /noa@example\.com/);
 });

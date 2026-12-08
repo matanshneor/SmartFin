@@ -163,9 +163,17 @@ export function createApi(options: ApiOptions) {
     signIn: (identifier: string, password: string) =>
       request<{ status: 'ok'; user: AppUser }>('POST', '/api/auth/login', { identifier, password }),
 
-    /** Opens an account; `signed_in: false` when the account exists but no session opened. */
+    /** Opens an account; `signed_in: false` when the account exists but no session opened. `needs_code`: the email holds a code to type. */
     signUp: (body: Record<string, string>) =>
-      request<{ status: 'ok'; signed_in: boolean; user?: AppUser; message?: string }>('POST', '/api/auth/signup', body),
+      request<{ status: 'ok'; signed_in: boolean; user?: AppUser; message?: string; needs_code?: boolean; email?: string | null }>(
+        'POST', '/api/auth/signup', body),
+
+    /** The code from the sign-up email: confirms the account and signs in. */
+    verifyCode: (email: string, code: string) =>
+      request<{ status: 'ok'; user: AppUser }>('POST', '/api/auth/verify', { email, code }),
+
+    /** Sends the sign-up code again. Always answers "ok". */
+    resendCode: (email: string) => request<{ status: 'ok' }>('POST', '/api/auth/resend', { email }),
 
     /** Always ends the session on this phone, even when the server can't be reached. */
     async signOut() {

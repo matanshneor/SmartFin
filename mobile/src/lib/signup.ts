@@ -32,6 +32,23 @@ export const SIGNUP_TEXT = {
   toLoginLink: 'להתחברות',
 };
 
+/** The screen after signing up, while the account waits for the code from the email (8.12.2026). */
+export const CODE_TEXT = {
+  title: 'אימות המייל',
+  lede: (email: string) => `שלחנו קוד אימות אל ${email}. הקלידו אותו כאן כדי להפעיל את החשבון.`,
+  code: 'קוד אימות',
+  needCode: 'נא להקליד את הקוד מהמייל',
+  submit: 'אישור',
+  resend: 'שליחת קוד חדש',
+  resent: 'שלחנו קוד חדש. כדאי לבדוק גם בספאם.',
+  back: 'חזרה להתחברות',
+};
+
+/** Only the digits of what was typed or pasted ("4821 3590", "קוד: 48213590"). */
+export function codeDigits(raw: string): string {
+  return raw.replace(/\D/g, '').slice(0, 10);
+}
+
 export const FORGOT_TEXT = {
   title: 'איפוס סיסמה',
   lede: 'הזינו את המייל שאיתו נרשמתם — נשלח אליו קישור לקביעת סיסמה חדשה.',

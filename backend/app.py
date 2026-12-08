@@ -1113,6 +1113,12 @@ def _looks_like_email(value: str) -> bool:
     return len(value) <= 254 and bool(_EMAIL_RE.match(value))
 
 
+# An account that signed up but never typed the code from the email
+# (8.12.2026). `_sign_in` sends a fresh code, and both sign-in screens move to
+# the code screen instead of a dead end.
+_UNCONFIRMED = "החשבון עדיין לא אומת. שלחנו קוד אימות חדש למייל."
+
+
 def _login_error(err: str) -> str:
     """Maps a sign-in failure to a message that says what happened.
 
@@ -1130,8 +1136,7 @@ def _login_error(err: str) -> str:
     The signup side carefully maps five different errors; here there were none."""
     text = (err or "").lower()
     if "email not confirmed" in text or "not confirmed" in text:
-        return ("החשבון עדיין לא אומת. בדקו את תיבת המייל — נשלח אליכם "
-                "קישור אישור, וייתכן שהוא בספאם.")
+        return _UNCONFIRMED
     if "rate limit" in text or "too many" in text:
         return "יותר מדי ניסיונות בזמן קצר — נסו שוב בעוד כמה דקות"
     if "not configured" in text or "connection" in text or "timeout" in text:
@@ -1259,7 +1264,13 @@ def _sign_in(identifier: str, password: str):
 
     response, err = db.sign_in(email, password) if email else (None, "not found")
     if err:
-        return _login_error(err)
+        error = _login_error(err)
+        if error == _UNCONFIRMED:
+            g.pending_email = email
+            ok, resend_err = db.resend_signup_code(email)
+            if not ok:
+                logger.warning("resend code at sign-in: %s", resend_err)
+        return error
     metadata = getattr(response.user, "user_metadata", None) or {}
     return _begin_session(response.user.id, response.user.email,
                           response.session.access_token, response.session.refresh_token,
@@ -1284,6 +1295,8 @@ def login():
     if request.method == "POST":
         identifier = request.form.get("identifier", "").strip()
         error = _sign_in(identifier, request.form.get("password", ""))
+        if error == _UNCONFIRMED:
+            return redirect(url_for("verify_email", email=g.pending_email))
         if not error:
             # From here on the device is known: even if the session ends one
             # day, the root takes it to the sign-in form and not back to the
@@ -1357,6 +1370,35 @@ def join_link(code):
     return redirect(url_for("signup", invite=code))
 
 
+def _code_sent(email: str) -> str:
+    """What sign-up says when the account waits for the code from the email
+    (8.12.2026). Also how the callers recognise that case."""
+    return f"שלחנו קוד אימות אל {email}. הקלידו אותו כדי להפעיל את החשבון."
+
+
+def _verify_code(email: str, code: str):
+    """Checks the code from the sign-up email and signs in. Returns an error
+    message, or `None` once signed in. One path for the site and the app."""
+    email = (email or "").strip()
+    code = re.sub(r"\D", "", code or "")
+    if not email or not code:
+        return "נא להקליד את הקוד מהמייל"
+    data, err = db.verify_signup_code(email, code)
+    if err:
+        low = err.lower()
+        if "rate" in low or "too many" in low:
+            return "יותר מדי ניסיונות בזמן קצר — נסו שוב בעוד כמה דקות"
+        if "expired" in low or "invalid" in low or "otp" in low:
+            return "הקוד שגוי או שפג תוקפו. אפשר לבקש קוד חדש."
+        logger.error("verify code: %s", err)
+        return "האימות נכשל — נסו שוב בעוד רגע"
+    user = data.get("user") or {}
+    metadata = user.get("user_metadata") or {}
+    return _begin_session(user["id"], user.get("email") or email,
+                          data["access_token"], data.get("refresh_token"), data.get("expires_at"),
+                          pending_invite=_clean_invite(metadata.get("invite_code") or ""))
+
+
 def _sign_up(first_name, last_name, email, phone, password, invite_code, password_confirm=None):
     """Opens an account, joins the invited family, and signs in. Returns
     `(error, signed_in, message)`: an error message or `None`; whether a session
@@ -1425,9 +1467,7 @@ def _sign_up(first_name, last_name, email, phone, password, invite_code, passwor
                 # Email confirmation is on (8.12.2026): no session until the
                 # link is clicked. The invite code waits in the user's metadata
                 # and is used at the first sign-in (`_begin_session`).
-                return None, False, (
-                    f"כמעט סיימנו! שלחנו מייל אל {email}. לחצו על הקישור שבו כדי "
-                    "להפעיל את החשבון, ואז התחברו. לא הגיע? כדאי לבדוק בספאם.")
+                return None, False, _code_sent(email)
             if invite_code and response and response.user:
                 # The RPC identifies the joiner through auth.uid(), so the
                 # client must carry the new user's token. Don't rely on the
@@ -1487,6 +1527,8 @@ def signup():
                 # Without categories (a new family) home redirects to the
                 # onboarding wizard
                 return _remember_device(redirect(url_for("dashboard")), email)
+            if message == _code_sent(email):
+                return _remember_device(redirect(url_for("verify_email", email=email)), email)
             # Signup doesn't sign in automatically, but it does make the
             # device known: someone who just opened an account certainly
             # doesn't need to see the marketing page again, and their email
@@ -1627,6 +1669,8 @@ def api_login():
     # phone): the old one is closed only once the new one is open
     previous = dict(session)
     error = _sign_in(identifier, password)
+    if error == _UNCONFIRMED:
+        return jsonify({"error": error, "needs_code": True, "email": g.pending_email}), 401
     if error:
         return jsonify({"error": error}), 401
     _replace_session(previous)
@@ -1648,11 +1692,72 @@ def api_signup():
     if error:
         return jsonify({"error": error}), 422
     if not signed_in:
-        # The account exists but no session opened (email confirmation is on,
-        # or the profile could not be read): the app shows the sign-in form
-        return jsonify({"status": "ok", "signed_in": False, "message": message})
+        # The account exists but no session opened. Email confirmation: the app
+        # asks for the code (`needs_code`); otherwise (the profile could not be
+        # read) it shows the sign-in form.
+        email = _field(body, "email").strip()
+        needs_code = message == _code_sent(email)
+        return jsonify({"status": "ok", "signed_in": False, "message": message,
+                        "needs_code": needs_code, "email": email if needs_code else None})
     _replace_session(previous)
     return jsonify({"status": "ok", "signed_in": True, "user": _app_user()})
+
+
+@app.route("/api/auth/verify", methods=["POST"])
+@limiter.limit("10 per minute")
+def api_verify():
+    """The code from the sign-up email, typed in the app: confirms and signs in."""
+    refused = _app_only()
+    if refused:
+        return refused
+    body = request.get_json(silent=True) or {}
+    previous = dict(session)
+    error = _verify_code(_field(body, "email"), _field(body, "code"))
+    if error:
+        return jsonify({"error": error}), 401
+    _replace_session(previous)
+    return jsonify({"status": "ok", "user": _app_user()})
+
+
+@app.route("/api/auth/resend", methods=["POST"])
+@limiter.limit("3 per minute")
+def api_resend():
+    """A new sign-up code. Always "sent": the answer must not tell whether the
+    address has an account waiting."""
+    refused = _app_only()
+    if refused:
+        return refused
+    email = _field(request.get_json(silent=True) or {}, "email").strip()
+    if email and _looks_like_email(email):
+        ok, err = db.resend_signup_code(email)
+        if not ok:
+            logger.warning("resend code: %s", err)
+    return jsonify({"status": "ok"})
+
+
+@app.route("/verify-email", methods=["GET", "POST"])
+@limiter.limit("10 per minute", methods=["POST"])
+def verify_email():
+    """The site's code screen, after signing up (8.12.2026)."""
+    if "user_id" in session:
+        return redirect(url_for("dashboard"))
+    email = (request.values.get("email") or "").strip()
+    error = notice = None
+    if request.method == "POST":
+        if request.form.get("resend"):
+            if email and _looks_like_email(email):
+                ok, err = db.resend_signup_code(email)
+                if not ok:
+                    logger.warning("resend code: %s", err)
+            notice = "שלחנו קוד חדש. כדאי לבדוק גם בספאם."
+        else:
+            error = _verify_code(email, request.form.get("code", ""))
+            if not error:
+                return _remember_device(redirect(url_for("dashboard")), email)
+    response = make_response(render_template("verify_email.html", email=email,
+                                             error=error, notice=notice))
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.route("/api/auth/logout", methods=["POST"])
