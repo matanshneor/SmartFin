@@ -128,7 +128,7 @@ export default function CompareScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={theme.goldBright} />}>
         <Top theme={theme} style={{ minHeight: insets.top + TOP_SHORT, paddingTop: insets.top + 14, paddingHorizontal: 20 }}>
           <T weight="medium" accessibilityRole="header" style={{ color: theme.heroText, fontSize: 21 }}>{COMPARE_TEXT.title}</T>
-          <T style={{ color: theme.heroTextMuted, fontSize: 13, marginTop: 9, marginBottom: 36 }}>{COMPARE_TEXT.subtitle}</T>
+          <T style={{ color: theme.heroTextMuted, fontSize: 13, marginTop: 9, marginBottom: 29 }}>{COMPARE_TEXT.subtitle}</T>
         </Top>
 
         <View
