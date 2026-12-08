@@ -81,8 +81,7 @@ export default function ProjectsScreen() {
               {view.hero.summary.sub ? <T style={{ color: theme.heroTextMuted, fontSize: 13 }}>{view.hero.summary.sub}</T> : null}
             </View>
           ) : null}
-          {view?.hero.count ? <T style={{ color: theme.heroTextMuted, fontSize: 15, marginTop: 6 }}>{view.hero.count}</T> : null}
-          <T style={{ color: theme.heroTextMuted, fontSize: 13, marginTop: 6, marginBottom: 12 }}>{PROJECTS_TEXT.note}</T>
+          <T style={{ color: theme.heroTextMuted, fontSize: 13, marginTop: 2, marginBottom: 12 }}>{PROJECTS_TEXT.note}</T>
         </Top>
 
         {offline ? <OfflineNote theme={theme} /> : null}

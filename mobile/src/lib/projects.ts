@@ -100,7 +100,7 @@ export const projectPath = (id: string) => `/api/screens/project/${encodeURIComp
 export const PROJECTS_TEXT = {
   edit: 'עריכת פרויקט',
   title: 'פרויקטים',
-  note: 'העסקאות של הפרויקטים לא נכללות במאזן החודש',
+  note: 'מעקב אחרי הוצאה גדולה או יעד חיסכון',
   active: 'פרויקטים פעילים',
   finished: 'הסתיימו',
   personal: 'אישי',
