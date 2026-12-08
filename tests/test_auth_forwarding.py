@@ -12,7 +12,8 @@ from backend import supabase_config as db
 pytestmark = pytest.mark.unit
 
 SECRET = "sb_secret_test"
-ANON_HEADERS = {"apikey": "anon-jwt", "Authorization": "Bearer anon-jwt", "X-Client-Info": "x"}
+# `apiKey`, as supabase-py 2.5.3 spells it
+ANON_HEADERS = {"apiKey": "anon-jwt", "Authorization": "Bearer anon-jwt", "X-Client-Info": "x"}
 
 
 class Auth:
@@ -91,6 +92,8 @@ def test_with_the_key_the_client_address_is_forwarded(monkeypatch, flask_request
     assert sent["apikey"] == SECRET
     assert sent["Sb-Forwarded-For"] == "203.0.113.7"
     assert "Authorization" not in sent
+    # exactly one key, whatever the spelling
+    assert [k for k in sent if k.lower() == "apikey"] == ["apikey"]
     assert sent["X-Client-Info"] == "x"
     # and the shared client is left exactly as it was
     assert auth._headers == ANON_HEADERS
