@@ -441,9 +441,13 @@ def _forwarded_auth_call(client, call):
     extra = _forwarding_headers()
     if extra:
         original = client.auth._headers
-        # No Authorization: it carried the anon JWT, which would contradict the
-        # secret apikey. The token and signup endpoints need only the apikey.
-        headers = {k: v for k, v in original.items() if k.lower() != "authorization"}
+        # Drop the anon key under any spelling: supabase-py sends it as `apiKey`,
+        # and a second `apikey` beside it made Supabase see two keys and answer
+        # 401 (8.12.2026, caught in production by the fallback). No Authorization
+        # either: it carried the anon JWT. The token and signup endpoints need
+        # only the apikey.
+        headers = {k: v for k, v in original.items()
+                   if k.lower() not in ("authorization", "apikey")}
         headers.update(extra)
         client.auth._headers = headers
         try:
