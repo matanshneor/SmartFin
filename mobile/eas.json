@@ -7,13 +7,15 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://smartfinplus.com"
+        "EXPO_PUBLIC_API_URL": "https://smartfinplus.com",
+        "SENTRY_ALLOW_FAILURE": "true"
       }
     },
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://smartfinplus.com"
+        "EXPO_PUBLIC_API_URL": "https://smartfinplus.com",
+        "SENTRY_ALLOW_FAILURE": "true"
       }
     }
   },

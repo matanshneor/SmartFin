@@ -102,6 +102,14 @@
         {
           "iosUrlScheme": "com.googleusercontent.apps.958858507013-sr8q26irqnbkrlkvf2er0a6g0emgvh54"
         }
+      ],
+      [
+        "@sentry/react-native",
+        {
+          "url": "https://sentry.io/",
+          "organization": "matan-shneor",
+          "project": "smartfin-app"
+        }
       ]
     ],
     "scheme": "smartfin",

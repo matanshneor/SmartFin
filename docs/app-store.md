@@ -79,7 +79,7 @@ Tracking: **No**. Nothing is used for advertising or shared with data brokers.
 | Identifiers: user ID | yes | yes | App functionality |
 | Identifiers: device ID (the address notifications are sent to, only when they are turned on) | yes | yes | App functionality |
 | Usage data: product interaction (when the app is opened, nothing about what was done) | yes | yes | Analytics |
-| Diagnostics | no: the app sends no crash reports (Sentry is on the server only) | | |
+| Diagnostics: crash data (Sentry, since 9.12: the error, the app version, the phone model and system; no user, no IP, no screens) | yes | no | App functionality |
 | Location, contacts, health, browsing, search, purchases | no | | |
 
 The answers follow `frontend/templates/privacy.html`; when one changes, the
