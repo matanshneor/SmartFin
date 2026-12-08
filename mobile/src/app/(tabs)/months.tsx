@@ -95,7 +95,7 @@ export default function CompareScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: theme.bg }}>
         <StatusBar style="auto" />
-        <Top theme={theme} style={{ height: insets.top + 130 }}>{null}</Top>
+        <Top theme={theme} style={{ height: insets.top + TOP_SHORT }}>{null}</Top>
         <View style={{ marginTop: -40 }}>
           <ScreenSkeleton theme={theme} />
         </View>
