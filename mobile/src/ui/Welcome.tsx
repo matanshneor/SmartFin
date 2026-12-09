@@ -6,13 +6,13 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Image, Pressable, useColorScheme, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { currentMonth, monthLabel } from '../lib/month';
 import { shotBox, WELCOME_TEXT as W } from '../lib/welcome';
-import { useTheme } from '../theme';
+import { useTheme, useColorMode } from '../theme';
 import { GoogleButton } from './GoogleButton';
 import { LegalLinks } from './LegalLinks';
 import { T } from './T';
@@ -29,7 +29,7 @@ export function Welcome({ onSignup, onLogin, onApple, onGoogle }: {
   onSignup: () => void; onLogin: () => void; onApple?: () => void; onGoogle?: () => void;
 }) {
   const theme = useTheme();
-  const dark = useColorScheme() === 'dark';
+  const dark = useColorMode() === 'dark';
   const [room, setRoom] = useState(0);
   const box = shotBox(room - 12 - FRAME, SHOT);
 

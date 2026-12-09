@@ -1,5 +1,8 @@
 /** The site's colours (`frontend/static/css/style.css`, `:root`), for both themes. */
-import { useColorScheme } from 'react-native';
+import { useSyncExternalStore } from 'react';
+import { Appearance, AppState } from 'react-native';
+
+type Look = 'light' | 'dark';
 
 const light = {
   /** The top of every screen (Ivory): gold to a soft sage, ending in a curve. */
@@ -136,8 +139,40 @@ const dark: typeof light = {
 
 export type Theme = typeof light;
 
+/*
+ * The phone's light or dark, held steady while the app is not in front
+ * (Matan, 9.12). Going to the background, iOS draws the app's snapshot for
+ * the app switcher in both looks, and says "dark" for a moment on a phone set
+ * to light: the lock screen was redrawn dark, and coming back it showed dark
+ * for an instant. Changes count only while the app is active; on coming back
+ * the phone's look is read afresh.
+ */
+let steady: Look = Appearance.getColorScheme() === 'dark' ? 'dark' : 'light';
+const listeners = new Set<() => void>();
+
+function settle() {
+  if (AppState.currentState !== 'active') return;
+  const now: Look = Appearance.getColorScheme() === 'dark' ? 'dark' : 'light';
+  if (now === steady) return;
+  steady = now;
+  listeners.forEach((listener) => listener());
+}
+
+Appearance.addChangeListener(settle);
+AppState.addEventListener('change', settle);
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** The phone's look, steady: what every screen reads instead of `useColorScheme`. */
+export function useColorMode(): Look {
+  return useSyncExternalStore(subscribe, () => steady);
+}
+
 export function useTheme(): Theme {
-  return useColorScheme() === 'dark' ? dark : light;
+  return useColorMode() === 'dark' ? dark : light;
 }
 
 export const font = {

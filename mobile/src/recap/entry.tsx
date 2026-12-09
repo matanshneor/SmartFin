@@ -2,11 +2,11 @@
  * What opens a summary from the other screens: the button on a month ("סיכום
  * החודש", "לסיכום החודש המלא") and the dark card of a year.
  */
-import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, Line, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { HOME_TEXT } from '../lib/home';
-import { type Theme } from '../theme';
+import { type Theme, useColorMode } from '../theme';
 import { Onward } from '../ui/kit';
 import { T } from '../ui/T';
 
@@ -50,7 +50,7 @@ export function RecapButton({ theme, label, onPress, onDark = false }: {
 export function YearCard({ theme, title, sub, onPress, onClose }: {
   theme: Theme; title: string; sub: string; onPress: () => void; onClose?: () => void;
 }) {
-  const dark = useColorScheme() === 'dark';
+  const dark = useColorMode() === 'dark';
   const gold = dark ? theme.goldBright : theme.goldText;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 18, overflow: 'hidden', backgroundColor: theme.heroBg }}>
