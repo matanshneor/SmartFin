@@ -116,7 +116,7 @@
         }
       ]
     ],
-    "scheme": "smartfin",
+    "scheme": "smartfinplus",
     "extra": {
       "supportsRTL": true,
       "eas": {
