@@ -74,6 +74,9 @@ import { Top as IvoryTop } from '../../ui/Top';
 type Open = 'familyName' | 'move' | 'reset' | 'remove' | 'profile' | 'email' | 'phone' | 'password' | 'delete' | null;
 const NO_PASSWORD: PasswordForm = { current: '', next: '', confirm: '' };
 
+/** Between the status bar and an opened box's title. */
+const BOX_GAP = 16;
+
 export default function SettingsScreen() {
   const theme = useTheme();
   const go = useGo();
@@ -105,7 +108,9 @@ export default function SettingsScreen() {
     if (follows) {
       setTimeout(() => {
         const at = starts.current.content + (which === 'account' ? 0 : starts.current.card + (starts.current.group[which] ?? 0));
-        scroller.current?.scrollTo({ y: Math.max(0, at - 12), animated: true });
+        // Its title just under the status bar and the island, not behind them
+        // (Matan, 9.12, build 8: it went up to the very top)
+        scroller.current?.scrollTo({ y: Math.max(0, at - insets.top - BOX_GAP), animated: true });
       }, 60);
     }
   };
