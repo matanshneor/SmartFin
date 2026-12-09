@@ -1,6 +1,6 @@
 """The installed app (round 4, E6).
 
-Whoever installed SmartFin to the home screen before signing in saw the marketing
+Whoever installed SmartFin+ to the home screen before signing in saw the marketing
 page on first open and not the sign-in: the app installed on iPhone has its own
 cookies, and `sf_returning` wasn't in them yet. Opening from the icon is now
 marked (`?app=1`).

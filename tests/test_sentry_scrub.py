@@ -1,7 +1,7 @@
 """
 Tests for the filter that scrubs Sentry events before sending.
 
-SmartFin handles financial data, and the receipt-scan route carries an image of a
+SmartFin+ handles financial data, and the receipt-scan route carries an image of a
 real receipt. Sending the request body to an external service directly contradicts
 the privacy policy, so this promise needs to be enforced by a test and not only
 written in a comment: a future upgrade of the SDK's defaults wouldn't be noticed

@@ -1,4 +1,4 @@
-// Screenshots of the SmartFin harness servers (see serve.py).
+// Screenshots of the SmartFin+ harness servers (see serve.py).
 //   node shoot.cjs [group ...]     groups: A B C D E S   (default: all)
 const { chromium } = require('playwright');
 const fs = require('fs');

@@ -1,6 +1,6 @@
 # Two services: a frontend in front of the backend
 
-SmartFin runs today as one Railway service (`smartfin`): Flask under gunicorn
+SmartFin+ runs today as one Railway service (`smartfin`): Flask under gunicorn
 writes the pages, serves the static files and answers the API. This document
 describes splitting it into two services, the code that makes it possible
 (part A, in the repository), and the steps to do it on Railway (part B, not

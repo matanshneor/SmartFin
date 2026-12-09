@@ -1,4 +1,4 @@
-"""Runs the real SmartFin app over an in-memory dataset, for screenshots.
+"""Runs the real SmartFin+ app over an in-memory dataset, for screenshots.
 
     python -B serve.py <scenario> <port> [YYYY-MM-DD]
 

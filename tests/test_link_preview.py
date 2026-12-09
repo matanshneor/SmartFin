@@ -58,7 +58,7 @@ def test_each_page_says_what_it_is(page):
     block = html[html.index("{% set og_title"):]
     title = block[:block.index("%}")]
 
-    assert "SmartFin" in title
+    assert "SmartFin+" in title
     assert len(title) > 30, "too generic a title"
 
 
@@ -117,7 +117,7 @@ def test_the_invite_says_who_is_inviting():
     msg = _messages()["named"]
 
     assert "משפחת שניאור" in msg
-    assert "SmartFin" in msg
+    assert "SmartFin+" in msg
 
 
 def test_a_family_without_a_name_still_reads_properly():
