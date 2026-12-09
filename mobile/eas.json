@@ -8,14 +8,16 @@
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://smartfinplus.com",
-        "SENTRY_ALLOW_FAILURE": "true"
+        "SENTRY_ALLOW_FAILURE": "true",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://bd57f1316526a8f030a5fca776898865@o4511302279757824.ingest.us.sentry.io/4512570785202176"
       }
     },
     "preview": {
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://smartfinplus.com",
-        "SENTRY_ALLOW_FAILURE": "true"
+        "SENTRY_ALLOW_FAILURE": "true",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://bd57f1316526a8f030a5fca776898865@o4511302279757824.ingest.us.sentry.io/4512570785202176"
       }
     }
   },
