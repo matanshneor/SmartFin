@@ -4,8 +4,10 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import * as Sentry from '@sentry/react-native';
 
 import { AuthProvider, useAuth } from '../lib/auth';
+import { crashOptions } from '../lib/crashes';
 import { loadLock } from '../lib/lockStore';
 import { loadSeen, markSeen } from '../lib/seen';
 import { useTheme } from '../theme';
@@ -15,11 +17,17 @@ import { NotificationTaps } from '../ui/NotificationTaps';
 import { OverlayProvider } from '../ui/overlays';
 import { T } from '../ui/T';
 
+// Crash reports (`lib/crashes.ts`): off without a DSN and in development
+const crashes = crashOptions(process.env.EXPO_PUBLIC_SENTRY_DSN, __DEV__);
+if (crashes) Sentry.init(crashes as Sentry.ReactNativeOptions);
+
 SplashScreen.preventAutoHideAsync();
 // Light or dark is the phone's own (`userInterfaceStyle: automatic`), and so
 // is the text size (`ui/T.tsx`): the app has no setting of its own (Matan, 7.12)
 
-export default function RootLayout() {
+export default Sentry.wrap(RootLayout);
+
+function RootLayout() {
   const [fontsReady] = useFonts({ Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold, Rubik_700Bold });
   return (
     <SafeAreaProvider>
