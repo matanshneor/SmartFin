@@ -32,8 +32,6 @@ export function LockGate() {
   const { signOut } = useAuth();
   // Locked from the first frame: the screens under it are never seen first
   const [locked, setLocked] = useState(lockOn);
-  // Out of sight while the app is away, whether or not it comes back locked
-  const [covered, setCovered] = useState(false);
   const lockedNow = useRef(locked);
   lockedNow.current = locked;
   const asking = useRef(false);
@@ -62,16 +60,18 @@ export function LockGate() {
   useEffect(() => {
     const listening = AppState.addEventListener('change', (state) => {
       // The phone's own question puts the app aside without sending it away
-      // ("inactive"): only a real leaving counts
+      // ("inactive"): only a real leaving counts.
+      // No cover while away (Matan, 9.12): it went up after iOS had already
+      // taken the app switcher's picture, so it hid nothing there, and coming
+      // back within the minute it showed for an instant. Back within the
+      // minute the app is simply there; after it, the lock stands up again.
       if (state === 'background') {
         if (leftAt.current === null) leftAt.current = Date.now();
-        if (lockOn()) setCovered(true);
         return;
       }
       if (state !== 'active' || leftAt.current === null) return;
       const away = Date.now() - leftAt.current;
       leftAt.current = null;
-      setCovered(false);
       if (!lockOn()) return;
       if (lockedNow.current || locksOnReturn(away)) {
         setLocked(true);
@@ -82,7 +82,7 @@ export function LockGate() {
   }, [ask]);
 
   // Standing while it is wanted, and for the moment of its fading after
-  const wanted = locked || covered;
+  const wanted = locked;
   const [standing, setStanding] = useState(wanted);
   const seen = useRef(new Animated.Value(1)).current;
   // Fading, it stays as it was: the button does not leave before the rest
