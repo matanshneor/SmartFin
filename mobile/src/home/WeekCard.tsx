@@ -222,7 +222,7 @@ function Bar({ theme, day, selected, onPress }: { theme: Theme; day: WeekDay; se
       {/* The ring of the open day sits around the bar, so the bar keeps its size */}
       <View
         style={{
-          alignSelf: 'stretch', maxWidth: 38, padding: 2, borderRadius: 11, borderWidth: 2,
+          width: '100%', maxWidth: 38, padding: 2, borderRadius: 11, borderWidth: 2,
           borderColor: selected ? theme.goldBorder : 'transparent',
         }}>
         <View
