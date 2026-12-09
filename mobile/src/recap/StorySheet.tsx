@@ -7,12 +7,12 @@
  * ✕ is always within reach. Everything under it scrolls, the dark top too.
  */
 import { useState, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, useColorScheme, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Line, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { RECAP_TEXT, type Figure } from '../lib/recap';
-import { useTheme, type Theme } from '../theme';
+import { useTheme, type Theme, useColorMode } from '../theme';
 import { SheetUnder, useSheetMotion } from '../ui/overlays';
 import { T } from '../ui/T';
 
@@ -74,7 +74,7 @@ export function StorySheet({ visible, onClose, onGone, kicker, title, sub, figur
   children: ReactNode;
 }) {
   const theme = useTheme();
-  const dark = useColorScheme() === 'dark';
+  const dark = useColorMode() === 'dark';
   const insets = useSafeAreaInsets();
   const { mounted, open, height, handle, moving } = useSheetMotion({ visible, onClose, onGone });
   const [width, setWidth] = useState(0);

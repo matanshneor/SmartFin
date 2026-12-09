@@ -8,7 +8,7 @@ import * as Linking from 'expo-linking';
 import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, useColorScheme, View, type TextInputProps } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path, Polyline } from 'react-native-svg';
 
@@ -23,7 +23,7 @@ import {
   CODE_TEXT as C, EMPTY_SIGNUP, FORGOT_TEXT as F, SIGNUP_TEXT as S, codeDigits, firstProblem, forgotEmailFrom, formProblems,
   signupBody, type SignupField, type SignupForm,
 } from '../lib/signup';
-import { font, useTheme, type Theme } from '../theme';
+import { font, useTheme, type Theme, useColorMode } from '../theme';
 import { hebrewField } from '../ui/kit';
 import { T } from '../ui/T';
 import { Mark } from '../ui/Top';
@@ -39,7 +39,7 @@ type Input = ComponentRef<typeof TextInput>;
 
 export default function Login() {
   const theme = useTheme();
-  const scheme = useColorScheme();
+  const scheme = useColorMode();
   const { api, signIn, signUp, verifyCode, signInWithApple, signInWithGoogle, completeProfile } = useAuth();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const params = useLocalSearchParams<{ invite?: string; at?: string }>();

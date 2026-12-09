@@ -93,7 +93,11 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#141007"
+          "backgroundColor": "#F1E7C8",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#141007"
+          }
         }
       ],
       "expo-apple-authentication",
