@@ -8,7 +8,7 @@ questions. The app's own settings are in `mobile/app.json` and
 
 | Field | Value |
 |---|---|
-| Bundle ID (iOS) and package (Android) | `com.matanshneor.smartfin`. Final once the first build is uploaded; until then it can still be changed in `mobile/app.json` |
+| Bundle ID (iOS) and package (Android) | `com.matanshneor.smartfinplus` (since 9.12.2026; App Store Connect app 6845045408). The first TestFlight builds used `com.matanshneor.smartfin`, now the unpublished record "SmartFin+ old" (6843740405); a bundle id Apple has seen cannot be reused or deleted |
 | Version | `1.0.0`; the build number is kept by Expo's build service (`appVersionSource: remote`, `autoIncrement`) |
 | Server | `https://smartfinplus.com` (`EXPO_PUBLIC_API_URL` in `eas.json`) |
 | Encryption | HTTPS only: `usesNonExemptEncryption: false`, so no export questions at upload |
