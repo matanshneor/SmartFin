@@ -365,7 +365,7 @@ one date and the subjects; the wording itself is for a lawyer.
 `ios.config.usesNonExemptEncryption: false`, a privacy manifest, camera and
 photo usage strings in Hebrew.
 
-Done: `com.matanshneor.smartfin` for both stores, no export encryption, the
+Done: `com.matanshneor.smartfin` for both stores (`…smartfinplus` since 9.12.2026), no export encryption, the
 privacy manifest, Hebrew as the development region (the camera and photo
 strings were already Hebrew), `expo-splash-screen` with the mark on the
 dark background, and SmartFin+'s icons in place of Expo's placeholders

@@ -8,7 +8,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.matanshneor.smartfin",
+      "bundleIdentifier": "com.matanshneor.smartfinplus",
       "associatedDomains": [
         "applinks:smartfinplus.com"
       ],
@@ -63,7 +63,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.matanshneor.smartfin"
+      "package": "com.matanshneor.smartfinplus"
     },
     "web": {
       "favicon": "./assets/favicon.png"

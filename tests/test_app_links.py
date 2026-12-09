@@ -38,7 +38,7 @@ def test_the_app_named_is_the_one_that_is_built():
     and the app names this site back."""
     with open(os.path.join(_HERE, "..", "mobile", "app.json"), encoding="utf-8") as f:
         ios = json.load(f)["expo"]["ios"]
-    (app_id,) = _answer().get_json()["applinks"]["details"][0]["appIDs"]
+    app_id = _answer().get_json()["applinks"]["details"][0]["appIDs"][0]
     team, _, bundle = app_id.partition(".")
     assert team == "7BGAUGJ263"
     assert bundle == ios["bundleIdentifier"]
