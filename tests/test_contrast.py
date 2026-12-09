@@ -1,7 +1,7 @@
 """
 Contrast tests.
 
-SmartFin's gold (#A67C00) gave 3.82:1 on white, below the 4.5 the standard
+SmartFin+'s gold (#A67C00) gave 3.82:1 on white, below the 4.5 the standard
 requires for normal text. It touched the whole app, including the primary
 button: white on the light end of the gradient gave 2.75:1, and that is the
 button for sign-in, signup and the setup wizard.

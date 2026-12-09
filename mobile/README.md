@@ -1,4 +1,4 @@
-# SmartFin: the phone app
+# SmartFin+: the phone app
 
 The app for the App Store (and later Google Play), built with Expo (React
 Native, TypeScript). It talks to the same server as the site; the contract is

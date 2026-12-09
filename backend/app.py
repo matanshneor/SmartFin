@@ -757,7 +757,7 @@ def _adopt_newer_tokens(sid) -> bool:
 # ─── Device memory ──────────────────────────────────────────────────────────
 #
 # The landing page is a marketing page, meant for people who don't know
-# SmartFin. Someone who has signed in from this device once doesn't need to see
+# SmartFin+. Someone who has signed in from this device once doesn't need to see
 # it again, not even when the session ends or they signed out themselves. The
 # two cookies here are the only memory that survives the end of a session, so
 # they are separate from the session cookie and hold only the minimum:

@@ -56,7 +56,7 @@ def test_the_landing_page_explains_and_invites(anon):
     is just a page."""
     body = anon.get("/").get_data(as_text=True)
 
-    assert "SmartFin" in body
+    assert "SmartFin+" in body
     assert "/signup" in body, "a sign-up call to action is missing"
     assert "/login" in body, "a link for those already registered is missing"
 
