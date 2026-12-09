@@ -19,38 +19,41 @@ questions. The app's own settings are in `mobile/app.json` and
 
 ## The listing (Hebrew, paste as is)
 
-- **Name** (30 characters at most): `SmartFin+ – תקציב משפחתי`
-- **Subtitle** (30 at most): `כל ההוצאות של המשפחה במקום אחד`
+Chosen with Matan on 9.12.2026, line by line.
+
+- **Name** (30 characters at most): `SmartFin+`
+- **Subtitle** (30 at most): `ניהול תקציב משפחתי`
 - **Category**: Finance. Secondary: Productivity
 - **Age rating**: 4+ (no objectionable content). The terms say 18, or with a parent's consent
 - **Support URL**: `https://smartfinplus.com/`
 - **Privacy policy URL**: `https://smartfinplus.com/privacy`
 - **Terms (custom EULA)**: `https://smartfinplus.com/terms`. Its store section holds the clauses Apple requires of a custom agreement
-- **Keywords** (100 at most, comma-separated, no spaces after commas):
-  `תקציב,הוצאות,הכנסות,משפחה,חיסכון,כסף,קבלות,ניהול כספים,משכורת,חודש`
-- **Promotional text** (170 at most):
-  `התקציב של כל המשפחה, משותף ומעודכן: רושמים הוצאה בשניות, מצלמים קבלה, ורואים בכל רגע כמה נשאר לחודש.`
+- **Keywords** (100 at most, comma-separated, no spaces after commas; no word of the name or subtitle, which Apple already counts):
+  `הוצאות,הכנסות,חיסכון,כסף,כספים,קבלות,משכורת,משפחה,בית,זוג,אשראי,חשבונות,מעקב,חודשי,משותף,budget`
+- **Promotional text** (170 at most; can change at any time without a review, and is not searched):
+  `רואים בכל רגע לאן הולך הכסף. SmartFin+ מחברת את כל המשפחה לתקציב אחד משותף, בלי הפתעות בסוף החודש – ועוזרת לכם לחסוך יותר.`
 - **Description**:
 
 ```
-SmartFin+ היא הדרך הפשוטה לנהל את התקציב של המשפחה — ביחד.
+כל המשפחה על תקציב אחד – וכל אחד רואה בדיוק לאן הולך הכסף.
 
-כל בני המשפחה רושמים הכנסות והוצאות באותו מקום, ורואים את אותה תמונה:
-כמה נכנס החודש, כמה יצא, וכמה נשאר.
+ב-SmartFin+ כל בני הבית רושמים הוצאות והכנסות, והכל מתעדכן אצל כולם בזמן אמת. ככה רואים בכל רגע כמה נכנס, כמה יצא, וכמה נשאר – ויודעים איפה אפשר לחסוך.
 
-• הוספת עסקה בשניות, עם קטגוריות שאתם מגדירים
-• צילום קבלה — הסכום, בית העסק והתאריך מתמלאים לבד
-• ייבוא קובץ מחברת האשראי
-• עסקאות קבועות ותשלומים, שנרשמים בכל חודש מעצמם
-• תקציב לכל קטגוריה, והודעה כשעוברים אותו
-• השוואה בין חודשים, ופרויקטים כמו שיפוץ או חופשה בנפרד מהבית
-• הזמנת בני המשפחה בקוד, ושיוך כל עסקה למי שעשה אותה
+• הזמנת בני המשפחה בקוד, ורואים מי הוציא מה
+• צילום קבלה – הסכום, בית העסק והתאריך מתמלאים לבד
+• ייבוא פירוט החיובים מחברת האשראי
+• הוצאות קבועות ותשלומים שנרשמים מעצמם בכל חודש
+• תקציב לכל קטגוריה, ורואים מיד כשחורגים
+• השוואה בין חודשים
+• פרויקטים לדברים גדולים כמו טיול, שיפוץ או חתונה – עם תקציב משלהם, בלי לערבב עם ההוצאות השוטפות
+• סיכום שבועי ועדכונים לטלפון
 
-בלי פרסומות, בלי חיבור לחשבון הבנק, ובלי מכירת מידע. כל נתון מגיע ממה
-שהזנתם בעצמכם, ורק המשפחה שלכם רואה אותו.
+בלי פרסומות, בלי חיבור לחשבון הבנק ובלי מכירת מידע. כל נתון מגיע רק ממה שהזנתם, ורק המשפחה שלכם רואה אותו.
 ```
 
-Every line names something the app does today; check them again before
+Every line names something the app does today (checked against the code on
+9.12: a crossed budget is marked on the month screen, not sent as a
+notification, hence "רואים מיד כשחורגים"); check them again before
 submitting if a feature changed. In the store's preview, check that the plus
 sits on the right of the name: inside right-to-left text a plus can jump to
 the left (the site and the app write an invisible left-to-right mark, U+200E,
