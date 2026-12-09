@@ -205,7 +205,7 @@ Built (6.12.2026). An iPhone with the app installed opens
 `https://smartfinplus.com/join/<code>` in the app instead of the browser:
 
 - `GET /.well-known/apple-app-site-association` (no session, plain JSON, no
-  redirect) names the app (`7BGAUGJ263.com.matanshneor.smartfinplus`, plus the earlier `…smartfin` while old TestFlight copies remain) and the one
+  redirect) names the app (`7BGAUGJ263.com.matanshneor.smartfinplus`) and the one
   path, `/join/*`. Every other address stays the site's.
 - The app names the site back (`associatedDomains` in `mobile/app.json`).
 - In the app the link is `app/join/[code].tsx`: with no account, opening one

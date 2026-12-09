@@ -1351,15 +1351,9 @@ def auth_remembered():
 # you go straight in, with no scan.
 
 
-# The phone app's ids at Apple: the team, then the bundle (`mobile/app.json`).
-# Neither is a secret: both are in every copy of the app. The first is the app
-# being built; the second is the TestFlight app from before the move to the
-# SmartFin+ bundle (9.12.2026), kept so its invite links still open it until
-# it is deleted from the phone. Drop it once no copy of it is in use.
-_IOS_APP_IDS = [
-    "7BGAUGJ263.com.matanshneor.smartfinplus",
-    "7BGAUGJ263.com.matanshneor.smartfin",
-]
+# The phone app's id at Apple: the team, then the bundle (`mobile/app.json`).
+# Neither is a secret: both are in every copy of the app.
+_IOS_APP_IDS = ["7BGAUGJ263.com.matanshneor.smartfinplus"]
 
 
 @app.route("/.well-known/apple-app-site-association")
